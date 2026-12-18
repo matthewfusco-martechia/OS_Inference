@@ -1,0 +1,32 @@
+# Runs on every pull request. Nothing here runs until the repo is on GitHub.
+name: check
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Linux: free and fast. Catches things that must never be merged, whatever the code does.
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts parse
+        run: for f in scripts/check.sh .claude/hooks/stop-check.sh; do bash -n "$f"; done
+      - name: No device ids or home-folder paths
+        run: |
+          if git grep -nIE '/Users/[A-Za-z]|/home/[a-z]|0000[0-9A-F]{4}-[0-9A-F]{16}' -- . ':!.github/workflows/check.yml'; then
+            echo "A tracked file names a home folder or a device id." >&2; exit 1
+          fi
+  # Mac: the same script a session runs locally. No model on the runner, so the same-as-MLX step reports NOT RUN.
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: scripts/check.sh
