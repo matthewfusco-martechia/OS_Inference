@@ -1,0 +1,11 @@
+#!/bin/bash
+# Thin launcher over the local Release build.
+set -eu
+root="$(cd "$(dirname "$0")" && pwd)"
+bin="$root/Apps/BaselineBench/.build/xcode/Build/Products/Release/oscilla"
+if [[ ! -x "$bin" ]]; then
+    echo "Build the Mac command with scripts/check.sh first." >&2
+    exit 1
+fi
+export HF_HUB_OFFLINE=1
+exec "$bin" "$@"

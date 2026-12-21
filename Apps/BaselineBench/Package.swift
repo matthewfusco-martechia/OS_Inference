@@ -21,7 +21,11 @@ let oscillaPackage: String = {
 
 let package = Package(
     name: "BaselineBench",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
+    products: [
+        .library(name: "OscillaSessionKit", targets: ["OscillaSessionKit"]),
+        .executable(name: "oscilla", targets: ["oscilla"]),
+    ],
     dependencies: [
         .package(url: "https://github.com/ml-explore/mlx-swift-lm", revision: "f7184693987515412daf57f0fc2f4e2066a57524"),
         .package(path: oscillaRoot),
@@ -33,6 +37,18 @@ let package = Package(
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0"),
     ],
     targets: [
+        .target(name: "OscillaSessionKit", dependencies: [
+            .product(name: "OscillaEngine", package: oscillaPackage),
+            .product(name: "OscillaKernels", package: oscillaPackage),
+            .product(name: "MLXLLM", package: "mlx-swift-lm"),
+            .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+            .product(name: "Tokenizers", package: "swift-transformers"),
+            .product(name: "MLX", package: "mlx-swift"),
+            .product(name: "MLXNN", package: "mlx-swift"),
+        ]),
+        .executableTarget(name: "oscilla", dependencies: [
+            "OscillaSessionKit", .product(name: "OscillaCore", package: oscillaPackage),
+        ]),
         .executableTarget(
             name: "BaselineBench",
             dependencies: [
