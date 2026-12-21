@@ -1,0 +1,111 @@
+#include "Backend.hpp"
+#include <algorithm>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+using namespace oscilla;
+
+Mapping::Mapping(const char *path) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    require(fd >= 0, "Cannot open weights");
+    struct stat st{};
+    if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < 10 || st.st_size > INT64_C(8589869056)) {
+        close(fd);
+        throw std::runtime_error("Invalid shard or exceeds the MLX word view limit");
+    }
+    size = size_t(st.st_size);
+    size_t page = size_t(getpagesize());
+    length = (size + page - 1) / page * page;
+    address = mmap(nullptr, length, PROT_READ, MAP_SHARED, fd, 0);
+    close(fd);
+    require(address != MAP_FAILED, "Cannot map weights");
+}
+Mapping::~Mapping() { munmap(address, length); }
+
+struct OscModel {
+    Checkpoint weights;
+    std::unique_ptr<Backend> gpu;
+    std::vector<uint32_t> prefix;
+};
+static thread_local std::string error;
+
+OscModel *osc_open(const char *directory, const char *kernels) {
+    try {
+        require(directory && kernels, "Missing model directory or kernels");
+        auto m = std::make_unique<OscModel>();
+        m->weights = readCheckpoint(directory);
+        m->gpu = makeMetal(m->weights, kernels);
+        return m.release();
+    } catch (const std::exception& e) {
+        error = e.what();
+        return nullptr;
+    }
+}
+const char *osc_error() { return error.c_str(); }
+void osc_close(OscModel *m) { delete m; }
+OscConfig osc_config(const OscModel *m) { return m->weights.config; }
+size_t osc_shard_count(const OscModel *m) { return m->weights.files.size(); }
+OscBuffer osc_shard(const OscModel *m, size_t i) {
+    if (i >= osc_shard_count(m)) return {};
+    auto& file = *m->weights.files[i];
+    return {file.address, file.length};
+}
+size_t osc_tensor_count(const OscModel *m) { return m->weights.tensors.size(); }
+OscTensor osc_tensor(const OscModel *m, size_t i) {
+    if (i >= osc_tensor_count(m)) return {};
+    auto& t = m->weights.tensors[i];
+    return {t.name.c_str(), t.shard, t.offset, t.rows, t.columns, t.packed};
+}
+
+void osc_reset(OscModel *m) { m->prefix.clear(); }
+size_t osc_reusable(const OscModel *m, const uint32_t *prompt, size_t count) {
+    if (!prompt || !count) return 0;
+    // Always evaluate the final prompt token to recover its logits.
+    size_t limit = std::min(count - 1, m->prefix.size());
+    return std::mismatch(m->prefix.begin(), m->prefix.begin() + limit, prompt).first - m->prefix.begin();
+}
+
+bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
+    try {
+        require(m && prompt && count && limit && emit, "Missing generation input");
+        auto c = m->weights.config;
+        require(capacity <= 262144 && count <= capacity && limit <= capacity - count &&
+                count + limit <= c.context, "Request exceeds the cache or model context");
+        require(kv && kvCount == 2 * c.layers, "Expected a K and V buffer per layer");
+        size_t bytes = size_t(c.kv_heads) * capacity * 128 * 2;
+        for (size_t i = 0; i < kvCount; ++i)
+            require(kv[i].data && kv[i].bytes == bytes, "Invalid cache extent");
+        require(first < c.vocab && std::all_of(prompt, prompt + count,
+                [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
+        m->prefix.assign(prompt, prompt + count);
+        if (!emit(context, first) || limit == 1) return true;
+        auto& gpu = *m->gpu;
+        gpu.begin(kv, capacity, first);
+        uint32_t queued = 0, previous = first;
+        for (uint32_t i = 0; i < limit - 1; ++i) {
+            while (queued < limit - 1 && queued < i + 2) {
+                gpu.submit(uint32_t(count) + queued, queued);
+                ++queued;
+            }
+            uint32_t token = gpu.wait(i);
+            require(token < c.vocab, "Invalid greedy token");
+            // The prediction itself has no cache row until the next step consumes it.
+            m->prefix.push_back(previous);
+            previous = token;
+            if (!emit(context, token)) break;
+        }
+        gpu.finish();
+        return true;
+    } catch (const std::exception& e) {
+        error = e.what();
+        if (m) {
+            m->prefix.clear();
+            try { m->gpu->finish(); } catch (...) {}
+        }
+        return false;
+    }
+}

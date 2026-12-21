@@ -30,6 +30,7 @@ let package = Package(
     name: "Oscilla",
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
+        .library(name: "OscillaEngine", targets: ["OscillaEngine"]),
         .library(name: "OscillaSDK", targets: ["OscillaSDK"]),
         // EXP-0031: for Apps/NativeParityMac (Mac pin check of MLX prefill + native decode).
         .library(name: "OscillaCore", targets: ["OscillaCore"]),
@@ -44,6 +45,9 @@ let package = Package(
         .package(url: "https://github.com/ml-explore/mlx-swift", .upToNextMinor(from: "0.33.0")),
     ],
     targets: [
+        .target(name: "OscillaEngine", linkerSettings: [
+            .linkedFramework("Metal"), .linkedFramework("Foundation")
+        ]),
         .target(
             name: "OscillaRuntime",
             swiftSettings: [.swiftLanguageMode(.v6)]
@@ -74,6 +78,7 @@ let package = Package(
             dependencies: ["OscillaCore"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .testTarget(name: "OscillaEngineTests", dependencies: ["OscillaEngine"], path: "tests/OscillaEngineTests"),
         .testTarget(
             name: "OscillaKernelsTests",
             dependencies: ["OscillaKernels", "OscillaCore"],
@@ -102,5 +107,6 @@ let package = Package(
             path: "tests/OscillaRuntimeTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )
