@@ -1,0 +1,47 @@
+# Oscilla
+
+A local inference engine for running larger models with longer conversations on limited hardware. The first Mac target is Qwen3-14B in MLX 4-bit format. The original Qwen3-4B-Instruct-2507 Swift path remains a reference.
+
+## Run on a Mac
+
+Build with Xcode, Swift 6.2 or newer and the MLX dependencies pinned in this checkout. A Metal-capable Apple silicon Mac is required. Set `OSCILLA_MODEL_DIR` to a local aligned model directory. If a shard has an unaligned header, create a **new** directory first.
+
+```sh
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/prepare-model.py "$SOURCE_MODEL" "$ALIGNED_MODEL"
+export OSCILLA_MODEL_DIR="$ALIGNED_MODEL"
+export OSCILLA_4B_MODEL_DIR="$REFERENCE_MODEL"
+lockf /private/tmp/oscilla-heavy-inference.lock scripts/check.sh --strict
+```
+
+The preparation step shares already aligned weight files by hard link when possible. Treat both directories as read-only. It pads the other JSON headers with spaces and verifies that the weight payloads are unchanged. No download or preparation happens during inference.
+
+```sh
+lockf /private/tmp/oscilla-heavy-inference.lock ./oscilla ask "Explain how a cache works."
+lockf /private/tmp/oscilla-heavy-inference.lock ./oscilla chat
+```
+
+The command streams text to standard output. In chat, enter one question per line and use `/quit` to leave. A conversation lives only in that process. The default maximum answer length is 512 tokens. Use `--max-tokens N` to select a different limit. Both the prompt and the output allowance must fit the model’s configured context. The default chat template disables Qwen3 thinking.
+
+## Execution path
+
+- `Sources/OscillaEngine` contains the C++ session, token history and backend interface. Its Apple checkpoint reader uses Foundation for JSON. Metal calls stay in the Metal backend. The backend reuses the reference shader source, handles wider normalization rows and selects the output weights from the model configuration.
+- `OscillaSessionKit` in the local package under `Apps/BaselineBench` exposes `Oscilla(directory:)` and `ask(_:maxTokens:onText:)`. Use a single serial caller per instance. The app and command share this API.
+- Pinned MLX processes the prompt and computes its first prediction. C++ and Metal produce the following predictions. Both stages use the same mapped shards and attention cache. The next turn processes the suffix after the longest verified token prefix. A new session starts with an empty cache.
+- Generation is greedy. The loader currently accepts the dense Qwen3 layout with BF16 activations and affine 4-bit weights in groups of 64. The Metal shaders and the Apple prompt adapter are platform-specific.
+
+## Verify the Mac target
+
+`scripts/check.sh --strict` runs the quick unit suite, existing Swift parity checks, both release builds, and reduced output, streaming and follow-up checks on both models. Add `--full` for slower unit tests. The script prints a temporary log directory with per-model JSON summaries. The 4B folder can also be supplied through the original `OSCILLA_MODEL_DIR` setting with `OSCILLA_14B_MODEL_DIR` for the new model.
+
+For the full correctness comparison, use the 14B folder as `OSCILLA_MODEL_DIR`. Run the timing command only on an otherwise idle Mac, with sufficient memory and free disk for swap.
+
+```sh
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --output .build/correctness.json
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --measure --output .build/comparison.json
+```
+
+The fixed-length tests continue past an end marker to compare every requested token. The conversation test stops at the end marker, checks cache reuse and compares a warm answer with a fresh process given the exact full transcript. The long probes use public dictionary entries from the macOS distribution of Webster’s Second International (`web2`) with records at roughly 5%, 50% and 95%. The generator in `tests/fixtures` reproduces the frozen inputs with the public 14B tokenizer. These are narrow retrieval checks. They do not prove general long-context quality.
+
+The timing run alternates MLX and Oscilla five times per workload. It reports median writing speed, time to the first token after loading, and peak macOS process footprint. Clean mapped file pages can reside in physical RAM without counting toward that footprint. Report the measurement by name. A maximum supported context requires additional evidence beyond one successful prompt.
+
+See [the approved milestone](docs/M1-acceptance.md) for the thresholds.
