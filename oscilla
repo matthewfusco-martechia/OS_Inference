@@ -2,6 +2,10 @@
 # Thin launcher over the local Release build.
 set -eu
 root="$(cd "$(dirname "$0")" && pwd)"
+if [[ "${1:-}" == inkling ]]; then
+    shift
+    exec "${OSCILLA_PYTHON:-python3}" -I "$root/scripts/inkling_ask.py" "$@"
+fi
 bin="$root/Apps/BaselineBench/.build/xcode/Build/Products/Release/oscilla"
 if [[ ! -x "$bin" ]]; then
     echo "Build the Mac command with scripts/check.sh first." >&2
