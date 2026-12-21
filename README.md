@@ -33,15 +33,18 @@ The command streams text to standard output. In chat, enter one question per lin
 
 `scripts/check.sh --strict` runs the quick unit suite, existing Swift parity checks, both release builds, and reduced output, streaming and follow-up checks on both models. Add `--full` for slower unit tests. The script prints a temporary log directory with per-model JSON summaries. The 4B folder can also be supplied through the original `OSCILLA_MODEL_DIR` setting with `OSCILLA_14B_MODEL_DIR` for the new model.
 
-For the full correctness comparison, use the 14B folder as `OSCILLA_MODEL_DIR`. Run the timing command only on an otherwise idle Mac, with sufficient memory and free disk for swap.
+For the full correctness comparison, use the 14B folder as `OSCILLA_MODEL_DIR`. Use `--memory-only` to record memory during a single correctness pass without publishing timing. Run the five-pair timing command only on an otherwise idle Mac, with sufficient memory and free disk for swap.
 
 ```sh
 lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --output .build/correctness.json
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --memory-only --output .build/memory.json
 lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --measure --output .build/comparison.json
 ```
 
 The fixed-length tests continue past an end marker to compare every requested token. The conversation test stops at the end marker, checks cache reuse and compares a warm answer with a fresh process given the exact full transcript. The long probes use public dictionary entries from the macOS distribution of Webster’s Second International (`web2`) with records at roughly 5%, 50% and 95%. The generator in `tests/fixtures` reproduces the frozen inputs with the public 14B tokenizer. These are narrow retrieval checks. They do not prove general long-context quality.
 
-The timing run alternates MLX and Oscilla five times per workload. It reports median writing speed, time to the first token after loading, and peak macOS process footprint. Clean mapped file pages can reside in physical RAM without counting toward that footprint. Report the measurement by name. A maximum supported context requires additional evidence beyond one successful prompt.
+The timing run alternates MLX and Oscilla five times per workload. It reports median writing speed, time to the first token after loading, and peak macOS process footprint. Clean mapped file pages can reside in physical RAM without counting toward that footprint. The report also records each process’s maximum resident set in bytes using macOS `wait4`. These counters overlap and should never be added. Neither gives total system RAM use. A maximum supported context requires additional evidence beyond one successful prompt.
 
 See [the approved milestone](docs/M1-acceptance.md) for the thresholds.
+
+For a separate snapshot of the model files while a memory-only run is active, set the same model directory and run `python3 -I scripts/weight_residency.py --output .build/weight-pages.json`. This uses macOS `mincore` to count file bytes in resident pages without reading the weights. This snapshot covers the shared file cache across processes. It is neither a peak nor exclusive to one engine. Leave this diagnostic off during timing.

@@ -33,17 +33,25 @@ def check(condition, message):
 
 def run(command):
     check(shutil.disk_usage(ROOT).free >= 3 * 2**30, "Too little storage for a comparison")
-    with subprocess.Popen(command, stdout=subprocess.PIPE) as proc:
+    # wait4 reports the child's lifetime high-water mark (bytes on Darwin).
+    # Capture stdout in a file so a long prompt cannot block on a full pipe.
+    # RUSAGE_CHILDREN would carry an earlier engine's peak into later trials.
+    with tempfile.TemporaryFile() as output, subprocess.Popen(command, stdout=output) as proc:
         while True:
-            try:
-                data, _ = proc.communicate(timeout=2)
+            pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+            if pid:
+                proc.returncode = os.waitstatus_to_exitcode(status)
                 break
-            except subprocess.TimeoutExpired:
-                if shutil.disk_usage(ROOT).free < 3 * 2**30:
-                    proc.terminate()
-                    raise RuntimeError("Stopped benchmark to preserve storage for swap")
+            if shutil.disk_usage(ROOT).free < 3 * 2**30:
+                proc.terminate()
+                raise RuntimeError("Stopped benchmark to preserve storage for swap")
+            time.sleep(0.2)
         check(proc.returncode == 0, f"{Path(command[0]).name} failed (exit {proc.returncode})")
-    return json.loads(data)
+        output.seek(0)
+        result = json.load(output)
+    if sys.platform == "darwin":
+        result["peak_rss_bytes"] = usage.ru_maxrss
+    return result
 
 
 def mlx(path, count, limit):
@@ -105,7 +113,7 @@ def fingerprint(ids):
     return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
 
 
-def pair_summary(a, b, count, limit, timing):
+def pair_summary(a, b, count, limit, timing, memory_only=False):
     identical(a, b, limit)
     record = {"identical": limit, "tokens_sha256": fingerprint(a["token_ids"])}
     if count >= 16384:
@@ -113,9 +121,14 @@ def pair_summary(a, b, count, limit, timing):
         # Only the actual answer before EOS counts toward retrieval.
         answer = b["text"].splitlines()[0] if b["text"] else ""
         record["recall"] = re.findall("[a-z]+", answer.lower()) == EXPECTED
-    if timing:
+    if timing or memory_only:
+        fields = ["phys_footprint_peak_bytes"]
+        if timing:
+            fields.extend(["ttft_s", "decode_tps"])
         for label, raw in [("mlx", a), ("oscilla", b)]:
-            record[label] = {key: raw[key] for key in ("ttft_s", "decode_tps", "phys_footprint_peak_bytes")}
+            record[label] = {key: raw[key] for key in fields}
+            if "peak_rss_bytes" in raw:
+                record[label]["peak_rss_bytes"] = raw["peak_rss_bytes"]
             check(all(value and value > 0 for value in record[label].values()), "Incomplete measurement")
     return record
 
@@ -125,15 +138,34 @@ def summarize(rows):
     for arm in ("mlx", "oscilla"):
         values[arm] = {k: median(row[arm][k] for row in rows) for k in ("ttft_s", "decode_tps")}
         values[arm]["peak_bytes"] = max(row[arm]["phys_footprint_peak_bytes"] for row in rows)
+        if all("peak_rss_bytes" in row[arm] for row in rows):
+            values[arm]["peak_rss_bytes"] = max(row[arm]["peak_rss_bytes"] for row in rows)
     values["speed_ratio"] = values["oscilla"]["decode_tps"] / values["mlx"]["decode_tps"]
     values["footprint_ratio"] = values["oscilla"]["peak_bytes"] / values["mlx"]["peak_bytes"]
     return values
+
+
+def pre_run_load():
+    """Record aggregate load between processes. Never profile during token generation."""
+    if sys.platform != "darwin":
+        return {}
+    try:
+        lines = subprocess.check_output(["/usr/sbin/iostat", "-w", "1", "-c", "3"],
+                                        text=True, timeout=10).splitlines()
+        idle = [int(line.split()[-4]) for line in lines[-2:]]
+        info = subprocess.check_output(["/usr/sbin/ioreg", "-r", "-c", "IOAccelerator", "-d", "1"],
+                                       text=True, errors="ignore", timeout=10)
+        gpu = [int(x) for x in re.findall(r'"Device Utilization %"=(\d+)', info)]
+        return {"cpu_idle_pct": idle, "gpu_busy_pct": max(gpu, default=None)}
+    except (IndexError, OSError, ValueError, subprocess.SubprocessError):
+        return {}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--quick", action="store_true")
+    modes.add_argument("--memory-only", action="store_true", help="single correctness pass with memory counters and no timing")
     modes.add_argument("--measure", action="store_true", help="five pairs per workload on an idle Mac")
     parser.add_argument("--regression", action="store_true", help="check the 4B model with --quick")
     parser.add_argument("--output", type=Path, required=True)
@@ -148,8 +180,10 @@ def main():
     else:
         check(dimensions == (5120, 40), "14B model required")
     report = dict(model_type=cfg["model_type"], hidden=cfg["hidden_size"], layers=cfg["num_hidden_layers"],
-                  mlx_revision=PIN, measured=args.measure, created_unix=int(time.time()), passed=False,
+                  mlx_revision=PIN, measured=args.measure, memory_only=args.memory_only,
+                  created_unix=int(time.time()), passed=False,
                   memory_definition="peak process physical footprint, excludes clean mapped weights",
+                  rss_definition="maximum resident set reported by wait4 for this process in bytes on macOS",
                   cases={})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     def save():
@@ -171,11 +205,17 @@ def main():
                 print(f"{name} pair {i+1}", flush=True)
                 report["running"] = name + " MLX"
                 save()
+                if args.measure:
+                    before = {"mlx": pre_run_load()}
                 a = mlx(path, count, limit)
                 report["running"] = name + " Oscilla"
                 save()
+                if args.measure:
+                    before["oscilla"] = pre_run_load()
                 b = native(path, limit)
-                row = pair_summary(a, b, count, limit, args.measure)
+                row = pair_summary(a, b, count, limit, args.measure, args.memory_only)
+                if args.measure:
+                    row["before"] = before
                 case["pairs"].append(row)
                 if row.get("recall") is False:
                     failures.append(name + " retrieval")
