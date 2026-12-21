@@ -48,3 +48,16 @@ The timing run alternates MLX and Oscilla five times per workload. It reports me
 See [the approved milestone](docs/M1-acceptance.md) for the thresholds.
 
 For a separate snapshot of the model files while a memory-only run is active, set the same model directory and run `python3 -I scripts/weight_residency.py --output .build/weight-pages.json`. This uses macOS `mincore` to count file bytes in resident pages without reading the weights. This snapshot covers the shared file cache across processes. It is neither a peak nor exclusive to one engine. Leave this diagnostic off during timing.
+
+### Check the configured context limit
+
+With the aligned 14B model and Python `tokenizers` 0.22.2, the separate capacity probe regenerates the public dictionary prompt in a temporary folder. It first checks that the local tokenizer reproduces the frozen 32K input. Choose a new output path for each run. The total includes 64 generated tokens.
+
+```sh
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --pairs 2 --output .build/context-limit.json
+lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --resident --output .build/context-memory.json
+```
+
+Pairs reverse the starting engine each time. Whole-Mac memory, swap and shared weight pages are sampled while both engines run in turn. Diagnostic speed readings include sampling overhead. Use the five-pair comparison on an idle Mac for performance claims.
+
+The `--resident` pass suppresses speed readings. It samples the child process with macOS `footprint` about once a second. The resident estimate uses the tool’s dirty bytes minus swapped or compressed bytes, plus clean and reclaimable bytes in the same sample. It includes reported shared pages and can miss brief peaks or file pages held outside the process. Keep this number separate from `mincore`, RSS and the app footprint. See `man footprint` for the counter definitions.

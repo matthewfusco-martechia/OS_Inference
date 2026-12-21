@@ -31,7 +31,7 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
-def run(command):
+def run(command, *, on_poll=None):
     check(shutil.disk_usage(ROOT).free >= 3 * 2**30, "Too little storage for a comparison")
     # wait4 reports the child's lifetime high-water mark (bytes on Darwin).
     # Capture stdout in a file so a long prompt cannot block on a full pipe.
@@ -45,6 +45,8 @@ def run(command):
             if shutil.disk_usage(ROOT).free < 3 * 2**30:
                 proc.terminate()
                 raise RuntimeError("Stopped benchmark to preserve storage for swap")
+            if on_poll is not None:
+                on_poll(proc.pid)
             time.sleep(0.2)
         check(proc.returncode == 0, f"{Path(command[0]).name} failed (exit {proc.returncode})")
         output.seek(0)
@@ -54,16 +56,16 @@ def run(command):
     return result
 
 
-def mlx(path, count, limit):
+def mlx(path, count, limit, *, on_poll=None):
     result = run([BENCH, "--model-dir", os.environ["OSCILLA_MODEL_DIR"], "--api", "iterator",
                   "--prompt-ids-file", path, "--prompt-len", str(count), "--gen-len", str(limit),
-                  "--prefill-step", "2048"])
+                  "--prefill-step", "2048"], on_poll=on_poll)
     check(result["mlx_swift_lm_commit"] == PIN, "Unexpected MLX revision")
     return result
 
 
-def native(path, limit, *options):
-    result = run([CLI, "probe", path, "--max-tokens", str(limit), *options])
+def native(path, limit, *options, on_poll=None):
+    result = run([CLI, "probe", path, "--max-tokens", str(limit), *options], on_poll=on_poll)
     check(result["engine"] == "oscilla-cpp-metal", "Wrong generation backend")
     check(result["prompt_ids"] == json.loads(path.read_text()), "Changed prompt")
     return result
