@@ -56,8 +56,11 @@ With the aligned 14B model and Python `tokenizers` 0.22.2, the separate capacity
 ```sh
 lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --pairs 2 --output .build/context-limit.json
 lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --resident --output .build/context-memory.json
+python3 -I scripts/resident_memory.py .build/context-memory.json --output .build/context-resident.json
 ```
 
 Pairs reverse the starting engine each time. Whole-Mac memory, swap and shared weight pages are sampled while both engines run in turn. Diagnostic speed readings include sampling overhead. Use the five-pair comparison on an idle Mac for performance claims.
 
-The `--resident` pass suppresses speed readings. It samples the child process with macOS `footprint` about once a second. The resident estimate uses the tool’s dirty bytes minus swapped or compressed bytes, plus clean and reclaimable bytes in the same sample. It includes reported shared pages and can miss brief peaks or file pages held outside the process. Keep this number separate from `mincore`, RSS and the app footprint. See `man footprint` for the counter definitions.
+The `--resident` pass suppresses speed readings. It samples the child process with macOS `footprint` about once a second. Its raw resident columns use dirty bytes minus swapped or compressed bytes, plus clean and reclaimable bytes. See `man footprint` for definitions.
+
+Use `resident_memory.py` for the working set estimate. Metal can pin mapped weights whose wired bytes exceed all the resident columns for the mapped file row. In each sample, the script counts the larger of those two values for that row, assuming maximum overlap. It uses total wired memory as a floor and then finds the peak. The estimate includes shared pages and can miss brief peaks or file pages held outside the process. Keep it separate from `mincore`, RSS and app footprint. Never add their peaks.
