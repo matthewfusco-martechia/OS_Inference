@@ -6,6 +6,9 @@ final class TokenSink {
     init(_ push: @escaping (UInt32) -> Bool) { self.push = push }
 }
 
+/// Experimental CPU scheduling for the extended Qwen3-14B prompt adapter.
+public enum PromptSplit: Sendable { case off, columns, grouped }
+
 /// One serial Qwen3 conversation. A new instance starts an independent conversation.
 public final class Oscilla {
     private let reader: PromptReader
@@ -15,10 +18,11 @@ public final class Oscilla {
 
     package var kvAllocatedBytes: Int { reader.allocatedBytes }
     package var splitProjectionCount: Int { reader.splitCount?.value ?? 0 }
+    package var overlappedAttentionCount: Int { reader.splitCount?.overlaps ?? 0 }
 
     public init(directory: URL, kvBits: Int = 16, densePrefill: Bool = false,
-                splitPrefill: Bool = false) async throws {
-        guard !splitPrefill || (!densePrefill && kvBits == 4) else {
+                splitPrefill: PromptSplit = .off) async throws {
+        guard splitPrefill == .off || (!densePrefill && kvBits == 4) else {
             throw EngineError("Split prefill requires a 4-bit cache and excludes dense prefill")
         }
         tokenizer = try await AutoTokenizer.from(modelFolder: directory)

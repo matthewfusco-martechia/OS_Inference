@@ -1,0 +1,26 @@
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+@@ -1,2 +1,3 @@
+ import Foundation
++import CryptoKit
+ import MLX
+@@ -438,2 +439,19 @@
+         // Cache arrays own the borrowed pointers. The synchronous C++ call drains all commands.
++
++        var checksum = SHA256()
++        var totalBytes = 0
++        withExtendedLifetime(tensors) {
++            for b in buffers {
++                let stride = b.bytes / (Int(c.kv_heads) * capacity)
++                for h in 0..<Int(c.kv_heads) {
++                    let count = prompt.count * stride
++                    let data = UnsafeRawBufferPointer(start:b.data!.advanced(by:h*capacity*stride),count:count)
++                    checksum.update(bufferPointer:data)
++                    totalBytes += count
++                }
++            }
++        }
++        let digest = checksum.finalize().map { String(format: "%02x", $0) }.joined()
++        let tag = "state \(prompt.count) \(totalBytes) \(digest)\n"
++        FileHandle.standardError.write(Data(tag.utf8))
+         let ok = withExtendedLifetime((tensors, sink)) {

@@ -45,5 +45,12 @@ int main() {
     check(1024, 5120, 5120);
     check(2048, 17408, 5120);
     check(2044, 5120, 17408);
+    check(8191, 17408, 5120);
+    check(8176, 5120, 17408);
+    check(8175, 5120, 5120);
+    assert(!osc_project_attention_rows(6145, {}, {}, {}));
+    std::vector<float> a(12 * 5120, 1), b(5120 * 5120, 0.5f), c(12 * 5120);
+    assert(osc_project_attention_rows(12, view(a), view(b), view(c)));
+    for (float f : c) assert(f == 2560);
     puts("Projection shapes, buffer checks and matrix results passed");
 }

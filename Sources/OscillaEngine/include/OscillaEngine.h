@@ -31,6 +31,8 @@ size_t osc_projection_columns(size_t tokens, size_t output, size_t input);
 // The three buffers must be disjoint. This call is synchronous and retains no data.
 bool osc_project_columns(size_t tokens, size_t output, size_t input,
                          OscBuffer activations, OscBuffer weights, OscBuffer result);
+// Same layout with input and columns both 5120, on the leading attention rows.
+bool osc_project_attention_rows(size_t tokens, OscBuffer activations, OscBuffer weights, OscBuffer result);
 
 // Each model is one serial session. Borrowed buffers and names are valid until close.
 // The model files must stay unchanged throughout its lifetime.

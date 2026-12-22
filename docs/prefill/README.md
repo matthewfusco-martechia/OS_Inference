@@ -2,11 +2,58 @@
 
 22 December 2026 · AWS Ireland · 24 GiB Apple M4 with a 10-core GPU · macOS 27.3
 
-[Interactive report](report.html) · [Per-request evidence](trials.json) · [Reproduction steps](reproduce.md)
+[Interactive report](report.html) · [Grouped results](first-reads.json) · [Split results](columns.json) · [Validation](checks.json) · [Reproduction](reproduce.md)
 
-## Reading a document for the first time
+## First read of a new document
 
-The goal was to reduce time to first token by 30–50% without changing the predictions. **The best fresh-read change saved 4.8% at 8K and 3.5% at 32K.** It leaves the model on disk unchanged. It uses more working memory, and it remains an opt-in experiment.
+**Grouping projections cut the mean wait for Qwen3-14B by 28.6% at 8K and 21.8% at 32K.** Each document began with an empty prompt cache. Both experimental paths matched the original engine on all 256 forced predictions. They also repeated its errors. The 30–50% goal remains open.
+
+| Input tokens | Original | Split columns | Grouped | Saved with grouping | 30% target | Max sampled GiB, same order |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8,192 | 71.76 s | 55.75 s | **51.24 s** | 20.51 s (28.6%) | 50.23 s | 9.35 / 10.09 / 12.20 |
+| 32,704 | 382.05 s | 325.96 s | **298.75 s** | 83.30 s (21.8%) | 267.43 s | 10.55 / 10.99 / 13.97 |
+
+At 8K the grouped path would need to save another **1.01 s** on average to reach 30%. At 32K it would need another **31.32 s**. Splitting columns alone saved 22.3% and 14.7% respectively, with a smaller increase in memory. The same four control measurements are used in both comparisons.
+
+| Size | Document | Original | Grouped | Less waiting | Identical predictions | Correct positions, all paths |
+|---|---|---:|---:|---:|---:|---:|
+| 8K | Dictionary | 71.76 s | 50.80 s | 29.2% | 64/64 | 8/8 |
+| 8K | Maintenance log | 71.76 s | 51.68 s | 28.0% | 64/64 | 3/8 |
+| 32K | Dictionary | 382.03 s | 298.92 s | 21.8% | 64/64 | 7/8 |
+| 32K | Maintenance log | 382.06 s | 298.58 s | 21.8% | 64/64 | 5/8 |
+
+### What each path does
+
+* The reference uses the packed Qwen3-14B 4-bit prompt reader from `563f23e`. The model has 40 layers. We used 4× YaRN, a balanced 2,048-token chunk limit and an affine 4-bit K/V cache with group size 64. All three paths retain the original weights and native Metal decoder.
+* The column split in `9a5f633` uses Accelerate on the CPU for a subset of output columns while MLX on the GPU computes the rest. Both start with the same BF16 data after dequantization. CPU matrix multiplication widens those values to FP32, then rounds the result to BF16. Each device calculates complete dot products. The share depends on the matrix shape.
+* The grouped path combines the projection work for four chunks and keeps attention at the original boundaries. That preserves which history rows are quantized. It schedules key and value work alongside the query projection, then starts projecting earlier attention rows on the CPU as the GPU processes later ones. The last layer stays lazy because a nonfinal chunk only needs its keys and values. We verified 195 split projections and 39 overlapping attention calls at 8K, and 780 and 156 at 32K.
+* One additional 8K screen combined buffer reuse, sharing an activation cast and different CPU partition sizes. It took 55.59 s on the dictionary document versus 50.80 s with the grouped path, with 64/64 identical predictions. We left that variant out. One combined screen cannot isolate the cost of the individual changes.
+
+Use `--kv-bits 4 --grouped-prefill` or `--kv-bits 4 --split-prefill` in the benchmark command. The session options are `splitPrefill: .grouped` and `.columns`. Both require the extended Qwen3-14B profile on Apple Silicon. Grouping requires a fresh input with an eligible width and a multiple of four chunks. Other inputs can still use the column split where supported. The default remains `.off`. No app integration or change to OSLO Inkling is included.
+
+### How much quality did the checks cover?
+
+* The prompts placed eight six-digit station codes at the same relative depths. The dictionary task preserved the original records. The maintenance logs used new codes and request orders among unrelated ticket numbers. The three paths each placed **23 of 32 codes** correctly, 15/16 in dictionary entries and 8/16 in logs. We compared all 64 greedy predictions per input, including tokens after the first stop, and checked each visible answer separately.
+* In a separate programming test, the same diagnostic build with grouping on and off produced identical digests over **330,301,440 active cache bytes per prompt**. The first question used all 7,168 input tokens. The edit reused 5,376 tokens in the optimized session and used a fresh reference. Both versions matched all 128 forced predictions. Neither returned the requested number alone. The first response was still explaining the function after 64 tokens. On the edit both returned 2400 instead of 88.
+* We reran the same two questions allowing up to 512 tokens and stopping at end of sequence. All 171 predictions across both responses matched. Both reached the correct first result, 76, after an explanation despite the number-only instruction. The edited answer remained 2400. Both cache digests again matched their controls. These runs check length sensitivity on the same tasks and count separately from the new document measurements.
+* The column-only build matched 120/120 predictions on five meeting questions. Both versions got four right. A separate instrumented 4,096-token maintenance log found zero differing BF16 bit patterns across 8,013,358,080 values from 390 column-split projections. This last check covers the column-only path.
+* Both release builds passed the default-path coding, file chat, streaming, context rejection and cache replay checks. These short regressions do not exercise grouping. The grouped build passed the standalone Accelerate matrix and buffer checks. The AWS Command Line Tools image lacked the Metal compiler and XCTest required by the standard suite. The separate root SwiftPM native build passed. No full Xcode suite, 4B regression or packaged app timing was run.
+
+### Measurement limits and next decision
+
+We timed the engine from prepared token IDs in an initialized session through the first generated token. We excluded startup, loading the model, tokenization and networking. The OS could retain mapped weight pages. These are new documents in fresh processes, with no reusable prompt tokens. We ran one inference job at a time on the existing AWS M4. The pre-run GPU counter sometimes reported high utilization between jobs, so we cannot establish idle hardware from that counter. The sampled peak estimates include mapped weights. No swap-outs were observed.
+
+Two synthetic documents at each length, one observation per path per input, give a small paired comparison. The order varied for the column split. The grouped runs came after the controls. There is no estimate of sustained performance under load or broad model equivalence.
+
+**Keep grouping opt-in.** It used more memory and missed the target. The next 32K experiment should focus on attention over long histories. In [isolated attention measurements](attention.txt) a 2,044-row query took 13 ms with 2,044 keys and 392 ms with 32,704 keys. Splitting that call alone did little. Measure the cost of unpacking and reading each growing prefix before changing the attention kernel. Preserve the original mask, quantization boundaries and active-cache checks, and repeat the paired test with randomized run order and more natural documents.
+
+---
+
+## Earlier experiment with temporary BF16 projections
+
+[Earlier trial data](trials.json)
+
+The goal was to reduce time to first token by 30–50% without changing the predictions. **The best change in this earlier screen saved 4.8% at 8K and 3.5% at 32K.** It leaves the model on disk unchanged. It uses more working memory, and it remains an opt-in experiment.
 
 | Input tokens | Original | Candidate | Saved | 30% target | Peak GiB, original → candidate | Codes correct, both | Same predictions |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -74,6 +121,6 @@ The revised request uses the same prompt as the original 32K control in the firs
 - The standard coding probe matched pinned MLX for all 128 predictions. File chat, streaming, cache growth, exact follow-up replay and over-limit rejection passed. The coding probe used the default BF16 cache and exercises a short prompt. It does not test the large-matrix path.
 - The default repository check could not build its Metal targets on the Command Line Tools image. The system lacks the standalone Metal compiler and XCTest. A second root package build passed using SwiftPM’s alternative native build system with the pinned dependencies. That backend is deprecated. We ran the release probes against Qwen3-14B separately. We did not run a full Xcode suite, the 4B regression or an end-to-end macOS app benchmark.
 
-## Decision
+## Decision from the earlier screen
 
 Offer aligned reuse for repeated documents where the user can retain one session. Keep temporary BF16 projections experimental because the fresh-read benefit is modest and peak memory increases. A reduction of 30–50% for a new long document remains an open goal. Before rollout, test more document lengths and domains, particularly where the edited prompt changes the chunk width, and measure first visible text in the packaged app.

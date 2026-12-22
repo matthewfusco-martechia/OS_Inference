@@ -27,8 +27,12 @@ def load(path, split):
     require(size in (8192, 32704) and d["total"] == size + 64 and d["output_length"] == 64,
             f"{name} wrong test length")
     chunks = (size - 1 + 2047) // 2048
-    require(d.get("split_prefill", False) == split and not d.get("dense_prefill", False)
-            and d.get("split_projections", 0) == (39 * 5 * chunks if split else 0),
+    grouped = d.get("grouped_prefill", False)
+    groups = chunks // 4 if grouped else chunks
+    require((not grouped or split) and d.get("split_prefill", False) == split
+            and not d.get("dense_prefill", False)
+            and d.get("split_projections", 0) == (39 * 5 * groups if split else 0)
+            and d.get("overlapped_attention", 0) == (39 * groups if grouped else 0),
             f"{name} unexpected projection count or mode")
     ids = d["token_ids"]
     digest = hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
@@ -37,11 +41,12 @@ def load(path, split):
     require(len(d["expected"]) == 8 and
             sum(a == b for a, b in zip(found, d["expected"])) == d["correct_positions"],
             f"{name} inconsistent answer score")
-    require(math.isfinite(d["ttft_s"]) and 0 < d["ttft_s"] <= d["first_text_s"],
+    require(all(isinstance(d.get(k), (int, float)) and math.isfinite(d[k])
+                for k in ("ttft_s", "first_text_s")) and 0 < d["ttft_s"] <= d["first_text_s"],
             f"{name} invalid duration")
     fields = ("created_unix", "before", "ttft_s", "first_text_s", "decode_tps", "reused_tokens",
               "cache_allocated_bytes", "token_ids", "tokens_sha256", "answer", "correct_positions",
-              "swapouts_pages", "split_projections", "exe_sha")
+              "swapouts_pages", "split_projections", "grouped_prefill", "overlapped_attention", "exe_sha")
     return d, dict(name=name, **{k: d[k] for k in fields if k in d},
                    peak_gib=d["peak_estimate"]["estimated_resident_bytes"] / 2**30)
 
@@ -65,9 +70,12 @@ def main():
     paths = [f.resolve() for p in args.pair for f in p]
     require(len(paths) == len(set(paths)), "Duplicate trial")
     pairs = [pair(*p) for p in args.pair]
+    require(len({p["candidate"].get("grouped_prefill", False) for p in pairs}) == 1,
+            "Mixed grouped and column-only measurements")
     for role in ("reference", "candidate"):
         if any("exe_sha" in p[role] for p in pairs):
-            require(len({p[role]["exe_sha"] for p in pairs}) == 1, f"Different {role} builds")
+            digests = {p[role].get("exe_sha") for p in pairs}
+            require(len(digests) == 1 and None not in digests, f"Different or missing {role} builds")
     summary = []
     for size in sorted(set(p["input_tokens"] for p in pairs)):
         rows = [p for p in pairs if p["input_tokens"] == size]

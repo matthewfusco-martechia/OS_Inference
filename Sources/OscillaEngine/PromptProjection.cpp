@@ -9,6 +9,12 @@ size_t osc_projection_columns(size_t tokens, size_t output, size_t input) {
 #if defined(__APPLE__) && defined(__aarch64__)
     // These splits were measured on the 10-core GPU M4. The long reduction in
     // down_proj needs a smaller CPU share than gate_proj and up_proj.
+    if (tokens >= 6144 && tokens <= 8192) {
+        if (input == 5120 && output == 17408) return 5632;
+        if (input == 17408 && output == 5120) return 1600;
+        // During the query projection the GPU also runs key and value.
+        if (input == 5120 && output == 5120) return 2304;
+    }
     if (tokens < 1024 || tokens > 2048) return 0;
     if (input == 5120 && output == 17408) return 5376;
     if (input == 17408 && output == 5120) return 1408;
@@ -17,10 +23,9 @@ size_t osc_projection_columns(size_t tokens, size_t output, size_t input) {
     return 0;
 }
 
-bool osc_project_columns(size_t tokens, size_t output, size_t input,
-                         OscBuffer activations, OscBuffer weights, OscBuffer result) {
+static bool project(size_t tokens, size_t columns, size_t input,
+                    OscBuffer activations, OscBuffer weights, OscBuffer result) {
 #if defined(__APPLE__) && defined(__aarch64__)
-    const size_t columns = osc_projection_columns(tokens, output, input);
     if (!columns) return false;
     // All three sizes are bounded by the shape check above.
     auto valid = [](OscBuffer b, size_t count) {
@@ -44,4 +49,14 @@ bool osc_project_columns(size_t tokens, size_t output, size_t input,
 #else
     return false;
 #endif
+}
+
+bool osc_project_columns(size_t tokens, size_t output, size_t input,
+                         OscBuffer activations, OscBuffer weights, OscBuffer result) {
+    return project(tokens, osc_projection_columns(tokens, output, input), input, activations, weights, result);
+}
+
+bool osc_project_attention_rows(size_t tokens, OscBuffer activations, OscBuffer weights, OscBuffer result) {
+    if (tokens == 0 || tokens > 6144) return false;
+    return project(tokens, 5120, 5120, activations, weights, result);
 }

@@ -105,10 +105,12 @@ def score(tokenizer, tokens, seed=0, *, records=None):
 
 
 def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=None, mlx_wired_gib=None,
-              seed=0, split_prefill=False, document="dictionary"):
+              seed=0, split_prefill=False, document="dictionary", grouped_prefill=False):
     from tokenizers import Tokenizer
     cfg = json.loads((model / "config.json").read_text())
-    if split_prefill and (case != "oscilla-q4" or cfg.get("rope_scaling") != YARN):
+    if split_prefill and grouped_prefill:
+        raise ValueError("Choose one experimental projection mode")
+    if (split_prefill or grouped_prefill) and (case != "oscilla-q4" or cfg.get("rope_scaling") != YARN):
         raise ValueError("Split prefill requires the extended oscilla-q4 profile")
     if cfg["hidden_size"] != 5120 or cfg["num_hidden_layers"] != 40 or cfg["quantization"]["bits"] != 4:
         raise ValueError("Expected Qwen3-14B 4-bit")
@@ -211,13 +213,18 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
                 opts = ["--kv-bits", "4"] if case == "oscilla-q4" else []
                 if split_prefill:
                     opts.append("--split-prefill")
+                if grouped_prefill:
+                    opts.append("--grouped-prefill")
                 raw = compare["native"](path, OUTPUT, *opts, on_poll=observe)
                 data.update(first_text_s=raw.get("first_text_s"), reused_tokens=raw["reused_tokens"],
                             split_prefill=raw.get("split_prefill", False),
-                            split_projections=raw.get("split_projections", 0))
+                            split_projections=raw.get("split_projections", 0),
+                            grouped_prefill=raw.get("grouped_prefill", False),
+                            overlapped_attention=raw.get("overlapped_attention", 0))
                 compare["check"](data["reused_tokens"] == 0, "Expected a fresh prompt")
-                compare["check"](data["split_prefill"] == split_prefill, "Wrong projection mode")
-                if split_prefill and len(ids) > 2048:
+                compare["check"](data["split_prefill"] == (split_prefill or grouped_prefill)
+                                 and data["grouped_prefill"] == grouped_prefill, "Wrong projection mode")
+                if (split_prefill or grouped_prefill) and len(ids) > 2048:
                     compare["check"](data["split_projections"] > 0, "No CPU projections ran")
                 data["cache_bits"] = raw.get("kv_bits", 16)
                 data["cache_allocated_bytes"] = raw.get("kv_allocated_bytes")
@@ -252,8 +259,11 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=0, help="Vary the codes and request order. Zero is the original.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--document", choices=("dictionary", "logbook"), default="dictionary")
-    parser.add_argument("--split-prefill", action="store_true",
-                        help="Test the extended Qwen3-14B CPU/GPU projection split on a new input")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--split-prefill", action="store_true",
+                      help="Test the extended Qwen3-14B CPU/GPU projection split on a new input")
+    mode.add_argument("--grouped-prefill", action="store_true",
+                      help="Try grouped projections with the same attention chunk boundaries")
     parser.add_argument("--max-swapout-gib", type=int, help="Stop this trial after this much whole-Mac swap-out")
     parser.add_argument("--max-seconds", type=int, help="Stop this trial after this many seconds, excluding queue time")
     parser.add_argument("--mlx-wired-gib", type=int, help="Request an explicit MLX residency budget in GiB")
@@ -272,4 +282,4 @@ if __name__ == "__main__":
         args.output.parent.mkdir(parents=True, exist_ok=True)
         benchmark(directory, args.engine, args.total, args.output, max_swapout_gib=args.max_swapout_gib,
                   max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib, seed=args.seed,
-                  split_prefill=args.split_prefill, document=args.document)
+                  split_prefill=args.split_prefill, document=args.document, grouped_prefill=args.grouped_prefill)
