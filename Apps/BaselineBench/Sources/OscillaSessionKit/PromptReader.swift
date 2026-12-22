@@ -23,7 +23,7 @@ final class NativeHandle {
     }
     deinit { osc_close(value) }
 
-    func promptModel(_ directory: URL) async throws -> any LanguageModel {
+    func promptModel(_ directory: URL, densePrefill: Bool) async throws -> any LanguageModel {
         let data = try Data(contentsOf: directory.appendingPathComponent("config.json"))
         let base = try JSONDecoder().decode(BaseConfiguration.self, from: data)
         let model = try await LLMModelFactory.shared.typeRegistry.createModel(
@@ -63,11 +63,43 @@ final class NativeHandle {
             }
         }
         try model.update(parameters: ModuleParameters.unflattened(weights), verify: [.all])
+        if densePrefill {
+            guard config.layers == 40, config.hidden == 5120, config.intermediate == 17408 else {
+                throw EngineError("Dense prefill is experimental and requires Qwen3-14B")
+            }
+            try PromptProjection.install(in: model)
+        }
         try model.prepare()
         eval(model)
         MLX.Stream.gpu.synchronize()
         Memory.clearCache()
         return model
+    }
+}
+
+/// Materialize just the projection in use, retaining the original affine4 weights
+/// for small forwards. Never materialize the vocabulary matrix or persist a copy.
+private final class PromptProjection: QuantizedLinear {
+    override func callAsFunction(_ x: MLXArray) -> MLXArray {
+        guard x.ndim >= 2, x.dim(-2) >= 1024, x.dtype == .bfloat16 else {
+            return super.callAsFunction(x)
+        }
+        let dense = dequantized(weight, scales: scales, biases: biases,
+                                groupSize: groupSize, bits: bits, dtype: x.dtype)
+        return matmul(x, dense.T)
+    }
+
+    static func install(in model: any LanguageModel) throws {
+        let changes = model.leafModules().flattened().compactMap { (name, module) -> (String, Module)? in
+            guard name.hasPrefix("model.layers."), let linear = module as? QuantizedLinear,
+                  linear.bits == 4, linear.groupSize == 64, linear.mode == .affine,
+                  linear.scales.dtype == .bfloat16, linear.biases?.dtype == .bfloat16,
+                  linear.globalScale == nil, linear.bias == nil else { return nil }
+            return (name, PromptProjection(weight: linear.weight, scales: linear.scales, biases: linear.biases,
+                                            groupSize: linear.groupSize, bits: linear.bits))
+        }
+        guard changes.count == 40 * 7 else { throw EngineError("Expected seven projections per Qwen3-14B layer") }
+        try model.update(modules: ModuleChildren.unflattened(changes), verify: [.noUnusedKeys])
     }
 }
 
@@ -108,6 +140,8 @@ final class PromptReader {
     private let model: any LanguageModel
     private var cache: [BaseKVCache] = []
     private var capacity = 0
+    private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+    private var priorChunks: (width: Int, end: Int)?
     let kvBits: Int
     var allocatedBytes: Int { cache.flatMap { $0.innerState() }.reduce(0) { $0 + $1.nbytes } }
     private var layout: [(Int, DType)] {
@@ -117,13 +151,13 @@ final class PromptReader {
         return row + row
     }
 
-    init(directory: URL, kvBits: Int) async throws {
+    init(directory: URL, kvBits: Int, densePrefill: Bool) async throws {
         let native = try NativeHandle(directory)
         guard kvBits == 16 || (kvBits == 4 && native.config.kv_heads == 8)
         else { throw EngineError("Expected a 16-bit cache or a 4-bit cache with 8 KV heads") }
         self.kvBits = kvBits
         handle = native
-        model = try await native.promptModel(directory)
+        model = try await native.promptModel(directory, densePrefill: densePrefill)
     }
 
     private func reserve(_ total: Int, keep: Int) {
@@ -152,30 +186,58 @@ final class PromptReader {
         for layer in cache { layer.offset = keep }
     }
 
-    func generate(_ prompt: [UInt32], limit: Int, sink: TokenSink) throws -> Int {
+    // A new question about the same document may diverge inside a chunk. The
+    // new chunk must see its own BF16 keys, including its unchanged first rows.
+    // Reuse only whole chunks with the same boundaries in both requests.
+    private func resume(_ input: LMInput.Text, prefix: Int, cache: [BaseKVCache]) throws -> LMInput.Text {
+        let consumed = try withPreparedCache(cache, lengths: input.sequenceLengths) {
+            let count = try prefill.forEachChunk(total: input.tokens.size, reserving: 1) { range in
+                guard range.lowerBound >= prefix else { return }
+                _ = model(input[.newAxis, range], cache: cache, state: nil)
+                asyncEval(cache)
+            }
+            eval(cache)
+            return count
+        }
+        return input[consumed...]
+    }
+
+    func generate(_ prompt: [UInt32], limit: Int, independent: Bool, sink: TokenSink) throws -> Int {
         let native = handle.value, c = handle.config
         guard !prompt.isEmpty, limit > 0, limit <= Int(c.context),
               prompt.count <= Int(c.context) - limit, prompt.allSatisfy({ $0 < c.vocab })
         else { throw EngineError("Invalid token or request exceeds the \(c.context)-token model context") }
         var success = false
-        defer { if !success { osc_reset(native) } }
-        let reused = osc_reusable(native, prompt, prompt.count)
+        defer { if !success { osc_reset(native); priorChunks = nil } }
+        let prefillStep = prefill.resolvedStepSize()
+        let extended = kvBits == 4 && c.yarn_factor > 1
+        let matching = osc_reusable(native, prompt, prompt.count)
+        let width = prefill.chunkLength(forChunking: prompt.count - 1)
+        var reused = independent ? 0 : matching
+        if independent, extended, prompt.count > prefillStep, let width,
+           let priorChunks, priorChunks.width == width {
+            reused = min(matching, priorChunks.end) / width * width
+        }
         reserve(prompt.count + limit, keep: reused)
-        let suffix = MLXArray(prompt.dropFirst(reused).map(Int32.init))
-        let prefillStep = 2048
+        let input = LMInput(tokens: MLXArray(prompt.dropFirst(independent ? 0 : reused).map(Int32.init)))
         // Only wrap a multi-chunk prefill. Short turns use the original affine
         // path so the same rows are rounded on a warm turn and a short replay.
         let promptCache: [BaseKVCache]
-        if kvBits == 4 && c.yarn_factor > 1 && suffix.size > prefillStep {
+        if extended && input.text.tokens.size > prefillStep {
             guard let packed = cache as? [QuantizedKVCache] else { throw EngineError("Expected affine cache") }
             promptCache = packed.map { ChunkKVCache($0) }
         } else {
             promptCache = cache
         }
-        guard case .tokens(let rem) = try model.prepare(
-            LMInput(tokens: suffix), cache: promptCache, state: nil,
-            prefill: PrefillParameters(stepSize: prefillStep, chunking: .balanced))
-        else { throw EngineError("Expected Qwen3 prompt tokens") }
+        let rem: LMInput.Text
+        if independent && reused > 0 {
+            rem = try resume(input.text, prefix: reused, cache: promptCache)
+        } else {
+            guard case .tokens(let tail) = try model.prepare(
+                input, cache: promptCache, state: nil, prefill: prefill)
+            else { throw EngineError("Expected Qwen3 prompt tokens") }
+            rem = tail
+        }
         let output = withPreparedCache(promptCache, lengths: rem.sequenceLengths) {
             model.nextTokenLogits(rem[text: .newAxis], cache: promptCache, state: nil)
         }
@@ -204,6 +266,10 @@ final class PromptReader {
             }, Unmanaged.passUnretained(sink).toOpaque())
         }
         guard ok else { throw EngineError() }
+        priorChunks = nil
+        if (independent || reused == 0), extended, prompt.count > prefillStep, let width {
+            priorChunks = (width, (prompt.count - 1) / width * width)
+        }
         success = true
         return reused
     }

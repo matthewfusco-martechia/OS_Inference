@@ -77,7 +77,9 @@ lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/check_long
 lockf -k /private/tmp/oscilla-heavy-inference.lock ./oscilla chat --kv-bits 4 --prompt-file "$PROMPT_FILE"
 ```
 
-The optional UTF-8 text file contains the entire first message including the question. Follow-ups use the same cache. Omit the file for interactive chat. Both the original and extended profiles default to BF16 cache storage. Pass `--kv-bits 4` or use `Oscilla(directory:kvBits:)` with 4 to opt into lossy compression. This choice leaves the model weights unchanged.
+The optional UTF-8 text file contains the entire first message including the question. Follow-ups use the same cache. Omit the file for interactive chat. Both the original and extended profiles default to BF16 cache storage. Pass `--kv-bits 4` or use `Oscilla(directory:kvBits:densePrefill:)` with `kvBits: 4` to opt into lossy compression. This choice leaves the model weights unchanged.
+
+The [AWS M4 prompt experiments](docs/prefill/README.md) add two optional paths. On Qwen3-14B, `--dense-prefill` temporarily unpacks large projection matrices into BF16. On the extended profile with the 4-bit cache, `askIndependent` starts a new conversation in the same session and can reuse whole matching prompt chunks. The normal `ask` method continues the conversation. For independent token-ID requests, pass `--independent-ids FILE` once per additional prompt to `oscilla probe`.
 
 The separate quick diagnostic checks 128 greedy tokens on the coding prompt under YaRN, file chat, overflow rejection, and fresh replay of compressed follow-ups with and without a capacity increase. Give it a new output path on each run. Use `lockf -k` consistently across projects to keep the same lock file between runs.
 

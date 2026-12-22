@@ -44,8 +44,8 @@ def records_for_seed(seed):
     return tuple(map(str, rng.sample(range(100000, 1000000), 8))), tuple(rng.sample(range(8), 8))
 
 
-def prompt(tokenizer, length, seed=0):
-    codes, order = records_for_seed(seed)
+def prompt(tokenizer, length, seed=0, *, records=None):
+    codes, order = records_for_seed(seed) if records is None else records
 
     def ids(s):
         return tokenizer.encode(s, add_special_tokens=False).ids
@@ -77,8 +77,8 @@ def prompt(tokenizer, length, seed=0):
     return tokens, positions
 
 
-def score(tokenizer, tokens, seed=0):
-    codes, order = records_for_seed(seed)
+def score(tokenizer, tokens, seed=0, *, records=None):
+    codes, order = records_for_seed(seed) if records is None else records
     eos = next((i for i, x in enumerate(tokens) if x in (151645, 151643)), len(tokens))
     answer = tokenizer.decode(tokens[:eos], skip_special_tokens=True).strip()
     expected = [codes[i] for i in order]

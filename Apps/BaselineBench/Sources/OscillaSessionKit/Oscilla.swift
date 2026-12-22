@@ -15,9 +15,9 @@ public final class Oscilla {
 
     package var kvAllocatedBytes: Int { reader.allocatedBytes }
 
-    public init(directory: URL, kvBits: Int = 16) async throws {
+    public init(directory: URL, kvBits: Int = 16, densePrefill: Bool = false) async throws {
         tokenizer = try await AutoTokenizer.from(modelFolder: directory)
-        reader = try await PromptReader(directory: directory, kvBits: kvBits)
+        reader = try await PromptReader(directory: directory, kvBits: kvBits, densePrefill: densePrefill)
     }
 
     private func turn(_ text: String) throws -> [UInt32] {
@@ -35,12 +35,19 @@ public final class Oscilla {
         _ = try generate(tokens, limit: maxTokens, fixed: false, onText: onText)
     }
 
+    /// Start a new conversation in this session. With extended Qwen3 affine4,
+    /// identical whole prompt chunks can be reused. No prior answer is appended.
+    public func askIndependent(_ prompt: String, maxTokens: Int = 512, onText: @escaping (String) -> Void) throws {
+        _ = try generate(turn(prompt), limit: maxTokens, fixed: false, independent: true, onText: onText)
+    }
+
     package func nextPrompt(_ prompt: String) throws -> [UInt32] {
         history + (try turn(prompt))
     }
 
     /// Benchmarks pass frozen ids and require a fixed output length, including EOS.
-    package func generate(_ prompt: [UInt32], limit: Int, fixed: Bool, onToken: @escaping () -> Void = {},
+    package func generate(_ prompt: [UInt32], limit: Int, fixed: Bool, independent: Bool = false,
+                          onToken: @escaping () -> Void = {},
                           onText: @escaping (String) -> Void) throws -> (ids: [UInt32], reused: Int) {
         guard !busy else { throw EngineError("Cannot start a second turn while streaming") }
         busy = true
@@ -59,7 +66,7 @@ public final class Oscilla {
             }
             return true
         }
-        let reused = try reader.generate(prompt, limit: limit, sink: sink)
+        let reused = try reader.generate(prompt, limit: limit, independent: independent, sink: sink)
         if !pending.isEmpty { onText(tokenizer.decode(tokens: pending, skipSpecialTokens: true)) }
         // Qwen3 ChatML closes every assistant turn with im_end and a newline.
         history = prompt + generated + [151645, 198]
