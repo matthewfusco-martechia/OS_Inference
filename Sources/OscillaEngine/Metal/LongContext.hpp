@@ -95,4 +95,51 @@ kernel void osc_cache_attention4(
     if (lane == 0) { sums[slot] = sum; maxima[slot] = peak; }
     for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[j]);
 }
+
+// Qwen3-14B has five query heads for each KV head. One SIMD group loads and
+// unpacks each cache row once and updates five independent softmax states.
+// Keep the partition order and the pass-two layout of the generic kernel.
+kernel void osc_cache_attention4_gqa5(
+    device const bfloat *query [[buffer(0)]],
+    device const ushort *kc [[buffer(1)]], device const bfloat *ks [[buffer(2)]],
+    device const bfloat *kb [[buffer(3)]], device const ushort *vc [[buffer(4)]],
+    device const bfloat *vs [[buffer(5)]], device const bfloat *vb [[buffer(6)]],
+    device bfloat *partials [[buffer(7)]], device float *sums [[buffer(8)]],
+    device float *maxima [[buffer(9)]], constant uint& length [[buffer(10)]],
+    constant uint& capacity [[buffer(11)]], constant float& scale [[buffer(12)]],
+    uint3 grid [[threadgroups_per_grid]], uint3 group [[threadgroup_position_in_grid]],
+    uint lane [[thread_index_in_simdgroup]]) {
+    const uint block = group.z;
+    const uint count = grid.z;
+    const uint head = group.x * 5;
+    float4 q[5], acc[5];
+    float sum[5], peak[5];
+    #pragma clang loop unroll(full)
+    for (uint i = 0; i < 5; ++i) {
+        for (uint j = 0; j < 4; ++j) q[i][j] = scale * float(query[128*(head+i) + 4*lane + j]);
+        sum[i] = 0;
+        peak[i] = -numeric_limits<float>::max();
+        acc[i] = 0;
+    }
+    for (uint t = block; t < length; t += count) {
+        uint index = group.x * capacity + t;
+        float4 key = osc_unpack4(kc, ks, kb, index, lane);
+        float4 val = osc_unpack4(vc, vs, vb, index, lane);
+        #pragma clang loop unroll(full)
+        for (uint i = 0; i < 5; ++i) {
+            float score = simd_sum(dot(q[i], key));
+            float next = max(peak[i], score);
+            float prev = fast::exp(peak[i] - next), weight = fast::exp(score - next);
+            acc[i] = acc[i] * prev + val * weight;
+            sum[i] = sum[i] * prev + weight;
+            peak[i] = next;
+        }
+    }
+    #pragma clang loop unroll(full)
+    for (uint i = 0; i < 5; ++i) {
+        uint slot = (head+i) * count + block;
+        if (lane == 0) { sums[slot] = sum[i]; maxima[slot] = peak[i]; }
+        for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[i][j]);
+    }
+}
 )metal";

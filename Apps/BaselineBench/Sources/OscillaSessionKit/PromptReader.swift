@@ -71,6 +71,36 @@ final class NativeHandle {
     }
 }
 
+/// Keep the current prefill chunk at its input precision for its own attention.
+/// MLX stores all rows in affine4 immediately. Only the temporary attention input
+/// sees the original rows. The cache passed to Metal never contains a BF16 copy.
+private final class ChunkKVCache: BaseKVCache {
+    private let packed: QuantizedKVCache
+
+    init(_ packed: QuantizedKVCache) {
+        self.packed = packed
+        super.init()
+        offset = packed.offset
+    }
+
+    override func innerState() -> [MLXArray] { packed.innerState() }
+
+    override func update(keys: MLXArray, values: MLXArray) -> (MLXArray, MLXArray) {
+        let start = offset
+        let (k, v) = packed.updateQuantized(keys: keys, values: values)
+        offset = packed.offset
+        if start == 0 { return (keys, values) }
+
+        func attentionInput(_ rows: (MLXArray, MLXArray, MLXArray?), _ current: MLXArray) -> MLXArray {
+            let dense = dequantized(rows.0, scales: rows.1, biases: rows.2,
+                                    groupSize: packed.groupSize, bits: packed.bits, dtype: current.dtype)
+            dense[.ellipsis, start ..< offset, 0...] = current
+            return dense
+        }
+        return (attentionInput(k, keys), attentionInput(v, values))
+    }
+}
+
 /// The Apple adapter uses only the pinned MLX prompt API. C++ validates the
 /// prefix and writes subsequent cache rows through the same evaluated buffers.
 final class PromptReader {
@@ -132,12 +162,22 @@ final class PromptReader {
         let reused = osc_reusable(native, prompt, prompt.count)
         reserve(prompt.count + limit, keep: reused)
         let suffix = MLXArray(prompt.dropFirst(reused).map(Int32.init))
+        let prefillStep = 2048
+        // Only wrap a multi-chunk prefill. Short turns use the original affine
+        // path so the same rows are rounded on a warm turn and a short replay.
+        let promptCache: [BaseKVCache]
+        if kvBits == 4 && c.yarn_factor > 1 && suffix.size > prefillStep {
+            guard let packed = cache as? [QuantizedKVCache] else { throw EngineError("Expected affine cache") }
+            promptCache = packed.map { ChunkKVCache($0) }
+        } else {
+            promptCache = cache
+        }
         guard case .tokens(let rem) = try model.prepare(
-            LMInput(tokens: suffix), cache: cache, state: nil,
-            prefill: PrefillParameters(stepSize: 2048, chunking: .balanced))
+            LMInput(tokens: suffix), cache: promptCache, state: nil,
+            prefill: PrefillParameters(stepSize: prefillStep, chunking: .balanced))
         else { throw EngineError("Expected Qwen3 prompt tokens") }
-        let output = withPreparedCache(cache, lengths: rem.sequenceLengths) {
-            model.nextTokenLogits(rem[text: .newAxis], cache: cache, state: nil)
+        let output = withPreparedCache(promptCache, lengths: rem.sequenceLengths) {
+            model.nextTokenLogits(rem[text: .newAxis], cache: promptCache, state: nil)
         }
         let prediction = argMax(output.logits[0, -1], axis: -1)
         eval(prediction)

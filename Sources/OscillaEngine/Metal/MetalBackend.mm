@@ -69,7 +69,7 @@ class MetalBackend final : public Backend {
     Matrix embeddings, output;
     Ref finalNorm;
     Pipeline embed, embedNorm, norm, wide, multi, matvec, qk, rope, onePass, pass1, pass2, silu, argmax;
-    Pipeline yarn, append4, attention4;
+    Pipeline yarn, append4, attention4, attention4GQA5;
     bool packedCache = false;
     Buffer frequencies, valueRow;
     Buffer x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf, logits;
@@ -173,6 +173,8 @@ class MetalBackend final : public Backend {
         yarn = pipeline(relaxed, @"osc_yarn");
         append4 = pipeline(relaxed, @"osc_cache_append4");
         attention4 = pipeline(relaxed, @"osc_cache_attention4");
+        if (defaults.gqa == 5)
+            attention4GQA5 = pipeline(relaxed, @"osc_cache_attention4_gqa5");
         onePass = pipeline(relaxed, @"sdpa_one_query_d128_bn32_bf16");
         pass1 = pipeline(relaxed, @"sdpa_two_pass_1_d128_bf16");
         pass2 = pipeline(relaxed, @"sdpa_two_pass_2_d128_bf16");
@@ -298,9 +300,11 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
             if (packedCache) {
                 dispatch(append4, {keys,values,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],
                     cache[j+5],PARAM(capacity),PARAM(position)},size(c.kv_heads*2,2),size(32));
-                dispatch(attention4, {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
-                    partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
-                    size(c.kv_heads,1,p->blocks),size(32,p->gqa));
+                const bool share = p->gqa == 5 && p->count >= 8192;
+                dispatch(share ? attention4GQA5 : attention4,
+                    {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+                     partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+                    size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
             } else if (!p->blocks) {
                 dispatch(onePass, {qr,keys,values,att,PARAM(gqa),PARAM(count),PARAM(headStride),
                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.heads),size(1024));
