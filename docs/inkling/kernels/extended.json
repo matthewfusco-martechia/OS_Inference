@@ -1,0 +1,147 @@
+{
+  "model": {
+    "bytes": 8900222485,
+    "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+    "visits": {
+      "gate_up_proj.2": 30,
+      "down_proj.2": 12,
+      "down_proj.3": 36,
+      "gate_up_proj.3": 18
+    }
+  },
+  "binary": "0b8dd3506f192d28abe34a42fe724998b0c245e39b454eae3db16c04a8b25481",
+  "suite": "00f4cee3a6ca5b72c5813bfc0cca2a1147a23d770d22a06fdd204dfceb04c8c2",
+  "reference": "ef7744c64c5043c6e2cd05880a8124ef0bcac54ce2a638c2c8cebe21ea1e7c50",
+  "audit": false,
+  "planned": [
+    "mlx",
+    "paired-route-q-q81"
+  ],
+  "runs": [
+    {
+      "key": "mlx",
+      "options": {
+        "OSC_INKLING_NATIVE": "0",
+        "OSC_FUSE": "off",
+        "OSC_DENSE": "",
+        "OSC_AUDIT": "0",
+        "OSC_ROUTE": "0",
+        "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+        "HF_HUB_OFFLINE": "1"
+      },
+      "before": {
+        "unix": 1797906243.294987,
+        "swapout_pages": 213281757,
+        "gpu_pct": 84
+      },
+      "after": {
+        "unix": 1797906256.9147341,
+        "swapout_pages": 213281757,
+        "gpu_pct": 100
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 1,
+      "tokens": 787,
+      "seconds": 11.382431624922901,
+      "decode_tps": 70.50801198354655,
+      "median_first_s": 0.23476233333349228,
+      "median_visible_s": 11.321277041453868,
+      "median_end_s": 11.382431624922901,
+      "peak_mlx_bytes": 9570176688,
+      "native_blocks": 0
+    },
+    {
+      "key": "paired-route-q-q81",
+      "options": {
+        "OSC_INKLING_NATIVE": "1",
+        "OSC_FUSE": "paired",
+        "OSC_DENSE": "q",
+        "OSC_AUDIT": "0",
+        "OSC_ROUTE": "1",
+        "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+        "HF_HUB_OFFLINE": "1",
+        "OSC_ROWS_q": "8",
+        "OSC_SG_q": "1"
+      },
+      "before": {
+        "unix": 1797906257.011582,
+        "swapout_pages": 213281757,
+        "gpu_pct": 0
+      },
+      "after": {
+        "unix": 1797906269.352227,
+        "swapout_pages": 213281757,
+        "gpu_pct": 100
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 1,
+      "tokens": 787,
+      "seconds": 10.20397595828399,
+      "decode_tps": 78.84302739071215,
+      "median_first_s": 0.23480016668327153,
+      "median_visible_s": 10.147660166723654,
+      "median_end_s": 10.20397595828399,
+      "peak_mlx_bytes": 9574586388,
+      "native_blocks": 37776
+    }
+  ],
+  "baseline": "f5e8ee54a0dfc36921e6d513f99c109e90b4517a1b2707e5e0a605ae3df60b0a",
+  "reference_from_first_mlx": true,
+  "expected_runs": 2,
+  "original_prefix_tokens": 384,
+  "extended_limit": 1536,
+  "expected_visible": "01:22",
+  "actual_visible": "01:22",
+  "verified": {
+    "reference_tokens": 787,
+    "cases": 1,
+    "capped": [],
+    "token_sha256": "9b6d9dec4c16b8595cdb3504b6079bd57dad0689766ec9e4eb083ff68c56720e",
+    "profiles": {
+      "mlx": {
+        "runs": 1,
+        "min_tps": 70.50801198354655,
+        "max_tps": 70.50801198354655,
+        "median_tps": 70.50801198354655,
+        "runs_at_75": 0,
+        "mean_suite_s": 11.382431624922901,
+        "median_suite_s": 11.382431624922901,
+        "swapout_bytes": 0,
+        "pooled": {
+          "tasks": 1,
+          "tokens": 787,
+          "seconds": 11.382431624922901,
+          "decode_tps": 70.50801198354655,
+          "median_first_s": 0.23476233333349228,
+          "median_visible_s": 11.321277041453868,
+          "median_end_s": 11.382431624922901,
+          "peak_mlx_bytes": 9570176688,
+          "native_blocks": 0
+        }
+      },
+      "paired-route-q-q81": {
+        "runs": 1,
+        "min_tps": 78.84302739071215,
+        "max_tps": 78.84302739071215,
+        "median_tps": 78.84302739071215,
+        "runs_at_75": 1,
+        "mean_suite_s": 10.20397595828399,
+        "median_suite_s": 10.20397595828399,
+        "swapout_bytes": 0,
+        "pooled": {
+          "tasks": 1,
+          "tokens": 787,
+          "seconds": 10.20397595828399,
+          "decode_tps": 78.84302739071215,
+          "median_first_s": 0.23480016668327153,
+          "median_visible_s": 10.147660166723654,
+          "median_end_s": 10.20397595828399,
+          "peak_mlx_bytes": 9574586388,
+          "native_blocks": 37776
+        }
+      }
+    }
+  }
+}

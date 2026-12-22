@@ -1,5 +1,7 @@
 # OSLO Inkling 2 Mini on the Oscilla engine
 
+See the [follow-up kernel comparison](kernels/README.md) for repeated 32-prompt trials, new answer checks and the memory cost of larger Metal command buffers. The measurements below describe the initial integration at `eb3227e`.
+
 Apple M5 Pro, 48 GiB, 21 December 2026. The original 8,900,222,485 bytes of weights are linked into the standalone configuration. Temperature zero, full cache precision, no draft model. [Build, architecture and benchmark procedure](../../Apps/InklingBench/README.md).
 
 The hybrid runs the C++ session and Metal expert projections plus activation in Oscilla. It depends on vMLX for the rest of the graph. The baseline is the same Release executable using the vMLX Swift iterator, without the Oscilla kernel hook active. The two arms change both generation control and expert execution. The measurements cannot assign the benefit to either change alone.

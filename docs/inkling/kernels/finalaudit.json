@@ -1,0 +1,63 @@
+{
+  "model": {
+    "bytes": 8900222485,
+    "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+    "visits": {
+      "gate_up_proj.2": 30,
+      "down_proj.2": 12,
+      "down_proj.3": 36,
+      "gate_up_proj.3": 18
+    }
+  },
+  "binary": "0b8dd3506f192d28abe34a42fe724998b0c245e39b454eae3db16c04a8b25481",
+  "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+  "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+  "audit": true,
+  "runs": [
+    {
+      "key": "paired-route-q-q81",
+      "options": {
+        "OSC_INKLING_NATIVE": "1",
+        "OSC_FUSE": "paired",
+        "OSC_DENSE": "q",
+        "OSC_AUDIT": "1",
+        "OSC_ROUTE": "1",
+        "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+        "HF_HUB_OFFLINE": "1",
+        "OSC_ROWS_q": "8",
+        "OSC_SG_q": "1"
+      },
+      "counts": {
+        "expert": 144,
+        "route": 144,
+        "dense q": 312,
+        "dense o": 0,
+        "dense head": 0
+      }
+    },
+    {
+      "key": "paired-route-buffer1024-q-q81",
+      "options": {
+        "OSC_INKLING_NATIVE": "1",
+        "OSC_FUSE": "paired",
+        "OSC_DENSE": "q",
+        "OSC_AUDIT": "1",
+        "OSC_ROUTE": "1",
+        "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+        "HF_HUB_OFFLINE": "1",
+        "MLX_MAX_MB_PER_BUFFER": "1024",
+        "MLX_MAX_OPS_PER_BUFFER": "1024",
+        "OSC_ROWS_q": "8",
+        "OSC_SG_q": "1"
+      },
+      "counts": {
+        "expert": 144,
+        "route": 144,
+        "dense q": 312,
+        "dense o": 0,
+        "dense head": 0
+      }
+    }
+  ],
+  "expected_runs": 2
+}
