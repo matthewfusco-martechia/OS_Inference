@@ -1,0 +1,222 @@
+"""Matched Qwen3-14B diagnostic. Use the Mac inference lock and tokenizers 0.22.2."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import signal
+import subprocess
+import tempfile
+import time
+
+HERE = Path(__file__).resolve().parent
+capacity = runpy.run_path(str(HERE / "context_capacity.py"))
+compare = capacity["compare"]
+estimate = runpy.run_path(str(HERE / "resident_memory.py"))["estimate"]
+YARN = dict(rope_type="yarn", factor=4.0, original_max_position_embeddings=32768)
+NAMES = ("Alder", "Birch", "Cedar", "Elm", "Hazel", "Maple", "Oak", "Pine")
+CODES = ("348129", "760285", "591047", "632914", "175308", "847261", "429583", "986472")
+ORDER = (4, 1, 6, 0, 7, 2, 5, 3)
+OUTPUT = 64
+
+
+def profile(source, dest):
+    """Share the original shards and tokenizer. Only the new config changes."""
+    cfg = json.loads((source / "config.json").read_text())
+    if (cfg["model_type"], cfg["hidden_size"], cfg["num_hidden_layers"],
+        cfg["quantization"]["bits"], cfg.get("rope_scaling")) != ("qwen3", 5120, 40, 4, None):
+        raise ValueError("Expected the unscaled Qwen3-14B 4-bit directory")
+    cfg.update(max_position_embeddings=131072, rope_scaling=YARN)
+    dest.mkdir(exist_ok=False)
+    for f in source.iterdir():
+        if f.is_file() and f.name != "config.json" and not f.name.startswith("."):
+            (dest / f.name).symlink_to(os.path.relpath(f.resolve(), dest.resolve()))
+    (dest / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+
+
+def prompt(tokenizer, length):
+    def ids(s):
+        return tokenizer.encode(s, add_special_tokens=False).ids
+
+    intro = ids("<|im_start|>user\nThere are eight station records among dictionary entries. "
+                "Remember each station's six-digit code. Ignore the dictionary entries.\n")
+    records = [ids(f"\n[Station {name}] code = {code}\n") for name, code in zip(NAMES, CODES)]
+    question = ids("\nList the six-digit codes in this exact station order: "
+                   + ", ".join(NAMES[i] for i in ORDER)
+                   + ". Reply with only the eight numbers separated by spaces."
+                   "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    room = length - len(intro) - len(question) - sum(map(len, records))
+    words = [w for w in Path("/usr/share/dict/web2").read_text().splitlines()
+             if w.isascii() and w.isalpha() and w.islower() and 5 <= len(w) <= 12]
+    filler = ids("\n".join(words[:max(15000, length // 2)]))
+    if room < 0 or room > len(filler):
+        raise ValueError("Prompt length is outside the generator range")
+    tokens, positions, prev = list(intro), [], 0
+    for record, pct in zip(records, (3, 16, 30, 43, 57, 70, 84, 97)):
+        cut = room * pct // 100
+        tokens.extend(filler[prev:cut])
+        positions.append(len(tokens))
+        tokens.extend(record)
+        prev = cut
+    tokens.extend(filler[prev:room])
+    tokens.extend(question)
+    if len(tokens) != length:
+        raise ValueError("Prompt length mismatch")
+    return tokens, positions
+
+
+def score(tokenizer, tokens):
+    eos = next((i for i, x in enumerate(tokens) if x in (151645, 151643)), len(tokens))
+    answer = tokenizer.decode(tokens[:eos], skip_special_tokens=True).strip()
+    expected = [CODES[i] for i in ORDER]
+    found = re.findall(r"(?<!\d)\d{6}(?!\d)", answer)
+    return dict(answer=answer, answer_tokens=eos, expected=expected,
+                correct_positions=sum(a == b for a, b in zip(found, expected)),
+                exact_answer=answer.split() == expected)
+
+
+def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=None, mlx_wired_gib=None):
+    from tokenizers import Tokenizer
+    cfg = json.loads((model / "config.json").read_text())
+    if cfg["hidden_size"] != 5120 or cfg["num_hidden_layers"] != 40 or cfg["quantization"]["bits"] != 4:
+        raise ValueError("Expected Qwen3-14B 4-bit")
+    if total > cfg["max_position_embeddings"] or not 1024 <= total <= 131072:
+        raise ValueError("Outside configured model context")
+    if (total > 40960 and cfg.get("rope_scaling") != YARN):
+        raise ValueError("Expected the 4x YaRN configuration for extended context")
+    if mlx_wired_gib and case != "mlx":
+        raise ValueError("The optional wired limit applies to the BF16 MLX iterator only")
+    tok = Tokenizer.from_file(str(model / "tokenizer.json"))
+    ids, positions = prompt(tok, total - OUTPUT)
+    stamp = compare["fingerprint"]
+    ram = int(capacity["command"]("/usr/sbin/sysctl", "-n", "hw.memsize"))
+    data = dict(engine=case, input_tokens=len(ids), output_length=OUTPUT, total=total,
+                record_positions=positions, prompt_sha256=stamp(ids), model="Qwen3-14B-4bit",
+                rope_scaling=cfg.get("rope_scaling"), mlx_revision=compare["PIN"],
+                prefill_step=2048, ram_bytes=ram, page_bytes=os.sysconf("SC_PAGE_SIZE"),
+                created_unix=int(time.time()), before=compare["pre_run_load"](),
+                swap_before_mib=capacity["swap_used"](), completed=False, samples=[],
+                max_swapout_gib=max_swapout_gib, max_seconds=max_seconds, mlx_wired_gib=mlx_wired_gib,
+                timing="Diagnostic with simultaneous process and whole-Mac memory sampling.")
+    def save():
+        tmp = output.with_suffix(".partial")
+        tmp.write_text(json.dumps(data, indent=2) + "\n")
+        tmp.replace(output)
+
+    start = time.monotonic()
+    data["system_before"] = capacity["sample"](ram, start)
+    save()
+    next_poll = 0.8
+
+    def observe(pid):
+        nonlocal next_poll
+        elapsed = time.monotonic() - start
+        if elapsed < next_poll:
+            return
+        next_poll = elapsed + 1.25
+        sys = capacity["sample"](ram, start)
+        traffic = (sys["swapouts_pages"] - data["system_before"]["swapouts_pages"]) * data["page_bytes"]
+        stop = None
+        if max_swapout_gib and traffic >= max_swapout_gib * 2**30:
+            stop = "whole-Mac swap-out budget"
+        elif max_seconds and elapsed >= max_seconds:
+            stop = "elapsed-time budget"
+        if stop:
+            # on_poll runs before the child is reaped. Only signal this trial's child.
+            data["stopped_by_guard"] = stop
+            data["samples"].append(dict(system=sys, process=None))
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            raise RuntimeError("Diagnostic stopped at its " + stop)
+        proc = None
+        try:
+            raw = subprocess.check_output(["/usr/bin/footprint", "-p", str(pid), "-f", "bytes",
+                                           "--swapped", "--wired"], text=True, timeout=7,
+                                          stderr=subprocess.DEVNULL)
+            rows = capacity["footprint_rows"](raw)
+            if "TOTAL" in rows:
+                proc = dict(seconds=sys["seconds"], rows=rows)
+                proc["estimate"] = estimate(proc)
+        except (subprocess.SubprocessError, OSError, ValueError):
+            pass
+        data["samples"].append(dict(system=sys, process=proc))
+        if len(data["samples"]) % 20 == 0:
+            save()
+
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "ids.json"
+            path.write_text(json.dumps(ids))
+            if case == "mlx" and mlx_wired_gib:
+                requested = mlx_wired_gib * 2**30
+                raw = compare["run"]([compare["BENCH"], "--model-dir", str(model), "--api", "iterator",
+                        "--prompt-ids-file", path, "--prompt-len", str(len(ids)), "--gen-len", str(OUTPUT),
+                        "--prefill-step", "2048", "--wired", str(requested)], on_poll=observe)
+                compare["check"](raw["mlx_swift_lm_commit"] == compare["PIN"], "Unexpected MLX version")
+                compare["check"](raw["wired_limit_bytes"] == requested, "Unconfirmed MLX wired request")
+            elif case == "mlx":
+                raw = compare["mlx"](path, len(ids), OUTPUT, on_poll=observe)
+            elif case == "mlx-q4":
+                raw = compare["run"]([compare["BENCH"], "--model-dir", str(model), "--api", "iterator",
+                        "--prompt-ids-file", path, "--prompt-len", str(len(ids)), "--gen-len", str(OUTPUT),
+                        "--prefill-step", "2048", "--kv-scheme", "affine4"], on_poll=observe)
+                compare["check"](raw["mlx_swift_lm_commit"] == compare["PIN"], "Unexpected MLX version")
+                data["cache"] = raw["kv_cache_end"]
+                compare["check"](data["cache"]["classes"] == {"QuantizedKVCache": 40}, "Expected MLX affine4")
+                compare["check"](data["cache"]["parameters"] == {"QuantizedKVCache bits=4 groupSize=64": 40},
+                                 "Unexpected MLX cache settings")
+            else:
+                opts = ["--kv-bits", "4"] if case == "oscilla-q4" else []
+                raw = compare["native"](path, OUTPUT, *opts, on_poll=observe)
+                data["cache_bits"] = raw.get("kv_bits", 16)
+                data["cache_allocated_bytes"] = raw.get("kv_allocated_bytes")
+                compare["check"](data["cache_bits"] == (4 if opts else 16), "Wrong cache type")
+            compare["check"](raw.get("prompt_len", len(ids)) == len(ids), "Changed input length")
+            tokens = raw["token_ids"]
+            compare["check"](len(tokens) == OUTPUT, "Wrong output length")
+            data.update(completed=True, token_ids=tokens, tokens_sha256=stamp(tokens),
+                        **score(tok, tokens))
+            for key in ("ttft_s", "decode_tps", "peak_rss_bytes", "phys_footprint_peak_bytes"):
+                data[key] = raw.get(key)
+    except (ValueError, OSError, KeyError, RuntimeError) as exc:
+        data["error"] = str(exc).replace(str(model), "<model>").replace(str(Path.home()), "~")
+        raise
+    finally:
+        data["system_after"] = after = capacity["sample"](ram, start)
+        data["swap_after_mib"] = capacity["swap_used"]()
+        data["swapouts_pages"] = after["swapouts_pages"] - data["system_before"]["swapouts_pages"]
+        estimates = [s["process"]["estimate"] for s in data["samples"] if s["process"]]
+        if estimates:
+            data["peak_estimate"] = max(estimates, key=lambda s: s["estimated_resident_bytes"])
+        save()
+        print({k: data.get(k) for k in ("engine", "total", "completed", "error", "ttft_s", "decode_tps",
+               "correct_positions", "exact_answer", "tokens_sha256", "peak_estimate", "swapouts_pages")}, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--make-profile", type=Path)
+    parser.add_argument("--engine", choices=("mlx", "mlx-q4", "oscilla", "oscilla-q4"))
+    parser.add_argument("--total", type=int)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--max-swapout-gib", type=int, help="Stop this trial after this much whole-Mac swap-out")
+    parser.add_argument("--max-seconds", type=int, help="Stop this trial after this many seconds, excluding queue time")
+    parser.add_argument("--mlx-wired-gib", type=int, help="Request an explicit MLX BF16 residency budget in GiB")
+    args = parser.parse_args()
+    if any(v is not None and v <= 0 for v in (args.max_seconds, args.max_swapout_gib, args.mlx_wired_gib)):
+        parser.error("Diagnostic limits must be positive")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    directory = Path(os.environ["OSCILLA_MODEL_DIR"])
+    if args.make_profile:
+        profile(directory, args.make_profile)
+    else:
+        if not args.total or not args.output or not args.engine:
+            parser.error("Supply --engine, --total and --output")
+        if args.output.exists():
+            raise FileExistsError("Choose a fresh output path")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        benchmark(directory, args.engine, args.total, args.output, max_swapout_gib=args.max_swapout_gib,
+                  max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib)

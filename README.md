@@ -7,17 +7,17 @@ A local inference engine for running larger models with longer conversations on 
 Build with Xcode, Swift 6.2 or newer and the MLX dependencies pinned in this checkout. A Metal-capable Apple silicon Mac is required. Set `OSCILLA_MODEL_DIR` to a local aligned model directory. If a shard has an unaligned header, create a **new** directory first.
 
 ```sh
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/prepare-model.py "$SOURCE_MODEL" "$ALIGNED_MODEL"
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/prepare-model.py "$SOURCE_MODEL" "$ALIGNED_MODEL"
 export OSCILLA_MODEL_DIR="$ALIGNED_MODEL"
 export OSCILLA_4B_MODEL_DIR="$REFERENCE_MODEL"
-lockf /private/tmp/oscilla-heavy-inference.lock scripts/check.sh --strict
+lockf -k /private/tmp/oscilla-heavy-inference.lock scripts/check.sh --strict
 ```
 
 The preparation step shares already aligned weight files by hard link when possible. Treat both directories as read-only. It pads the other JSON headers with spaces and verifies that the weight payloads are unchanged. No download or preparation happens during inference.
 
 ```sh
-lockf /private/tmp/oscilla-heavy-inference.lock ./oscilla ask "Explain how a cache works."
-lockf /private/tmp/oscilla-heavy-inference.lock ./oscilla chat
+lockf -k /private/tmp/oscilla-heavy-inference.lock ./oscilla ask "Explain how a cache works."
+lockf -k /private/tmp/oscilla-heavy-inference.lock ./oscilla chat
 ```
 
 The command streams text to standard output. In chat, enter one question per line and use `/quit` to leave. A conversation lives only in that process. The default maximum answer length is 512 tokens. Use `--max-tokens N` to select a different limit. Both the prompt and the output allowance must fit the model’s configured context. The default chat template disables Qwen3 thinking.
@@ -36,9 +36,9 @@ The command streams text to standard output. In chat, enter one question per lin
 For the full correctness comparison, use the 14B folder as `OSCILLA_MODEL_DIR`. Use `--memory-only` to record memory during a single correctness pass without publishing timing. Run the five-pair timing command only on an otherwise idle Mac, with sufficient memory and free disk for swap.
 
 ```sh
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --output .build/correctness.json
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --memory-only --output .build/memory.json
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --measure --output .build/comparison.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --output .build/correctness.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --memory-only --output .build/memory.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/compare.py --measure --output .build/comparison.json
 ```
 
 The fixed-length tests continue past an end marker to compare every requested token. The conversation test stops at the end marker, checks cache reuse and compares a warm answer with a fresh process given the exact full transcript. The long probes use public dictionary entries from the macOS distribution of Webster’s Second International (`web2`) with records at roughly 5%, 50% and 95%. The generator in `tests/fixtures` reproduces the frozen inputs with the public 14B tokenizer. These are narrow retrieval checks. They do not prove general long-context quality.
@@ -54,8 +54,8 @@ For a separate snapshot of the model files while a memory-only run is active, se
 With the aligned 14B model and Python `tokenizers` 0.22.2, the separate capacity probe regenerates the public dictionary prompt in a temporary folder. It first checks that the local tokenizer reproduces the frozen 32K input. Choose a new output path for each run. The total includes 64 generated tokens.
 
 ```sh
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --pairs 2 --output .build/context-limit.json
-lockf /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --resident --output .build/context-memory.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --pairs 2 --output .build/context-limit.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/context_capacity.py --total 40960 --resident --output .build/context-memory.json
 python3 -I scripts/resident_memory.py .build/context-memory.json --output .build/context-resident.json
 ```
 
@@ -64,3 +64,50 @@ Pairs reverse the starting engine each time. Whole-Mac memory, swap and shared w
 The `--resident` pass suppresses speed readings. It samples the child process with macOS `footprint` about once a second. Its raw resident columns use dirty bytes minus swapped or compressed bytes, plus clean and reclaimable bytes. See `man footprint` for definitions.
 
 Use `resident_memory.py` for the working set estimate. Metal can pin mapped weights whose wired bytes exceed all the resident columns for the mapped file row. In each sample, the script counts the larger of those two values for that row, assuming maximum overlap. It uses total wired memory as a floor and then finds the peak. The estimate includes shared pages and can miss brief peaks or file pages held outside the process. Keep it separate from `mincore`, RSS and app footprint. Never add their peaks.
+
+### Try a 128K conversation on Qwen3-14B
+
+The extended profile uses [Qwen's static 4× YaRN settings](https://huggingface.co/Qwen/Qwen3-14B#processing-long-texts). It points to the same aligned model files and has a separate configuration. Choose a new directory outside the source model. Keep the original profile for shorter conversations because scaling can change short answers. The 131,072-token limit includes chat formatting, all prior turns and the next answer allowance. The command rejects an oversized request without dropping any of the prompt.
+
+```sh
+export OSCILLA_MODEL_DIR="$ALIGNED_MODEL"
+python3 -I scripts/long_context.py --make-profile "$EXTENDED_MODEL"
+export OSCILLA_MODEL_DIR="$EXTENDED_MODEL"
+lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/check_long_context.py --output .build/extended-check.json
+lockf -k /private/tmp/oscilla-heavy-inference.lock ./oscilla chat --kv-bits 4 --prompt-file "$PROMPT_FILE"
+```
+
+The optional UTF-8 text file contains the entire first message including the question. Follow-ups use the same cache. Omit the file for interactive chat. Both the original and extended profiles default to BF16 cache storage. Pass `--kv-bits 4` or use `Oscilla(directory:kvBits:)` with 4 to opt into lossy compression. This choice leaves the model weights unchanged.
+
+The separate quick diagnostic checks 128 greedy tokens on the coding prompt under YaRN, file chat, overflow rejection, and fresh replay of compressed follow-ups with and without a capacity increase. Give it a new output path on each run. Use `lockf -k` consistently across projects to keep the same lock file between runs.
+
+The prompt adapter reserves the cache in its final format. In compressed mode it uses the pinned MLX affine cache with two groups of 64 entries per head, BF16 scales and biases. MLX can unpack a layer temporarily for prompt attention. Metal appends directly to these packed arrays and reads them for each following prediction. Cache storage per 14B token is 46,080 bytes in this mode and 163,840 in BF16. Total process memory also includes the weights, work buffers and runtime. Compression can change the selected tokens.
+
+### Compare both cache precisions
+
+Use a Python environment with `tokenizers==0.22.2` and the two Mac release builds. Run one trial at a time. With the aligned base model for 32,768 and the extended profile for 65,536, 98,304 and 131,072, run the following once per total using a fresh results directory. For performance claims use an idle Mac and repeated alternating pairs.
+
+```sh
+(
+for engine in oscilla-q4 mlx-q4 oscilla mlx
+do
+    # Set MLX_BF16_WIRED_GIB=28 to reproduce the separate residency comparison on a 48 GiB Mac.
+    set --
+    if [ "$engine" = mlx ] && [ -n "${MLX_BF16_WIRED_GIB:-}" ]; then
+        set -- --mlx-wired-gib "$MLX_BF16_WIRED_GIB"
+    fi
+    lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/long_context.py \
+        "$@" --max-swapout-gib 48 --max-seconds 1200 \
+        --total "$TOTAL" --engine "$engine" --output "$RESULTS/$TOTAL-$engine.json"
+done
+)
+python3 -I scripts/long_context_report.py "$RESULTS"/*-*.json --output "$RESULTS/summary.json"
+```
+
+The example stops an individual trial after 48 GiB of cumulative swap-out traffic on the whole Mac or 20 minutes of execution. Both limits are optional. The script saves the measurements and the reason for stopping before it exits with an error. A stopped run provides no final speed or accuracy and cannot establish a context limit.
+
+The BF16 MLX iterator also supports an optional `--mlx-wired-gib N` request for a process-local memory residency limit. Leave it unset for the default MLX measurement. For the residency comparison, use the same setting for all four MLX BF16 lengths and keep those results separate from the default runs. The request applies to wired pages and does not cap total process RAM or change system settings. Keep any interrupted trials. The report script checks that the inputs match and accepts one run per engine and context length.
+
+These diagnostics are separate from the milestone tests. Each engine gets the same token IDs and 2,048-token prefill step. The alternate MLX run requests the pinned iterator's `affine4` scheme and verifies the live cache classes and quantization parameters. Each prompt places eight distinct codes at depths from 3% to 97% in dictionary text and requests them in a different order. Retrieval counts six-digit codes in the correct output positions. The exact-answer flag also requires a numbers-only response. This single synthetic task measures recall and provides no general reasoning score. The report compares the answer through the first stop marker and all 64 forced tokens separately. Prompt tokens plus 64 equal the listed total.
+
+Each process is sampled about every 1.25 seconds using the resident estimate above. Simultaneous sampling and other activity affect timing. The first-token timer excludes model loading. Writing speed covers the 63 subsequent tokens, including any after the stop marker. Swap traffic is for the entire Mac. Report slow paging, a failed process and a wrong answer separately.
