@@ -1,0 +1,321 @@
+{
+  "full": {
+    "cases": 32,
+    "exact": 17,
+    "visible_equal": 28,
+    "reference_visible": 31,
+    "generated_visible": 31,
+    "with_expected": 28,
+    "reference_correct": 25,
+    "generated_correct": 25,
+    "changes": [
+      {
+        "name": "memory",
+        "reference_length": 140,
+        "generated_length": 75,
+        "common_prefix": 63,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "change",
+        "reference_length": 100,
+        "generated_length": 100,
+        "common_prefix": 90,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "logic",
+        "reference_length": 70,
+        "generated_length": 68,
+        "common_prefix": 40,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "copy",
+        "reference_length": 56,
+        "generated_length": 56,
+        "common_prefix": 40,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "extra_ordering",
+        "reference_length": 134,
+        "generated_length": 99,
+        "common_prefix": 7,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": false,
+        "generated_correct": false
+      },
+      {
+        "name": "extra_code",
+        "reference_length": 144,
+        "generated_length": 118,
+        "common_prefix": 49,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "extra_time",
+        "reference_length": 384,
+        "generated_length": 384,
+        "common_prefix": 35,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": false,
+        "generated_visible": false,
+        "reference_correct": false,
+        "generated_correct": false
+      },
+      {
+        "name": "extra_filter",
+        "reference_length": 155,
+        "generated_length": 164,
+        "common_prefix": 51,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "extra_revision",
+        "reference_length": 89,
+        "generated_length": 91,
+        "common_prefix": 72,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "moon",
+        "reference_length": 186,
+        "generated_length": 262,
+        "common_prefix": 17,
+        "tokens_equal": false,
+        "visible_equal": false,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "email",
+        "reference_length": 523,
+        "generated_length": 492,
+        "common_prefix": 4,
+        "tokens_equal": false,
+        "visible_equal": false,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "plan",
+        "reference_length": 359,
+        "generated_length": 310,
+        "common_prefix": 66,
+        "tokens_equal": false,
+        "visible_equal": false,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "high_count",
+        "reference_length": 252,
+        "generated_length": 252,
+        "common_prefix": 136,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "high_extra_json",
+        "reference_length": 161,
+        "generated_length": 109,
+        "common_prefix": 5,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      },
+      {
+        "name": "high_extra_logic",
+        "reference_length": 119,
+        "generated_length": 92,
+        "common_prefix": 2,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      }
+    ],
+    "warmup": {
+      "name": "warm",
+      "reference_length": 35,
+      "generated_length": 43,
+      "common_prefix": 10,
+      "tokens_equal": false,
+      "visible_equal": true,
+      "reference_visible": true,
+      "generated_visible": true,
+      "reference_correct": true,
+      "generated_correct": true
+    }
+  },
+  "short": {
+    "cases": 2,
+    "exact": 2,
+    "visible_equal": 2,
+    "reference_visible": 2,
+    "generated_visible": 2,
+    "with_expected": 1,
+    "reference_correct": 1,
+    "generated_correct": 1,
+    "changes": [],
+    "warmup": {
+      "name": "warm",
+      "reference_length": 35,
+      "generated_length": 43,
+      "common_prefix": 10,
+      "tokens_equal": false,
+      "visible_equal": true,
+      "reference_visible": true,
+      "generated_visible": true,
+      "reference_correct": true,
+      "generated_correct": true
+    }
+  },
+  "answers": {
+    "cases": 10,
+    "exact": 6,
+    "visible_equal": 10,
+    "reference_visible": 10,
+    "generated_visible": 10,
+    "with_expected": 10,
+    "reference_correct": 10,
+    "generated_correct": 10,
+    "changes": [
+      {
+        "name": "inventory",
+        "reference_length": 57,
+        "generated_length": 59,
+        "common_prefix": 27,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "python",
+        "reference_length": 114,
+        "generated_length": 114,
+        "common_prefix": 86,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "clock",
+        "reference_length": 317,
+        "generated_length": 321,
+        "common_prefix": 206,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true
+      },
+      {
+        "name": "sql",
+        "reference_length": 86,
+        "generated_length": 86,
+        "common_prefix": 66,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true
+      }
+    ],
+    "warmup": {
+      "name": "warm",
+      "reference_length": 40,
+      "generated_length": 40,
+      "common_prefix": 40,
+      "tokens_equal": true,
+      "visible_equal": true,
+      "reference_visible": true,
+      "generated_visible": true
+    }
+  },
+  "extended": {
+    "cases": 1,
+    "exact": 0,
+    "visible_equal": 1,
+    "reference_visible": 1,
+    "generated_visible": 1,
+    "with_expected": 1,
+    "reference_correct": 1,
+    "generated_correct": 1,
+    "changes": [
+      {
+        "name": "extra_time",
+        "reference_length": 787,
+        "generated_length": 435,
+        "common_prefix": 35,
+        "tokens_equal": false,
+        "visible_equal": true,
+        "reference_visible": true,
+        "generated_visible": true,
+        "reference_correct": true,
+        "generated_correct": true
+      }
+    ],
+    "warmup": {
+      "name": "warm",
+      "reference_length": 35,
+      "generated_length": 43,
+      "common_prefix": 10,
+      "tokens_equal": false,
+      "visible_equal": true,
+      "reference_visible": true,
+      "generated_visible": true,
+      "reference_correct": true,
+      "generated_correct": true
+    }
+  }
+}

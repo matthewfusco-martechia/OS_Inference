@@ -1,5 +1,7 @@
 # OSLO Inkling 2 Mini on the Oscilla engine
 
+The [AWS M4 comparison](../m4/README.md) repeats the standalone Inkling study on a dedicated 24 GiB Mac and checks Qwen3-14B long-context retrieval in a separate engine build.
+
 The [90 tok/s experiment](throughput/README.md) tests lossless decoder-weight storage and parallel depth reductions against the previous tuned profile.
 
 See the [follow-up kernel comparison](kernels/README.md) for repeated 32-prompt trials, new answer checks and the memory cost of larger Metal command buffers. The measurements below describe the initial integration at `eb3227e`.

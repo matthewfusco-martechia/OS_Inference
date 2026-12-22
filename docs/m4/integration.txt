@@ -1,0 +1,9 @@
+swift-driver version: 1.168.6 Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+Target: arm64-apple-macosx27.3.0
+Ran 9 tests in 0.006s
+OK
+Sources/OscillaEngine/Metal/MetalBackend.mm:145:25: warning: 'fastMathEnabled' is deprecated: first deprecated in macOS 15.0 - Use mathMode instead [-Wdeprecated-declarations]
+PASS Inkling scheduling tests linked with Qwen
+Sources/OscillaKernels/MetalContext.swift:247:18: warning: forming 'UnsafeRawPointer' to a variable of type 'V'; this is likely incorrect because 'V' may contain an object reference.
+PASS Qwen checkpoint and Metal pipelines 40 131072 2 1007
+PASS Swift called both C APIs in one process using an Inkling stop-token fixture
