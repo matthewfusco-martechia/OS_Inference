@@ -30,6 +30,22 @@ def validate_rows(tasks, rows, ref, key):
         check(tokens == ref[r["name"]][: t["limit"]], f"token divergence: {key} {r['name']}")
 
 
+def verify_features(features, counts, blocks):
+    # The pinned model visits 48 layers per decode step. Only passes two
+    # and three through its 12-layer core receive message gates.
+    steps, partial = divmod(blocks, 48)
+    check(steps > 0 and not partial, "invalid audit step count")
+    expected = dict(
+        compact=24 + 12 * 2,
+        join=28 * steps,
+        split=48 * steps,
+        mix=48 * steps,
+        depth=(47 + 48) * steps,
+    )
+    for feature in features:
+        check(counts[feature] == expected[feature], "incomplete audit for " + feature)
+
+
 def other_workers(own_pid):
     # A shared lock does not cover independently launched clients. Record only
     # the program names, never their arguments or the user's process list.
@@ -56,6 +72,7 @@ def main():
     )
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--candidate", type=Path, default=BINARY)
     args = parser.parse_args()
     if os.getenv("OSCILLA_SUITE_LOCK") != LOCK:
         os.execv(
@@ -95,7 +112,7 @@ def main():
     output.mkdir(parents=True)
     meta = dict(
         model=model_info(model),
-        binary=fingerprint(BINARY),
+        binary=fingerprint(args.candidate),
         suite=fingerprint(args.suite),
         reference=fingerprint(args.reference) if args.reference else None,
         audit=args.audit,
@@ -118,7 +135,9 @@ def main():
         path = prefix.with_suffix(".jsonl")
         err = prefix.with_suffix(".err")
         env = environment(opts)
-        binary = args.baseline if args.baseline and key in ("mlx", "control") else BINARY
+        frozen = args.baseline and key in ("mlx", "control", "standard", "tuned")
+        binary = args.baseline if frozen else args.candidate
+        check(fingerprint(binary) == meta["baseline" if frozen else "binary"], "binary changed")
         workers = other_workers(None)
         before = sample()
         with path.open("x") as fo, err.open("x") as fe:
@@ -154,10 +173,12 @@ def main():
         validate_rows(tasks, rows, ref, key)
         if args.audit:
             lines = err.read_text().splitlines()
+            features = list(filter(None, opts.get("OSC_STEP", "").split(",")))
             counts = {
                 k: sum(line.startswith(k + " ") and line.endswith(" true") for line in lines)
-                for k in ["expert", "route", "dense q", "dense o", "dense head"]
+                for k in ["expert", "route", "dense q", "dense o", "dense head"] + features
             }
+            verify_features(features, counts, rows[0]["nativeBlocks"])
             check(counts["expert"] == rows[0]["nativeBlocks"], "audit missing")
             if opts["OSC_ROUTE"] == "1":
                 check(counts["route"] >= counts["expert"], "router skipped")

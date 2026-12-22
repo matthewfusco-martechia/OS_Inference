@@ -53,7 +53,7 @@ int main(){
         }
         void activate() {assert(pass==1); ++pass;}
     };
-    for(auto fusion : {Fusion::off,Fusion::paired,Fusion::wide}) {
+    for(auto fusion : {Fusion::off,Fusion::paired,Fusion::wide,Fusion::small}) {
         for(int gate:{2,3}) for(int down:{2,3}) {
             Recorder r;
             encode(r,gate,down,fusion);

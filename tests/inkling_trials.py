@@ -2,12 +2,14 @@
 
 from pathlib import Path
 import sys
+from io import BytesIO
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from inkling_kernels import score, validate_rows
+from inkling_kernels import score, validate_rows, verify_features
 from inkling_profiles import PROFILES, environment, variant
+from inkling_trace import compute_intervals, windows
 
 
 class TrialTests(unittest.TestCase):
@@ -53,6 +55,7 @@ class TrialTests(unittest.TestCase):
             OSC_ROWS_q="8",
             OSC_DENSE="q",
             OSC_AUDIT="1",
+            OSC_STEP="compact,join",
             VMLX_INKLING2_FUSED_ROUTER="0",
             MLX_MAX_OPS_PER_BUFFER="128",
         ):
@@ -61,7 +64,12 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(env["OSC_FUSE"], "off")
             self.assertEqual(env["OSC_AUDIT"], "0")
             self.assertEqual(env["OSC_DENSE"], "")
-            for key in ("OSC_ROWS_q", "MLX_MAX_OPS_PER_BUFFER", "VMLX_INKLING2_FUSED_ROUTER"):
+            for key in (
+                "OSC_ROWS_q",
+                "MLX_MAX_OPS_PER_BUFFER",
+                "VMLX_INKLING2_FUSED_ROUTER",
+                "OSC_STEP",
+            ):
                 self.assertNotIn(key, env)
         self.assertEqual(variant(PROFILES["tuned"])["OSC_DENSE"], "q")
         self.assertNotIn("MLX_MAX_MB_PER_BUFFER", variant(PROFILES["tuned"]))
@@ -73,12 +81,53 @@ class TrialTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 variant(invalid)
 
+    def test_earlier_tuned_profile_is_reproducible(self):
+        prior = variant("tuned")
+        self.assertEqual(prior, variant("paired-route-q-q81"))
+        self.assertNotIn("OSC_STEP", prior)
+        compact = variant(PROFILES["compact"])
+        self.assertEqual(variant("compact"), compact)
+        self.assertEqual(variant("standard"), variant("control"))
+        self.assertEqual(variant("large-buffer"), variant(PROFILES["large-buffer"]))
+        self.assertEqual(compact.pop("OSC_STEP"), "compact,depth")
+        self.assertEqual(prior, compact)
+        current = variant("paired-route-q-q81-compact-join")
+        self.assertEqual(current.pop("OSC_STEP"), "compact,join")
+        self.assertEqual(prior, current)
+
+    def test_require_all_feature_checks(self):
+        counts = dict(compact=48, join=84, split=144, mix=144, depth=285)
+        verify_features(counts.keys(), counts, 144)
+        for name in counts:
+            with self.assertRaisesRegex(ValueError, "incomplete audit for " + name):
+                verify_features(counts.keys(), {**counts, name: counts[name] - 1}, 144)
+
     def test_pooled_rate_skips_one_first_token_per_request(self):
         other = dict(self.row, seconds=3.2)
         stats = score([self.row, other])
         self.assertEqual(stats["tokens"], 6)
         self.assertAlmostEqual(stats["seconds"], 4.4)
         self.assertAlmostEqual(stats["decode_tps"], 1.0)
+
+    def test_trace_uses_only_active_compute_and_resolves_references(self):
+        trace = b"""<table>
+        <row><start-time id="1">0</start-time><duration id="2">1000000000</duration>
+        <gpu-channel-name id="3" fmt="Compute"/><gpu-state id="4" fmt="Active"/>
+        <process id="5" fmt="Other (2)"/></row>
+        <row><start-time ref="1"/><duration ref="2"/><gpu-channel-name ref="3"/>
+        <gpu-state ref="4"/><process id="6" fmt="InklingBench (1)"/></row>
+        <row><start-time ref="1"/><duration ref="2"/><gpu-channel-name ref="3"/>
+        <gpu-state id="7" fmt="Idle"/><process ref="6"/></row></table>"""
+        self.assertEqual(compute_intervals(BytesIO(trace)), [(0.0, 1.0)])
+
+    def test_trace_unions_overlaps_and_counts_only_decode(self):
+        intervals = [(0, 0.4), (0.25, 0.75), (0.9, 1.0)]
+        timing = windows([self.row], intervals, trim=0)["text"]
+        self.assertAlmostEqual(timing["gpu_compute_pct"], 85.0)
+        self.assertAlmostEqual(timing["compute_ms_per_token"], 425.0)
+        self.assertAlmostEqual(timing["gap_ms_per_token"], 75.0)
+        with self.assertRaisesRegex(ValueError, "short"):
+            windows([self.row], [(0.8, 1.0)])
 
 
 if __name__ == "__main__":

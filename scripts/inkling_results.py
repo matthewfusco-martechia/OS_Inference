@@ -49,12 +49,22 @@ def summarize(path, suite, reference):
     for key, group in groups.items():
         speeds = [r["decode_tps"] for r in group]
         totals = [r["seconds"] for r in group]
+        per_request = [
+            (len(row["tokens"]) - 1) / (row["seconds"] - row["first"])
+            for row in responses[key]
+            if len(row["tokens"]) > 1
+        ]
         result["profiles"][key] = dict(
             runs=len(group),
             min_tps=min(speeds),
             max_tps=max(speeds),
             median_tps=statistics.median(speeds),
             runs_at_75=sum(x >= 75 for x in speeds),
+            runs_at_90=sum(x >= 90 for x in speeds),
+            timed_requests=len(per_request),
+            requests_at_90=sum(x >= 90 for x in per_request),
+            min_request_tps=min(per_request, default=None),
+            max_request_tps=max(per_request, default=None),
             mean_suite_s=statistics.mean(totals),
             median_suite_s=statistics.median(totals),
             swapout_bytes=sum(r["swapout_bytes"] for r in group),

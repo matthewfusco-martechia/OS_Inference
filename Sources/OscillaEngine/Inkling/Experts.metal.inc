@@ -74,6 +74,9 @@ PROJ("osc_f2",2,2304,4,4,false,true)
 PROJ("osc_f3",3,2304,2,8,false,true)
 PROJ("osc_f2w",2,2304,8,2,false,true)
 PROJ("osc_f3w",3,2304,4,4,false,true)
+PROJ("osc_f2s",2,2304,4,2,false,true)
+PROJ("osc_f3s",3,2304,2,2,false,true)
+PROJ("osc_d3s",3,1152,8,2,true,false)
 
 kernel void osc_act(device const float *gu [[buffer(0)]],
     device const float *caps [[buffer(1)]], device float *out [[buffer(2)]],

@@ -42,10 +42,11 @@ mkdir -p OsloSpec
 cp "$root/Bench.swift" OsloSpec/
 swift build --disable-automatic-resolution --product OsloSpec -c release -Xcc -DNDEBUG -Xcxx -DNDEBUG -j 10 >"$outdir/swift.log" 2>&1
 out="$work/Packages/OsaurusCore/.build/out/Products/Release"
-mkdir -p "$outdir/runtime"
+runtime="${OSCILLA_INKLING_RUNTIME:-$outdir/runtime}"
+mkdir -p "$runtime"
 name=InklingBench
-cp -c "$out/OsloSpec" "$outdir/runtime/$name.new"
-mv "$outdir/runtime/$name.new" "$outdir/runtime/$name"
+cp -c "$out/OsloSpec" "$runtime/$name.new"
+mv "$runtime/$name.new" "$runtime/$name"
 for bundle in "$out"/*.bundle; do
- cp -cR "$bundle" "$outdir/runtime/"
+ cp -cR "$bundle" "$runtime/"
 done

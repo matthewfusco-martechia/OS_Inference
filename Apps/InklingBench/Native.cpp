@@ -21,6 +21,7 @@ Fusion mode() {
     if (!option) return Fusion::off;
     if (std::string(option)=="paired") return Fusion::paired;
     if (std::string(option)=="wide") return Fusion::wide;
+    if (std::string(option)=="small") return Fusion::small;
     return Fusion::off;
 }
 struct Encoder {
