@@ -44,7 +44,7 @@ def records_for_seed(seed):
     return tuple(map(str, rng.sample(range(100000, 1000000), 8))), tuple(rng.sample(range(8), 8))
 
 
-def prompt(tokenizer, length, seed=0, *, records=None):
+def prompt(tokenizer, length, seed=0, *, records=None, document="dictionary"):
     codes, order = records_for_seed(seed) if records is None else records
 
     def ids(s):
@@ -52,15 +52,31 @@ def prompt(tokenizer, length, seed=0, *, records=None):
 
     intro = ids("<|im_start|>user\nThere are eight station records among dictionary entries. "
                 "Remember each station's six-digit code. Ignore the dictionary entries.\n")
+    if document == "logbook":
+        intro = ids("<|im_start|>user\nFind the eight station records in this maintenance log. "
+                    "Remember each station's six-digit code. Ignore all other numbers.\n")
     records = [ids(f"\n[Station {name}] code = {code}\n") for name, code in zip(NAMES, codes)]
     question = ids("\nList the six-digit codes in this exact station order: "
                    + ", ".join(NAMES[i] for i in order)
                    + ". Reply with only the eight numbers separated by spaces."
                    "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
     room = length - len(intro) - len(question) - sum(map(len, records))
-    words = [w for w in Path("/usr/share/dict/web2").read_text().splitlines()
-             if w.isascii() and w.isalpha() and w.islower() and 5 <= len(w) <= 12]
-    filler = ids("\n".join(words[:max(15000, length // 2)]))
+    if document == "dictionary":
+        words = [w for w in Path("/usr/share/dict/web2").read_text().splitlines()
+                 if w.isascii() and w.isalpha() and w.islower() and 5 <= len(w) <= 12]
+        filler = ids("\n".join(words[:max(15000, length // 2)]))
+    elif document == "logbook":
+        rng = random.Random(seed + 7300)
+        actions = ("inspected", "replaced", "checked", "repaired", "tested", "cleaned")
+        parts = ("valve", "inlet", "battery", "motor", "switch", "gauge", "lock", "fan")
+        notes = ("No further work required.", "Review next month.", "Awaiting a spare.",
+                 "A second technician confirmed the result.", "Documented in the shift report.")
+        filler = ids("\n".join(
+            f"Ticket {rng.randrange(100000, 1000000)}. Team {i % 17} {rng.choice(actions)} "
+            f"the {rng.choice(parts)} in bay {rng.randrange(40)}. {rng.choice(notes)}"
+            for i in range(length // 14 + 1)))
+    else:
+        raise ValueError("Unknown document type")
     if room < 0 or room > len(filler):
         raise ValueError("Prompt length is outside the generator range")
     tokens, positions, prev = list(intro), [], 0
@@ -89,9 +105,11 @@ def score(tokenizer, tokens, seed=0, *, records=None):
 
 
 def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=None, mlx_wired_gib=None,
-              seed=0):
+              seed=0, split_prefill=False, document="dictionary"):
     from tokenizers import Tokenizer
     cfg = json.loads((model / "config.json").read_text())
+    if split_prefill and (case != "oscilla-q4" or cfg.get("rope_scaling") != YARN):
+        raise ValueError("Split prefill requires the extended oscilla-q4 profile")
     if cfg["hidden_size"] != 5120 or cfg["num_hidden_layers"] != 40 or cfg["quantization"]["bits"] != 4:
         raise ValueError("Expected Qwen3-14B 4-bit")
     if total > cfg["max_position_embeddings"] or not 1024 <= total <= 131072:
@@ -101,10 +119,10 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
     if mlx_wired_gib and case not in ("mlx", "mlx-q4"):
         raise ValueError("The optional wired limit applies to the MLX iterator only")
     tok = Tokenizer.from_file(str(model / "tokenizer.json"))
-    ids, positions = prompt(tok, total - OUTPUT, seed)
+    ids, positions = prompt(tok, total - OUTPUT, seed, document=document)
     stamp = compare["fingerprint"]
     ram = int(capacity["command"]("/usr/sbin/sysctl", "-n", "hw.memsize"))
-    data = dict(engine=case, seed=seed, input_tokens=len(ids), output_length=OUTPUT, total=total,
+    data = dict(engine=case, seed=seed, document=document, input_tokens=len(ids), output_length=OUTPUT, total=total,
                 record_positions=positions, prompt_sha256=stamp(ids), model="Qwen3-14B-4bit",
                 rope_scaling=cfg.get("rope_scaling"), mlx_revision=compare["PIN"],
                 prefill_step=2048, ram_bytes=ram, page_bytes=os.sysconf("SC_PAGE_SIZE"),
@@ -191,7 +209,16 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
                                  "Unexpected MLX cache settings")
             else:
                 opts = ["--kv-bits", "4"] if case == "oscilla-q4" else []
+                if split_prefill:
+                    opts.append("--split-prefill")
                 raw = compare["native"](path, OUTPUT, *opts, on_poll=observe)
+                data.update(first_text_s=raw.get("first_text_s"), reused_tokens=raw["reused_tokens"],
+                            split_prefill=raw.get("split_prefill", False),
+                            split_projections=raw.get("split_projections", 0))
+                compare["check"](data["reused_tokens"] == 0, "Expected a fresh prompt")
+                compare["check"](data["split_prefill"] == split_prefill, "Wrong projection mode")
+                if split_prefill and len(ids) > 2048:
+                    compare["check"](data["split_projections"] > 0, "No CPU projections ran")
                 data["cache_bits"] = raw.get("kv_bits", 16)
                 data["cache_allocated_bytes"] = raw.get("kv_allocated_bytes")
                 compare["check"](data["cache_bits"] == (4 if opts else 16), "Wrong cache type")
@@ -224,6 +251,9 @@ if __name__ == "__main__":
     parser.add_argument("--total", type=int)
     parser.add_argument("--seed", type=int, default=0, help="Vary the codes and request order. Zero is the original.")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--document", choices=("dictionary", "logbook"), default="dictionary")
+    parser.add_argument("--split-prefill", action="store_true",
+                        help="Test the extended Qwen3-14B CPU/GPU projection split on a new input")
     parser.add_argument("--max-swapout-gib", type=int, help="Stop this trial after this much whole-Mac swap-out")
     parser.add_argument("--max-seconds", type=int, help="Stop this trial after this many seconds, excluding queue time")
     parser.add_argument("--mlx-wired-gib", type=int, help="Request an explicit MLX residency budget in GiB")
@@ -241,4 +271,5 @@ if __name__ == "__main__":
             raise FileExistsError("Choose a fresh output path")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         benchmark(directory, args.engine, args.total, args.output, max_swapout_gib=args.max_swapout_gib,
-                  max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib, seed=args.seed)
+                  max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib, seed=args.seed,
+                  split_prefill=args.split_prefill, document=args.document)

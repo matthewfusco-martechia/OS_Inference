@@ -14,10 +14,16 @@ public final class Oscilla {
     private var busy = false
 
     package var kvAllocatedBytes: Int { reader.allocatedBytes }
+    package var splitProjectionCount: Int { reader.splitCount?.value ?? 0 }
 
-    public init(directory: URL, kvBits: Int = 16, densePrefill: Bool = false) async throws {
+    public init(directory: URL, kvBits: Int = 16, densePrefill: Bool = false,
+                splitPrefill: Bool = false) async throws {
+        guard !splitPrefill || (!densePrefill && kvBits == 4) else {
+            throw EngineError("Split prefill requires a 4-bit cache and excludes dense prefill")
+        }
         tokenizer = try await AutoTokenizer.from(modelFolder: directory)
-        reader = try await PromptReader(directory: directory, kvBits: kvBits, densePrefill: densePrefill)
+        reader = try await PromptReader(directory: directory, kvBits: kvBits, densePrefill: densePrefill,
+                                        splitPrefill: splitPrefill)
     }
 
     private func turn(_ text: String) throws -> [UInt32] {

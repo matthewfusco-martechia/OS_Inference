@@ -23,7 +23,7 @@ final class NativeHandle {
     }
     deinit { osc_close(value) }
 
-    func promptModel(_ directory: URL, densePrefill: Bool) async throws -> any LanguageModel {
+    func promptModel(_ directory: URL, densePrefill: Bool, split: SplitCount?) async throws -> any LanguageModel {
         let data = try Data(contentsOf: directory.appendingPathComponent("config.json"))
         let base = try JSONDecoder().decode(BaseConfiguration.self, from: data)
         let model = try await LLMModelFactory.shared.typeRegistry.createModel(
@@ -63,11 +63,14 @@ final class NativeHandle {
             }
         }
         try model.update(parameters: ModuleParameters.unflattened(weights), verify: [.all])
-        if densePrefill {
+        if densePrefill || split != nil {
             guard config.layers == 40, config.hidden == 5120, config.intermediate == 17408 else {
-                throw EngineError("Dense prefill is experimental and requires Qwen3-14B")
+                throw EngineError("Experimental prompt projections require Qwen3-14B")
             }
-            try PromptProjection.install(in: model)
+            if split != nil && (config.yarn_factor != 4 || osc_projection_columns(2048, 5120, 5120) == 0) {
+                throw EngineError("Split prefill requires Apple Silicon and 4× YaRN")
+            }
+            try PromptProjection.install(in: model, split: split)
         }
         try model.prepare()
         eval(model)
@@ -77,26 +80,70 @@ final class NativeHandle {
     }
 }
 
+/// Per serial session. Count successful dispatches, including across chunk boundaries.
+final class SplitCount { var value = 0 }
+
 /// Materialize just the projection in use, retaining the original affine4 weights
 /// for small forwards. Never materialize the vocabulary matrix or persist a copy.
 private final class PromptProjection: QuantizedLinear {
+    private var split: SplitCount?
+
     override func callAsFunction(_ x: MLXArray) -> MLXArray {
         guard x.ndim >= 2, x.dim(-2) >= 1024, x.dtype == .bfloat16 else {
             return super.callAsFunction(x)
         }
         let dense = dequantized(weight, scales: scales, biases: biases,
                                 groupSize: groupSize, bits: bits, dtype: x.dtype)
+        if let split, let routed = projectColumns(x, dense) {
+            split.value += 1
+            return routed
+        }
         return matmul(x, dense.T)
     }
 
-    static func install(in model: any LanguageModel) throws {
+    private func projectColumns(_ x: MLXArray, _ dense: MLXArray) -> MLXArray? {
+        guard x.ndim == 3, x.dim(0) == 1, dense.ndim == 2, x.dim(2) == dense.dim(1) else { return nil }
+        let m = x.dim(1), n = dense.dim(0), k = dense.dim(1)
+        let cpu = osc_projection_columns(m, n, k)
+        guard cpu > 0, cpu < n else { return nil }
+
+        // Convert *after* affine4 unpacking so both sides start with identical
+        // BF16 values. The CPU accumulates in Float and MLX rounds the result.
+        let a = x.asType(.float32)
+        let b = dense[..<cpu].asType(.float32)
+        let gpu = matmul(x, dense[cpu...].T)
+        eval(a, b)
+        asyncEval(gpu)
+        let bytes = m * cpu * MemoryLayout<Float>.stride
+        var base: UnsafeMutableRawPointer?
+        guard posix_memalign(&base, Int(getpagesize()), bytes) == 0, let base else { return nil }
+        let ok = withExtendedLifetime((a, b)) {
+            a.asData(access: .noCopyIfContiguous).data.withUnsafeBytes { lhs in
+                b.asData(access: .noCopyIfContiguous).data.withUnsafeBytes { rhs in
+                    osc_project_columns(m, n, k,
+                        OscBuffer(data: UnsafeMutableRawPointer(mutating: lhs.baseAddress), bytes: lhs.count),
+                        OscBuffer(data: UnsafeMutableRawPointer(mutating: rhs.baseAddress), bytes: rhs.count),
+                        OscBuffer(data: base, bytes: bytes))
+                }
+            }
+        }
+        guard ok else { free(base); return nil }
+        let left = MLXArray(rawPointer: base, [1, m, cpu], dtype: .float32) { free(base) }
+        return concatenated([left.asType(.bfloat16), gpu], axis: -1)
+    }
+
+    static func install(in model: any LanguageModel, split: SplitCount?) throws {
         let changes = model.leafModules().flattened().compactMap { (name, module) -> (String, Module)? in
             guard name.hasPrefix("model.layers."), let linear = module as? QuantizedLinear,
                   linear.bits == 4, linear.groupSize == 64, linear.mode == .affine,
                   linear.scales.dtype == .bfloat16, linear.biases?.dtype == .bfloat16,
                   linear.globalScale == nil, linear.bias == nil else { return nil }
-            return (name, PromptProjection(weight: linear.weight, scales: linear.scales, biases: linear.biases,
-                                            groupSize: linear.groupSize, bits: linear.bits))
+            let projection = PromptProjection(weight: linear.weight, scales: linear.scales, biases: linear.biases,
+                                              groupSize: linear.groupSize, bits: linear.bits)
+            // Only K/V from the final layer are needed for non-final chunks.
+            // Keep that layer lazy so MLX can omit all discarded operations.
+            if !name.hasPrefix("model.layers.39.") { projection.split = split }
+            return (name, projection)
         }
         guard changes.count == 40 * 7 else { throw EngineError("Expected seven projections per Qwen3-14B layer") }
         try model.update(modules: ModuleChildren.unflattened(changes), verify: [.noUnusedKeys])
@@ -136,6 +183,7 @@ private final class ChunkKVCache: BaseKVCache {
 /// The Apple adapter uses only the pinned MLX prompt API. C++ validates the
 /// prefix and writes subsequent cache rows through the same evaluated buffers.
 final class PromptReader {
+    let splitCount: SplitCount?
     let handle: NativeHandle
     private let model: any LanguageModel
     private var cache: [BaseKVCache] = []
@@ -151,13 +199,14 @@ final class PromptReader {
         return row + row
     }
 
-    init(directory: URL, kvBits: Int, densePrefill: Bool) async throws {
+    init(directory: URL, kvBits: Int, densePrefill: Bool, splitPrefill: Bool) async throws {
         let native = try NativeHandle(directory)
         guard kvBits == 16 || (kvBits == 4 && native.config.kv_heads == 8)
         else { throw EngineError("Expected a 16-bit cache or a 4-bit cache with 8 KV heads") }
         self.kvBits = kvBits
         handle = native
-        model = try await native.promptModel(directory, densePrefill: densePrefill)
+        splitCount = splitPrefill ? SplitCount() : nil
+        model = try await native.promptModel(directory, densePrefill: densePrefill, split: splitCount)
     }
 
     private func reserve(_ total: Int, keep: Int) {
@@ -203,6 +252,7 @@ final class PromptReader {
     }
 
     func generate(_ prompt: [UInt32], limit: Int, independent: Bool, sink: TokenSink) throws -> Int {
+        splitCount?.value = 0
         let native = handle.value, c = handle.config
         guard !prompt.isEmpty, limit > 0, limit <= Int(c.context),
               prompt.count <= Int(c.context) - limit, prompt.allSatisfy({ $0 < c.vocab })

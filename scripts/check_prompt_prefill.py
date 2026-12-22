@@ -11,7 +11,7 @@ compare = api["compare"]
 check = compare["check"]
 
 
-def verify(model, executable, reference):
+def verify(model, executable, reference, split_prefill=False):
     from tokenizers import Tokenizer
     tok = Tokenizer.from_file(str(model / "tokenizer.json"))
     check(json.loads((model / "config.json").read_text()).get("rope_scaling") == api["YARN"],
@@ -45,15 +45,20 @@ def verify(model, executable, reference):
             files.append(p)
         options = ["--kv-bits", "4", "--max-tokens", "24"]
         additional = [item for p in files[1:] for item in ("--independent-ids", p)]
-        batch = compare["run"]([executable, "probe", files[0], *additional, *options, "--dense-prefill"])
+        mode = "split_prefill" if split_prefill else "dense_prefill"
+        flag = "--split-prefill" if split_prefill else "--dense-prefill"
+        batch = compare["run"]([executable, "probe", files[0], *additional, *options, flag])
         turns = [batch] + batch["independent"]
         check(len(turns) == len(rows), "Missing output")
         results = []
         for (name, ids, reuse, answer), path, turn in zip(rows, files, turns):
             baseline = compare["run"]([reference, "probe", path, *options])
             check(baseline["prompt_ids"] == turn["prompt_ids"] == ids, "Prompt mismatch")
-            check(turn["dense_prefill"] and turn["reused_tokens"] == reuse, f"Wrong reuse for {name}")
-            check(not baseline.get("dense_prefill") and baseline["reused_tokens"] == 0, "Not a fresh control")
+            check(turn[mode] and turn["reused_tokens"] == reuse, f"Wrong reuse for {name}")
+            check(not baseline.get("dense_prefill") and not baseline.get("split_prefill")
+                  and baseline["reused_tokens"] == 0, "Not a fresh control")
+            if split_prefill:
+                check((turn["split_projections"] > 0) == (len(ids) > 2048), f"Wrong path for {name}")
             compare["identical"](baseline, turn, 24)
             tokens = turn["token_ids"]
             stop = next((i for i, t in enumerate(tokens) if t in (151643, 151645)), len(tokens))
@@ -69,11 +74,12 @@ if __name__ == "__main__":
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--executable", type=Path, default=compare["CLI"])
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--split-prefill", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output path")
     os.environ["HF_HUB_OFFLINE"] = "1"
-    results = verify(Path(os.environ["OSCILLA_MODEL_DIR"]), args.executable, args.reference)
+    results = verify(Path(os.environ["OSCILLA_MODEL_DIR"]), args.executable, args.reference, args.split_prefill)
     with args.output.open("x") as out:
         json.dump(results, out, indent=2)
         out.write("\n")

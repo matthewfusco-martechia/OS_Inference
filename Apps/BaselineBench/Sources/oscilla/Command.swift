@@ -13,6 +13,7 @@ private struct Usage: Error, CustomStringConvertible {
 
         All modes accept --kv-bits 16 (default) or --kv-bits 4 (experimental affine cache).
         Add --dense-prefill to test transient BF16 projections on Qwen3-14B.
+        Use --split-prefill with --kv-bits 4 to test CPU/GPU projections on extended Qwen3-14B.
         Set OSCILLA_MODEL_DIR to a local aligned Qwen3 4-bit model directory.
         """) { description = message }
 }
@@ -41,8 +42,10 @@ struct Command {
         var independentFiles: [String] = []
         var stopAtEOS = false
         var densePrefill = false
+        var splitPrefill = false
         while let flag = args.next() {
             if flag == "--dense-prefill" { densePrefill = true; continue }
+            if flag == "--split-prefill" { splitPrefill = true; continue }
             if mode == "probe" && flag == "--stop-at-eos" { stopAtEOS = true; continue }
             guard let value = args.next() else { throw Usage() }
             switch flag {
@@ -63,7 +66,8 @@ struct Command {
         guard let path = ProcessInfo.processInfo.environment["OSCILLA_MODEL_DIR"], !path.isEmpty else {
             throw Usage("Set OSCILLA_MODEL_DIR to the local Qwen3 folder")
         }
-        let session = try await Oscilla(directory: URL(fileURLWithPath: path), kvBits: kvBits, densePrefill: densePrefill)
+        let session = try await Oscilla(directory: URL(fileURLWithPath: path), kvBits: kvBits,
+                                        densePrefill: densePrefill, splitPrefill: splitPrefill)
         func stream(_ text: String) { FileHandle.standardOutput.write(Data(text.utf8)) }
         func ask(_ text: String) throws {
             try session.ask(text, maxTokens: limit, onText: stream)
@@ -102,7 +106,8 @@ struct Command {
                 let memory = ProcessMemorySnapshot.take()
                 return [
                     "engine": "oscilla-cpp-metal", "prefill": "mlx", "prompt_ids": tokens,
-                    "dense_prefill": densePrefill, "prefill_step": 2048,
+                    "dense_prefill": densePrefill, "split_prefill": splitPrefill, "prefill_step": 2048,
+                    "split_projections": session.splitProjectionCount,
                     "kv_bits": kvBits, "kv_allocated_bytes": session.kvAllocatedBytes,
                     "token_ids": result.ids, "reused_tokens": result.reused, "text": text,
                     "ttft_s": first as Any, "first_text_s": visible as Any,

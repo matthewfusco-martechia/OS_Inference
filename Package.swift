@@ -46,7 +46,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "OscillaEngine", linkerSettings: [
-            .linkedFramework("Metal"), .linkedFramework("Foundation")
+            .linkedFramework("Metal"), .linkedFramework("Foundation"), .linkedFramework("Accelerate")
         ]),
         .target(
             name: "OscillaRuntime",

@@ -25,6 +25,13 @@ typedef struct {
 typedef struct { void *data; size_t bytes; } OscBuffer;
 typedef bool (*OscEmit)(void *context, uint32_t token);
 
+// Experimental CPU part of a Qwen3-14B prompt projection. Zero keeps it on the GPU.
+size_t osc_projection_columns(size_t tokens, size_t output, size_t input);
+// Row-major FP32 inputs [tokens,input] and [columns,input], output [tokens,columns].
+// The three buffers must be disjoint. This call is synchronous and retains no data.
+bool osc_project_columns(size_t tokens, size_t output, size_t input,
+                         OscBuffer activations, OscBuffer weights, OscBuffer result);
+
 // Each model is one serial session. Borrowed buffers and names are valid until close.
 // The model files must stay unchanged throughout its lifetime.
 OscModel *osc_open(const char *directory, const char *kernels);
