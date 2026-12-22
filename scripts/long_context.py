@@ -151,10 +151,15 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
                                           stderr=subprocess.DEVNULL)
             rows = capacity["footprint_rows"](raw)
             if "TOTAL" in rows:
-                proc = dict(seconds=sys["seconds"], rows=rows)
-                proc["estimate"] = estimate(proc)
-        except (subprocess.SubprocessError, OSError, ValueError):
+                # Near process exit footprint can return inconsistent counters.
+                # Publish only complete samples so one failure cannot lose the trial.
+                candidate = dict(seconds=sys["seconds"], rows=rows)
+                candidate["estimate"] = estimate(candidate)
+                proc = candidate
+        except (subprocess.SubprocessError, OSError, ValueError, KeyError):
             pass
+        if proc is None:
+            data["missed_process_samples"] = data.get("missed_process_samples", 0) + 1
         data["samples"].append(dict(system=sys, process=proc))
         if len(data["samples"]) % 20 == 0:
             save()
