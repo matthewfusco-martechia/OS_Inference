@@ -83,6 +83,16 @@ The separate quick diagnostic checks 128 greedy tokens on the coding prompt unde
 
 The prompt adapter reserves the cache in its final format. In compressed mode it uses the pinned MLX affine cache with two groups of 64 entries per head, BF16 scales and biases. MLX can unpack a layer temporarily for prompt attention. Metal appends directly to these packed arrays and reads them for each following prediction. Cache storage per 14B token is 46,080 bytes in this mode and 163,840 in BF16. Total process memory also includes the weights, work buffers and runtime. Compression can change the selected tokens.
 
+When an extended 14B prompt needs more than one 2,048-token chunk, each chunk attends to its own original BF16 keys and values and to the unpacked history. Only the 4-bit representation survives the chunk. Short turns still use the standard affine path. Compression is lossy and a different split between turns can change an answer.
+
+During compressed generation, each five-query group can share a single load and unpack of each key and value from position 8,192 onward. Each query has its own softmax state. The generic kernel handles smaller lengths and other head ratios. To compare the two kernels' intermediate results at the partition boundaries on a Mac, run the following from the root of a built checkout.
+
+```sh
+xcrun clang++ -std=c++17 -fobjc-arc -O2 -mmacosx-version-min=14 scripts/check_packed_attention.mm \
+    -framework Metal -framework Foundation -o .build/check-packed-attention
+lockf -k /private/tmp/oscilla-heavy-inference.lock .build/check-packed-attention
+```
+
 ### Compare both cache precisions
 
 Use a Python environment with `tokenizers==0.22.2` and the two Mac release builds. Run one trial at a time. With the aligned base model for 32,768 and the extended profile for 65,536, 98,304 and 131,072, run the following once per total using a fresh results directory. For performance claims use an idle Mac and repeated alternating pairs.
@@ -106,8 +116,30 @@ python3 -I scripts/long_context_report.py "$RESULTS"/*-*.json --output "$RESULTS
 
 The example stops an individual trial after 48 GiB of cumulative swap-out traffic on the whole Mac or 20 minutes of execution. Both limits are optional. The script saves the measurements and the reason for stopping before it exits with an error. A stopped run provides no final speed or accuracy and cannot establish a context limit.
 
-The BF16 MLX iterator also supports an optional `--mlx-wired-gib N` request for a process-local memory residency limit. Leave it unset for the default MLX measurement. For the residency comparison, use the same setting for all four MLX BF16 lengths and keep those results separate from the default runs. The request applies to wired pages and does not cap total process RAM or change system settings. Keep any interrupted trials. The report script checks that the inputs match and accepts one run per engine and context length.
+The MLX iterator with either cache format also supports an optional `--mlx-wired-gib N` request for a process-local memory residency limit. Leave it unset for the default MLX measurement. For a residency comparison, use the same setting for all MLX trials of that cache format and keep those results separate from runs with the original setting. The request applies to wired pages and does not cap total process RAM or change system settings. Keep any interrupted trials. The report script checks that the inputs match and accepts one run per engine and context length.
 
 These diagnostics are separate from the milestone tests. Each engine gets the same token IDs and 2,048-token prefill step. The alternate MLX run requests the pinned iterator's `affine4` scheme and verifies the live cache classes and quantization parameters. Each prompt places eight distinct codes at depths from 3% to 97% in dictionary text and requests them in a different order. Retrieval counts six-digit codes in the correct output positions. The exact-answer flag also requires a numbers-only response. This single synthetic task measures recall and provides no general reasoning score. The report compares the answer through the first stop marker and all 64 forced tokens separately. Prompt tokens plus 64 equal the listed total.
 
 Each process is sampled about every 1.25 seconds using the resident estimate above. Simultaneous sampling and other activity affect timing. The first-token timer excludes model loading. Writing speed covers the 63 subsequent tokens, including any after the stop marker. Swap traffic is for the entire Mac. Report slow paging, a failed process and a wrong answer separately.
+
+To check whether the retrieval score transfers to different codes and a different order, pass the same `--seed` to both runs. Seed 0 reproduces the original prompt. The other seeds keep the dictionary, record positions, instructions and scoring rules fixed. Select the seeds before testing. For each pair, compare the prompt hashes and keep the time to first token separate from decode speed. The 48 GiB Mac example below includes a 22 GiB wired-memory request on MLX to limit paging. Use a fresh results folder.
+
+```sh
+(
+for seed in 0 4101 4102
+do
+    set -- oscilla-q4 mlx-q4
+    if [ "$seed" = 4101 ]; then set -- mlx-q4 oscilla-q4; fi
+    for engine in "$@"
+    do
+        set --
+        if [ "$engine" = mlx-q4 ]; then set -- --mlx-wired-gib 22; fi
+        lockf -k /private/tmp/oscilla-heavy-inference.lock python3 -I scripts/long_context.py \
+            "$@" --engine "$engine" --total 131072 --seed "$seed" --max-swapout-gib 12 --max-seconds 1200 \
+            --output "$RESULTS/$seed-$engine.json"
+    done
+    python3 -I scripts/long_context_report.py "$RESULTS/$seed-oscilla-q4.json" "$RESULTS/$seed-mlx-q4.json" \
+        --output "$RESULTS/summary-$seed.json"
+done
+)
+```

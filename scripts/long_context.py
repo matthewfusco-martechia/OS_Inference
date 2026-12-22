@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import random
 import re
 import runpy
 import signal
@@ -35,15 +36,25 @@ def profile(source, dest):
     (dest / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
 
 
-def prompt(tokenizer, length):
+def records_for_seed(seed):
+    """Seed zero preserves the original inputs. Other seeds change the codes and request order."""
+    if seed == 0:
+        return CODES, ORDER
+    rng = random.Random(seed)
+    return tuple(map(str, rng.sample(range(100000, 1000000), 8))), tuple(rng.sample(range(8), 8))
+
+
+def prompt(tokenizer, length, seed=0):
+    codes, order = records_for_seed(seed)
+
     def ids(s):
         return tokenizer.encode(s, add_special_tokens=False).ids
 
     intro = ids("<|im_start|>user\nThere are eight station records among dictionary entries. "
                 "Remember each station's six-digit code. Ignore the dictionary entries.\n")
-    records = [ids(f"\n[Station {name}] code = {code}\n") for name, code in zip(NAMES, CODES)]
+    records = [ids(f"\n[Station {name}] code = {code}\n") for name, code in zip(NAMES, codes)]
     question = ids("\nList the six-digit codes in this exact station order: "
-                   + ", ".join(NAMES[i] for i in ORDER)
+                   + ", ".join(NAMES[i] for i in order)
                    + ". Reply with only the eight numbers separated by spaces."
                    "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
     room = length - len(intro) - len(question) - sum(map(len, records))
@@ -66,17 +77,19 @@ def prompt(tokenizer, length):
     return tokens, positions
 
 
-def score(tokenizer, tokens):
+def score(tokenizer, tokens, seed=0):
+    codes, order = records_for_seed(seed)
     eos = next((i for i, x in enumerate(tokens) if x in (151645, 151643)), len(tokens))
     answer = tokenizer.decode(tokens[:eos], skip_special_tokens=True).strip()
-    expected = [CODES[i] for i in ORDER]
+    expected = [codes[i] for i in order]
     found = re.findall(r"(?<!\d)\d{6}(?!\d)", answer)
     return dict(answer=answer, answer_tokens=eos, expected=expected,
                 correct_positions=sum(a == b for a, b in zip(found, expected)),
                 exact_answer=answer.split() == expected)
 
 
-def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=None, mlx_wired_gib=None):
+def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=None, mlx_wired_gib=None,
+              seed=0):
     from tokenizers import Tokenizer
     cfg = json.loads((model / "config.json").read_text())
     if cfg["hidden_size"] != 5120 or cfg["num_hidden_layers"] != 40 or cfg["quantization"]["bits"] != 4:
@@ -85,13 +98,13 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
         raise ValueError("Outside configured model context")
     if (total > 40960 and cfg.get("rope_scaling") != YARN):
         raise ValueError("Expected the 4x YaRN configuration for extended context")
-    if mlx_wired_gib and case != "mlx":
-        raise ValueError("The optional wired limit applies to the BF16 MLX iterator only")
+    if mlx_wired_gib and case not in ("mlx", "mlx-q4"):
+        raise ValueError("The optional wired limit applies to the MLX iterator only")
     tok = Tokenizer.from_file(str(model / "tokenizer.json"))
-    ids, positions = prompt(tok, total - OUTPUT)
+    ids, positions = prompt(tok, total - OUTPUT, seed)
     stamp = compare["fingerprint"]
     ram = int(capacity["command"]("/usr/sbin/sysctl", "-n", "hw.memsize"))
-    data = dict(engine=case, input_tokens=len(ids), output_length=OUTPUT, total=total,
+    data = dict(engine=case, seed=seed, input_tokens=len(ids), output_length=OUTPUT, total=total,
                 record_positions=positions, prompt_sha256=stamp(ids), model="Qwen3-14B-4bit",
                 rope_scaling=cfg.get("rope_scaling"), mlx_revision=compare["PIN"],
                 prefill_step=2048, ram_bytes=ram, page_bytes=os.sysconf("SC_PAGE_SIZE"),
@@ -160,10 +173,13 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
             elif case == "mlx":
                 raw = compare["mlx"](path, len(ids), OUTPUT, on_poll=observe)
             elif case == "mlx-q4":
+                wired = ["--wired", str(mlx_wired_gib * 2**30)] if mlx_wired_gib else []
                 raw = compare["run"]([compare["BENCH"], "--model-dir", str(model), "--api", "iterator",
                         "--prompt-ids-file", path, "--prompt-len", str(len(ids)), "--gen-len", str(OUTPUT),
-                        "--prefill-step", "2048", "--kv-scheme", "affine4"], on_poll=observe)
+                        "--prefill-step", "2048", "--kv-scheme", "affine4", *wired], on_poll=observe)
                 compare["check"](raw["mlx_swift_lm_commit"] == compare["PIN"], "Unexpected MLX version")
+                if mlx_wired_gib:
+                    compare["check"](raw["wired_limit_bytes"] == mlx_wired_gib * 2**30, "Unconfirmed MLX wired request")
                 data["cache"] = raw["kv_cache_end"]
                 compare["check"](data["cache"]["classes"] == {"QuantizedKVCache": 40}, "Expected MLX affine4")
                 compare["check"](data["cache"]["parameters"] == {"QuantizedKVCache bits=4 groupSize=64": 40},
@@ -178,7 +194,7 @@ def benchmark(model, case, total, output, *, max_swapout_gib=None, max_seconds=N
             tokens = raw["token_ids"]
             compare["check"](len(tokens) == OUTPUT, "Wrong output length")
             data.update(completed=True, token_ids=tokens, tokens_sha256=stamp(tokens),
-                        **score(tok, tokens))
+                        **score(tok, tokens, seed))
             for key in ("ttft_s", "decode_tps", "peak_rss_bytes", "phys_footprint_peak_bytes"):
                 data[key] = raw.get(key)
     except (ValueError, OSError, KeyError, RuntimeError) as exc:
@@ -201,10 +217,11 @@ if __name__ == "__main__":
     parser.add_argument("--make-profile", type=Path)
     parser.add_argument("--engine", choices=("mlx", "mlx-q4", "oscilla", "oscilla-q4"))
     parser.add_argument("--total", type=int)
+    parser.add_argument("--seed", type=int, default=0, help="Vary the codes and request order. Zero is the original.")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--max-swapout-gib", type=int, help="Stop this trial after this much whole-Mac swap-out")
     parser.add_argument("--max-seconds", type=int, help="Stop this trial after this many seconds, excluding queue time")
-    parser.add_argument("--mlx-wired-gib", type=int, help="Request an explicit MLX BF16 residency budget in GiB")
+    parser.add_argument("--mlx-wired-gib", type=int, help="Request an explicit MLX residency budget in GiB")
     args = parser.parse_args()
     if any(v is not None and v <= 0 for v in (args.max_seconds, args.max_swapout_gib, args.mlx_wired_gib)):
         parser.error("Diagnostic limits must be positive")
@@ -219,4 +236,4 @@ if __name__ == "__main__":
             raise FileExistsError("Choose a fresh output path")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         benchmark(directory, args.engine, args.total, args.output, max_swapout_gib=args.max_swapout_gib,
-                  max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib)
+                  max_seconds=args.max_seconds, mlx_wired_gib=args.mlx_wired_gib, seed=args.seed)
