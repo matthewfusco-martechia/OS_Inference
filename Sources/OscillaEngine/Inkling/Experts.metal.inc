@@ -2,11 +2,11 @@
 using namespace metal;
 // Single-token routed affine projections. Eight expert picks, group size 128.
 // Keep the MLX qmv lane order, including the split three-bit fields.
-template<int BITS,int K,int ROWS,int SG,bool DOWN>
+template<int BITS,int K,int ROWS,int SG,bool DOWN,bool FUSE>
 kernel void projection(device const float *x [[buffer(0)]],
     device const uint *weights [[buffer(1)]], device const bfloat *sc [[buffer(2)]],
     device const bfloat *bi [[buffer(3)]], device const uint *ids [[buffer(4)]],
-    device float *out [[buffer(5)]], uint thread_index_in_simdgroup [[thread_index_in_simdgroup]],
+    device float *out [[buffer(5)]], device const float *caps [[buffer(6)]], uint thread_index_in_simdgroup [[thread_index_in_simdgroup]],
     uint3 threadgroup_position_in_grid [[threadgroup_position_in_grid]],
     uint simdgroup_index_in_threadgroup [[simdgroup_index_in_threadgroup]]) {
 uint lane=thread_index_in_simdgroup;
@@ -47,16 +47,33 @@ for(uint k=lane*V;k<K;k+=32*V){
         result[r]+=float(sc[meta])*dotval+sum*float(bi[meta]);
     }
 }
-for(uint r=0;r<ROWS;++r){
-    float v=simd_sum(result[r]);
-    if(lane==0) out[pick*2304+row0+r]=float(bfloat(v));
+// All lanes participate in both reductions. Apply the original BF16
+// boundary before consuming the adjacent gate/up pair.
+if constexpr(FUSE) {
+    for(uint r=0;r<ROWS;r+=2) {
+        float g=float(bfloat(simd_sum(result[r])));
+        float u=float(bfloat(simd_sum(result[r+1])));
+        if(lane==0) {
+            float a=(tanh(g/caps[0])*caps[0])*(1.f/(1.f+exp(-g)))*(tanh(u/caps[1])*caps[1]);
+            out[pick*1152+(row0+r)/2]=float(bfloat(a));
+        }
+    }
+} else {
+    for(uint r=0;r<ROWS;++r) {
+        float v=simd_sum(result[r]);
+        if(lane==0) out[pick*2304+row0+r]=float(bfloat(v));
+    }
 }
 }
-#define PROJ(NAME,B,K,R,S,D) template [[host_name(NAME)]] kernel void projection<B,K,R,S,D>(device const float*,device const uint*,device const bfloat*,device const bfloat*,device const uint*,device float*,uint,uint3,uint);
-PROJ("osc_g2",2,2304,4,4,false)
-PROJ("osc_g3",3,2304,2,8,false)
-PROJ("osc_d2",2,1152,8,4,true)
-PROJ("osc_d3",3,1152,8,1,true)
+#define PROJ(NAME,B,K,R,S,D,F) template [[host_name(NAME)]] kernel void projection<B,K,R,S,D,F>(device const float*,device const uint*,device const bfloat*,device const bfloat*,device const uint*,device float*,device const float*,uint,uint3,uint);
+PROJ("osc_g2",2,2304,4,4,false,false)
+PROJ("osc_g3",3,2304,2,8,false,false)
+PROJ("osc_d2",2,1152,8,4,true,false)
+PROJ("osc_d3",3,1152,8,1,true,false)
+PROJ("osc_f2",2,2304,4,4,false,true)
+PROJ("osc_f3",3,2304,2,8,false,true)
+PROJ("osc_f2w",2,2304,8,2,false,true)
+PROJ("osc_f3w",3,2304,4,4,false,true)
 
 kernel void osc_act(device const float *gu [[buffer(0)]],
     device const float *caps [[buffer(1)]], device float *out [[buffer(2)]],

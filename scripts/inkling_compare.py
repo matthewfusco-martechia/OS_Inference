@@ -11,6 +11,9 @@ import subprocess as sp
 import sys
 import time
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from inkling_profiles import environment, variant
+
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT/'.build-inkling/runtime/InklingBench'
 LOCK = '/private/tmp/oscilla-heavy-inference.lock'
@@ -77,7 +80,7 @@ def main():
     meta=dict(model=model_info(model),binary=fingerprint(BINARY),suite=fingerprint(args.suite),
               pairs=args.pairs,results=[],mismatches=[])
     if os.environ.get('OSCILLA_SUITE_LOCK')!=LOCK:
-        os.execv('/usr/bin/lockf',['lockf',LOCK,'/usr/bin/env','OSCILLA_SUITE_LOCK='+LOCK,
+        os.execv('/usr/bin/lockf',['lockf','-k',LOCK,'/usr/bin/env','OSCILLA_SUITE_LOCK='+LOCK,
                                   sys.executable,'-I',*sys.argv])
     args.output.mkdir(parents=True)
     expected={}
@@ -87,8 +90,7 @@ def main():
     for i in range(args.pairs):
         for mode in (['mlx','oscilla-hybrid'] if i%2==int(args.native_first) else ['oscilla-hybrid','mlx']):
             stem=args.output/f'{i}-{mode}'
-            env=dict(os.environ,HF_HUB_OFFLINE='1',VMLX_INKLING_ASYNC_EVAL_STRIDE='8',
-                     OSC_INKLING_NATIVE=str(int(mode!='mlx')))
+            env=environment(variant('mlx' if mode=='mlx' else 'control'))
             before=sample()
             with open(stem.with_suffix('.jsonl'),'x') as out,open(stem.with_suffix('.err'),'x') as err:
                 sp.run([BINARY,model,args.suite],stdout=out,stderr=err,check=True,env=env)

@@ -16,11 +16,18 @@ inline Projection projection(int bits, bool down) {
     if (!down && bits==3) return {"osc_g3",2,8};
     throw std::invalid_argument("Expected 2/3-bit expert weights");
 }
+enum class Fusion { off, paired, wide };
+inline Projection fusedProjection(int bits, Fusion fusion) {
+    if (fusion==Fusion::off) return projection(bits,false);
+    if (bits==2) return fusion==Fusion::wide ? Projection{"osc_f2w",8,2} : Projection{"osc_f2",4,4};
+    if (bits==3) return fusion==Fusion::wide ? Projection{"osc_f3w",4,4} : Projection{"osc_f3",2,8};
+    throw std::invalid_argument("Expected 2/3-bit gate weights");
+}
 template<class Encoder>
-void encode(Encoder& e, int gateBits, int downBits) {
-    const auto gate=projection(gateBits,false), down=projection(downBits,true);
+void encode(Encoder& e, int gateBits, int downBits, Fusion fusion=Fusion::off) {
+    const auto gate=fusedProjection(gateBits,fusion), down=projection(downBits,true);
     e.project(gate, false);
-    e.activate();
+    if (fusion==Fusion::off) e.activate();
     e.project(down, true);
 }
 }

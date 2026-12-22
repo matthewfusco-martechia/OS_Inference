@@ -7,6 +7,7 @@
 #include "mlx/c/private/stream.h"
 #include "mlx/primitives.h"
 #include <atomic>
+#include <cstdlib>
 
 namespace {
 using namespace mlx::core;
@@ -14,6 +15,14 @@ std::atomic<uint64_t> calls{0};
 const char* source =
 #include "OscExpert.h"
 ;
+using oscilla::inkling::Fusion;
+Fusion mode() {
+    const char *option=std::getenv("OSC_FUSE");
+    if (!option) return Fusion::off;
+    if (std::string(option)=="paired") return Fusion::paired;
+    if (std::string(option)=="wide") return Fusion::wide;
+    return Fusion::off;
+}
 struct Encoder {
     metal::CommandEncoder& enc;
     metal::Device& device;
@@ -27,6 +36,7 @@ struct Encoder {
         for(int j=0;j<3;++j) enc.set_input_array(in[i+j],1+j);
         enc.set_input_array(in[1],4);
         enc.set_output_array(down ? out : gu,5);
+        enc.set_input_array(in[2],6);
         enc.dispatch_threads(MTL::Size(p.threads(),8,1), MTL::Size(p.block(),1,1));
     }
     void activate() {
@@ -50,12 +60,17 @@ public:
         auto& dev=metal::device(stream().device);
         auto* lib=dev.get_library("osc_inkling_128",[]{return std::string(source);});
         auto& enc=metal::get_command_encoder(stream());
-        array gu({8,2304},float32,nullptr,{}), act({8,1152},float32,nullptr,{});
-        for(auto* a:{&gu,&act,&out}) a->set_data(allocator::malloc(a->nbytes()));
-        enc.add_temporary(gu);
+        static const Fusion fusion=mode();
+        array act({8,1152},float32,nullptr,{});
+        array gu=fusion==Fusion::off ? array({8,2304},float32,nullptr,{}) : act;
+        for(auto* a:{&act,&out}) a->set_data(allocator::malloc(a->nbytes()));
+        if(fusion==Fusion::off) {
+            gu.set_data(allocator::malloc(gu.nbytes()));
+            enc.add_temporary(gu);
+        }
         enc.add_temporary(act);
-        Encoder adapter{enc,dev,lib,in,gu,act,out};
-        oscilla::inkling::encode(adapter,g,d);
+        Encoder adapter{enc,dev,lib,in,fusion==Fusion::off ? gu : act,act,out};
+        oscilla::inkling::encode(adapter,g,d,fusion);
         calls.fetch_add(1,std::memory_order_relaxed);
     }
 };

@@ -42,4 +42,22 @@ int main(){
         auto p=oscilla::inkling::projection(b,d);
         assert(p.threads()%p.block()==0 && p.threads()/32*p.rows==2304);
     }
+
+    using namespace oscilla::inkling;
+    struct Recorder {
+        int pass=0;
+        void project(Projection p, bool down) {
+            assert(p.threads()%p.block()==0 && p.threads()/32*p.rows==2304);
+            assert(down ? pass==1 || pass==2 : pass==0);
+            pass=down ? pass+10 : pass+1;
+        }
+        void activate() {assert(pass==1); ++pass;}
+    };
+    for(auto fusion : {Fusion::off,Fusion::paired,Fusion::wide}) {
+        for(int gate:{2,3}) for(int down:{2,3}) {
+            Recorder r;
+            encode(r,gate,down,fusion);
+            assert(r.pass==(fusion==Fusion::off ? 12 : 11));
+        }
+    }
 }
