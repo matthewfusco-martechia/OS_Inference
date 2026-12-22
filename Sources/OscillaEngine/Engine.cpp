@@ -1,5 +1,6 @@
 #include "Backend.hpp"
 #include <algorithm>
+#include <cmath>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -46,6 +47,19 @@ OscModel *osc_open(const char *directory, const char *kernels) {
 const char *osc_error() { return error.c_str(); }
 void osc_close(OscModel *m) { delete m; }
 OscConfig osc_config(const OscModel *m) { return m->weights.config; }
+bool osc_set_yarn(OscModel *m, const float *freqs, size_t count) {
+    try {
+        require(m && m->weights.config.yarn_factor > 1 && freqs && count == 64 &&
+                m->prefix.empty() && std::all_of(freqs, freqs + count, [](float f) {
+                    return f > 0 && std::isfinite(f);
+                }), "Invalid YaRN frequency table");
+        m->gpu->setYarn(freqs);
+        return true;
+    } catch (const std::exception& e) {
+        error = e.what();
+        return false;
+    }
+}
 size_t osc_shard_count(const OscModel *m) { return m->weights.files.size(); }
 OscBuffer osc_shard(const OscModel *m, size_t i) {
     if (i >= osc_shard_count(m)) return {};
@@ -75,16 +89,19 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
         auto c = m->weights.config;
         require(capacity <= 262144 && count <= capacity && limit <= capacity - count &&
                 count + limit <= c.context, "Request exceeds the cache or model context");
-        require(kv && kvCount == 2 * c.layers, "Expected a K and V buffer per layer");
-        size_t bytes = size_t(c.kv_heads) * capacity * 128 * 2;
-        for (size_t i = 0; i < kvCount; ++i)
-            require(kv[i].data && kv[i].bytes == bytes, "Invalid cache extent");
+        const bool packed = kvCount == 6 * c.layers;
+        require(kv && (packed || kvCount == 2 * c.layers), "Unexpected KV buffer count");
+        const size_t rows = size_t(c.kv_heads) * capacity;
+        for (size_t i = 0; i < kvCount; ++i) {
+            const size_t rowBytes = packed ? (i % 3 == 0 ? 64 : 4) : 256;
+            require(kv[i].data && kv[i].bytes == rows * rowBytes, "Invalid cache extent");
+        }
         require(first < c.vocab && std::all_of(prompt, prompt + count,
                 [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
         m->prefix.assign(prompt, prompt + count);
         if (!emit(context, first) || limit == 1) return true;
         auto& gpu = *m->gpu;
-        gpu.begin(kv, capacity, first);
+        gpu.begin(kv, capacity, first, packed);
         uint32_t queued = 0, previous = first;
         for (uint32_t i = 0; i < limit - 1; ++i) {
             while (queued < limit - 1 && queued < i + 2) {

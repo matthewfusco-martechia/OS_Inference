@@ -2,6 +2,7 @@
 #import <Metal/Metal.h>
 #include "../Backend.hpp"
 #include "WideNorm.hpp"
+#include "LongContext.hpp"
 #include <array>
 #include <cmath>
 #include <unistd.h>
@@ -36,6 +37,8 @@ struct Params {
     uint32_t qBounds[2], gateBounds[2], vHead[2];
     uint32_t zero, one, blocks, vocab;
     float eps, base, scale;
+    uint32_t capacity;
+    float gain;
 };
 static_assert(sizeof(Params) <= 256);
 MTLSize size(NSUInteger x, NSUInteger y = 1, NSUInteger z = 1) { return MTLSizeMake(x,y,z); }
@@ -66,6 +69,9 @@ class MetalBackend final : public Backend {
     Matrix embeddings, output;
     Ref finalNorm;
     Pipeline embed, embedNorm, norm, wide, multi, matvec, qk, rope, onePass, pass1, pass2, silu, argmax;
+    Pipeline yarn, append4, attention4;
+    bool packedCache = false;
+    Buffer frequencies, valueRow;
     Buffer x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf, logits;
     Buffer partials, sums, maxima, parameters, tokens, results;
     static constexpr unsigned ring = 3;
@@ -116,6 +122,7 @@ class MetalBackend final : public Backend {
         }
         x = allocate(2*d); h = allocate(2*d); xn = allocate(2*d); hn = allocate(2*d);
         q = allocate(2*qd); k = allocate(2*kd); nq = allocate(2*qd); nk = allocate(2*kd);
+        valueRow = allocate(2*kd);
         qr = allocate(2*qd); att = allocate(2*qd); r1 = allocate(2*d); r2 = allocate(2*d);
         gate = allocate(2*mid); up = allocate(2*mid); act = allocate(2*mid); xf = allocate(2*d);
         logits = allocate(2*c.vocab);
@@ -123,7 +130,8 @@ class MetalBackend final : public Backend {
         parameters = allocate(ring*256); tokens = allocate(ring*4); results = allocate(ring*4);
         defaults = {0, 0, -1, 0, d, mid, qd, 128, c.heads, c.heads / c.kv_heads, 128, 0,
                     {qd,qd + kd}, {mid,2*mid}, {128,0}, 0, 1, 0, c.vocab,
-                    c.epsilon, std::log2(c.theta), 1.0f / std::sqrt(128.0f)};
+                    c.epsilon, std::log2(c.theta), 1.0f / std::sqrt(128.0f), 0,
+                    1.0f + 0.1f * std::log(c.yarn_factor)};
     }
     void compile(const char *source) {
         NSString *code = [NSString stringWithUTF8String:source];
@@ -135,7 +143,10 @@ class MetalBackend final : public Backend {
                 opts.mathMode = mode == 0 ? MTLMathModeSafe : mode == 1 ? MTLMathModeRelaxed : MTLMathModeFast;
                 if (mode == 2) opts.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsFast;
             } else opts.fastMathEnabled = mode == 2;
-            if (mode == 1) opts.preprocessorMacros = @{@"OSCILLA_SDPA_TK4": @1};
+            if (mode == 1) {
+                opts.preprocessorMacros = @{@"OSCILLA_SDPA_TK4": @1};
+                text = [text stringByAppendingString:[NSString stringWithUTF8String:longContext]];
+            }
             if (mode == 2) text = [text stringByAppendingString:[NSString stringWithUTF8String:wideNorm]];
             NSError *err = nil;
             id<MTLLibrary> lib = [device newLibraryWithSource:text options:opts error:&err];
@@ -159,6 +170,9 @@ class MetalBackend final : public Backend {
         matvec = pipeline(safe, @"qmv_q4_g64_sg2_r4_bf16");
         qk = pipeline(fast, @"rms_norm_qk_n4_bf16");
         rope = pipeline(relaxed, @"rope_qk_bf16");
+        yarn = pipeline(relaxed, @"osc_yarn");
+        append4 = pipeline(relaxed, @"osc_cache_append4");
+        attention4 = pipeline(relaxed, @"osc_cache_attention4");
         onePass = pipeline(relaxed, @"sdpa_one_query_d128_bn32_bf16");
         pass1 = pipeline(relaxed, @"sdpa_two_pass_1_d128_bf16");
         pass2 = pipeline(relaxed, @"sdpa_two_pass_2_d128_bf16");
@@ -185,9 +199,18 @@ public:
         }
     }
 
-    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first) override {
-        for (uint32_t i = 0; i < 2*c.layers; ++i) cache.push_back(wrap(kv[i].data, kv[i].bytes));
-        defaults.headStride = defaults.vHead[1] = capacity * 128;
+    void setYarn(const float *freqs) override {
+        frequencies = allocate(64 * sizeof(float));
+        memcpy(frequencies.contents, freqs, 64 * sizeof(float));
+    }
+    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) override {
+        require(c.yarn_factor == 1.0f || frequencies != nil, "Missing YaRN frequencies");
+        packedCache = packed;
+        for (uint32_t i = 0; i < (packed ? 6 : 2)*c.layers; ++i)
+            cache.push_back(wrap(kv[i].data, kv[i].bytes));
+        defaults.capacity = capacity;
+        defaults.headStride = defaults.vHead[1] = packed ? 128 : capacity * 128;
+        defaults.stride = packed ? 0 : 128;
         *(uint32_t *)tokens.contents = first;
     }
     void submit(uint32_t position, uint32_t step) override;
@@ -224,6 +247,7 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
         p->count = position + 1;
         p->next = (s+1) % ring;
         p->blocks = attentionBlocks(gpu, p->count, p->gqa);
+        if (packedCache && !p->blocks) p->blocks = 32;
         Command cb = [queue commandBuffer];
         auto enc = [cb computeCommandEncoder];
         require(enc != nil, "Cannot create Metal command encoder");
@@ -257,20 +281,34 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
         }
         for (unsigned i = 0; i < c.layers; ++i) {
             const auto& l = layers[i];
-            Ref keys(cache[2*i]), values(cache[2*i+1]);
+            const unsigned j = (packedCache ? 6 : 2) * i;
+            // Stage the normalized key in the now unused K projection buffer.
+            Ref keys(packedCache ? k : cache[j]), values(packedCache ? valueRow : cache[j+1]);
             dispatch(multi, {l.q.weight,l.q.scale,l.q.bias,q, l.k.weight,l.k.scale,l.k.bias,k,
                 l.v.weight,l.v.scale,l.v.bias,values, xn,PARAM(hidden),PARAM(qBounds),PARAM(stride),
                 PARAM(position),PARAM(vHead)}, size(1,(qd+2*kd)/8),size(64));
             dispatch(qk, {q,k,l.qNorm,l.kNorm,nq,nk,PARAM(eps),PARAM(headDim),PARAM(heads)},
                      size(c.heads+c.kv_heads),size(32));
-            dispatch(rope, {nq,nk,qr,keys,PARAM(position),PARAM(base),PARAM(heads),PARAM(stride),PARAM(headStride)},
-                     size(1,c.heads+c.kv_heads),size(64));
-            if (!p->blocks) {
+            if (frequencies)
+                dispatch(yarn, {nq,nk,qr,keys,PARAM(position),frequencies,PARAM(heads),PARAM(stride),
+                    PARAM(headStride),PARAM(gain)},size(1,c.heads+c.kv_heads),size(64));
+            else
+                dispatch(rope, {nq,nk,qr,keys,PARAM(position),PARAM(base),PARAM(heads),PARAM(stride),PARAM(headStride)},
+                         size(1,c.heads+c.kv_heads),size(64));
+            if (packedCache) {
+                dispatch(append4, {keys,values,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],
+                    cache[j+5],PARAM(capacity),PARAM(position)},size(c.kv_heads*2,2),size(32));
+                dispatch(attention4, {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+                    partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+                    size(c.kv_heads,1,p->blocks),size(32,p->gqa));
+            } else if (!p->blocks) {
                 dispatch(onePass, {qr,keys,values,att,PARAM(gqa),PARAM(count),PARAM(headStride),
                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.heads),size(1024));
             } else {
                 dispatch(pass1, {qr,keys,values,partials,sums,maxima,PARAM(count),PARAM(headStride),
                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.kv_heads,1,p->blocks),size(32,p->gqa));
+            }
+            if (p->blocks) {
                 dispatch(pass2, {partials,sums,maxima,att,PARAM(blocks),PARAM(zero)}, size(c.heads),size(1024));
             }
             proj(l.out,att,r1,PARAM(qWidth),d);

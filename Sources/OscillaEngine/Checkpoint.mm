@@ -31,14 +31,22 @@ OscConfig config(NSDictionary *d) {
     require([d[@"model_type"] isEqual:@"qwen3"] && integer(q[@"bits"]) == 4 &&
             integer(q[@"group_size"]) == 64 && integer(d[@"head_dim"]) == 128 &&
             (!q[@"mode"] || [q[@"mode"] isEqual:@"affine"]) &&
-            (!d[@"rope_scaling"] || d[@"rope_scaling"] == [NSNull null]) &&
             ![d[@"use_sliding_window"] boolValue] && ![d[@"attention_bias"] boolValue] &&
             [d[@"hidden_act"] isEqual:@"silu"], "Requires dense Qwen3 BF16 with affine 4-bit group-64 weights");
     auto field = [&](NSString *key) { return uint32_t(integer(d[key])); };
     OscConfig c{field(@"hidden_size"), field(@"intermediate_size"), field(@"num_hidden_layers"),
         field(@"num_attention_heads"), field(@"num_key_value_heads"), field(@"vocab_size"),
         field(@"max_position_embeddings"), positive(d[@"rms_norm_eps"]), positive(d[@"rope_theta"]),
-        bool(integer(d[@"tie_word_embeddings"], 1))};
+        bool(integer(d[@"tie_word_embeddings"], 1)), 1.0f};
+    if (d[@"rope_scaling"] && d[@"rope_scaling"] != [NSNull null]) {
+        NSDictionary *rope = object(d[@"rope_scaling"]);
+        require(rope.count == 3 && [rope[@"rope_type"] isEqual:@"yarn"] &&
+                integer(rope[@"original_max_position_embeddings"]) == 32768 &&
+                integer(rope[@"factor"]) == 4 && c.context == 131072 &&
+                c.hidden == 5120 && c.layers == 40 && c.kv_heads == 8,
+                "Expected the Qwen3-14B 128K YaRN profile from scripts/long_context.py");
+        c.yarn_factor = 4.0f;
+    }
     require(c.hidden && c.hidden <= 8192 && c.hidden % 512 == 0 && c.intermediate &&
             c.intermediate <= 65536 && c.intermediate % 512 == 0 && c.layers && c.layers <= 128 &&
             c.kv_heads && c.heads && c.heads <= 128 && c.heads % c.kv_heads == 0 &&

@@ -28,6 +28,16 @@ final class NativeHandle {
         let base = try JSONDecoder().decode(BaseConfiguration.self, from: data)
         let model = try await LLMModelFactory.shared.typeRegistry.createModel(
             configuration: data, modelType: base.modelType)
+        if config.yarn_factor > 1 {
+            // Use the same frequency generation as Qwen3 prefill down to Float rounding.
+            let rope = YarnRoPE(dimensions: 128, maxPositionEmbeddings: Int(config.context),
+                                base: config.theta, scalingFactor: config.yarn_factor,
+                                originalMaxPositionEmbeddings: 32768)
+            guard let table = rope.innerState().first(where: { $0.size == 64 && $0.dtype == .float32 }),
+                  table.asArray(Float.self).withUnsafeBufferPointer({
+                      osc_set_yarn(value, $0.baseAddress, $0.count)
+                  }) else { throw EngineError("Invalid Qwen3 YaRN frequencies") }
+        }
         let files = (0 ..< osc_shard_count(value)).map { index in
             let s = osc_shard(value, index)
             return MLXArray(rawPointer: s.data!, [s.bytes / 4], dtype: .uint32) { [self] in
@@ -66,11 +76,22 @@ final class NativeHandle {
 final class PromptReader {
     let handle: NativeHandle
     private let model: any LanguageModel
-    private var cache: [KVCacheSimple] = []
+    private var cache: [BaseKVCache] = []
     private var capacity = 0
+    let kvBits: Int
+    var allocatedBytes: Int { cache.flatMap { $0.innerState() }.reduce(0) { $0 + $1.nbytes } }
+    private var layout: [(Int, DType)] {
+        let row: [(Int, DType)] = kvBits == 4
+            ? [(16, .uint32), (2, .bfloat16), (2, .bfloat16)]
+            : [(128, .bfloat16)]
+        return row + row
+    }
 
-    init(directory: URL) async throws {
+    init(directory: URL, kvBits: Int) async throws {
         let native = try NativeHandle(directory)
+        guard kvBits == 16 || (kvBits == 4 && native.config.kv_heads == 8)
+        else { throw EngineError("Expected a 16-bit cache or a 4-bit cache with 8 KV heads") }
+        self.kvBits = kvBits
         handle = native
         model = try await native.promptModel(directory)
     }
@@ -78,11 +99,17 @@ final class PromptReader {
     private func reserve(_ total: Int, keep: Int) {
         let c = handle.config
         if capacity < total {
-            capacity = ((min(Int(c.context), total + 1024) + 255) / 256) * 256
-            let shape = [1, Int(c.kv_heads), capacity, 128]
-            if cache.isEmpty { cache = (0 ..< c.layers).map { _ in KVCacheSimple() } }
+            // Even a single scale array must span whole 16 KiB Metal pages.
+            let step = kvBits == 4 ? 512 : 256
+            capacity = ((min(Int(c.context), total + 1024) + step - 1) / step) * step
+            if cache.isEmpty {
+                cache = (0 ..< c.layers).map { _ -> BaseKVCache in
+                    if kvBits == 4 { return QuantizedKVCache(groupSize: 64, bits: 4) }
+                    return KVCacheSimple()
+                }
+            }
             for layer in cache {
-                let next = [MLXArray.zeros(shape, dtype: .bfloat16), MLXArray.zeros(shape, dtype: .bfloat16)]
+                let next = layout.map { MLXArray.zeros([1, Int(c.kv_heads), capacity, $0.0], dtype: $0.1) }
                 if keep > 0 {
                     for (i, old) in layer.innerState().enumerated() {
                         next[i][.ellipsis, ..<keep, 0...] = old[.ellipsis, ..<keep, 0...]
@@ -118,11 +145,13 @@ final class PromptReader {
         let tensors = cache.flatMap { $0.innerState() }
         eval(tensors)
         guard cache.allSatisfy({ $0.offset == prompt.count }) else { throw EngineError("Incomplete prompt cache") }
-        let buffers = try tensors.map { array -> OscBuffer in
+        let rows = layout
+        let buffers = try tensors.enumerated().map { i, array -> OscBuffer in
+            let (width, dtype) = rows[i % rows.count]
             let view = array.asData(access: .noCopy)
-            guard array.dtype == .bfloat16, view.shape == [1, Int(c.kv_heads), capacity, 128],
-                  Array(view.strides.suffix(3)) == [capacity * 128, 128, 1]
-            else { throw EngineError("Expected a contiguous BF16 KV cache") }
+            guard array.dtype == dtype, view.shape == [1, Int(c.kv_heads), capacity, width],
+                  Array(view.strides.suffix(3)) == [capacity * width, width, 1]
+            else { throw EngineError("Unexpected KV cache layout") }
             return view.data.withUnsafeBytes {
                 OscBuffer(data: UnsafeMutableRawPointer(mutating: $0.baseAddress), bytes: $0.count)
             }

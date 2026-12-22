@@ -13,9 +13,11 @@ public final class Oscilla {
     private var history: [UInt32] = []
     private var busy = false
 
-    public init(directory: URL) async throws {
+    package var kvAllocatedBytes: Int { reader.allocatedBytes }
+
+    public init(directory: URL, kvBits: Int = 16) async throws {
         tokenizer = try await AutoTokenizer.from(modelFolder: directory)
-        reader = try await PromptReader(directory: directory)
+        reader = try await PromptReader(directory: directory, kvBits: kvBits)
     }
 
     private func turn(_ text: String) throws -> [UInt32] {

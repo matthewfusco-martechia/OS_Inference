@@ -38,7 +38,8 @@ Checkpoint readCheckpoint(const char *path);
 class Backend {
 public:
     virtual ~Backend() = default;
-    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first) = 0;
+    virtual void setYarn(const float *frequencies) = 0;
+    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) = 0;
     virtual void submit(uint32_t position, uint32_t step) = 0;
     virtual uint32_t wait(uint32_t step) = 0;
     virtual void finish() = 0;

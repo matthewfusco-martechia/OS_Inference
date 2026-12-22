@@ -7,9 +7,10 @@ private struct Usage: Error, CustomStringConvertible {
     init(_ message: String = """
         Usage
           oscilla ask "prompt" [--max-tokens N] [--follow-up "question"]
-          oscilla chat [--max-tokens N]
+          oscilla chat [--max-tokens N] [--prompt-file PATH]
           oscilla probe FILE.ids.json [--max-tokens N] [--follow-up "question"] [--stop-at-eos]
 
+        All modes accept --kv-bits 16 (default) or --kv-bits 4 (experimental affine cache).
         Set OSCILLA_MODEL_DIR to a local aligned Qwen3 4-bit model directory.
         """) { description = message }
 }
@@ -32,12 +33,19 @@ struct Command {
         let input = mode == "chat" ? "" : args.next()
         guard let input else { throw Usage() }
         var limit = mode == "probe" ? 64 : 512
+        var kvBits = 16
+        var promptFile: String?
         var follow: String?
         var stopAtEOS = false
         while let flag = args.next() {
             if mode == "probe" && flag == "--stop-at-eos" { stopAtEOS = true; continue }
             guard let value = args.next() else { throw Usage() }
             switch flag {
+            case "--prompt-file" where mode == "chat" && promptFile == nil:
+                promptFile = value
+            case "--kv-bits":
+                guard let bits = Int(value), bits == 4 || bits == 16 else { throw Usage("Expected --kv-bits 4 or 16") }
+                kvBits = bits
             case "--max-tokens":
                 guard let n = Int(value), n > 0 else { throw Usage("Expected a positive token count") }
                 limit = n
@@ -48,7 +56,7 @@ struct Command {
         guard let path = ProcessInfo.processInfo.environment["OSCILLA_MODEL_DIR"], !path.isEmpty else {
             throw Usage("Set OSCILLA_MODEL_DIR to the local Qwen3 folder")
         }
-        let session = try await Oscilla(directory: URL(fileURLWithPath: path))
+        let session = try await Oscilla(directory: URL(fileURLWithPath: path), kvBits: kvBits)
         func stream(_ text: String) { FileHandle.standardOutput.write(Data(text.utf8)) }
         func ask(_ text: String) throws {
             try session.ask(text, maxTokens: limit, onText: stream)
@@ -58,6 +66,10 @@ struct Command {
             try ask(input)
             if let follow { try ask(follow) }
         } else if mode == "chat" {
+            if let promptFile {
+                // A large prompt may exceed the OS argument or interactive line limit.
+                try ask(String(contentsOf: URL(fileURLWithPath: promptFile), encoding: .utf8))
+            }
             while true {
                 if isatty(STDIN_FILENO) != 0 { stream("> ") }
                 guard let line = readLine(), line != "/quit" else { break }
@@ -83,6 +95,7 @@ struct Command {
                 let memory = ProcessMemorySnapshot.take()
                 return [
                     "engine": "oscilla-cpp-metal", "prefill": "mlx", "prompt_ids": tokens,
+                    "kv_bits": kvBits, "kv_allocated_bytes": session.kvAllocatedBytes,
                     "token_ids": result.ids, "reused_tokens": result.reused, "text": text,
                     "ttft_s": first as Any, "first_text_s": visible as Any,
                     "decode_tps": last > (first ?? last) ? Double(result.ids.count - 1) / (last - (first ?? 0)) : 0,
