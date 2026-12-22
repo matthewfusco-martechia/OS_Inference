@@ -60,6 +60,25 @@ def other_workers(own_pid):
     return names
 
 
+def quiet_start():
+    """Bound the wait under the shared lock. Look for work outside the queue."""
+    previous = sample()
+    for _ in range(5):
+        time.sleep(1)
+        current = sample()
+        if (
+            current["gpu_pct"] is not None
+            and current["gpu_pct"] <= 5
+            and previous["gpu_pct"] is not None
+            and previous["gpu_pct"] <= 5
+            and current["swapout_pages"] == previous["swapout_pages"]
+            and not other_workers(None)
+        ):
+            return current
+        previous = current
+    raise ValueError("GPU busy, activity unavailable or swap-outs detected. Skipping launch.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -71,6 +90,11 @@ def main():
         help="Exact token archive. Omit only for a fresh comparison starting with mlx.",
     )
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument(
+        "--require-idle",
+        action="store_true",
+        help="Check for a quiet GPU and stable swap counter before each launch.",
+    )
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--candidate", type=Path, default=BINARY)
     args = parser.parse_args()
@@ -116,6 +140,7 @@ def main():
         suite=fingerprint(args.suite),
         reference=fingerprint(args.reference) if args.reference else None,
         audit=args.audit,
+        require_idle=args.require_idle,
         planned=args.variants,
         runs=[],
     )
@@ -139,7 +164,7 @@ def main():
         binary = args.baseline if frozen else args.candidate
         check(fingerprint(binary) == meta["baseline" if frozen else "binary"], "binary changed")
         workers = other_workers(None)
-        before = sample()
+        before = quiet_start() if args.require_idle else sample()
         with path.open("x") as fo, err.open("x") as fe:
             # Bound the lifetime of this child only. Never stop a different session.
             with subprocess.Popen([binary, model, suite], stdout=fo, stderr=fe, env=env) as proc:

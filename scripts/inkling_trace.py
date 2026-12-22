@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inkling_compare import BINARY, LOCK, ROOT, check, fingerprint, model_info, sample
-from inkling_kernels import validate_rows
+from inkling_kernels import quiet_start, validate_rows
 from inkling_profiles import environment, variant
 
 
@@ -83,6 +83,11 @@ def main():
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, default=BINARY)
     parser.add_argument("--profile", default="compact")
+    parser.add_argument(
+        "--require-idle",
+        action="store_true",
+        help="Check for a quiet GPU and stable swap counter before recording.",
+    )
     args = parser.parse_args()
     if os.environ.get("OSCILLA_SUITE_LOCK") != LOCK:
         os.execv(
@@ -112,6 +117,7 @@ def main():
         reference=fingerprint(args.reference),
         key=args.profile,
         options=opts,
+        require_idle=args.require_idle,
     )
     arguments = [arg for k, v in opts.items() for arg in ("--env", f"{k}={v}")]
     # Keep the system trace and generated text in a private temporary directory.
@@ -119,7 +125,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="inkling-timing-") as temp:
         work = Path(temp)
         trace, log, xml = work / "timing.trace", work / "answers.jsonl", work / "intervals.xml"
-        before = sample()
+        before = quiet_start() if args.require_idle else sample()
         subprocess.run(
             [
                 "xcrun",

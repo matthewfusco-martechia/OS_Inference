@@ -1,0 +1,210 @@
+{
+  "model": {
+    "bytes": 8900222485,
+    "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+    "visits": {
+      "gate_up_proj.2": 30,
+      "down_proj.2": 12,
+      "down_proj.3": 36,
+      "gate_up_proj.3": 18
+    }
+  },
+  "binary": "0bef6f1ac90b0667e99a847bfd89951397040fffb910a40b5794f29226105b04",
+  "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+  "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+  "audit": false,
+  "planned": [
+    "tuned",
+    "paired-route-q-q81-compact-depth",
+    "paired-route-q-q81-compact-depth",
+    "tuned"
+  ],
+  "runs": [
+    {
+      "key": "tuned",
+      "before": {
+        "unix": 1797952086.853787,
+        "swapout_pages": 216794492,
+        "gpu_pct": 0
+      },
+      "after": {
+        "unix": 1797952096.3999062,
+        "swapout_pages": 216794492,
+        "gpu_pct": 99
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 2,
+      "tokens": 517,
+      "seconds": 7.156586874742061,
+      "decode_tps": 75.74534012489083,
+      "median_first_s": 0.17874437500722706,
+      "median_visible_s": 1.9073989166645333,
+      "median_end_s": 3.5782934373710304,
+      "peak_mlx_bytes": 9524981632,
+      "native_blocks": 24816,
+      "visible_answers": 2
+    },
+    {
+      "key": "paired-route-q-q81-compact-depth",
+      "before": {
+        "unix": 1797952096.602415,
+        "swapout_pages": 216794492,
+        "gpu_pct": 0
+      },
+      "after": {
+        "unix": 1797952105.859652,
+        "swapout_pages": 216794492,
+        "gpu_pct": 98
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 2,
+      "tokens": 517,
+      "seconds": 6.898457291768864,
+      "decode_tps": 78.79107864604288,
+      "median_first_s": 0.18109214585274458,
+      "median_visible_s": 1.839917395845987,
+      "median_end_s": 3.449228645884432,
+      "peak_mlx_bytes": 9510775584,
+      "native_blocks": 24816,
+      "visible_answers": 2
+    },
+    {
+      "key": "paired-route-q-q81-compact-depth",
+      "before": {
+        "unix": 1797952106.022571,
+        "swapout_pages": 216794492,
+        "gpu_pct": 0
+      },
+      "after": {
+        "unix": 1797952115.446947,
+        "swapout_pages": 216794492,
+        "gpu_pct": 99
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 2,
+      "tokens": 517,
+      "seconds": 6.935847416752949,
+      "decode_tps": 78.26121263867807,
+      "median_first_s": 0.1776603541802615,
+      "median_visible_s": 1.8404276666697115,
+      "median_end_s": 3.4679237083764747,
+      "peak_mlx_bytes": 9510830880,
+      "native_blocks": 24816,
+      "visible_answers": 2
+    },
+    {
+      "key": "tuned",
+      "before": {
+        "unix": 1797952115.6371179,
+        "swapout_pages": 216794492,
+        "gpu_pct": 0
+      },
+      "after": {
+        "unix": 1797952125.8811772,
+        "swapout_pages": 216794492,
+        "gpu_pct": 0
+      },
+      "other_workers_seen": [],
+      "swapout_bytes": 0,
+      "tasks": 2,
+      "tokens": 517,
+      "seconds": 7.521876583341509,
+      "decode_tps": 72.22657026400266,
+      "median_first_s": 0.19576831255108118,
+      "median_visible_s": 1.9920301249949262,
+      "median_end_s": 3.7609382916707546,
+      "peak_mlx_bytes": 9522646176,
+      "native_blocks": 24816,
+      "visible_answers": 2
+    }
+  ],
+  "baseline": "0b8dd3506f192d28abe34a42fe724998b0c245e39b454eae3db16c04a8b25481",
+  "settings": {
+    "tuned": {
+      "OSC_INKLING_NATIVE": "1",
+      "OSC_FUSE": "paired",
+      "OSC_DENSE": "q",
+      "OSC_AUDIT": "0",
+      "OSC_ROUTE": "1",
+      "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+      "HF_HUB_OFFLINE": "1",
+      "OSC_ROWS_q": "8",
+      "OSC_SG_q": "1"
+    },
+    "paired-route-q-q81-compact-depth": {
+      "OSC_INKLING_NATIVE": "1",
+      "OSC_FUSE": "paired",
+      "OSC_DENSE": "q",
+      "OSC_AUDIT": "0",
+      "OSC_ROUTE": "1",
+      "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+      "HF_HUB_OFFLINE": "1",
+      "OSC_ROWS_q": "8",
+      "OSC_SG_q": "1",
+      "OSC_STEP": "compact,depth"
+    }
+  },
+  "verified": {
+    "reference_tokens": 517,
+    "cases": 2,
+    "capped": [],
+    "token_sha256": "097362087f5e8f4d8e8b45ca320cee00337fe268d6bd75ceb02e45d8bc106c9a",
+    "profiles": {
+      "tuned": {
+        "runs": 2,
+        "min_tps": 72.22657026400266,
+        "max_tps": 75.74534012489083,
+        "median_tps": 73.98595519444675,
+        "runs_at_75": 1,
+        "runs_at_90": 0,
+        "timed_requests": 4,
+        "requests_at_90": 0,
+        "min_request_tps": 71.31847636306765,
+        "max_request_tps": 76.57901135752415,
+        "mean_suite_s": 7.339231729041785,
+        "median_suite_s": 7.339231729041785,
+        "swapout_bytes": 0,
+        "pooled": {
+          "tasks": 4,
+          "tokens": 1034,
+          "seconds": 14.67846345808357,
+          "decode_tps": 73.94411704658019,
+          "median_first_s": 0.18944597919471562,
+          "median_visible_s": 1.9620344791328534,
+          "median_end_s": 3.637695041601546,
+          "peak_mlx_bytes": 9524981632,
+          "native_blocks": 49632
+        }
+      },
+      "paired-route-q-q81-compact-depth": {
+        "runs": 2,
+        "min_tps": 78.26121263867807,
+        "max_tps": 78.79107864604288,
+        "median_tps": 78.52614564236048,
+        "runs_at_75": 2,
+        "runs_at_90": 0,
+        "timed_requests": 4,
+        "requests_at_90": 0,
+        "min_request_tps": 78.0666769260437,
+        "max_request_tps": 79.69200707026121,
+        "mean_suite_s": 6.917152354260907,
+        "median_suite_s": 6.917152354260907,
+        "swapout_bytes": 0,
+        "pooled": {
+          "tasks": 4,
+          "tokens": 1034,
+          "seconds": 13.834304708521813,
+          "decode_tps": 78.52525180635381,
+          "median_first_s": 0.17844962503295392,
+          "median_visible_s": 1.839917395845987,
+          "median_end_s": 3.4679237083764747,
+          "peak_mlx_bytes": 9510830880,
+          "native_blocks": 49632
+        }
+      }
+    }
+  }
+}

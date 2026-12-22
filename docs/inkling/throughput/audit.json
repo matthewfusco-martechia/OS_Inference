@@ -1,0 +1,253 @@
+{
+  "gatecheck": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "a592e626ab007a5d78ec0ab2cc8c578874364d419d279df3aae429e67a4fd21a",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": true,
+    "planned": [
+      "paired-route-q-q81-compact-join"
+    ],
+    "runs": [
+      {
+        "key": "paired-route-q-q81-compact-join",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,join"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "join": 84
+        }
+      }
+    ]
+  },
+  "gatechecksplit": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "a592e626ab007a5d78ec0ab2cc8c578874364d419d279df3aae429e67a4fd21a",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": true,
+    "planned": [
+      "paired-route-q-q81-compact-split"
+    ],
+    "runs": [
+      {
+        "key": "paired-route-q-q81-compact-split",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,split"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "split": 144
+        }
+      }
+    ]
+  },
+  "gatecheckmix": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "a592e626ab007a5d78ec0ab2cc8c578874364d419d279df3aae429e67a4fd21a",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": true,
+    "planned": [
+      "paired-route-q-q81-compact-mix"
+    ],
+    "runs": [
+      {
+        "key": "paired-route-q-q81-compact-mix",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,mix"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "mix": 144
+        }
+      }
+    ]
+  },
+  "criticalcheck": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "0bef6f1ac90b0667e99a847bfd89951397040fffb910a40b5794f29226105b04",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": true,
+    "planned": [
+      "small-route-q-q81-compact-split-depth",
+      "paired-route-q-q81-compact-depth"
+    ],
+    "runs": [
+      {
+        "key": "small-route-q-q81-compact-split-depth",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "small",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,split,depth"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "split": 144,
+          "depth": 285
+        }
+      },
+      {
+        "key": "paired-route-q-q81-compact-depth",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,depth"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "depth": 285
+        }
+      }
+    ]
+  },
+  "auditfinal": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "0bef6f1ac90b0667e99a847bfd89951397040fffb910a40b5794f29226105b04",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": true,
+    "planned": [
+      "paired-route-q-q81-compact-depth"
+    ],
+    "runs": [
+      {
+        "key": "paired-route-q-q81-compact-depth",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "1",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1",
+          "OSC_STEP": "compact,depth"
+        },
+        "counts": {
+          "expert": 144,
+          "route": 144,
+          "dense q": 312,
+          "dense o": 0,
+          "dense head": 0,
+          "compact": 48,
+          "depth": 285
+        }
+      }
+    ]
+  }
+}

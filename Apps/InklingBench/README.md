@@ -20,6 +20,7 @@ bash Apps/InklingBench/build.sh
 # Set OSCILLA_PYTHON to an environment with the tokenizers package.
 ./oscilla inkling "Explain why the Moon has phases."
 ./oscilla inkling --profile tuned "Explain why the Moon has phases."
+./oscilla inkling --profile compact "Explain why the Moon has phases."
 SUITE=tests/fixtures/inkling-combined.json
 SHORT_SUITE=tests/fixtures/inkling-short.json
 python3 -I scripts/inkling_compare.py "$SUITE" .build-inkling/comparison
@@ -36,17 +37,20 @@ Decode speed pools tokens after the first over time after first-token delivery. 
 |---|---|---|
 | `standard` (default) | `control` | Separate gate/up, activation and down dispatches |
 | `tuned` | `paired-route-q-q81` | Fuse gate/up and activation, pick eight experts in one SIMD group, use the 4-bit attention input projection |
+| `compact` | `paired-route-q-q81-compact-depth` | Add exact BF16 storage for eligible decoder weights and parallel depth attention reductions |
 | `large-buffer` | `paired-route-buffer1024-q-q81` | Same kernels, raise both MLX command-buffer thresholds to 1024 (operations and MiB) |
 
 The fused operation keeps the BF16 rounding points. It removes one dispatch and one temporary array per visit, or 48 dispatches per single-token step. The router resolves ties by smallest expert index and normalizes the original, unbiased scores. The attention input kernel processes eight output rows per SIMD group with one group per threadgroup. The larger buffer setting can increase peak memory. Use the [measured comparisons](../../docs/inkling/kernels/README.md) when choosing a profile.
 
 The dedicated launcher sets these options only in the child process. The separate `wide` fusion, output projection (`o`) and vocabulary (`head`) experiments remain available in the benchmark. Profiles keep the layer passes, selected expert count, cache precision and draft-free generation unchanged.
 
+The [90 tok/s study](../../docs/inkling/throughput/README.md) compares `compact` with `tuned`. It also tests smaller expert threadgroups (`small`), combined Q/K/V projections (`join`), separate message normalization and projection (`split`) and a different message mix (`mix`). These four experiments require explicit benchmark keys. None is part of `compact`. All changes apply only to the isolated Inkling backend.
+
 ## Reproduce the kernel trials
 
 The scripts acquire `/usr/bin/lockf -k /private/tmp/oscilla-heavy-inference.lock` for the entire trial. Use the same persistent file for other heavy jobs and leave `OSCILLA_SUITE_LOCK` unset in the calling shell. A process that removes the file can split the queue across two inodes. Independent software may still compete for resources.
 
-For a historical control, use a Release build of `eb3227e` with its sibling resource bundles. Set BASE to its InklingBench executable. With `--baseline`, the MLX and control arms run that executable and the other arms use the new build. Omit the flag to compare paths inside a single current build. Set REF to the archived JSONL with a name and token array for every case, or use the output of a fresh MLX reference arm from inkling_compare.py. The trial folders must be new.
+For the original control use a Release build of `eb3227e` with its sibling resource bundles. For the previous tuned build use `21eaf98`. Set BASE to the appropriate InklingBench executable. With `--baseline`, the `mlx`, `control`, `standard` and `tuned` keys use that executable. Explicit kernel combinations and `compact` use the candidate. Omit the flag to compare paths inside a single current build. Set REF to the archived JSONL with a name and token array for every case, or use the output of a fresh MLX reference arm from inkling_compare.py. The trial folders must be new.
 
 ```bash
 K=.build-inkling/repeat
@@ -68,3 +72,25 @@ python3 -I scripts/inkling_kernels.py "$K/held" --suite "$K/holdout.json" \
 ```
 
 Audits compare operation outputs with vMLX on a four-token request and synchronize after operations. Exclude them from timings. Timed trials require the expected path, block count, token sequence and stop or length limit. The runner checks for 8 GiB of free space before starting each arm and stops its own child after excessive swap activity (4 GiB systemwide since the start of that arm) or a timeout. Observations of other processes are samples. An idle sample cannot guarantee an idle GPU for the whole run.
+
+## Reproduce the compact profile comparison
+
+Use a separate candidate directory to preserve the previous Release build. Set TUNED to the saved `21eaf98` executable and REF to the reference for the combined suite. The comparison with both profiles in the same binary omits `--baseline`. The summary checks every token and counts how many entire runs and how many individual requests reached 90 tok/s.
+
+```bash
+K=.build-inkling/compact-test
+SUITE=tests/fixtures/inkling-combined.json
+OSCILLA_INKLING_RUNTIME="$PWD/$K/bin" bash Apps/InklingBench/build.sh
+BIN="$K/bin/InklingBench"
+python3 -I scripts/inkling_kernels.py "$K/audit" --candidate "$BIN" --reference "$REF" --audit compact
+python3 -I scripts/inkling_kernels.py "$K/frozen" --require-idle --candidate "$BIN" --baseline "$TUNED" \
+  --suite "$SUITE" --reference "$REF" compact tuned tuned compact
+python3 -I scripts/inkling_kernels.py "$K/same" --require-idle --candidate "$BIN" \
+  --suite "$SUITE" --reference "$REF" tuned compact compact tuned
+for NAME in frozen same; do
+  python3 -I scripts/inkling_results.py "$K/$NAME" --reference "$REF" --suite "$SUITE"
+done
+python3 -I scripts/inkling_trace.py "$K/intervals.json" --candidate "$BIN" --reference "$REF" --require-idle
+```
+
+The optional `--require-idle` check looks for two consecutive GPU samples at or below 5%, a stable swap-out counter and no recognized competing worker. It skips the launch after five unsuccessful one-second intervals. This catches some work outside the shared queue. The trace command checks the short suite against the token reference, estimates the union of GPU compute intervals during each decode and discards the raw system trace. It excludes 50 ms at either end of each window. Compare throughput using untraced runs.

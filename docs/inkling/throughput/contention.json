@@ -1,0 +1,117 @@
+{
+  "trace": {
+    "binary": "0bef6f1ac90b0667e99a847bfd89951397040fffb910a40b5794f29226105b04",
+    "suite": "c88e694883d7c14b28899e3a8de7f38958f6b1d6f7af07817cb3737c53755a54",
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "key": "paired-route-q-q81-compact-depth",
+    "options": {
+      "OSC_INKLING_NATIVE": "1",
+      "OSC_FUSE": "paired",
+      "OSC_DENSE": "q",
+      "OSC_AUDIT": "0",
+      "OSC_ROUTE": "1",
+      "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+      "HF_HUB_OFFLINE": "1",
+      "OSC_ROWS_q": "8",
+      "OSC_SG_q": "1",
+      "OSC_STEP": "compact,depth"
+    },
+    "active_intervals": 32120,
+    "edge_trim_seconds": 0.05,
+    "swapout_bytes": 12170117120,
+    "before_gpu_pct": 100,
+    "cases": {
+      "code_sample": {
+        "decode_tps": 21.343797992024115,
+        "tokens": 301,
+        "gpu_compute_pct": 100.0,
+        "compute_ms_per_token": 46.85201763873919,
+        "gap_ms_per_token": 0.0,
+        "intervals_per_token": 57.04921564477515,
+        "median_interval_us": 9083.999999997872
+      },
+      "count": {
+        "decode_tps": 19.195977308571607,
+        "tokens": 216,
+        "gpu_compute_pct": 99.99999999999999,
+        "compute_ms_per_token": 52.09424786897766,
+        "gap_ms_per_token": 0.0,
+        "intervals_per_token": 57.20375909842717,
+        "median_interval_us": 9440.959000002636
+      }
+    }
+  },
+  "interrupted": {
+    "model": {
+      "bytes": 8900222485,
+      "config": "0eea23cb43a7b3bbb2b597de53c31898f4fc4514ffca95c424744fba8191cced",
+      "visits": {
+        "gate_up_proj.2": 30,
+        "down_proj.2": 12,
+        "down_proj.3": 36,
+        "gate_up_proj.3": 18
+      }
+    },
+    "binary": "0bef6f1ac90b0667e99a847bfd89951397040fffb910a40b5794f29226105b04",
+    "suite": "beff4c3880f1026a1086ad38e0d94b3559a50ebe6109ad593caabd8f56d5d9ba",
+    "reference": "29c1caaa719998bae82bb6283f9f1ff436e277b52a3d291e015e937a2090f641",
+    "audit": false,
+    "planned": [
+      "tuned",
+      "paired-route-q-q81-compact-depth",
+      "paired-route-q-q81-compact-depth-buffer512-stride4",
+      "paired-route-q-q81-compact-depth-buffer512-stride4",
+      "paired-route-q-q81-compact-depth",
+      "tuned"
+    ],
+    "runs": [
+      {
+        "key": "tuned",
+        "options": {
+          "OSC_INKLING_NATIVE": "1",
+          "OSC_FUSE": "paired",
+          "OSC_DENSE": "q",
+          "OSC_AUDIT": "0",
+          "OSC_ROUTE": "1",
+          "VMLX_INKLING_ASYNC_EVAL_STRIDE": "8",
+          "HF_HUB_OFFLINE": "1",
+          "OSC_ROWS_q": "8",
+          "OSC_SG_q": "1"
+        },
+        "before": {
+          "unix": 1797953626.477364,
+          "swapout_pages": 217933693,
+          "gpu_pct": 91
+        },
+        "after": {
+          "unix": 1797953875.429208,
+          "swapout_pages": 218191568,
+          "gpu_pct": 100
+        },
+        "other_workers_seen": [],
+        "swapout_bytes": 4225024000,
+        "tasks": 32,
+        "tokens": 4396,
+        "seconds": 236.85179445822723,
+        "decode_tps": 20.269216191692028,
+        "median_first_s": 0.523109354195185,
+        "median_visible_s": 5.299429416656494,
+        "median_end_s": 6.132776375045069,
+        "peak_mlx_bytes": 9594062138,
+        "native_blocks": 210960
+      }
+    ],
+    "incomplete": true,
+    "reason": "Stopped during the second arm after substantial competing activity. Excluded from comparisons."
+  }
+}

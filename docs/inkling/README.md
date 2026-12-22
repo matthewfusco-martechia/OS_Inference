@@ -1,5 +1,7 @@
 # OSLO Inkling 2 Mini on the Oscilla engine
 
+The [90 tok/s experiment](throughput/README.md) tests lossless decoder-weight storage and parallel depth reductions against the previous tuned profile.
+
 See the [follow-up kernel comparison](kernels/README.md) for repeated 32-prompt trials, new answer checks and the memory cost of larger Metal command buffers. The measurements below describe the initial integration at `eb3227e`.
 
 Apple M5 Pro, 48 GiB, 21 December 2026. The original 8,900,222,485 bytes of weights are linked into the standalone configuration. Temperature zero, full cache precision, no draft model. [Build, architecture and benchmark procedure](../../Apps/InklingBench/README.md).

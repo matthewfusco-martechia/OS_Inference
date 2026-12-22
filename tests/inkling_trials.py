@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from inkling_kernels import score, validate_rows, verify_features
+from inkling_kernels import quiet_start, score, validate_rows, verify_features
 from inkling_profiles import PROFILES, environment, variant
 from inkling_trace import compute_intervals, windows
 
@@ -108,6 +108,25 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(stats["tokens"], 6)
         self.assertAlmostEqual(stats["seconds"], 4.4)
         self.assertAlmostEqual(stats["decode_tps"], 1.0)
+
+    @patch("inkling_kernels.time.sleep")
+    @patch("inkling_kernels.other_workers", return_value=set())
+    @patch("inkling_kernels.sample")
+    def test_skip_busy_machine(self, sample, others, _sleep):
+        idle = dict(gpu_pct=0, swapout_pages=1)
+        sample.side_effect = [dict(idle, gpu_pct=98), idle, idle]
+        self.assertEqual(quiet_start(), idle)
+        for load in (91, None):
+            sample.side_effect = [dict(idle, gpu_pct=load)] * 6
+            with self.assertRaisesRegex(ValueError, "Skipping launch"):
+                quiet_start()
+        sample.side_effect = [dict(idle, swapout_pages=i) for i in range(6)]
+        with self.assertRaisesRegex(ValueError, "Skipping launch"):
+            quiet_start()
+        sample.side_effect = [idle] * 6
+        others.return_value = {"BaselineBench"}
+        with self.assertRaisesRegex(ValueError, "Skipping launch"):
+            quiet_start()
 
     def test_trace_uses_only_active_compute_and_resolves_references(self):
         trace = b"""<table>
