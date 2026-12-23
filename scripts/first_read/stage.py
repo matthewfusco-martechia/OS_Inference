@@ -1,0 +1,107 @@
+"""Apply the isolated prompt experiments to a scratch copy of 3369cc7 on the M4."""
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1]) / "Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift"
+source = path.read_text()
+
+def replace(old,new):
+    global source
+    if source.count(old)!=1:
+        raise ValueError("Source revision mismatch at "+old[:80])
+    source = source.replace(old,new,1)
+
+replace("    let layers: [AttentionWork]", """    let scratch = DayScratch()
+    let layers: [AttentionWork]""")
+replace("    func clear() { pending = nil; rows = nil }", """    var residual: MLXArray?
+    var post: RMSNorm?
+    var gate: QuantizedLinear?
+    var up: QuantizedLinear?
+    var segments: (first: MLXArray, middle: MLXArray, last: MLXArray)?
+    var firstGate: MLXArray?
+    var firstUp: MLXArray?
+    var pairedUp: MLXArray?
+    func clear() {
+        pending = nil; rows = nil; segments = nil; residual = nil
+        firstGate = nil; firstUp = nil; pairedUp = nil
+    }""")
+replace("        let dense = dequantized(weight", """        if role == "up_proj", let split, let work, let joined = work.pairedUp {
+            work.pairedUp = nil
+            precondition(joined.dim(1) == x.dim(1))
+            split.value += 1
+            return joined
+        }
+        let dense = dequantized(weight""")
+replace('        if role == "o_proj", let split, let work, let pair = work.rows {', '''        if role == "o_proj", let split, let work {
+            defer { work.residual = nil }
+            if let out = work.earlyProjection(dense, pool:split.scratch) {
+                precondition(out.dim(1) == x.dim(1))
+                split.value += 1
+                split.overlaps += 1
+                return out
+            }
+        }
+        if role == "o_proj", let split, let work, let pair = work.rows {''')
+replace("        if let split, let routed = projectColumns(x, dense) {",'''        if let split, let work, role == "gate_proj" || role == "up_proj", x.dim(1) >= 6144 {
+            let head = role == "gate_proj" ? work.firstGate : work.firstUp
+            if role == "gate_proj" { work.firstGate = nil } else { work.firstUp = nil }
+            let rest = head.map { x[0..., $0.dim(1)..., 0...] } ?? x
+            let projected: MLXArray?
+            if DayPlan.joint && role == "gate_proj" {
+                projected = work.paired(rest,dense,pool:split.scratch)
+            } else {
+                projected = projectColumns(rest,dense)
+            }
+            guard let projected else { preconditionFailure("Missing split for scheduled rows") }
+            split.value += 1
+            return head.map { concatenated([$0,projected],axis:1) } ?? projected
+        }
+        if let split, let routed = projectColumns(x, dense) {''')
+replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
+replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if DayPlan.reuse, let split {
+            let left = split.scratch.product(a,b)
+            return concatenated([left.asType(.bfloat16), gpu],axis:later == nil ? 2 : 1)
+        }
+        let bytes = m * cpu * MemoryLayout<Float>.stride''')
+replace("        let changes = model.leafModules().flattened().compactMap",'''        let leaves = model.leafModules().flattened()
+        var changes = leaves.compactMap''')
+replace('parts[3] == "self_attn", let index', '(parts[3] == "self_attn" || parts[3] == "mlp"), let index')
+replace('                if parts[4] == "k_proj"', '''                if parts[4] == "gate_proj" { work.gate = linear }
+                if parts[4] == "up_proj" { work.up = linear }
+                if parts[4] == "k_proj"''')
+replace("        try model.update(modules:",'''        if DayPlan.pipeline, let split {
+            for (name, leaf) in leaves {
+                let parts = name.split(separator: ".")
+                guard parts.count == 4, let i = Int(parts[2]), split.layers.indices.contains(i),
+                      let norm = leaf as? RMSNorm else { continue }
+                let work = split.layers[i]
+                if parts[3] == "input_layernorm" { changes.append((name, try DayTap(norm,work))) }
+                if parts[3] == "post_attention_layernorm" { work.post = norm }
+            }
+            guard changes.count == 280 + split.layers.count,
+                split.layers.allSatisfy({ $0.post != nil && $0.gate != nil && $0.up != nil })
+                else { throw EngineError("Missing grouped Qwen3 layers") }
+        }
+        try model.update(modules:''')
+replace("        let cut = offset == 0 ? 2 * width + 1152 : 3 * width",'''        let plan = work == nil || length < 8100 ? nil : DayPlan.leading(offset / (4 * width))
+        let cut = plan?.0 ?? (offset == 0 ? 2 * width + 1152 : 3 * width)
+        var middle = [MLXArray]()''')
+replace("            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }",'''            if let plan, hi > cut && lo < plan.1 {
+                middle.append(attend(max(lo,cut)..<min(hi,plan.1)))
+            }
+            let last = plan?.1 ?? cut
+            if hi > last { late.append(attend(max(lo,last)..<hi)) }''')
+replace("        if !late.isEmpty { work?.rows = (heads(early), heads(late)) }",'''        if plan != nil {
+            precondition(!middle.isEmpty && !late.isEmpty)
+            work?.segments = (heads(early),heads(middle),heads(late))
+            return concatenated(early + middle + late, axis: 2)
+        }
+        if !late.isEmpty { work?.rows = (heads(early), heads(late)) }''')
+replace("            for (index, layer) in grouped.enumerated() {",'''            let originalLimit = Memory.cacheLimit
+            if DayPlan.limit > 0 { Memory.cacheLimit = DayPlan.limit * 1024 * 1024 }
+            defer {
+                splitCount.scratch.empty()
+                if DayPlan.limit > 0 { Memory.cacheLimit = originalLimit }
+            }
+            for (index, layer) in grouped.enumerated() {''')
+path.write_text(source)

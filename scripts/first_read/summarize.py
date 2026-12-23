@@ -1,0 +1,119 @@
+"""Evaluate generated records in the host's day1 results folder, without inference."""
+import hashlib
+import json
+from collections import defaultdict
+from pathlib import Path
+from statistics import mean, median
+import sys
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def compare(rows, past, plan):
+    trials = [r for r in rows if r.get("ok")]
+    errors = [r["id"] for r in rows if not r.get("ok")]
+    require(len(rows)==len({r["id"] for r in rows}),"Repeated trial")
+    rejects = {(r["mode"],r["n"]) for r in rows if not r.get("ok")}
+    refs = {(r["phase"],r["n"],r["seed"],r["task"]):r for r in past+trials
+            if r["ok"] and r["mode"]=="original" and (r["phase"]!="holdout" or r in trials)}
+    bins, audits, results, missing = {}, {}, defaultdict(list), []
+    for r in trials:
+        n, mode, phase = r["n"], r["mode"], r["phase"]
+        build = (r["build"],phase=="audit")
+        require(bins.setdefault(build,r["binary_sha256"])==r["binary_sha256"],"Build changed")
+        require(n in (8192,32704) and phase in ("audit","tune","holdout"),"Invalid task")
+        require(r["prediction_count"]==len(r["token_ids"])==(256 if phase=="holdout" else 64),"Truncated")
+        require(r["reused_tokens"]==0 and r["swapouts_pages"]==0 and r["samples"]>=10,"Unusable samples")
+        require(0<r["ttft_s"]<=r["first_text_s"] and 0<r["peak_gib"]<24 and r["decode_tps"]>0,"Invalid measurement")
+        encoded = json.dumps(r["token_ids"],separators=(",",":")).encode()
+        require(hashlib.sha256(encoded).hexdigest()==r["tokens_sha256"],"Token digest differs")
+        if mode=="original":
+            continue
+        a = refs.get((phase,n,r["seed"],r["task"]))
+        if not a:
+            missing.append(r["id"])
+            continue
+        require(a["binary_sha256"]==plan["sha_by_mode"]["original"][int(phase=="audit")],"Changed control")
+        keys=("prompt_sha256","record_positions","mlx_revision","cache_allocated_bytes",
+              "expected","prediction_count","n")
+        require(all(r[k]==a[k] for k in keys),"Incompatible reference")
+        matches=sum(i==j for i,j in zip(a["token_ids"],r["token_ids"]))
+        agree=matches==r["prediction_count"] and all(r[k]==a[k] for k in ("answer","correct_positions","exact_answer"))
+        if phase=="audit":
+            agree = agree and a["cache_sha256"]==r["cache_sha256"] and r["active_bytes"]==a["active_bytes"]==n*40*8*144
+            audits[(mode,n)] = agree
+        if not agree:
+            rejects.add((mode,n))
+        results[(n,phase,mode)].append((a,r,matches))
+    for r in trials:
+        if r["phase"]=="holdout" and r["mode"]=="original" and not any(
+                j["block"]==r["block"] and j["mode"]!="original" for j in trials):
+            missing.append(r["id"])
+    summary=[]
+    for (n,phase,mode), pairs in sorted(results.items()):
+        a, b, counts = zip(*pairs)
+        avg=lambda rows:mean(r["ttft_s"] for r in rows)
+        peak=lambda rows:max(r["peak_gib"] for r in rows)
+        decode=lambda rows:median(r["decode_tps"] for r in rows)
+        old, new=avg(a),avg(b)
+        target=old*0.7
+        prev=next(r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==("history" if n==8192 else "grouped"))
+        prior_peak=peak([r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==prev["mode"] and r["ok"]])
+        audited=audits.get((mode,n),False)
+        eligible=audited and (mode,n) not in rejects
+        summary.append(dict(length=n,phase=phase,mode=mode,paired=len(pairs),
+            ref_s=old,ttft_s=new,delta_s=old-new,saving_pct=100*(old-new)/old,
+            limit_s=target,above30=new<target,baseline_peak=peak(a),prior_peak=prior_peak,
+            peak=peak(b),lower_than_prior=peak(b)<prior_peak,lower_than_original=peak(b)<peak(a),
+            native_ref=decode(a),native=decode(b),matched=sum(counts),
+            tested=sum(r["prediction_count"] for r in b),exact_ref=sum(r["exact_answer"] for r in a),
+            exact=sum(r["exact_answer"] for r in b),audit=audited,
+            rejected=(mode,n) in rejects,eligible=eligible,
+            all_above30=all(y["ttft_s"]<x["ttft_s"]*.70 for x,y,_ in pairs),
+            inputs=[r["id"] for r in b],reference=[r["id"] for r in a]))
+    return dict(completed=len(trials),errors=errors,unpaired=missing,summary=summary)
+
+def markdown(result):
+    text=["# AWS M4 fresh-document measurements", "",
+          f'{result["completed"]} completed trials, {len(result["errors"])} errors, {len(result["unpaired"])} unpaired records.',
+          "", "Qwen3-14B 4-bit with 4-bit K/V and 4× YaRN. No prompt reuse. Times start with prepared tokens in an initialized process. Peak is sampled process memory, including mapped weights.",
+          "", "## Held-out inputs", "",
+          "| Tokens | Mode | Pairs | First token, s | Wait saved | Peak, GiB | Decode, tok/s | Exact | Matched | Cache audit |",
+          "|--:|:--|--:|--:|--:|--:|--:|--:|--:|:--|"]
+    for r in result["summary"]:
+        if r["phase"]!="holdout":
+            continue
+        gate="rejected" if r["rejected"] else "passed" if r["eligible"] else "unverified"
+        text.append(f'| {r["length"]} | {r["mode"]} | {r["paired"]} | {r["ref_s"]:.2f} → {r["ttft_s"]:.2f} | '
+                    f'{r["saving_pct"]:.2f}% | {r["baseline_peak"]:.2f} → {r["peak"]:.2f} | '
+                    f'{r["native_ref"]:.2f} → {r["native"]:.2f} | {r["exact_ref"]} → {r["exact"]} | '
+                    f'{r["matched"]}/{r["tested"]} | {gate} |')
+    text+=["","Each average uses only paired requests. Exact counts score the visible answer. The 256 predictions per request include tokens after the stop marker. Identical outputs can reproduce mistakes.",
+           "", "## Screening inputs", "", "These rows use frozen overnight controls. Diagnostic cache checks compare active bytes and predictions and are excluded from the timings.", "",
+           "| Tokens | Mode | Mean wait, s | Saved | Peak, GiB | State |","|--:|:--|--:|--:|--:|:--|"]
+    for r in result["summary"]:
+        if r["phase"]!="tune":
+            continue
+        state="rejected" if r["rejected"] else "audited" if r["audit"] else "screen only"
+        text.append(f'| {r["length"]} | {r["mode"]} | {r["ttft_s"]:.2f} | {r["saving_pct"]:.2f}% | {r["peak"]:.2f} | {state} |')
+    text+=["","## Audit coverage",""]
+    for r in result["summary"]:
+        if r["phase"]=="audit":
+            text.append(f'- {r["length"]} {r["mode"]}. {r["matched"]}/{r["tested"]} predictions. Active cache and answer check {"passed" if r["audit"] else "failed"}.')
+    if result["errors"] or result["unpaired"]:
+        text+=["","## Excluded records",""]+["- "+i for i in result["errors"]+result["unpaired"]]
+    return "\n".join(text)+"\n"
+
+if __name__=="__main__":
+    root=Path(sys.argv[1])
+    past=root.parent/"night1"
+    rows=[json.loads(p.read_text()) for p in sorted(root.glob("*-*.json")) if p.name.startswith(("audit-","tune-","holdout-"))]
+    result=compare(rows,json.loads((past/"trials.json").read_text()),json.loads((past/"plan.json").read_text()))
+    text=markdown(result)
+    for key,data in [("report.md",text),("summary.json",json.dumps(result,indent=2,allow_nan=False)),
+                     ("trials.json",json.dumps(rows,indent=2,allow_nan=False))]:
+        temp=root/(key+".tmp")
+        temp.write_text(data)
+        temp.replace(root/key)
+    print(text)
