@@ -1,4 +1,16 @@
 .build/
+.env
+.env.*
+.aws/
+*.pem
+*.p12
+*.gguf
+*.safetensors
+!tests/OscillaKernelsTests/Fixtures/*.safetensors
+__pycache__/
+.venv/
+.local/
+*.xcuserstate
 .swiftpm/
 *.xcodeproj
 DerivedData/

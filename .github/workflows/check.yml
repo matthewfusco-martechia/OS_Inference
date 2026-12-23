@@ -1,4 +1,3 @@
-# Runs on every pull request. Nothing here runs until the repo is on GitHub.
 name: check
 on:
   pull_request:
@@ -9,14 +8,22 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Linux: free and fast. Catches things that must never be merged, whatever the code does.
   hygiene:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Scripts parse
-        run: for f in scripts/check.sh .claude/hooks/stop-check.sh; do bash -n "$f"; done
+        run: |
+          bash -n ./oscilla
+          for script in scripts/*.sh; do bash -n "$script"; done
+          python3 -m compileall -q scripts tests
+      - name: Check the repository for local artifacts
+        run: |
+          if git ls-files | grep -Ev '^tests/OscillaKernelsTests/Fixtures/[^/]+\.safetensors$' | grep -E '(^|/)(\.env($|\.)|\.aws/|\.build(-inkling)?/)|\.(pem|p12|gguf|safetensors)$'; then
+            echo "Remove local checkpoints, credentials or build files from the change." >&2
+            exit 1
+          fi
       - name: No device ids or home-folder paths
         run: |
           if git grep -nIE '/Users/[A-Za-z]|/home/[a-z]|0000[0-9A-F]{4}-[0-9A-F]{16}' -- . ':!.github/workflows/check.yml'; then
