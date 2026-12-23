@@ -12,7 +12,8 @@ import sys
 import time
 
 root = Path.cwd().parent
-campaign = "attention2" if Path(__file__).resolve().parent.name=="attention2" else "day1"
+name = Path(__file__).resolve().parent.name
+campaign = name if name in ("attention2","attention3") else "day1"
 out = root / "results" / campaign
 runner = root / "pbench/fastnight2/run_night.py"
 spec = importlib.util.spec_from_file_location("frozen", runner)
@@ -24,7 +25,7 @@ base.OUT = out
 base.__file__ = str(Path(__file__).resolve())  # the frozen launcher re-enters this wrapper for a trial
 baseline = base.executable
 deadline = 1798041600  # Original experiment closes at 16:00 UTC on Dec 23.
-if campaign == "attention2":
+if campaign in ("attention2","attention3"):
     deadline = 1798070340  # 23:59 UTC. Separate deadline for the approved extension.
 night = root / "results/night1"
 pinned = json.loads((night / "plan.json").read_text())["sha_by_mode"]
@@ -46,7 +47,8 @@ def config(arg):
     elif phase == "tune":
         task, seed = ("logbook","dictionary")[i%2], 902033+n+101*i
     else:
-        task, seed = tasks[i%len(tasks)], (8632417 if campaign=="attention2" else 5000161)+n+193*i
+        seed0={"day1":5000161,"attention2":8632417,"attention3":9418373}[campaign]
+        task, seed = tasks[i%len(tasks)], seed0+n+193*i
     block = f"{phase}-{i:02}-{n}"
     mode = style if build in ("ref","freshg2","night2") else f"{build}-{style}-{cap}"
     return dict(id=f"{block}-{mode}", block=block, phase=phase, n=n, task=task, seed=seed,

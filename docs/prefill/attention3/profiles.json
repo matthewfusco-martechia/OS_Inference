@@ -1,0 +1,1829 @@
+[
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-dayp-attnclip-768-6-before.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 575.43,
+      "attend0": 157.37,
+      "cpuO": 228.69,
+      "wait1": 12.74,
+      "cpuGate": 790.81,
+      "wait2": 0.36,
+      "cpuUp": 767.34,
+      "wait3": 39.1,
+      "cpuDown": 727.17,
+      "wait4": 24.24,
+      "cpuMid": 694.15,
+      "wait5": 34.47,
+      "setupTail": 112.76,
+      "tailPair": 1762.35,
+      "tailActivation": 114.32,
+      "tailDown": 887.54,
+      "tailWait": 34.13,
+      "merge": 20.6,
+      "total": 7012.46
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 8837589816,
+        "cached": 848658432,
+        "combined": 9686248248
+      },
+      "state": {
+        "active": 9736350540,
+        "cached": 839319584,
+        "combined": 10575670124
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 817004578,
+        "combined": 10664848198
+      },
+      "cpuO": {
+        "active": 10448558898,
+        "cached": 814874646,
+        "combined": 11212266322
+      },
+      "wait1": {
+        "active": 10718599976,
+        "cached": 824329538,
+        "combined": 11497986898
+      },
+      "cpuGate": {
+        "active": 11540192082,
+        "cached": 842219550,
+        "combined": 12372319104
+      },
+      "wait2": {
+        "active": 11393833848,
+        "cached": 822919180,
+        "combined": 12216753028
+      },
+      "cpuUp": {
+        "active": 12667702098,
+        "cached": 852623396,
+        "combined": 13507513200
+      },
+      "wait3": {
+        "active": 12531804968,
+        "cached": 828047392,
+        "combined": 13312420680
+      },
+      "cpuDown": {
+        "active": 12476373800,
+        "cached": 860061718,
+        "combined": 13325458238
+      },
+      "wait4": {
+        "active": 13158652712,
+        "cached": 803995670,
+        "combined": 13962648382
+      },
+      "cpuMid": {
+        "active": 13458156328,
+        "cached": 825163784,
+        "combined": 14278847280
+      },
+      "wait5": {
+        "active": 13386738472,
+        "cached": 819052552,
+        "combined": 14205791024
+      },
+      "setupTail": {
+        "active": 11039861544,
+        "cached": 799604764,
+        "combined": 11688422212
+      },
+      "tailPair": {
+        "active": 11825834808,
+        "cached": 799604748,
+        "combined": 12474395460
+      },
+      "tailActivation": {
+        "active": 12721580856,
+        "cached": 799014924,
+        "combined": 13327313732
+      },
+      "tailDown": {
+        "active": 12149664552,
+        "cached": 1098186780,
+        "combined": 13169994596
+      },
+      "tailWait": {
+        "active": 12114537256,
+        "cached": 952713244,
+        "combined": 12979432260
+      },
+      "merge": {
+        "active": 10412550952,
+        "cached": 379813888,
+        "combined": 10792364840
+      }
+    },
+    "rows": [
+      {
+        "state": 2888.253583,
+        "attend0": 157.77325,
+        "cpuO": 222.488917,
+        "wait1": 16.453958,
+        "cpuGate": 738.617875,
+        "wait2": 5.334167,
+        "cpuUp": 730.517,
+        "wait3": 60.026625,
+        "cpuDown": 716.499958,
+        "wait4": 26.808042,
+        "cpuMid": 697.304917,
+        "wait5": 30.471875,
+        "setupTail": 114.685957,
+        "tailPair": 1790.4218330000003,
+        "tailActivation": 113.06071,
+        "tailDown": 885.309499,
+        "tailWait": 34.027251,
+        "merge": 20.446541,
+        "total": 9248.501958
+      },
+      {
+        "state": 575.593084,
+        "attend0": 157.352708,
+        "cpuO": 228.965333,
+        "wait1": 13.963959,
+        "cpuGate": 790.813583,
+        "wait2": 0.359167,
+        "cpuUp": 795.830708,
+        "wait3": 39.097583,
+        "cpuDown": 723.16725,
+        "wait4": 24.113667,
+        "cpuMid": 710.692125,
+        "wait5": 33.573667,
+        "setupTail": 113.67699999999999,
+        "tailPair": 1762.3544160000001,
+        "tailActivation": 114.318458,
+        "tailDown": 886.4259999999999,
+        "tailWait": 34.126042,
+        "merge": 20.472167,
+        "total": 7024.896917
+      },
+      {
+        "state": 575.432333,
+        "attend0": 157.478,
+        "cpuO": 228.669792,
+        "wait1": 12.740542,
+        "cpuGate": 792.342333,
+        "wait2": 0.364208,
+        "cpuUp": 710.833417,
+        "wait3": 73.586333,
+        "cpuDown": 719.11775,
+        "wait4": 24.242209,
+        "cpuMid": 682.547541,
+        "wait5": 39.740042,
+        "setupTail": 114.225417,
+        "tailPair": 1768.896875,
+        "tailActivation": 116.460666,
+        "tailDown": 908.2287510000001,
+        "tailWait": 34.308374,
+        "merge": 19.921042,
+        "total": 6979.135625
+      },
+      {
+        "state": 574.995292,
+        "attend0": 157.351125,
+        "cpuO": 228.690208,
+        "wait1": 12.481875,
+        "cpuGate": 718.442083,
+        "wait2": 26.339,
+        "cpuUp": 748.215792,
+        "wait3": 48.426208,
+        "cpuDown": 832.099167,
+        "wait4": 24.450208,
+        "cpuMid": 719.86575,
+        "wait5": 34.47075,
+        "setupTail": 110.784375,
+        "tailPair": 1766.894292,
+        "tailActivation": 114.626542,
+        "tailDown": 887.001499,
+        "tailWait": 35.601834,
+        "merge": 20.710917,
+        "total": 7061.446917
+      },
+      {
+        "state": 575.751292,
+        "attend0": 157.371958,
+        "cpuO": 229.183292,
+        "wait1": 12.619083,
+        "cpuGate": 749.818459,
+        "wait2": 0.434625,
+        "cpuUp": 788.663791,
+        "wait3": 38.603625,
+        "cpuDown": 778.975167,
+        "wait4": 24.388917,
+        "cpuMid": 682.902583,
+        "wait5": 39.950583,
+        "setupTail": 112.758167,
+        "tailPair": 1731.5359159999998,
+        "tailActivation": 113.377584,
+        "tailDown": 887.542042,
+        "tailWait": 32.685125,
+        "merge": 25.528041,
+        "total": 6982.09025
+      },
+      {
+        "state": 572.607417,
+        "attend0": 157.376916,
+        "cpuO": 220.706209,
+        "wait1": 17.336041,
+        "cpuGate": 834.451334,
+        "wait2": 0.336125,
+        "cpuUp": 767.335708,
+        "wait3": 38.916292,
+        "cpuDown": 727.167875,
+        "wait4": 24.1035,
+        "cpuMid": 694.153125,
+        "wait5": 32.647208,
+        "setupTail": 112.657083,
+        "tailPair": 1742.174834,
+        "tailActivation": 112.191001,
+        "tailDown": 903.762207,
+        "tailWait": 33.938874999999996,
+        "merge": 20.600875,
+        "total": 7012.462625
+      }
+    ],
+    "max_active": 13458156328,
+    "max_retained": 1098186780,
+    "binary_sha256": "4941379c9d869aeec2a8b9b0fdbf0ce9cec7b6126a31d376c9a8f95648a1da6d",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-daymem-attnclip-768-6.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 567.77,
+      "attend0": 157.91,
+      "cpuO": 228.04,
+      "wait1": 14.19,
+      "cpuGate": 733.29,
+      "wait2": 12.4,
+      "cpuUp": 792.76,
+      "wait3": 40.45,
+      "cpuDown": 804.42,
+      "wait4": 27.6,
+      "cpuMid": 684.78,
+      "wait5": 49.11,
+      "setupTail": 109.49,
+      "tailPair": 1738.7,
+      "tailActivation": 112.96,
+      "tailDown": 909.12,
+      "tailWait": 33.75,
+      "merge": 20.94,
+      "total": 7022.97
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 9172478776,
+        "cached": 1003405312,
+        "combined": 10175884088
+      },
+      "state": {
+        "active": 9814207272,
+        "cached": 853165388,
+        "combined": 10620152648
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 813778232,
+        "combined": 10620627824
+      },
+      "cpuO": {
+        "active": 10402765608,
+        "cached": 815940920,
+        "combined": 11214855010
+      },
+      "wait1": {
+        "active": 10320145192,
+        "cached": 912737592,
+        "combined": 11131136866
+      },
+      "cpuGate": {
+        "active": 11008318274,
+        "cached": 841433128,
+        "combined": 11849751402
+      },
+      "wait2": {
+        "active": 10861960040,
+        "cached": 825262090,
+        "combined": 11669445494
+      },
+      "cpuUp": {
+        "active": 11519675250,
+        "cached": 853671978,
+        "combined": 12340906892
+      },
+      "wait3": {
+        "active": 10975947560,
+        "cached": 1039728670,
+        "combined": 11978025804
+      },
+      "cpuDown": {
+        "active": 10078313256,
+        "cached": 862961682,
+        "combined": 10938391354
+      },
+      "wait4": {
+        "active": 10533165864,
+        "cached": 876707862,
+        "combined": 11366210362
+      },
+      "cpuMid": {
+        "active": 10272959272,
+        "cached": 861159432,
+        "combined": 11098467120
+      },
+      "wait5": {
+        "active": 10149112616,
+        "cached": 847413256,
+        "combined": 10980272944
+      },
+      "setupTail": {
+        "active": 10437061416,
+        "cached": 801619976,
+        "combined": 11020151668
+      },
+      "tailPair": {
+        "active": 11223034680,
+        "cached": 801619976,
+        "combined": 11806124916
+      },
+      "tailActivation": {
+        "active": 12118780728,
+        "cached": 801619980,
+        "combined": 12733475652
+      },
+      "tailDown": {
+        "active": 11634682664,
+        "cached": 1387495452,
+        "combined": 12846541636
+      },
+      "tailWait": {
+        "active": 11511737128,
+        "cached": 1076576284,
+        "combined": 12440644436
+      },
+      "merge": {
+        "active": 9809750824,
+        "cached": 405061632,
+        "combined": 10175884088
+      }
+    },
+    "rows": [
+      {
+        "state": 732.575417,
+        "attend0": 228.86775,
+        "cpuO": 247.7015,
+        "wait1": 15.256042,
+        "cpuGate": 820.47825,
+        "wait2": 0.254833,
+        "cpuUp": 825.216833,
+        "wait3": 41.137917,
+        "cpuDown": 722.243708,
+        "wait4": 26.811667,
+        "cpuMid": 691.988125,
+        "wait5": 32.083042,
+        "setupTail": 107.566791,
+        "tailPair": 1803.026166,
+        "tailActivation": 137.75466699999998,
+        "tailDown": 895.539,
+        "tailWait": 34.049584,
+        "merge": 20.415958,
+        "total": 7382.96725
+      },
+      {
+        "state": 564.8995,
+        "attend0": 157.909,
+        "cpuO": 229.655958,
+        "wait1": 12.943625,
+        "cpuGate": 733.292375,
+        "wait2": 12.395459,
+        "cpuUp": 717.008708,
+        "wait3": 68.332625,
+        "cpuDown": 819.125208,
+        "wait4": 27.843584,
+        "cpuMid": 672.383083,
+        "wait5": 58.775417,
+        "setupTail": 110.605583,
+        "tailPair": 1746.287332,
+        "tailActivation": 112.96070900000001,
+        "tailDown": 884.7841249999999,
+        "tailWait": 32.096250999999995,
+        "merge": 21.712416,
+        "total": 6983.010958
+      },
+      {
+        "state": 566.17525,
+        "attend0": 157.904833,
+        "cpuO": 228.043125,
+        "wait1": 14.193417,
+        "cpuGate": 724.692083,
+        "wait2": 20.551917,
+        "cpuUp": 782.530708,
+        "wait3": 39.67875,
+        "cpuDown": 803.582583,
+        "wait4": 26.860667,
+        "cpuMid": 697.889792,
+        "wait5": 39.706375,
+        "setupTail": 101.350791,
+        "tailPair": 1738.701,
+        "tailActivation": 118.294709,
+        "tailDown": 912.1926659999999,
+        "tailWait": 30.754624999999997,
+        "merge": 19.866584,
+        "total": 7022.969875
+      },
+      {
+        "state": 569.348333,
+        "attend0": 157.889375,
+        "cpuO": 222.216,
+        "wait1": 17.281333,
+        "cpuGate": 833.280084,
+        "wait2": 0.259083,
+        "cpuUp": 839.276042,
+        "wait3": 41.83575,
+        "cpuDown": 780.664166,
+        "wait4": 26.669,
+        "cpuMid": 672.643792,
+        "wait5": 51.190917,
+        "setupTail": 109.494584,
+        "tailPair": 1761.3238330000001,
+        "tailActivation": 117.993501,
+        "tailDown": 917.433999,
+        "tailWait": 33.74870799999999,
+        "merge": 22.98075,
+        "total": 7175.52925
+      },
+      {
+        "state": 567.796459,
+        "attend0": 157.910041,
+        "cpuO": 233.152959,
+        "wait1": 12.533,
+        "cpuGate": 732.658666,
+        "wait2": 13.132917,
+        "cpuUp": 793.71975,
+        "wait3": 39.848333,
+        "cpuDown": 804.417667,
+        "wait4": 34.27825,
+        "cpuMid": 695.813958,
+        "wait5": 36.409125,
+        "setupTail": 103.176167,
+        "tailPair": 1713.801291,
+        "tailActivation": 112.912418,
+        "tailDown": 909.118082,
+        "tailWait": 33.891875999999996,
+        "merge": 20.54125,
+        "total": 7015.112209
+      },
+      {
+        "state": 567.77325,
+        "attend0": 160.131208,
+        "cpuO": 222.69375,
+        "wait1": 14.5935,
+        "cpuGate": 767.321542,
+        "wait2": 0.27975,
+        "cpuUp": 792.763208,
+        "wait3": 40.453542,
+        "cpuDown": 818.734083,
+        "wait4": 27.597125,
+        "cpuMid": 684.780292,
+        "wait5": 49.107166,
+        "setupTail": 110.95141699999999,
+        "tailPair": 1733.805251,
+        "tailActivation": 111.423417,
+        "tailDown": 877.917249,
+        "tailWait": 36.586375000000004,
+        "merge": 20.94425,
+        "total": 7037.856375
+      }
+    ],
+    "max_active": 12118780728,
+    "max_retained": 1387495452,
+    "binary_sha256": "edabaab862d4be60da0def88a763feb0d1a888827090715cad3db390c5bf3fca",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-dayspeed-attnspeed-768-6.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 603.13,
+      "attend0": 157.26,
+      "cpuO": 228.61,
+      "wait1": 14.05,
+      "cpuGate": 754.74,
+      "wait2": 0.29,
+      "cpuUp": 753.68,
+      "wait3": 45.15,
+      "cpuDown": 804.34,
+      "wait4": 24.51,
+      "cpuMid": 683.56,
+      "wait5": 38.82,
+      "setupTail": 92.99,
+      "tailPair": 1781.66,
+      "tailActivation": 117.7,
+      "tailDown": 899.66,
+      "tailWait": 13.73,
+      "merge": 21.15,
+      "total": 7067.8
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 8837589816,
+        "cached": 834404352,
+        "combined": 9661000512
+      },
+      "state": {
+        "active": 9775278904,
+        "cached": 830472232,
+        "combined": 10590169952
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 826048550,
+        "combined": 10676939598
+      },
+      "cpuO": {
+        "active": 10363837240,
+        "cached": 813498444,
+        "combined": 11177335662
+      },
+      "wait1": {
+        "active": 10534431528,
+        "cached": 812400716,
+        "combined": 11307903854
+      },
+      "cpuGate": {
+        "active": 11579120450,
+        "cached": 833716270,
+        "combined": 12412836710
+      },
+      "wait2": {
+        "active": 11432762216,
+        "cached": 824508420,
+        "combined": 12257270636
+      },
+      "cpuUp": {
+        "active": 12706630466,
+        "cached": 843661344,
+        "combined": 13535333212
+      },
+      "wait3": {
+        "active": 12531804968,
+        "cached": 842055716,
+        "combined": 13334932316
+      },
+      "cpuDown": {
+        "active": 12476373800,
+        "cached": 863584278,
+        "combined": 13299555150
+      },
+      "wait4": {
+        "active": 13158652712,
+        "cached": 803209238,
+        "combined": 13958683454
+      },
+      "cpuMid": {
+        "active": 13458156328,
+        "cached": 871890958,
+        "combined": 14281091888
+      },
+      "wait5": {
+        "active": 13386738472,
+        "cached": 820658190,
+        "combined": 14198942512
+      },
+      "setupTail": {
+        "active": 11627146032,
+        "cached": 970391552,
+        "combined": 12516305728
+      },
+      "tailPair": {
+        "active": 11825834808,
+        "cached": 800243720,
+        "combined": 12460403552
+      },
+      "tailActivation": {
+        "active": 12721580856,
+        "cached": 785252364,
+        "combined": 13318957892
+      },
+      "tailDown": {
+        "active": 12500937512,
+        "cached": 1382416412,
+        "combined": 13783296836
+      },
+      "tailWait": {
+        "active": 12676574000,
+        "cached": 895746064,
+        "combined": 13273738048
+      },
+      "merge": {
+        "active": 10412550952,
+        "cached": 354566152,
+        "combined": 10767117104
+      }
+    },
+    "rows": [
+      {
+        "state": 624.74275,
+        "attend0": 157.812083,
+        "cpuO": 223.371542,
+        "wait1": 15.099916,
+        "cpuGate": 822.868084,
+        "wait2": 0.357,
+        "cpuUp": 788.422916,
+        "wait3": 44.11825,
+        "cpuDown": 794.949584,
+        "wait4": 27.067458,
+        "cpuMid": 714.88925,
+        "wait5": 30.764708,
+        "setupTail": 82.727625,
+        "tailPair": 1745.105832,
+        "tailActivation": 118.336626,
+        "tailDown": 907.260417,
+        "tailWait": 14.274417,
+        "merge": 20.541167,
+        "total": 7132.709625
+      },
+      {
+        "state": 607.020125,
+        "attend0": 157.258166,
+        "cpuO": 229.047125,
+        "wait1": 13.974709,
+        "cpuGate": 815.040458,
+        "wait2": 0.280292,
+        "cpuUp": 709.907958,
+        "wait3": 74.84825,
+        "cpuDown": 756.42825,
+        "wait4": 25.877875,
+        "cpuMid": 681.917667,
+        "wait5": 40.929541,
+        "setupTail": 91.95791600000001,
+        "tailPair": 1810.525708,
+        "tailActivation": 117.69916699999999,
+        "tailDown": 899.918459,
+        "tailWait": 13.730709000000001,
+        "merge": 21.440166,
+        "total": 7067.802541
+      },
+      {
+        "state": 603.391458,
+        "attend0": 157.211625,
+        "cpuO": 228.613292,
+        "wait1": 14.223166,
+        "cpuGate": 801.273417,
+        "wait2": 0.284833,
+        "cpuUp": 753.682875,
+        "wait3": 45.151834,
+        "cpuDown": 814.46,
+        "wait4": 24.51,
+        "cpuMid": 719.992791,
+        "wait5": 34.022417,
+        "setupTail": 95.748625,
+        "tailPair": 1730.055001,
+        "tailActivation": 116.207249,
+        "tailDown": 899.661792,
+        "tailWait": 13.943749999999998,
+        "merge": 20.1105,
+        "total": 7072.544625
+      },
+      {
+        "state": 561.135125,
+        "attend0": 157.295875,
+        "cpuO": 227.877584,
+        "wait1": 14.047541,
+        "cpuGate": 735.201209,
+        "wait2": 7.420916,
+        "cpuUp": 822.93525,
+        "wait3": 38.443375,
+        "cpuDown": 804.337292,
+        "wait4": 24.969708,
+        "cpuMid": 699.987292,
+        "wait5": 34.496583,
+        "setupTail": 99.373583,
+        "tailPair": 1746.8499160000001,
+        "tailActivation": 113.166459,
+        "tailDown": 894.281208,
+        "tailWait": 10.607334,
+        "merge": 21.092834,
+        "total": 7013.519084
+      },
+      {
+        "state": 564.540667,
+        "attend0": 156.957541,
+        "cpuO": 225.141125,
+        "wait1": 13.000459,
+        "cpuGate": 728.178375,
+        "wait2": 14.259166,
+        "cpuUp": 748.609375,
+        "wait3": 46.940625,
+        "cpuDown": 820.958542,
+        "wait4": 24.446458,
+        "cpuMid": 682.738875,
+        "wait5": 49.109709,
+        "setupTail": 92.985333,
+        "tailPair": 1781.663375,
+        "tailActivation": 119.408084,
+        "tailDown": 906.2452900000001,
+        "tailWait": 14.717959,
+        "merge": 21.192584,
+        "total": 7011.093542
+      },
+      {
+        "state": 603.128375,
+        "attend0": 157.273375,
+        "cpuO": 229.580083,
+        "wait1": 14.064625,
+        "cpuGate": 754.744792,
+        "wait2": 0.2915,
+        "cpuUp": 819.633416,
+        "wait3": 39.644459,
+        "cpuDown": 792.764375,
+        "wait4": 23.211541,
+        "cpuMid": 683.558709,
+        "wait5": 38.817041,
+        "setupTail": 90.11675000000001,
+        "tailPair": 1795.6307499999998,
+        "tailActivation": 117.881292,
+        "tailDown": 897.1141660000001,
+        "tailWait": 13.214792000000001,
+        "merge": 21.147542,
+        "total": 7091.817583
+      }
+    ],
+    "max_active": 13458156328,
+    "max_retained": 1382416412,
+    "binary_sha256": "9ab2d9ca3b7f15ccaf139544142759c91cf4c480f389b5ddacf8dfca7f2bb6e6",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-daymix-attnspeedw-768-6.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 607.27,
+      "attend0": 158.14,
+      "cpuO": 229.77,
+      "wait1": 14.02,
+      "cpuGate": 785.24,
+      "wait2": 0.82,
+      "cpuUp": 788.29,
+      "wait3": 39.71,
+      "cpuDown": 776.52,
+      "wait4": 26.82,
+      "cpuMid": 700.45,
+      "wait5": 34.17,
+      "setupTail": 64.71,
+      "tailPair": 1736.13,
+      "tailActivation": 111.99,
+      "tailDown": 893.01,
+      "tailWait": 13.97,
+      "merge": 19.88,
+      "total": 6965.51
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 8837589816,
+        "cached": 870318080,
+        "combined": 9686641472
+      },
+      "state": {
+        "active": 9637358460,
+        "cached": 875611476,
+        "combined": 10512969936
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 810272074,
+        "combined": 10659081044
+      },
+      "cpuO": {
+        "active": 10598456124,
+        "cached": 817136956,
+        "combined": 11280391006
+      },
+      "wait1": {
+        "active": 10554764072,
+        "cached": 893009972,
+        "combined": 11423263582
+      },
+      "cpuGate": {
+        "active": 11286862632,
+        "cached": 828850224,
+        "combined": 12099246926
+      },
+      "wait2": {
+        "active": 11286862684,
+        "cached": 778960896,
+        "combined": 12053191518
+      },
+      "cpuUp": {
+        "active": 12374133558,
+        "cached": 850214938,
+        "combined": 13224348496
+      },
+      "wait3": {
+        "active": 11674692392,
+        "cached": 996507684,
+        "combined": 12619459420
+      },
+      "cpuDown": {
+        "active": 10777058088,
+        "cached": 848117792,
+        "combined": 11614116664
+      },
+      "wait4": {
+        "active": 11231910696,
+        "cached": 857915414,
+        "combined": 12073065272
+      },
+      "cpuMid": {
+        "active": 10971704104,
+        "cached": 859848722,
+        "combined": 11789626186
+      },
+      "wait5": {
+        "active": 10847857448,
+        "cached": 836911122,
+        "combined": 11648674608
+      },
+      "setupTail": {
+        "active": 11024345904,
+        "cached": 976977936,
+        "combined": 12001323840
+      },
+      "tailPair": {
+        "active": 11223034680,
+        "cached": 798048264,
+        "combined": 11935460160
+      },
+      "tailActivation": {
+        "active": 12118780728,
+        "cached": 798048264,
+        "combined": 12731231040
+      },
+      "tailDown": {
+        "active": 11898137384,
+        "cached": 1395212312,
+        "combined": 13195569984
+      },
+      "tailWait": {
+        "active": 12073773872,
+        "cached": 1071382544,
+        "combined": 12670937920
+      },
+      "merge": {
+        "active": 10508495656,
+        "cached": 379813896,
+        "combined": 10849381184
+      }
+    },
+    "rows": [
+      {
+        "state": 674.205875,
+        "attend0": 157.581125,
+        "cpuO": 257.061125,
+        "wait1": 13.753125,
+        "cpuGate": 748.573708,
+        "wait2": 0.359792,
+        "cpuUp": 751.199666,
+        "wait3": 50.086875,
+        "cpuDown": 804.793917,
+        "wait4": 30.743125,
+        "cpuMid": 709.612667,
+        "wait5": 32.667333,
+        "setupTail": 61.449707,
+        "tailPair": 1744.204917,
+        "tailActivation": 112.83233299999999,
+        "tailDown": 883.843709,
+        "tailWait": 12.073459,
+        "merge": 19.767208,
+        "total": 7064.809666
+      },
+      {
+        "state": 606.937833,
+        "attend0": 159.183583,
+        "cpuO": 230.377042,
+        "wait1": 14.082833,
+        "cpuGate": 797.964334,
+        "wait2": 0.868083,
+        "cpuUp": 800.823958,
+        "wait3": 39.705917,
+        "cpuDown": 776.943125,
+        "wait4": 27.054542,
+        "cpuMid": 680.006875,
+        "wait5": 42.011333,
+        "setupTail": 64.708541,
+        "tailPair": 1736.132126,
+        "tailActivation": 115.801166,
+        "tailDown": 905.4830830000001,
+        "tailWait": 13.831126,
+        "merge": 20.155791,
+        "total": 7032.071291
+      },
+      {
+        "state": 567.153291,
+        "attend0": 158.019709,
+        "cpuO": 228.379875,
+        "wait1": 13.427291,
+        "cpuGate": 777.025209,
+        "wait2": 0.858541,
+        "cpuUp": 781.41725,
+        "wait3": 39.355042,
+        "cpuDown": 776.523208,
+        "wait4": 26.818,
+        "cpuMid": 702.237709,
+        "wait5": 34.173458,
+        "setupTail": 60.946583000000004,
+        "tailPair": 1771.9287910000003,
+        "tailActivation": 110.599584,
+        "tailDown": 880.037958,
+        "tailWait": 16.853876,
+        "merge": 19.754,
+        "total": 6965.509375
+      },
+      {
+        "state": 609.697792,
+        "attend0": 158.135958,
+        "cpuO": 227.289042,
+        "wait1": 14.015875,
+        "cpuGate": 794.092833,
+        "wait2": 0.81625,
+        "cpuUp": 788.28875,
+        "wait3": 39.363542,
+        "cpuDown": 726.383875,
+        "wait4": 26.515458,
+        "cpuMid": 714.2775,
+        "wait5": 32.999417,
+        "setupTail": 61.1795,
+        "tailPair": 1724.7177499999998,
+        "tailActivation": 111.98641699999999,
+        "tailDown": 884.3331660000001,
+        "tailWait": 15.150292,
+        "merge": 19.860208,
+        "total": 6949.103625
+      },
+      {
+        "state": 607.271792,
+        "attend0": 157.961125,
+        "cpuO": 229.771125,
+        "wait1": 14.260291,
+        "cpuGate": 762.795084,
+        "wait2": 0.804291,
+        "cpuUp": 801.576334,
+        "wait3": 39.834583,
+        "cpuDown": 819.547167,
+        "wait4": 27.770583,
+        "cpuMid": 679.735542,
+        "wait5": 51.549875,
+        "setupTail": 65.244458,
+        "tailPair": 1789.001291,
+        "tailActivation": 113.829084,
+        "tailDown": 903.548417,
+        "tailWait": 13.973625,
+        "merge": 19.880958,
+        "total": 7098.355625
+      },
+      {
+        "state": 608.26925,
+        "attend0": 158.494834,
+        "cpuO": 230.379,
+        "wait1": 11.882416,
+        "cpuGate": 785.237,
+        "wait2": 0.283209,
+        "cpuUp": 732.972791,
+        "wait3": 60.104875,
+        "cpuDown": 774.597959,
+        "wait4": 26.548166,
+        "cpuMid": 700.450334,
+        "wait5": 31.83725,
+        "setupTail": 71.37049999999999,
+        "tailPair": 1735.778417,
+        "tailActivation": 107.07833199999999,
+        "tailDown": 893.0080419999999,
+        "tailWait": 10.942209,
+        "merge": 20.088166,
+        "total": 6959.32275
+      }
+    ],
+    "max_active": 12374133558,
+    "max_retained": 1395212312,
+    "binary_sha256": "b7ddb6513b67740ff3ea8f02f225628bb931c5c26d2e79fe8b3fe741be9e1ff3",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-dayspeed-attnspeedw-768-6.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 598.96,
+      "attend0": 157.25,
+      "cpuO": 227.99,
+      "wait1": 13.89,
+      "cpuGate": 740.33,
+      "wait2": 6.23,
+      "cpuUp": 796.52,
+      "wait3": 38.63,
+      "cpuDown": 802.49,
+      "wait4": 24.54,
+      "cpuMid": 690.67,
+      "wait5": 37.07,
+      "setupTail": 79.75,
+      "tailPair": 1786.25,
+      "tailActivation": 111.63,
+      "tailDown": 904.84,
+      "tailWait": 13.67,
+      "merge": 19.07,
+      "total": 7069.39
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 8837589816,
+        "cached": 834404352,
+        "combined": 9661000512
+      },
+      "state": {
+        "active": 9833048876,
+        "cached": 830472232,
+        "combined": 10663521108
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 826048550,
+        "combined": 10665339736
+      },
+      "cpuO": {
+        "active": 10598456124,
+        "cached": 813498434,
+        "combined": 11411954544
+      },
+      "wait1": {
+        "active": 10797505384,
+        "cached": 812400696,
+        "combined": 11580890010
+      },
+      "cpuGate": {
+        "active": 11970501478,
+        "cached": 833716264,
+        "combined": 12784868246
+      },
+      "wait2": {
+        "active": 11863071612,
+        "cached": 807469060,
+        "combined": 12665183108
+      },
+      "cpuUp": {
+        "active": 13288590198,
+        "cached": 841957400,
+        "combined": 14130170768
+      },
+      "wait3": {
+        "active": 13230549800,
+        "cached": 813072414,
+        "combined": 14004874046
+      },
+      "cpuDown": {
+        "active": 13175118632,
+        "cached": 854704150,
+        "combined": 14008343360
+      },
+      "wait4": {
+        "active": 13857397544,
+        "cached": 796016664,
+        "combined": 14653414208
+      },
+      "cpuMid": {
+        "active": 14156901160,
+        "cached": 854704140,
+        "combined": 15011605300
+      },
+      "wait5": {
+        "active": 14085483304,
+        "cached": 836780044,
+        "combined": 14922263348
+      },
+      "setupTail": {
+        "active": 11627146032,
+        "cached": 970391552,
+        "combined": 12516305728
+      },
+      "tailPair": {
+        "active": 11825834808,
+        "cached": 804831240,
+        "combined": 12460403552
+      },
+      "tailActivation": {
+        "active": 12721580856,
+        "cached": 804831240,
+        "combined": 13275802448
+      },
+      "tailDown": {
+        "active": 12500937512,
+        "cached": 1401995288,
+        "combined": 13740141392
+      },
+      "tailWait": {
+        "active": 12676574000,
+        "cached": 895746064,
+        "combined": 13309864780
+      },
+      "merge": {
+        "active": 11111295784,
+        "cached": 354566152,
+        "combined": 11426933568
+      }
+    },
+    "rows": [
+      {
+        "state": 639.751125,
+        "attend0": 157.674292,
+        "cpuO": 277.495333,
+        "wait1": 12.0965,
+        "cpuGate": 746.568125,
+        "wait2": 0.733709,
+        "cpuUp": 812.835083,
+        "wait3": 44.20425,
+        "cpuDown": 818.447792,
+        "wait4": 25.023875,
+        "cpuMid": 694.854,
+        "wait5": 36.493166,
+        "setupTail": 70.886918,
+        "tailPair": 1811.2026660000001,
+        "tailActivation": 114.23595900000001,
+        "tailDown": 889.142415,
+        "tailWait": 13.088417,
+        "merge": 19.406792,
+        "total": 7184.140417
+      },
+      {
+        "state": 602.423583,
+        "attend0": 156.994625,
+        "cpuO": 221.416208,
+        "wait1": 19.798625,
+        "cpuGate": 738.75025,
+        "wait2": 7.417959,
+        "cpuUp": 744.460958,
+        "wait3": 51.787,
+        "cpuDown": 721.374958,
+        "wait4": 24.536334,
+        "cpuMid": 703.598208,
+        "wait5": 35.179667,
+        "setupTail": 75.44575,
+        "tailPair": 1805.0211679999998,
+        "tailActivation": 113.917291,
+        "tailDown": 904.837208,
+        "tailWait": 14.359041,
+        "merge": 18.465042,
+        "total": 6959.783875
+      },
+      {
+        "state": 598.079709,
+        "attend0": 157.254625,
+        "cpuO": 227.985,
+        "wait1": 13.496458,
+        "cpuGate": 727.813,
+        "wait2": 17.839042,
+        "cpuUp": 823.573333,
+        "wait3": 38.634708,
+        "cpuDown": 802.494709,
+        "wait4": 23.763625,
+        "cpuMid": 690.673875,
+        "wait5": 37.072416,
+        "setupTail": 92.01970800000001,
+        "tailPair": 1765.68425,
+        "tailActivation": 120.399834,
+        "tailDown": 913.9518330000001,
+        "tailWait": 13.778667,
+        "merge": 19.734083,
+        "total": 7084.248875
+      },
+      {
+        "state": 599.128,
+        "attend0": 157.310042,
+        "cpuO": 226.125792,
+        "wait1": 15.150083,
+        "cpuGate": 740.326958,
+        "wait2": 6.232792,
+        "cpuUp": 753.444375,
+        "wait3": 46.019875,
+        "cpuDown": 823.358542,
+        "wait4": 24.818583,
+        "cpuMid": 681.861625,
+        "wait5": 54.7225,
+        "setupTail": 88.961251,
+        "tailPair": 1748.823374,
+        "tailActivation": 109.76275000000001,
+        "tailDown": 888.175334,
+        "tailWait": 13.185998999999999,
+        "merge": 19.693917,
+        "total": 6997.101792
+      },
+      {
+        "state": 560.771833,
+        "attend0": 156.944667,
+        "cpuO": 229.773208,
+        "wait1": 12.859459,
+        "cpuGate": 804.949416,
+        "wait2": 0.344375,
+        "cpuUp": 796.520959,
+        "wait3": 38.2115,
+        "cpuDown": 818.927833,
+        "wait4": 26.506125,
+        "cpuMid": 718.7935,
+        "wait5": 34.004875,
+        "setupTail": 74.36641700000001,
+        "tailPair": 1791.6604580000003,
+        "tailActivation": 111.63133400000001,
+        "tailDown": 914.868,
+        "tailWait": 13.669708,
+        "merge": 18.70975,
+        "total": 7123.513417
+      },
+      {
+        "state": 598.964208,
+        "attend0": 157.437042,
+        "cpuO": 232.328208,
+        "wait1": 13.89075,
+        "cpuGate": 762.452542,
+        "wait2": 0.115916,
+        "cpuUp": 823.086,
+        "wait3": 38.03125,
+        "cpuDown": 799.169584,
+        "wait4": 24.110791,
+        "cpuMid": 681.590625,
+        "wait5": 40.067334,
+        "setupTail": 79.747708,
+        "tailPair": 1786.2535000000003,
+        "tailActivation": 110.891875,
+        "tailDown": 891.6727089999999,
+        "tailWait": 10.516458,
+        "merge": 19.068166,
+        "total": 7069.394666
+      }
+    ],
+    "max_active": 14156901160,
+    "max_retained": 1401995288,
+    "binary_sha256": "9ab2d9ca3b7f15ccaf139544142759c91cf4c480f389b5ddacf8dfca7f2bb6e6",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-daymix-attnspeed-768-6.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 558.72,
+      "attend0": 158.47,
+      "cpuO": 229.75,
+      "wait1": 13.71,
+      "cpuGate": 724.45,
+      "wait2": 18.24,
+      "cpuUp": 758.86,
+      "wait3": 41.4,
+      "cpuDown": 814.04,
+      "wait4": 27.77,
+      "cpuMid": 681.12,
+      "wait5": 44.13,
+      "setupTail": 77.58,
+      "tailPair": 1773.38,
+      "tailActivation": 117.05,
+      "tailDown": 895.6,
+      "tailWait": 11.42,
+      "merge": 21.83,
+      "total": 7022.87
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 9172478776,
+        "cached": 896925696,
+        "combined": 10069404472
+      },
+      "state": {
+        "active": 9637358460,
+        "cached": 875611476,
+        "combined": 10512969936
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 816283712,
+        "combined": 10667174760
+      },
+      "cpuO": {
+        "active": 10320124712,
+        "cached": 814563392,
+        "combined": 11134688104
+      },
+      "wait1": {
+        "active": 10320145192,
+        "cached": 882606134,
+        "combined": 11189742440
+      },
+      "cpuGate": {
+        "active": 11008318274,
+        "cached": 830488624,
+        "combined": 11825699698
+      },
+      "wait2": {
+        "active": 10861960040,
+        "cached": 817692688,
+        "combined": 11658255230
+      },
+      "cpuUp": {
+        "active": 11710581596,
+        "cached": 944013364,
+        "combined": 12654594960
+      },
+      "wait3": {
+        "active": 10975947560,
+        "cached": 1031208998,
+        "combined": 11968228190
+      },
+      "cpuDown": {
+        "active": 10078313256,
+        "cached": 861044752,
+        "combined": 10899921748
+      },
+      "wait4": {
+        "active": 10533165864,
+        "cached": 862404624,
+        "combined": 11374402366
+      },
+      "cpuMid": {
+        "active": 10272959272,
+        "cached": 864337934,
+        "combined": 11093977904
+      },
+      "wait5": {
+        "active": 10149112616,
+        "cached": 853147656,
+        "combined": 11001621296
+      },
+      "setupTail": {
+        "active": 11024345904,
+        "cached": 976977936,
+        "combined": 12001323840
+      },
+      "tailPair": {
+        "active": 11223034680,
+        "cached": 801947656,
+        "combined": 11818675056
+      },
+      "tailActivation": {
+        "active": 12118780728,
+        "cached": 801947660,
+        "combined": 12670364504
+      },
+      "tailDown": {
+        "active": 11898137384,
+        "cached": 1377468444,
+        "combined": 13134703448
+      },
+      "tailWait": {
+        "active": 12073773872,
+        "cached": 1071382544,
+        "combined": 12782791500
+      },
+      "merge": {
+        "active": 9809750824,
+        "cached": 379813896,
+        "combined": 10189564720
+      }
+    },
+    "rows": [
+      {
+        "state": 624.787791,
+        "attend0": 157.544667,
+        "cpuO": 220.693125,
+        "wait1": 17.579583,
+        "cpuGate": 783.339209,
+        "wait2": 0.261166,
+        "cpuUp": 737.782209,
+        "wait3": 54.072083,
+        "cpuDown": 755.524542,
+        "wait4": 28.701833,
+        "cpuMid": 709.505792,
+        "wait5": 31.30975,
+        "setupTail": 83.73670899999999,
+        "tailPair": 1748.134707,
+        "tailActivation": 112.648459,
+        "tailDown": 902.581833,
+        "tailWait": 10.874083,
+        "merge": 21.064417,
+        "total": 7000.141958
+      },
+      {
+        "state": 558.720791,
+        "attend0": 159.920125,
+        "cpuO": 228.544542,
+        "wait1": 12.716042,
+        "cpuGate": 796.201791,
+        "wait2": 0.87675,
+        "cpuUp": 758.85525,
+        "wait3": 41.403459,
+        "cpuDown": 774.944083,
+        "wait4": 26.274417,
+        "cpuMid": 678.943583,
+        "wait5": 44.128125,
+        "setupTail": 77.581333,
+        "tailPair": 1796.932292,
+        "tailActivation": 122.703834,
+        "tailDown": 911.963458,
+        "tailWait": 11.076666,
+        "merge": 21.832542,
+        "total": 7023.619083
+      },
+      {
+        "state": 611.366125,
+        "attend0": 158.303583,
+        "cpuO": 229.749,
+        "wait1": 13.433417,
+        "cpuGate": 724.4515,
+        "wait2": 18.241375,
+        "cpuUp": 784.046291,
+        "wait3": 39.668584,
+        "cpuDown": 814.043541,
+        "wait4": 28.06,
+        "cpuMid": 680.652542,
+        "wait5": 53.415792,
+        "setupTail": 88.54891699999999,
+        "tailPair": 1723.7090830000002,
+        "tailActivation": 113.832167,
+        "tailDown": 891.4471249999999,
+        "tailWait": 11.420416,
+        "merge": 21.053125,
+        "total": 7005.442583
+      },
+      {
+        "state": 555.769666,
+        "attend0": 158.383375,
+        "cpuO": 228.830709,
+        "wait1": 14.46425,
+        "cpuGate": 722.822,
+        "wait2": 20.218916,
+        "cpuUp": 725.868,
+        "wait3": 59.068375,
+        "cpuDown": 735.746875,
+        "wait4": 26.917292,
+        "cpuMid": 706.394042,
+        "wait5": 31.032,
+        "setupTail": 73.257666,
+        "tailPair": 1765.534583,
+        "tailActivation": 117.048918,
+        "tailDown": 893.575374,
+        "tailWait": 11.438500000000001,
+        "merge": 22.426709,
+        "total": 6868.79725
+      },
+      {
+        "state": 556.909042,
+        "attend0": 159.879666,
+        "cpuO": 229.9215,
+        "wait1": 14.109834,
+        "cpuGate": 720.794916,
+        "wait2": 22.204417,
+        "cpuUp": 783.851417,
+        "wait3": 39.713625,
+        "cpuDown": 815.688333,
+        "wait4": 27.843083,
+        "cpuMid": 710.053292,
+        "wait5": 30.81425,
+        "setupTail": 74.410208,
+        "tailPair": 1775.532624,
+        "tailActivation": 121.17879299999998,
+        "tailDown": 906.7858739999999,
+        "tailWait": 11.156126,
+        "merge": 22.020583,
+        "total": 7022.867583
+      },
+      {
+        "state": 616.4075,
+        "attend0": 158.470958,
+        "cpuO": 230.286583,
+        "wait1": 13.706125,
+        "cpuGate": 794.767959,
+        "wait2": 0.177541,
+        "cpuUp": 737.186125,
+        "wait3": 55.228709,
+        "cpuDown": 814.666875,
+        "wait4": 27.765875,
+        "cpuMid": 681.12225,
+        "wait5": 51.774791,
+        "setupTail": 77.76112599999999,
+        "tailPair": 1773.375874,
+        "tailActivation": 115.021501,
+        "tailDown": 895.5969579999999,
+        "tailWait": 13.005708,
+        "merge": 20.35375,
+        "total": 7076.676208
+      }
+    ],
+    "max_active": 12118780728,
+    "max_retained": 1377468444,
+    "binary_sha256": "b7ddb6513b67740ff3ea8f02f225628bb931c5c26d2e79fe8b3fe741be9e1ff3",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  },
+  {
+    "measure": "isolated layer durations in ms",
+    "name": "profile-dayp-attnclip-768-6-after.json",
+    "measured_layers": 5,
+    "median": {
+      "state": 575.78,
+      "attend0": 157.34,
+      "cpuO": 229.19,
+      "wait1": 14.16,
+      "cpuGate": 772.29,
+      "wait2": 0.35,
+      "cpuUp": 734.87,
+      "wait3": 53.18,
+      "cpuDown": 790.94,
+      "wait4": 24.56,
+      "cpuMid": 689.6,
+      "wait5": 36.95,
+      "setupTail": 111.2,
+      "tailPair": 1771.96,
+      "tailActivation": 112.8,
+      "tailDown": 889.57,
+      "tailWait": 34.46,
+      "merge": 22.74,
+      "total": 7032.66
+    },
+    "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+    "swapouts_pages": 0,
+    "per_stage_peak_mlx_bytes": {
+      "start": {
+        "active": 8837589816,
+        "cached": 848658432,
+        "combined": 9671994168
+      },
+      "state": {
+        "active": 9814207276,
+        "cached": 839319584,
+        "combined": 10637945676
+      },
+      "attend0": {
+        "active": 9850891048,
+        "cached": 813957148,
+        "combined": 10657475418
+      },
+      "cpuO": {
+        "active": 10448558898,
+        "cached": 809500714,
+        "combined": 11253013338
+      },
+      "wait1": {
+        "active": 10718599976,
+        "cached": 811468098,
+        "combined": 11526429530
+      },
+      "cpuGate": {
+        "active": 11501263714,
+        "cached": 839073828,
+        "combined": 12307979148
+      },
+      "wait2": {
+        "active": 11388427096,
+        "cached": 822624272,
+        "combined": 12177529752
+      },
+      "cpuUp": {
+        "active": 12780751708,
+        "cached": 852623392,
+        "combined": 13633375100
+      },
+      "wait3": {
+        "active": 12531804968,
+        "cached": 847609890,
+        "combined": 13361097546
+      },
+      "cpuDown": {
+        "active": 12476373800,
+        "cached": 864108562,
+        "combined": 13340007228
+      },
+      "wait4": {
+        "active": 13158652712,
+        "cached": 803995670,
+        "combined": 13961927484
+      },
+      "cpuMid": {
+        "active": 13458156328,
+        "cached": 863338514,
+        "combined": 14321494842
+      },
+      "wait5": {
+        "active": 13386738472,
+        "cached": 836976648,
+        "combined": 14194469690
+      },
+      "setupTail": {
+        "active": 11039861544,
+        "cached": 804831240,
+        "combined": 11756759880
+      },
+      "tailPair": {
+        "active": 11825834808,
+        "cached": 804831240,
+        "combined": 12478802762
+      },
+      "tailActivation": {
+        "active": 12721580856,
+        "cached": 804831244,
+        "combined": 13302819658
+      },
+      "tailDown": {
+        "active": 12198554424,
+        "cached": 1378533404,
+        "combined": 13401451348
+      },
+      "tailWait": {
+        "active": 12114537256,
+        "cached": 1019691042,
+        "combined": 12971354952
+      },
+      "merge": {
+        "active": 10412550952,
+        "cached": 379813888,
+        "combined": 10792364840
+      }
+    },
+    "rows": [
+      {
+        "state": 667.665625,
+        "attend0": 157.825833,
+        "cpuO": 220.834208,
+        "wait1": 17.5735,
+        "cpuGate": 740.746917,
+        "wait2": 2.664583,
+        "cpuUp": 818.37,
+        "wait3": 44.210375,
+        "cpuDown": 824.155875,
+        "wait4": 27.836625,
+        "cpuMid": 701.535792,
+        "wait5": 34.871208,
+        "setupTail": 106.514459,
+        "tailPair": 1783.5489579999999,
+        "tailActivation": 116.698167,
+        "tailDown": 913.193166,
+        "tailWait": 35.481667,
+        "merge": 21.237625,
+        "total": 7234.964583
+      },
+      {
+        "state": 575.775708,
+        "attend0": 157.312042,
+        "cpuO": 228.81425,
+        "wait1": 13.8425,
+        "cpuGate": 810.948292,
+        "wait2": 0.352458,
+        "cpuUp": 709.150458,
+        "wait3": 73.38225,
+        "cpuDown": 790.939792,
+        "wait4": 25.227167,
+        "cpuMid": 688.112833,
+        "wait5": 36.9475,
+        "setupTail": 116.00725,
+        "tailPair": 1745.9470000000001,
+        "tailActivation": 112.799917,
+        "tailDown": 889.5672079999999,
+        "tailWait": 33.610375,
+        "merge": 23.921958,
+        "total": 7032.658958
+      },
+      {
+        "state": 577.531583,
+        "attend0": 157.349583,
+        "cpuO": 230.535,
+        "wait1": 14.159375,
+        "cpuGate": 727.38925,
+        "wait2": 17.391375,
+        "cpuUp": 761.933542,
+        "wait3": 39.955083,
+        "cpuDown": 813.292292,
+        "wait4": 24.855792,
+        "cpuMid": 706.282375,
+        "wait5": 35.706416,
+        "setupTail": 109.793166,
+        "tailPair": 1821.36346,
+        "tailActivation": 112.066124,
+        "tailDown": 899.940791,
+        "tailWait": 34.894751,
+        "merge": 22.65325,
+        "total": 7107.093208
+      },
+      {
+        "state": 579.266375,
+        "attend0": 157.338917,
+        "cpuO": 229.19125,
+        "wait1": 12.777083,
+        "cpuGate": 799.896625,
+        "wait2": 0.344333,
+        "cpuUp": 734.872167,
+        "wait3": 53.184625,
+        "cpuDown": 745.10975,
+        "wait4": 24.421375,
+        "cpuMid": 689.5995,
+        "wait5": 37.058417,
+        "setupTail": 111.200374,
+        "tailPair": 1807.191042,
+        "tailActivation": 114.24737400000001,
+        "tailDown": 889.4635420000001,
+        "tailWait": 34.887459,
+        "merge": 30.594417,
+        "total": 7050.644625
+      },
+      {
+        "state": 571.625542,
+        "attend0": 157.496833,
+        "cpuO": 231.244458,
+        "wait1": 14.194084,
+        "cpuGate": 758.654333,
+        "wait2": 0.336333,
+        "cpuUp": 772.129125,
+        "wait3": 38.0355,
+        "cpuDown": 744.174,
+        "wait4": 24.144417,
+        "cpuMid": 684.773542,
+        "wait5": 39.387291,
+        "setupTail": 110.48829099999999,
+        "tailPair": 1759.3979999999997,
+        "tailActivation": 112.766543,
+        "tailDown": 880.258666,
+        "tailWait": 33.261834,
+        "merge": 22.003458,
+        "total": 6954.37225
+      },
+      {
+        "state": 573.984,
+        "attend0": 157.106292,
+        "cpuO": 220.569458,
+        "wait1": 16.994667,
+        "cpuGate": 772.289208,
+        "wait2": 0.350042,
+        "cpuUp": 710.051333,
+        "wait3": 74.625417,
+        "cpuDown": 792.783083,
+        "wait4": 24.564709,
+        "cpuMid": 694.107791,
+        "wait5": 34.41725,
+        "setupTail": 111.75212499999999,
+        "tailPair": 1771.9596259999998,
+        "tailActivation": 117.534041,
+        "tailDown": 901.987458,
+        "tailWait": 34.459459,
+        "merge": 22.735291,
+        "total": 7032.27125
+      }
+    ],
+    "max_active": 13458156328,
+    "max_retained": 1378533404,
+    "binary_sha256": "4941379c9d869aeec2a8b9b0fdbf0ce9cec7b6126a31d376c9a8f95648a1da6d",
+    "metal_sha256": {
+      "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+      "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+      "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+    }
+  }
+]

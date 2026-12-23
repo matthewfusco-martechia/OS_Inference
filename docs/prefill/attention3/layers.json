@@ -1,0 +1,121 @@
+{
+  "before": {
+    "variant": "before",
+    "build": "dayp-attnclip-768-6-before",
+    "median_ms": 7012.462625,
+    "layers_ms": [
+      7024.896917,
+      6979.135625,
+      7061.446917,
+      6982.09025,
+      7012.462625
+    ],
+    "active_gib": 12.533884800970554,
+    "combined_gib": 13.298212811350822,
+    "stage": "cpuMid",
+    "delta_pct": 0.14379607097488867,
+    "saved_gib": 0.019859318621456623
+  },
+  "memory": {
+    "variant": "memory",
+    "build": "daymem-attnclip-768-6",
+    "median_ms": 7022.969875,
+    "layers_ms": [
+      6983.010958,
+      7022.969875,
+      7175.52925,
+      7015.112209,
+      7037.856375
+    ],
+    "active_gib": 11.286494068801403,
+    "combined_gib": 11.964274231344461,
+    "stage": "tailDown",
+    "delta_pct": -0.0058252753111887046,
+    "saved_gib": 1.3537978986278176
+  },
+  "speed": {
+    "variant": "speed",
+    "build": "dayspeed-attnspeed-768-6",
+    "median_ms": 7067.802541,
+    "layers_ms": [
+      7067.802541,
+      7072.544625,
+      7013.519084,
+      7011.093542,
+      7091.817583
+    ],
+    "active_gib": 12.533884800970554,
+    "combined_gib": 13.300303265452385,
+    "stage": "cpuMid",
+    "delta_pct": -0.6442343589928123,
+    "saved_gib": 0.017768864519894123
+  },
+  "both with shared weights": {
+    "variant": "both with shared weights",
+    "build": "daymix-attnspeedw-768-6",
+    "median_ms": 6965.509375,
+    "layers_ms": [
+      7032.071291,
+      6965.509375,
+      6949.103625,
+      7098.355625,
+      6959.32275
+    ],
+    "active_gib": 11.524309923872352,
+    "combined_gib": 12.316134288907051,
+    "stage": "cpuUp",
+    "delta_pct": 0.8124018886252249,
+    "saved_gib": 1.001937841065228
+  },
+  "speed with shared weights": {
+    "variant": "speed with shared weights",
+    "build": "dayspeed-attnspeedw-768-6",
+    "median_ms": 7069.394666,
+    "layers_ms": [
+      6959.783875,
+      7084.248875,
+      6997.101792,
+      7123.513417,
+      7069.394666
+    ],
+    "active_gib": 13.184641636908054,
+    "combined_gib": 13.980646897107363,
+    "stage": "cpuMid",
+    "delta_pct": -0.6669059320452808,
+    "saved_gib": -0.6625747671350837
+  },
+  "both": {
+    "variant": "both",
+    "build": "daymix-attnspeed-768-6",
+    "median_ms": 7022.867583,
+    "layers_ms": [
+      7023.619083,
+      7005.442583,
+      6868.79725,
+      7022.867583,
+      7076.676208
+    ],
+    "active_gib": 11.286494068801403,
+    "combined_gib": 12.232645832002163,
+    "stage": "tailDown",
+    "delta_pct": -0.004368655667197352,
+    "saved_gib": 1.0854262979701161
+  },
+  "after": {
+    "variant": "after",
+    "build": "dayp-attnclip-768-6-after",
+    "median_ms": 7032.658958,
+    "layers_ms": [
+      7032.658958,
+      7107.093208,
+      7050.644625,
+      6954.37225,
+      7032.27125
+    ],
+    "active_gib": 12.533884800970554,
+    "combined_gib": 13.337931448593736,
+    "stage": "cpuMid",
+    "delta_pct": -0.14379607097487757,
+    "saved_gib": -0.019859318621456623
+  }
+}
