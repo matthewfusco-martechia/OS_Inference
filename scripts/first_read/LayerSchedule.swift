@@ -38,7 +38,8 @@ final class LayerSchedule {
         // attending the next stripe. None creates a tiny residual query.
         switch DayPlan.name {
         case "attnfit": stops = [6783, 11008, 18944, 24528, 28992, Self.length]
-        case "attnfitb","attnfitc","attnslim": stops = [6975, 11008, 19136, 24832, 29184, Self.length]
+        case "attnfitb","attnfitc","attnslim","attnclip": stops = [6975, 11008, 19136, 24832, 29184, Self.length]
+        case "attnclipb": stops = [6911, 11136, 18944, 24528, 28992, Self.length]
         case "attnslimb": stops = [6911, 10944, 18688, 24528, 28928, Self.length]
         case "layerlow","attnlayerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
         case "layerlate","attnlayerlate","attnprelate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
@@ -169,12 +170,18 @@ final class LayerSchedule {
         func stripe(_ i:Int) -> MLXArray {
             attend(s,(i==0 ? 0 : stops[i-1])..<stops[i])
         }
+        func cpuWeight(_ layer:QuantizedLinear)->MLXArray {
+            if DayPlan.reduceStorage {
+                return SplitWeights.expanded(layer.weight,layer.scales,layer.biases!)
+            }
+            return AttentionWork.dense(layer).asType(.float32)
+        }
         let w=AttentionWork.dense(o), wf=w.asType(.float32)
         let front=stripe(0).asType(.float32)
         eval(front,wf)
         mark("attend0")
         let mid1=stripe(1)
-        let gf=AttentionWork.dense(gate).asType(.float32)
+        let gf=cpuWeight(gate)
         asyncEval([mid1,gf])
         let projected=scratch.product(front,wf).asType(.bfloat16)
         mark("cpuO")
@@ -185,15 +192,19 @@ final class LayerSchedule {
         eval(a,gf)
         mark("wait1")
         let mid2=stripe(2)
-        let uf=AttentionWork.dense(up).asType(.float32)
+        let uf=cpuWeight(up)
         asyncEval([mid2,uf])
         let g=scratch.product(a,gf).asType(.bfloat16)
         mark("cpuGate")
         let mid3=stripe(3)
-        let df=AttentionWork.dense(down).asType(.float32)
+        let df=cpuWeight(down)
         eval(uf)
         mark("wait2")
-        asyncEval([mid3,df])
+        if DayPlan.reduceStorage {
+            // Submit the narrowing operation on the gate result before the
+            // next product, shortening the lifetime of its 32-bit buffer.
+            asyncEval([g,mid3,df])
+        } else { asyncEval([mid3,df]) }
         let u=scratch.product(a,uf).asType(.bfloat16)
         mark("cpuUp")
         let active=compiledSiluProduct(g,u).asType(.float32)
@@ -292,7 +303,7 @@ final class LayerSchedule {
                               _ up:QuantizedLinear,_ down:QuantizedLinear) -> MLXArray {
         let (gf,gw)=SplitWeights.weights(gate,5504)
         let (uf,uw)=SplitWeights.weights(up,5504)
-        let downColumns=DayPlan.narrowLayer ? 2752 : (DayPlan.name=="attnfitc" ? 1408 : 1472)
+        let downColumns=DayPlan.narrowLayer ? 2752 : (DayPlan.name=="attnfitc" || DayPlan.name=="attnclipb" ? 1408 : 1472)
         let (df,dw)=SplitWeights.weights(down,downColumns)
         let fullWeight=DayPlan.narrowLayer ? AttentionWork.dense(down) : nil
         var chunks=[parts.front]

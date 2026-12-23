@@ -26,7 +26,8 @@ enum DayPlan {
     static let merged = ["attnmerge","attnwoven"].contains(name)
     static let narrowLayer = ["attnslim","attnslimb"].contains(name)
     static let stitch = ["attnstitch","attnstitchb"].contains(name)
-    static let prepareViews = narrowLayer || ["attnpre","attnprelate","attnwoven","attnfit","attnfitb","attnfitc"].contains(name)
+    static let reduceStorage = ["attnclip","attnclipb"].contains(name)
+    static let prepareViews = narrowLayer || reduceStorage || ["attnpre","attnprelate","attnwoven","attnfit","attnfitb","attnfitc"].contains(name)
     static let attention: [Int]? = {
         if ["attnstripe","attnfitc","attnready"].contains(name) { return [4,2,1,0,4,8,1,0] }
         if region != nil || prepareViews { return [4,2,1,0] }
@@ -203,7 +204,8 @@ final class DayScratch: @unchecked Sendable {
     func put(_ ptr: UnsafeMutableRawPointer, _ bytes: Int) {
         lock.lock()
         defer { lock.unlock() }
-        guard DayPlan.reuse && slots[bytes] == nil && held + bytes <= 400 * 1024 * 1024 else {
+        let cap = DayPlan.reduceStorage ? 112 : 400
+        guard DayPlan.reuse && slots[bytes] == nil && held + bytes <= cap * 1024 * 1024 else {
             free(ptr)
             return
         }

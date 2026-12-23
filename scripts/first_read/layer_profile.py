@@ -51,7 +51,13 @@ for args in sys.argv[2:]:
         last=int(ns)
     check(len(rows)==n and all("total" in r for r in rows),"Missing complete layers")
     med={k:round(median(r[k] for r in rows[1:]),2) for k in rows[-1]}
+    usage={}
+    for _,label,_,active,cached in stamps:
+        usage.setdefault(label,[]).append((int(active),int(cached)))
+    memory={k:dict(active=max(a for a,b in pairs),cached=max(b for a,b in pairs),
+                   combined=max(a+b for a,b in pairs)) for k,pairs in usage.items()}
     result=dict(measure="isolated layer durations in ms",name=name,measured_layers=n-1,median=med,
+        per_stage_peak_mlx_bytes=memory,
         rows=rows,max_active=max(int(x[3]) for x in stamps),max_retained=max(int(x[4]) for x in stamps),
         binary_sha256=base.sha(binary),metal_sha256=shaders)
     base.atomic(dest,result)
