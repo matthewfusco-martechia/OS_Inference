@@ -1,0 +1,37 @@
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+@@ -312,7 +312,12 @@
+-    private func reserve(_ total: Int, keep: Int) {
++    private func reserve(_ total: Int, keep: Int, independent: Bool) {
+         let c = handle.config
+-        if capacity < total {
+-            // Even a single scale array must span whole 16 KiB Metal pages.
+-            let step = kvBits == 4 ? 512 : 256
+-            capacity = ((min(Int(c.context), total + 1024) + step - 1) / step) * step
++        // Even a single scale array must span whole 16 KiB Metal pages.
++        let step = kvBits == 4 ? 512 : 256
++        let needed = ((min(Int(c.context), total + 1024) + step - 1) / step) * step
++        // Limit the experiment to explicit new conversations with no live prefix.
++        let shrink = independent && keep == 0 && kvBits == 4 && c.yarn_factor == 4
++            && capacity >= 2 * needed && capacity - needed >= 4096
++            && ProcessInfo.processInfo.environment["OS_TRIM_RESET"] == "1"
++        if capacity < total || shrink {
++            capacity = needed
+             if cache.isEmpty {
+@@ -335,3 +340,4 @@
+         }
+         for layer in cache { layer.offset = keep }
++        if shrink { Memory.clearCache() }
+     }
+@@ -369,3 +375,3 @@
+         }
+-        reserve(prompt.count + limit, keep: reused)
++        reserve(prompt.count + limit, keep: reused, independent: independent)
+         let input = LMInput(tokens: MLXArray(prompt.dropFirst(independent ? 0 : reused).map(Int32.init)))
+--- a/Apps/BaselineBench/Sources/oscilla/Command.swift
++++ b/Apps/BaselineBench/Sources/oscilla/Command.swift
+@@ -118,3 +118,4 @@
+                     "token_ids": result.ids, "reused_tokens": result.reused, "text": text,
++                    "current_footprint_bytes": memory.physFootprint,
+                     "ttft_s": first as Any, "first_text_s": visible as Any,
+                     "decode_tps": last > (first ?? last) ? Double(result.ids.count - 1) / (last - (first ?? 0)) : 0,
