@@ -42,7 +42,11 @@ replace('        if role == "o_proj", let split, let work, let pair = work.rows 
             }
         }
         if role == "o_proj", let split, let work, let pair = work.rows {''')
-replace("        if let split, let routed = projectColumns(x, dense) {",'''        if let split, let work, role == "gate_proj" || role == "up_proj", x.dim(1) >= 6144 {
+replace("        if let split, let routed = projectColumns(x, dense) {",'''        if DayPlan.rowDown, let split, let work, role == "down_proj", x.dim(1) >= 6144 {
+            split.value += 1
+            return work.downRows(x, dense, pool:split.scratch)
+        }
+        if let split, let work, role == "gate_proj" || role == "up_proj", x.dim(1) >= 6144 {
             let head = role == "gate_proj" ? work.firstGate : work.firstUp
             if role == "gate_proj" { work.firstGate = nil } else { work.firstUp = nil }
             let rest = head.map { x[0..., $0.dim(1)..., 0...] } ?? x
@@ -58,8 +62,12 @@ replace("        if let split, let routed = projectColumns(x, dense) {",'''     
         }
         if let split, let routed = projectColumns(x, dense) {''')
 replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
+replace("        eval(a, b)", """        let start = DayTrace.now()
+        eval(a, b)
+        let ready = DayTrace.now()""")
 replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if DayPlan.reuse, let split {
             let left = split.scratch.product(a,b)
+            DayTrace.note(role,m,start,ready,DayTrace.now(),gpu)
             return concatenated([left.asType(.bfloat16), gpu],axis:later == nil ? 2 : 1)
         }
         let bytes = m * cpu * MemoryLayout<Float>.stride''')

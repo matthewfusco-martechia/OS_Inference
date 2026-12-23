@@ -7,14 +7,17 @@ import MLXNN
 enum DayPlan {
     static let name = ProcessInfo.processInfo.environment["OS_DAY_PLAN"] ?? "control"
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
-    static let pipeline = ["flow","flowb","flowc","flowd"].contains(name)
+    static let pipeline = ["flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
     static let reuse = name != "control" && name != "cap"
-    static let joint = ["pair","flowb","flowc"].contains(name)
-    static let trace = ProcessInfo.processInfo.environment["OS_DAY_TRACE"] == "1"
+    static let single = ["mono","both","low","high"].contains(name)
+    static let joint = single || ["pair","flowb","flowc","twin"].contains(name)
+    static let rowDown = ["rows","both","low","high","twin"].contains(name)
+    static let trace = name == "trace"
     static func leading(_ block: Int) -> (Int,Int)? {
         guard pipeline, (1...3).contains(block) else { return nil }
         // The CPU projects completed rows while the GPU processes the longer causal suffix.
-        let e = [0, 2048, 2688, 3200][block] + (name == "flowc" ? 256 : name == "flowd" ? -256 : 0)
+        let e = [0, 2048, 2688, 3200][block] + (name == "flowc" || name == "high" ? 256 :
+                                               name == "flowd" || name == "low" ? -256 : 0)
         return (e, e + [0, 768, 640, 512][block])
     }
     static func schedule(m: Int, n: Int, k: Int, suggested: Int) -> Int {
@@ -22,6 +25,22 @@ enum DayPlan {
         if n == 17408 { return name == "wide" ? 5888 : m >= 7500 ? 5632 : 5504 }
         if k == 17408 { return name == "wide" ? 1664 : 1536 }
         return name == "wide" ? 2432 : 2304
+    }
+}
+
+// Keep timing diagnostics in their own process. A final synchronization
+// measures the exposed GPU tail and is never enabled in a benchmark build.
+enum DayTrace {
+    static func now() -> UInt64 { traceClock() }
+    private static func traceClock() -> UInt64 {
+        DayPlan.trace ? DispatchTime.now().uptimeNanoseconds : 0
+    }
+    static func note(_ role: String, _ m: Int, _ t0: UInt64, _ t1: UInt64, _ t2: UInt64, _ gpu: MLXArray) {
+        guard DayPlan.trace else { return }
+        eval(gpu)
+        let t3 = now()
+        let line = "\(role) \(m) \(t1-t0) \(t2-t1) \(t3-t2) \(Memory.activeMemory) \(Memory.cacheMemory)\n"
+        FileHandle.standardError.write(Data(line.utf8))
     }
 }
 
@@ -100,6 +119,16 @@ final class DayTap: RMSNorm {
 }
 
 extension AttentionWork {
+    func downRows(_ x: MLXArray, _ w: MLXArray, pool: DayScratch) -> MLXArray {
+        let cut = DayPlan.name == "high" ? 2688 : (DayPlan.name == "low" ? 2432 : 2560)
+        let a = x[0..., ..<cut, 0...].asType(.float32)
+        let b = w.asType(.float32)
+        let tail = matmul(x[0..., cut..., 0...],w.T)
+        eval(a,b)
+        asyncEval(tail)
+        let first = pool.product(a,b).asType(.bfloat16)
+        return concatenated([first,tail],axis:1)
+    }
     static func dense(_ layer: QuantizedLinear) -> MLXArray {
         dequantized(layer.weight, scales:layer.scales, biases:layer.biases,
                     groupSize:64, bits:4, dtype:.bfloat16)
@@ -132,6 +161,20 @@ extension AttentionWork {
         let u = Self.dense(up)
         let columns = DayPlan.schedule(m:x.dim(1),n:17408,k:5120,suggested:5376)
         let a = x.asType(.float32)
+        if DayPlan.single {
+            // Give one contiguous range of the gate projection to Accelerate.
+            // The GPU evaluates the rest of gate and all of up in parallel.
+            let cut = 2 * columns + (DayPlan.name == "high" ? 256 : DayPlan.name == "low" ? -256 : 0)
+            let b = g[..<cut].asType(.float32)
+            let gr = matmul(x,g[cut...].T)
+            let ur = matmul(x,u.T)
+            eval(a,b)
+            asyncEval([gr,ur])
+            let gl = pool.product(a,b).asType(.bfloat16)
+            pairedUp = firstUp.map { concatenated([$0,ur],axis:1) } ?? ur
+            firstUp = nil
+            return concatenated([gl,gr],axis:2)
+        }
         let b = g[..<columns].asType(.float32)
         let c = u[..<columns].asType(.float32)
         let gr = matmul(x, g[columns...].T)
