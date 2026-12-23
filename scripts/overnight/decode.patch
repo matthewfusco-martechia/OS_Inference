@@ -1,0 +1,74 @@
+--- a/Sources/OscillaEngine/Metal/LongContext.hpp
++++ b/Sources/OscillaEngine/Metal/LongContext.hpp
+@@ -113,8 +113,23 @@
+     const uint count = grid.z;
+-    const uint head = group.x * 5;
+-    float4 q[5], acc[5];
+-    float sum[5], peak[5];
++    // A second grid row owns the last two heads. Softmax partitions,
++    // per-query reductions and the second pass keep their original order.
++#if OSCILLA_DUAL
++    const uint begin = group.y == 0 ? 0 : 3;
++    const uint active = group.y == 0 ? 3 : 2;
++    constexpr uint width = 3;
++#else
++    const uint begin = 0;
++    constexpr uint active = 5, width = 5;
++#endif
++    const uint head = group.x * 5 + begin;
++    float4 q[width], acc[width];
++    float sum[width], peak[width];
+     #pragma clang loop unroll(full)
+-    for (uint i = 0; i < 5; ++i) {
++    for (uint i = 0; i < width; ++i) {
++        if (i >= active) continue;
++#if OSCILLA_VECTOR_IO
++        q[i] = scale * float4(((device const bfloat4 *)query)[32 * (head+i) + lane]);
++#else
+         for (uint j = 0; j < 4; ++j) q[i][j] = scale * float(query[128*(head+i) + 4*lane + j]);
++#endif
+         sum[i] = 0;
+@@ -128,3 +143,4 @@
+         #pragma clang loop unroll(full)
+-        for (uint i = 0; i < 5; ++i) {
++        for (uint i = 0; i < width; ++i) {
++            if (i >= active) continue;
+             float score = simd_sum(dot(q[i], key));
+@@ -138,6 +154,11 @@
+     #pragma clang loop unroll(full)
+-    for (uint i = 0; i < 5; ++i) {
++    for (uint i = 0; i < width; ++i) {
++        if (i >= active) continue;
+         uint slot = (head+i) * count + block;
+         if (lane == 0) { sums[slot] = sum[i]; maxima[slot] = peak[i]; }
++#if OSCILLA_VECTOR_IO
++        ((device bfloat4 *)partials)[32 * slot + lane] = bfloat4(acc[i]);
++#else
+         for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[i][j]);
++#endif
+     }
+--- a/Sources/OscillaEngine/Metal/MetalBackend.mm
++++ b/Sources/OscillaEngine/Metal/MetalBackend.mm
+@@ -6,2 +6,3 @@
+ #include <array>
++#include <cstdlib>
+ #include <cmath>
+@@ -73,2 +74,3 @@
+     bool packedCache = false;
++    bool dual = false;
+     Buffer frequencies, valueRow;
+@@ -146,3 +148,8 @@
+             if (mode == 1) {
+-                opts.preprocessorMacros = @{@"OSCILLA_SDPA_TK4": @1};
++                const char *trial = std::getenv("OS_DECODE_TRIAL");
++                const std::string modeName = trial ? trial : "standard";
++                dual = modeName == "dual" || modeName == "dualvec";
++                const bool vectorIO = modeName == "vector" || modeName == "dualvec";
++                opts.preprocessorMacros = @{@"OSCILLA_SDPA_TK4": @1, @"OSCILLA_DUAL": @(dual ? 1 : 0),
++                                             @"OSCILLA_VECTOR_IO": @(vectorIO ? 1 : 0)};
+                 text = [text stringByAppendingString:[NSString stringWithUTF8String:longContext]];
+@@ -306,3 +313,3 @@
+                      partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+-                    size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                    size(c.kv_heads,share && dual ? 2 : 1,p->blocks),size(32,share ? 1 : p->gqa));
+             } else if (!p->blocks) {

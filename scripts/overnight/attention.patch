@@ -1,0 +1,73 @@
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+@@ -212,2 +212,4 @@
+     private let packed: QuantizedKVCache
++    // The experiment applies only to complete, fresh groups of four chunks.
++    private static let trial = ProcessInfo.processInfo.environment["OS_PREFILL_TRIAL"] ?? "off"
+     var chunkWidth: Int?
+@@ -233,3 +235,22 @@
+         let length = queries.dim(2)
+-        let cut = offset == 0 ? 2 * width + 1152 : 3 * width
++        let base = offset
++        let mode = Self.trial
++        let adapt = mode == "balance" || mode == "joint"
++        let earlyTail = mode == "front" ? 768 : (mode == "back" ? 1408 : 1152)
++        let extra = adapt ? min(896, (base / width / 4) * 320) : 0
++        let cut = min(length - 128, base == 0 ? 2 * width + earlyTail : 3 * width + extra)
++
++        // Append this layer once. Only dequantize history once per group.
++        // Never use rounded data for rows in the query's own chunk.
++        var history: (MLXArray, MLXArray)?
++        if mode == "history" || mode == "joint" {
++            let (k, v) = packed.updateQuantized(keys: keys, values: values)
++            offset = packed.offset
++            precondition(offset == base + length)
++            func unpack(_ rows: (MLXArray, MLXArray, MLXArray?)) -> MLXArray {
++                dequantized(rows.0, scales: rows.1, biases: rows.2,
++                            groupSize: packed.groupSize, bits: packed.bits, dtype: keys.dtype)
++            }
++            history = (unpack(k), unpack(v))
++        }
+         var early = [MLXArray](), late = [MLXArray]()
+@@ -237,4 +258,12 @@
+             let hi = min(lo + width, length)
+-            let (k, v) = update(keys: keys[0..., 0..., lo..<hi, 0...],
+-                                values: values[0..., 0..., lo..<hi, 0...])
++            let key = keys[0..., 0..., lo..<hi, 0...]
++            let value = values[0..., 0..., lo..<hi, 0...]
++            let k: MLXArray, v: MLXArray
++            if let history {
++                let end = base + lo
++                k = end == 0 ? key : concatenated([history.0[0..., 0..., ..<end, 0...], key], axis: 2)
++                v = end == 0 ? value : concatenated([history.1[0..., 0..., ..<end, 0...], value], axis: 2)
++            } else {
++                (k, v) = update(keys: key, values: value)
++            }
+             func attend(_ range: Range<Int>) -> MLXArray {
+@@ -247,4 +276,10 @@
+             // preserve the causal diagonal when the CPU cut crosses a chunk.
+-            if lo < cut { early.append(attend(lo..<min(cut, hi))) }
+-            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }
++            func blocks(_ range: Range<Int>) -> [MLXArray] {
++                if mode != "panels" { return [attend(range)] }
++                return stride(from: range.lowerBound, to: range.upperBound, by: 1024).map {
++                    attend($0..<min(range.upperBound, $0 + 1024))
++                }
++            }
++            if lo < cut { early += blocks(lo..<min(cut, hi)) }
++            if hi > cut { late += blocks(max(lo, cut)..<hi) }
+         }
+--- a/Sources/OscillaEngine/PromptProjection.cpp
++++ b/Sources/OscillaEngine/PromptProjection.cpp
+@@ -59,3 +59,3 @@
+ bool osc_project_attention_rows(size_t tokens, OscBuffer activations, OscBuffer weights, OscBuffer result) {
+-    if (tokens == 0 || tokens > 6144) return false;
++    if (tokens == 0 || tokens > 8192) return false;
+     return project(tokens, 5120, 5120, activations, weights, result);
+--- a/scripts/check_split_projection.cpp
++++ b/scripts/check_split_projection.cpp
+@@ -50,3 +50,3 @@
+     check(8175, 5120, 5120);
+-    assert(!osc_project_attention_rows(6145, {}, {}, {}));
++    assert(!osc_project_attention_rows(8193, {}, {}, {}));
+     std::vector<float> a(12 * 5120, 1), b(5120 * 5120, 0.5f), c(12 * 5120);

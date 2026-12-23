@@ -1,0 +1,44 @@
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+@@ -141,3 +141,3 @@
+         guard cpu > 0, cpu < n else { return nil }
+-        if m >= 6144, role == "q_proj", let work, let key = work.key, let value = work.value {
++        if m >= 3072, role == "q_proj", let work, let key = work.key, let value = work.value {
+             work.pending = (x, key(x), value(x))
+@@ -240,3 +240,5 @@
+         let extra = adapt ? min(896, (base / width / 4) * 320) : 0
+-        let cut = min(length - 128, base == 0 ? 2 * width + earlyTail : 3 * width + extra)
++        let normalCut = base == 0 ? 2 * width + earlyTail : 3 * width + extra
++        let compactCut = width + (base == 0 ? 384 : 768)
++        let cut = min(length - 128, mode == "compact" ? compactCut : normalCut)
+
+@@ -432,7 +434,9 @@
+             }
++            let profile = ProcessInfo.processInfo.environment["OS_PREFILL_TRIAL"]
++            let batch = profile == "compact" ? 2 : 4
+             try withPreparedCache(promptCache, lengths: input.text.sequenceLengths) {
+-                for start in stride(from: 0, to: total, by: 4 * width) {
++                for start in stride(from: 0, to: total, by: batch * width) {
+                     try Task.checkCancellation()
+                     autoreleasepool {
+-                        let range = start..<min(start + 4 * width, total)
++                        let range = start..<min(start + batch * width, total)
+                         _ = model(input.text[.newAxis, range], cache: promptCache, state: nil)
+--- a/Sources/OscillaEngine/PromptProjection.cpp
++++ b/Sources/OscillaEngine/PromptProjection.cpp
+@@ -16,2 +16,7 @@
+         if (input == 5120 && output == 5120) return 2304;
++    }
++    if (tokens >= 3072 && tokens <= 4096) {
++        if (input == 5120 && output == 17408) return 5504;
++        if (input == 17408 && output == 5120) return 1536;
++        if (input == 5120 && output == 5120) return 2176;
+     }
+--- a/scripts/check_split_projection.cpp
++++ b/scripts/check_split_projection.cpp
+@@ -47,2 +47,5 @@
+     check(2044, 5120, 17408);
++    check(4095, 5120, 5120);
++    check(4096, 17408, 5120);
++    check(4088, 5120, 17408);
+     check(8191, 17408, 5120);
