@@ -4,6 +4,21 @@ Start with the question you want to answer. **How long before a new document pro
 
 ## Qwen3-14B on a 24 GiB M4
 
+### Long-context attention
+
+The [second comparison](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/attention2) used four new documents at each length. The candidate, previous optimized build and original engine all ran on each document. The candidates matched the original on 2,048 forced predictions and both active-cache audits. The three builds gave the same answers and each passed two of eight tasks.
+
+| Input | Original | Previous optimized | New candidate | Candidate reduction vs original | Peak GiB, in the same order |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8,192 | 71.77 s | 50.62 s | 51.04 s | 28.88% | 9.35 / 11.20 / 11.25 |
+| 32,704 | 382.07 s | 292.84 s | 276.87 s | 27.53% | 10.58 / 13.29 / 15.05 |
+
+At 32K, rearranging when the CPU prepares the attention inputs saved another 15.96 seconds compared with the previous optimized build. It also cost 1.76 GiB in peak process memory. At 8K, the new candidate won three of the four paired trials but lost on mean latency and peak memory. None of the eight held-out inputs achieved a 30% reduction.
+
+To check the new results, switch to `codex/qwen-prefill-m4` and run `python3 -I -B -S scripts/first_read/independent_attention_check.py docs/prefill/attention2`. The [replay guide](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/scripts/first_read) also shows how to regenerate the comparison from the trial records.
+
+### Earlier first-read study
+
 The [first-read study](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/day1) compares fresh requests using an initialized model and prepared input IDs. Each request starts in a separate process with no reused prompt tokens. The weights and key/value cache both use 4-bit storage. The model uses 4× YaRN. Wall time starts after model loading and tokenization.
 
 | Input | Configuration | Mean first token | Reduction | Highest sampled peak |

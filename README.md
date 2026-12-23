@@ -79,8 +79,8 @@ Use one serial caller per session. Create a new instance for an independent conv
 
 | Workload | Reference | Experimental result | Evidence |
 | --- | ---: | ---: | --- |
-| Qwen3-14B, first token at 8,192 input tokens on M4 | 71.76 s | 50.52 s | [Four fresh documents, follow-up](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/day1) |
-| Qwen3-14B, first token at 32,704 input tokens on M4 | 382.06 s | 292.57 s | [Four fresh documents, primary run](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/day1) |
+| Qwen3-14B, first token at 8,192 input tokens on M4 | 71.77 s | 51.04 s | [Four documents, previous build averaged 50.62 s](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/attention2) |
+| Qwen3-14B, first token at 32,704 input tokens on M4 | 382.07 s | 276.87 s | [Four documents, previous build averaged 292.84 s](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/attention2) |
 | OSLO Inkling, pooled decode on M4 | 34.12 tok/s | 38.59 tok/s | [Compact profile](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/inkling-native/docs/m4) |
 
 The Qwen comparison uses the original Oscilla engine as the reference. The runs matched the original predictions, including its mistakes. Only **two of eight** answers met the exact task requirements. Peak memory increased relative to the original engine. Inkling compares two execution paths for the **same compressed checkpoint**. See [how to read the results](docs/research.md) for measurements and limitations.

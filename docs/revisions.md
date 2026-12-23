@@ -4,6 +4,9 @@ The measurements retain the build identifiers recorded at run time. The public h
 
 | Experiment | Recorded build | Public commit |
 | --- | --- | --- |
+| 8K direct output placement | `719ecc1` | [`586ea73`](https://github.com/matthewfusco-martechia/OS_Inference/commit/586ea730ae395f8aa4a5666eee75c38ef54c319c) |
+| 32K reduced storage schedule | `bd7ffc6` | [`8da7795`](https://github.com/matthewfusco-martechia/OS_Inference/commit/8da7795ea35546c9bfa51cf2823ac3106849b955) |
+| Independently verified attention study | `296363c` | [`6d11a98`](https://github.com/matthewfusco-martechia/OS_Inference/commit/6d11a9807952cd73818ab19cc7164f05404d44db) |
 | Shared memory accounting baseline | `48dbbbd` | [`c101172`](https://github.com/matthewfusco-martechia/OS_Inference/commit/c1011724b7305c9ee90c9f20e025073a366c2133) |
 | Original Qwen comparison | `563f23e` | [`12cd9d8`](https://github.com/matthewfusco-martechia/OS_Inference/commit/12cd9d8044693734fa650145831b7d8d80b23503) |
 | Independent Qwen prompt reuse | `3f9b6bd` | [`fe12e94`](https://github.com/matthewfusco-martechia/OS_Inference/commit/fe12e9415f2881f937885e170520bbd55a61cd29) |
