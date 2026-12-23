@@ -21,6 +21,11 @@ assert not eligible([a,b])
 assert not eligible([a,b,dict(c,cache_sha256="0"*64)])
 assert not eligible([a,dict(b,answer="changed"),c])
 assert compare([b,c],old,plan)["unpaired"] == [b["id"]]
+history=trial("history","holdout")
+fixture=compare([a,history,dict(b,mode="dayfixture")],old,plan)
+assert len(fixture["three_way"])==1 and fixture["three_way"][0]["all_equal"]
+assert "Same-document comparison" in runpy.run_path(str(src/"summarize.py"))["markdown"](fixture)
+assert not compare([a,history,dict(b,mode="dayfixture",answer="changed")],old,plan)["three_way"][0]["all_equal"]
 compiled={k:"e"*64 for k in ("attention.h","attention.inc","gemm.h")}
 fresh=dict(b,prefill="attn",metal_sha256=compiled)
 audit=dict(c,prefill="attn",metal_sha256=compiled)

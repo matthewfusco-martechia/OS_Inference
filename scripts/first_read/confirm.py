@@ -34,33 +34,43 @@ def ensure(bucket,job):
                p["shaders"](spec)==record.get("metal_sha256",{}), "Invalid saved trial")
     return record
 
-def confirm(bucket,n,strategy,count):
+def confirm(bucket,n,strategy,count,repeat_prior=False):
     make=lambda phase,index,mode:f"{n}:{phase}:{index}:{mode}"
-    audit=ensure(bucket,make("audit",0,strategy))
-    p["check"](audit.get("agrees") and audit["active_bytes"]==n*40*8*144,"No validated cache baseline")
+    prior="night2:history:0" if n==8192 else "freshg2:grouped:0"
+    modes=[strategy]+([prior] if repeat_prior else [])
+    audits=[]
+    for mode in modes:
+        audit=ensure(bucket,make("audit",0,mode))
+        p["check"](audit.get("agrees") and audit["active_bytes"]==n*40*8*144,"No validated cache baseline")
+        audits.append(audit["mode"])
     for idx in range(count):
         if time.time()+950>=p["deadline"]:
             raise SystemExit("Stopping ahead of the release guard.")
-        order=["ref:original:0",strategy]
+        order=["ref:original:0"]+modes
+        if repeat_prior and idx%4>=2:
+            order[1:]=reversed(order[1:])
         if idx%2:
             order.reverse()
         for mode in order:
             ensure(bucket,make("holdout",idx,mode))
         files=[f for f in out.glob("*.json") if f.name.startswith(("audit-","holdout-","tune-"))]
         result=s["compare"]([json.loads(f.read_text()) for f in files],past,plan)
-        row=next(r for r in result["summary"] if r["phase"]=="holdout"
-                 and r["mode"]==audit["mode"] and r["length"]==n)
-        p["check"](row["eligible"] and row["matched"]==row["tested"] and
-                   row["exact"]==row["exact_ref"],"Excluding candidate after a failed comparison")
-        print("Paired",row["mode"],row["length"],row["paired"],round(row["saving_pct"],3),
-              round(row["peak"],3),row["matched"],row["exact"],flush=True)
+        for name in audits:
+            row=next(r for r in result["summary"] if r["phase"]=="holdout"
+                     and r["mode"]==name and r["length"]==n)
+            p["check"](row["eligible"] and row["matched"]==row["tested"] and
+                       row["exact"]==row["exact_ref"] and row["paired"]>=idx+1,
+                       "Excluding candidate after a failed comparison")
+            print("Paired",row["mode"],row["length"],row["paired"],round(row["saving_pct"],3),
+                  round(row["peak"],3),row["matched"],row["exact"],flush=True)
         publish(bucket)
 
 if __name__=="__main__":
-    bucket,n,mode,count = sys.argv[1:]
+    bucket,n,mode,count,*options = sys.argv[1:]
+    p["check"](options in ([],["--repeat-prior"]),"Bad comparison flag")
     p["check"](int(n) in (8192,32704) and 1<=int(count)<=16 and mode.startswith("day"),"Bad request")
     try:
-        confirm(bucket,int(n),mode,int(count))
+        confirm(bucket,int(n),mode,int(count),bool(options))
     except BaseException:
         publish(bucket)
         raise

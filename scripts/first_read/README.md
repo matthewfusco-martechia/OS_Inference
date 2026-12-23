@@ -8,7 +8,7 @@ Use 8,192 and 32,704 prepared tokens. Begin each request in a separate initializ
 
 1. Use the two original selection prompts only for screening. Compare a candidate's 64 predictions and scored answer against the pinned original on the exact document.
 2. Run a separate diagnostic routing document. Check all predictions and the digest of 40 layers of active quantized key/value state. The audit covers 377,487,360 bytes at 8K and 1,507,000,320 bytes at 32K. Exclude diagnostic time from the performance comparison.
-3. Choose the mode and cache limit before evaluating new documents. Compare dictionary, logbook, code and routing prompts with new seeds. Alternate which engine runs first across pairs. An interrupted comparison can resume an existing validated record. Retain every completed pair.
+3. Choose the mode and cache limit before evaluating new documents. Compare dictionary, logbook, code and routing prompts with new seeds. Use `--repeat-prior` with `confirm.py` to audit the overnight winner and time it again on the same inputs. Rotate all three modes across the four documents. An interrupted comparison can resume an existing validated record. Retain every completed pair.
 4. Check all 256 forced predictions, including those after the first stop, and score the visible answer separately. A match can reproduce an incorrect answer. These checks cannot establish general model equivalence.
 5. Compute wait reduction from the ratio of paired mean times. Compare peak memory to both the original and the overnight optimized paths. Overnight figures used different documents. The 30% target applies against the original engine, at each length separately.
 
@@ -24,6 +24,7 @@ Run `python3 -I -B -S day1/test_reports.py` from `pbench` with the overnight res
 
 - `DayScratch` reuses up to 400 MiB of page-aligned buffers after the MLX array finalizer releases them. The independent allocator cache limit is scoped to prompt processing. Neither limit caps total process memory.
 - `HiddenPack` combines the BF16 activation and the packing needed by the next projection. It preserves the cast before sigmoid and multiplication. In the dual-output mode it also widens the BF16 result for the CPU.
+- `SplitWeights` unpacks directly into two output matrices with the same BF16 rounding. Tests compare CPU and GPU slices against the pinned dequantizer at all three projection shapes.
 - `Tiles` changes the GPU matrix layout. `AttentionTiles` holds the causal reduction at 16 keys per step and changes the placement of query, key and value data. The CPU and GPU each compute whole dot products. Tests on random inputs precede the model-level checks.
 - `edge.swift` reproduces a numerical change for four- and eight-row queries. Keep the original quantization boundaries and avoid tiny attention calls. The divergent schedule is excluded.
 - `LayerSchedule` is an experimental 32K implementation. It is preserved for comparison only. A matching cache alone does not establish a performance gain.

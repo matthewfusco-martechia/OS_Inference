@@ -14,6 +14,8 @@ def compare(rows, past, plan):
     trials = [r for r in rows if r.get("ok")]
     errors = [r["id"] for r in rows if not r.get("ok")]
     require(len(rows)==len({r["id"] for r in rows}),"Repeated trial")
+    require(len(rows)==len({(r["mode"],r["phase"],r["n"],r["seed"],r["task"]) for r in rows}),
+            "Repeated run on the same input")
     rejects = {(r["mode"],r["n"]) for r in rows if not r.get("ok")}
     refs = {(r["phase"],r["n"],r["seed"],r["task"]):r for r in past+trials
             if r["ok"] and r["mode"]=="original" and (r["phase"]!="holdout" or r in trials)}
@@ -82,7 +84,26 @@ def compare(rows, past, plan):
             rejected=(mode,n) in rejects,eligible=eligible,
             all_above30=all(y["ttft_s"]<x["ttft_s"]*.70 for x,y,_ in pairs),
             inputs=[r["id"] for r in b],reference=[r["id"] for r in a]))
-    return dict(completed=len(trials),errors=errors,unpaired=missing,summary=summary)
+    details=[]
+    for group in summary:
+        if group["phase"]!="holdout" or not group["mode"].startswith("day"):
+            continue
+        n=group["length"]
+        before={r["block"]:r for _,r,_ in results[n,"holdout",group["prior_mode"]]}
+        for a,r,matches in results[n,"holdout",group["mode"]]:
+            old=before.get(r["block"])
+            if old is None:
+                continue
+            require(a["prompt_sha256"]==r["prompt_sha256"]==old["prompt_sha256"],"Different document")
+            details.append(dict(length=n,mode=r["mode"],prior=old["mode"],input=r["block"],task=a["task"],
+                matched=matches,all_equal=all(a[k]==r[k]==old[k] for k in
+                ("token_ids","answer","correct_positions","exact_answer","expected")),
+                original=a["ttft_s"],previous=old["ttft_s"],new=r["ttft_s"],
+                original_peak=a["peak_gib"],previous_peak=old["peak_gib"],new_peak=r["peak_gib"],
+                visible_exact=[x["exact_answer"] for x in (a,old,r)],
+                elapsed=[x["engine_seconds"] for x in (a,old,r)],
+                order=[x["mode"] for x in sorted([a,old,r],key=lambda y:y["created_unix"])]))
+    return dict(completed=len(trials),errors=errors,unpaired=missing,summary=summary,three_way=details)
 
 def markdown(result):
     text=["# AWS M4 fresh-document measurements", "",
@@ -110,6 +131,17 @@ def markdown(result):
                         f'{r["limit_s"]:.2f} | {r["wins30"]}/{r["paired"]} | '
                         f'{r["prior_wait"]:.2f} ({r["prior_mode"]}, n={r["prior_count"]}) | '
                         f'{r["prior_peak"]:.2f} | {r["peak"]:.2f} |')
+    if result["three_way"]:
+        text+=["","## Same-document comparison", "",
+            "Each triple lists original engine / previous optimized engine rerun / new candidate. Exact means all three gave the requested answer. A shared error means the outputs matched but the answer failed the task.",
+            "", "| Tokens | Task | First token, s | Peak, GiB | Time through 256 tokens, s | Compared predictions | Visible answer |",
+            "|--:|:--|--:|--:|--:|--:|:--|"]
+        for t in result["three_way"]:
+            values=lambda xs:" / ".join(f"{v:.2f}" for v in xs)
+            label="different" if not t["all_equal"] else "exact" if all(t["visible_exact"]) else "shared error"
+            text.append(f'| {t["length"]} | {t["task"]} | {values([t["original"],t["previous"],t["new"]])} | '
+                        f'{values([t["original_peak"],t["previous_peak"],t["new_peak"]])} | '
+                        f'{values(t["elapsed"])} | {t["matched"]}/256 | {label} |')
     text+=["", "## Screening inputs", "", "These rows use frozen overnight controls. Diagnostic cache checks compare active bytes and predictions and are excluded from the timings.", "",
            "| Tokens | Mode | Mean wait, s | Saved | Peak, GiB | State |","|--:|:--|--:|--:|--:|:--|"]
     for r in result["summary"]:
