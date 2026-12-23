@@ -13,6 +13,15 @@ cp -cR fastfreshg2 "$p"
 cp "source$v/M4Plan.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/HiddenPack.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/LayerSchedule.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+cp "source$v/Tiles.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+python3 -I -B -S - "$p" <<'PY'
+from pathlib import Path
+import sys
+source=Path("quickfreshg2/.build/checkouts/mlx-swift/Source/Cmlx/mlx-generated/gemm.cpp").read_text()
+text=source.split('R"preamble(',1)[1].split(')preamble"',1)[0]
+assert 'struct GEMMKernel' in text
+(Path(sys.argv[1])/"gemm.h").write_text(text)
+PY
 if [ "${CHECK_DIRECT_KERNEL:-1}" = 1 ]; then
 swiftc -swift-version 5 -parse-as-library -O -I lib -I headers/c -I headers/Cmlx -I headers/shims \
     -target arm64-apple-macos14.0 "source$v/HiddenPack.swift" "source$v/check_hidden.swift" \
@@ -32,6 +41,7 @@ for variant in "$v" "$v"diag; do
         exit 1
     }
     "$variant/oscilla" --help | grep -- 'grouped-prefill'
+    cp "fast$variant/gemm.h" "$variant"
     shasum -a 256 "$variant/oscilla"
 done
 date -u

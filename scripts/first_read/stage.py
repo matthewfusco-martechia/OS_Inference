@@ -74,6 +74,8 @@ replace("        if let split, let routed = projectColumns(x, dense) {",'''     
         }
         if let split, let routed = projectColumns(x, dense) {''')
 replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
+replace("        let gpu = later.map { matmul($0, dense.T) } ?? matmul(x, dense[cpu...].T)",
+        "        let gpu = later.map { DayPlan.gpu($0,dense) } ?? DayPlan.gpu(x,dense[cpu...])")
 replace("        let a = x.asType(.float32)",'''        let a: MLXArray
         if role == "down_proj", let wide = work?.wideHidden {
             precondition(wide.dtype == .float32 && wide.shape == x.shape)
@@ -87,7 +89,7 @@ replace("        eval(a, b)", """        let start = DayTrace.now()
         let ready = DayTrace.now()""")
 replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if DayPlan.reuse, let split {
             let left = split.scratch.product(a,b)
-            if DayPlan.name == "synchronized" { eval(gpu) }
+            if DayPlan.name == "synchronized" || DayPlan.name == "tilesync" { eval(gpu) }
             DayTrace.note(role,m,start,ready,DayTrace.now(),gpu)
             return Join.output(left,gpu,byRow:later != nil)
         }

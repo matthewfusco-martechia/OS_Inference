@@ -8,16 +8,20 @@ import MLXLMCommon
 enum DayPlan {
     static let name = ProcessInfo.processInfo.environment["OS_DAY_PLAN"] ?? "control"
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
-    static let direct = ["direct","dualout","lean","tuned","synchronized","overlap"].contains(name)
-    static let fused = direct || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
+    static let tiles = name.hasPrefix("tile")
+    static let direct = ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
+    static let fused = direct || tiles || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
     static let cast = ["fusecopy","narrow","tight","splitcopy","cast"].contains(name)
-    static let pipeline = (fused && !direct) || ["overlap","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
-    static let dualOutput = direct && name != "direct" && name != "lean"
+    static let pipeline = (fused && !direct && !tiles) || ["overlap","tileearly","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
+    static let dualOutput = direct && !["direct","lean","tiledirect","tilelean"].contains(name)
     static let reuse = name != "control" && name != "cap"
     static let single = ["mono","both","low","high"].contains(name)
     static let joint = fused || single || ["pair","flowb","flowc","twin"].contains(name)
     static let rowDown = ["rows","both","low","high","twin","fuserows","splitcopy"].contains(name)
     static let trace = name == "trace"
+    static func gpu(_ x: MLXArray,_ w: MLXArray) -> MLXArray {
+        tiles ? Tiles.projection(x,w) : matmul(x,w.T)
+    }
     static func leading(_ block: Int) -> (Int,Int)? {
         guard pipeline, (1...3).contains(block) else { return nil }
         // The CPU projects completed rows while the GPU processes the longer causal suffix.
@@ -30,6 +34,11 @@ enum DayPlan {
     }
     static func schedule(m: Int, n: Int, k: Int, suggested: Int) -> Int {
         guard reuse, m > 4096 else { return suggested }
+        if tiles {
+            if n == 17408 { return ["tilelean","tilerun"].contains(name) ? 5504 : 5632 }
+            if k == 17408 { return name == "tilelean" ? 1408 : 1472 }
+            return name == "tilelean" ? 2304 : 2368
+        }
         if direct {
             if n == 17408 { return name == "lean" ? 5504 : name == "tuned" ? 5760 : 5632 }
             if k == 17408 { return name == "tuned" ? 1536 : 1472 }
@@ -220,8 +229,8 @@ extension AttentionWork {
         }
         let b = g[..<columns].asType(.float32)
         let c = u[..<columns].asType(.float32)
-        let gr = matmul(x, g[columns...].T)
-        let ur = matmul(x, u[columns...].T)
+        let gr = DayPlan.gpu(x, g[columns...])
+        let ur = DayPlan.gpu(x, u[columns...])
         eval([a,b,c])
         asyncEval([gr,ur])
         let gl32 = pool.product(a,b)

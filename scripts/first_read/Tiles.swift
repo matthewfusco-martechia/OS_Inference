@@ -5,7 +5,8 @@ import MLX
 // tiles and dot lengths are allowed. The final input stripe may be short.
 enum Tiles {
     static let kernel: MLXFast.MLXFastKernel = {
-        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OS_TILES_DIR"]!)
+        let root = ProcessInfo.processInfo.environment["OS_TILES_DIR"].map { URL(fileURLWithPath:$0) }
+            ?? URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent()
         let header = try! String(contentsOf: root.appendingPathComponent("gemm.h"))
         return MLXFast.metalKernel(name:"oscilla_prefill_nt",
             inputNames:["inputA","inputB"],outputNames:["result"],
@@ -34,6 +35,13 @@ enum Tiles {
             }
             """,header:header,ensureRowContiguous:true)
     }()
+    static func projection(_ x:MLXArray, _ w:MLXArray) -> MLXArray {
+        guard x.ndim==3, w.ndim==2, x.dim(0)==1, w.dim(0)%64==0, w.dim(1)%16==0,
+              x.dim(2)==w.dim(1), x.dtype == .bfloat16, w.dtype == .bfloat16 else {
+            return matmul(x,w.T)
+        }
+        return run(x,w,[64,64,16,2,2,0])
+    }
     static func run(_ x: MLXArray, _ w: MLXArray, _ p: [Int]) -> MLXArray {
         let m=x.dim(1), n=w.dim(0), k=x.dim(2)
         let bm=p[0], bn=p[1], bk=p[2], wm=p[3], wn=p[4], shift=p[5]
