@@ -4,6 +4,19 @@ import MLXLMCommon
 @main struct Check {
     static func main() {
         MLXRandom.seed(371)
+        for (n,k,cut) in [(5120,5120,2368),(17408,5120,5504),(5120,17408,1472)] {
+            let w=MLXRandom.normal([n,k/8]).view(dtype:.uint32)
+            let s=MLXRandom.normal([n,k/64]).asType(.bfloat16)
+            let b=MLXRandom.normal([n,k/64]).asType(.bfloat16)
+            let ref=dequantized(w,scales:s,biases:b,groupSize:64,bits:4,dtype:.bfloat16)
+            let (lhs,rhs)=SplitWeights.run(w,s,b,cut)
+            eval([lhs,rhs,ref])
+            let l=sum((ref[..<cut].asType(.float32).view(dtype:.uint32) .!= lhs.view(dtype:.uint32)).asType(.int32)).item(Int.self)
+            let r=sum((ref[cut...].view(dtype:.uint16) .!= rhs.view(dtype:.uint16)).asType(.int32)).item(Int.self)
+            print("Weights",n,k,cut,"unequal",l,r)
+            fflush(stdout)
+            precondition(l==0 && r==0)
+        }
         for (m,cut) in [(125,5504),(417,5632),(2044,5760),(8191,5632)] {
             let fg = MLXRandom.normal([1,m,cut])
             let fu = MLXRandom.normal([1,m,cut])

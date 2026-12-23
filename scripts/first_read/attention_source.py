@@ -21,11 +21,13 @@ constant int window_size=0;
     source = text[end:].split("// Pacifying compiler",1)[1].split("// Split KV attention kernel",1)[0]
     source = source[:source.rindex("\n}")]
     source = one(source, "(void)lid;", "")
-    source = one(source, "(WN == 2) && (BK == 32 || sizeof(T) == 4)", "(REGQ != 0)")
+    source = one(source, "(WN == 2) && (BK == 32 || sizeof(T) == 4)", "(REGQ == 1 || REGQ == 2)")
+    source = one(source, 'static_assert(TQ == 1, "Check TQ");',
+                 'static_assert(TQ == 1 || (TQ == 2 && !q_in_registers), "Check TQ");')
     # Q and K are already BF16. Only their input registers can be narrow.
     # Keep scores, V multiplication and both accumulators in Float.
     source = one(source, "metal::conditional_t<WN == 2, T, AccumType>",
-                 "metal::conditional_t<REGQ == 2, T, AccumType>")
+                 "metal::conditional_t<(REGQ >= 2 && REGQ <= 4), T, AccumType>")
     source = one(source, "MMATile<MMAInType, 1, 1, MMAFrag_in_t> Vtile;",
                  "MMATile<AccumType, 1, 1, MMAFrag_acc_t> Vtile;")
     source = one(source, "threadgroup T* Vs = KV_smem;", """
@@ -52,7 +54,7 @@ constant int window_size=0;
     using T = bfloat16_t;
     using AccumType = float;
     using MaskType = T;
-    constexpr int BQ = WM*8, BK=16, BD=128, BV=128, WN=1;
+    constexpr int BQ = WM*((REGQ == 3 || REGQ == 5) ? 16 : 8), BK=16, BD=128, BV=128, WN=1;
     const uint simd_lane_id=thread_index_in_simdgroup;
     const uint simd_group_id=simdgroup_index_in_threadgroup;
     const uint3 tid=threadgroup_position_in_grid;

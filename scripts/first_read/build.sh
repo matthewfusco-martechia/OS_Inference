@@ -15,6 +15,7 @@ cp "source$v/HiddenPack.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/LayerSchedule.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/Tiles.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/AttentionTiles.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+cp "source$v/SplitWeights.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 python3 -I -B -S "source$v/attention_source.py" "$p"
 python3 -I -B -S - "$p" <<'PY'
 from pathlib import Path
@@ -26,7 +27,7 @@ assert 'struct GEMMKernel' in text
 PY
 if [ "${CHECK_DIRECT_KERNEL:-1}" = 1 ]; then
 swiftc -swift-version 5 -parse-as-library -O -I lib -I headers/c -I headers/Cmlx -I headers/shims \
-    -target arm64-apple-macos14.0 "source$v/HiddenPack.swift" "source$v/check_hidden.swift" \
+    -target arm64-apple-macos14.0 "source$v/HiddenPack.swift" "source$v/SplitWeights.swift" "source$v/check_hidden.swift" \
     lib/*.o -lc++ -framework Metal -framework Accelerate -Xlinker -dead_strip -Xlinker -rpath \
     -Xlinker /usr/lib/swift -o "meter/check$v"
 "meter/check$v" >"source$v/hidden.log" 2>&1 || { head -30 "source$v/hidden.log"; exit 1; }

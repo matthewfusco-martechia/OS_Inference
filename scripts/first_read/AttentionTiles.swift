@@ -17,7 +17,9 @@ enum AttentionTiles {
         precondition(q.dtype == .bfloat16 && k.dtype == .bfloat16 && v.dtype == .bfloat16)
         precondition(m>=16 && n>=m && n<=32704 && q.shape == [1,40,m,128])
         precondition(k.shape == [1,8,n,128] && v.shape==k.shape && [2,4,8].contains(wm))
-        let groups=(m+8*wm-1)/(8*wm)
+        let rows=([3,5].contains(cfg[1]) ? 16 : 8)*wm
+        precondition(rows <= 64)
+        let groups=(m+rows-1)/rows
         return kernel([q,k,v,MLXArray([scale])],template:[
             ("WM",wm),("REGQ",cfg[1]),("SEPARATE",cfg[2]),("FENCE",cfg[3])],
             grid:(groups*32,40*wm,1),threadGroup:(32,wm,1),

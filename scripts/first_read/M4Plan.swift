@@ -10,17 +10,19 @@ enum DayPlan {
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
     static let attention: [Int]? = {
         switch name {
-        case "attn","attnlean","attncopy","attnshift": return [4,2,1,0]
+        case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin": return [4,2,1,0]
         case "attnalt": return [4,2,2,0]
         default: return nil
         }
     }()
     static let tiles = name.hasPrefix("tile") || attention != nil
-    static let direct = attention != nil || ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
+    static let packedInputs = ["attnpack","attnmini","attnjoin","tilepack","tilemini","tilejoin"].contains(name)
+    static let small = ["attnlean","attnmini","tilemini"].contains(name)
+    static let direct = attention != nil || packedInputs || ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
     static let fused = direct || tiles || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
-    static let cast = ["attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
+    static let cast = ["attnjoin","tilejoin","attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
     static let pipeline = (fused && !direct && !tiles) || ["overlap","tileearly","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
-    static let dualOutput = direct && !["attnlean","direct","lean","tiledirect","tilelean"].contains(name)
+    static let dualOutput = direct && !small && !["direct","lean","tiledirect","tilelean"].contains(name)
     static let reuse = name != "control" && name != "cap"
     static let single = ["mono","both","low","high"].contains(name)
     static let joint = fused || single || ["pair","flowb","flowc","twin"].contains(name)
@@ -42,10 +44,10 @@ enum DayPlan {
     static func schedule(m: Int, n: Int, k: Int, suggested: Int) -> Int {
         guard reuse, m > 4096 else { return suggested }
         if tiles {
-            if attention != nil {
+            if attention != nil || packedInputs {
                 if n == 17408 { return name == "attnshift" ? 5568 : 5504 }
-                if k == 17408 { return name == "attnlean" ? 1408 : 1472 }
-                return name == "attnlean" ? 2304 : 2368
+                if k == 17408 { return small ? 1408 : 1472 }
+                return small ? 2304 : 2368
             }
             if n == 17408 { return ["tilelean","tilerun"].contains(name) ? 5504 : 5632 }
             if k == 17408 { return name == "tilelean" ? 1408 : 1472 }
@@ -239,10 +241,12 @@ extension AttentionWork {
             firstUp = nil
             return concatenated([gl,gr],axis:2)
         }
-        let b = g[..<columns].asType(.float32)
-        let c = u[..<columns].asType(.float32)
-        let gr = DayPlan.gpu(x, g[columns...])
-        let ur = DayPlan.gpu(x, u[columns...])
+        let (b,gw) = DayPlan.packedInputs ? SplitWeights.weights(gate!,columns)
+            : (g[..<columns].asType(.float32),g[columns...])
+        let (c,uw) = DayPlan.packedInputs ? SplitWeights.weights(up,columns)
+            : (u[..<columns].asType(.float32),u[columns...])
+        let gr = DayPlan.gpu(x,gw)
+        let ur = DayPlan.gpu(x,uw)
         eval([a,b,c])
         asyncEval([gr,ur])
         let gl32 = pool.product(a,b)

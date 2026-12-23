@@ -74,8 +74,17 @@ replace("        if let split, let routed = projectColumns(x, dense) {",'''     
         }
         if let split, let routed = projectColumns(x, dense) {''')
 replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
-replace("        let gpu = later.map { matmul($0, dense.T) } ?? matmul(x, dense[cpu...].T)",
-        "        let gpu = later.map { DayPlan.gpu($0,dense) } ?? DayPlan.gpu(x,dense[cpu...])")
+replace("""        let b = dense[..<cpu].asType(.float32)
+        let gpu = later.map { matmul($0, dense.T) } ?? matmul(x, dense[cpu...].T)""",
+        """        let b: MLXArray, gpu: MLXArray
+        if DayPlan.packedInputs && later == nil {
+            let (left,right) = SplitWeights.weights(self,cpu)
+            b=left
+            gpu=DayPlan.gpu(x,right)
+        } else {
+            b=dense[..<cpu].asType(.float32)
+            gpu=later.map { DayPlan.gpu($0,dense) } ?? DayPlan.gpu(x,dense[cpu...])
+        }""")
 replace("        let a = x.asType(.float32)",'''        let a: MLXArray
         if role == "down_proj", let wide = work?.wideHidden {
             precondition(wide.dtype == .float32 && wide.shape == x.shape)
