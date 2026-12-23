@@ -28,3 +28,28 @@ Run `python3 -I -B -S day1/test_reports.py` from `pbench` with the overnight res
 - `Tiles` changes the GPU matrix layout. `AttentionTiles` holds the causal reduction at 16 keys per step and changes the placement of query, key and value data. The CPU and GPU each compute whole dot products. Tests on random inputs precede the model-level checks.
 - `edge.swift` reproduces a numerical change for four- and eight-row queries. Keep the original quantization boundaries and avoid tiny attention calls. The divergent schedule is excluded.
 - `LayerSchedule` is an experimental 32K implementation. It is preserved for comparison only. A matching cache alone does not establish a performance gain.
+
+## Long-context attention follow-up
+
+The second campaign uses the directory name `attention2` and a separate seed sequence. Keep the frozen runner and the reference, previous and experimental executables in separate directories. The scripts are tied to the original AWS test window. Verification from saved JSON has no AWS dependency or deadline.
+
+1. Run `attention_sweep.swift` with generated Metal sources from `attention_source.py`. The default sweep compares merged history and current-chunk reads with separate dispatches. Set `OS_PREFETCH_SWEEP=1` to test alternate buffering instead. The synthetic input deliberately makes rounded history differ from current values so a boundary error is visible.
+2. Use `layer_profile.py` for short 32K timing probes. Omit the first layer when computing medians. Each probe exits after its requested number of complete layers. Its times never enter the end-to-end comparison. `OS_LAYER_PROBE` must be absent for a measured run.
+3. A successful `tune:0` run is required before choosing a configuration. `attention_confirm.py` pins the selected, previous and original executable digests and the generated Metal sources. It refuses to reuse a changed file or switch candidates after seeing results. The first two controls for the dictionary task were available before selection. Only the original and previous builds were run on those controls.
+4. Use a separate routing input for the active-cache check. Run the three methods on all four fresh prompts at each length. Report the ratio of paired means and the highest sampled process estimate. A single screen cannot establish the 30% target.
+
+For a saved comparison, copy the experiment records to a scratch directory before replaying them. From the research branch root, run the following with Python 3.
+
+```sh
+scratch=$(mktemp -d)
+for file in controls.json trials.json plans.json; do
+    cp "docs/prefill/attention2/$file" "$scratch/"
+done
+python3 -I -B -S scripts/first_read/attention_report.py "$scratch"
+python3 -I -B -S scripts/first_read/test_attention.py "$scratch"
+for file in report.md summary.json verified.json; do
+    cmp "$scratch/$file" "docs/prefill/attention2/$file"
+done
+```
+
+The negative tests alter the last forced prediction, cache digest, binary or Metal digests, order, timings, prompt and reuse fields in memory. A valid replay must reject those changes. Comparing hashes checks agreement on these fixtures and cannot establish equivalent behavior for every model or prompt.

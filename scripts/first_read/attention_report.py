@@ -70,7 +70,7 @@ def markdown(sections,summary):
             x,y,z=t["ttft_s"]
             lines.append(f'| {t["task"]} | {x:.3f} | {y:.3f} | {z:.3f} | {100*(1-z/x):.2f}% | {fmt(t["peaks_gib"])} | {"Yes" if t["exact"] else "No"} |')
         lines += [f'| Mean time and highest peak | {a:.3f} | {b:.3f} | {c:.3f} | {stats["wait_saved_pct"]:.2f}% | {p:.2f} / {q:.2f} / {r:.2f} | {stats["exact"]}/4 |',"",
-            f'The 30% threshold was {a*.70:.3f} s. The candidate beat that threshold on {stats["over30"]}/4 inputs. It was faster than the previous optimized build on {stats["faster_than_prior"]}/4. Mean times through 256 predictions were {fmt(stats["end_to_end_s"])} s. Median decode rates were {fmt(stats["median_tps"])} tokens/s.',"",
+            f'The 30% threshold for the mean was {a*.70:.3f} s. Using each document’s own original time, the candidate saved more than 30% on {stats["over30"]}/4 inputs. It was faster than the previous optimized build on {stats["faster_than_prior"]}/4. Mean times through 256 predictions were {fmt(stats["end_to_end_s"])} s. Median decode rates were {fmt(stats["median_tps"])} tokens/s.',"",
             f'All {stats["predictions"]:,} predictions agreed, counting forced tokens after the stop marker. Visible answers also matched. The separate routing audit matched 64 more predictions and a digest of {stats["cache_bytes"]:,} active cache bytes. It contributes no timing data.',""]
     lines+=["Four documents at each length give a narrow comparison. Agreement includes the original engine’s errors. It does not establish accuracy on unseen tasks. Sampled memory can miss brief spikes.","",
             "## Exploratory runs","",

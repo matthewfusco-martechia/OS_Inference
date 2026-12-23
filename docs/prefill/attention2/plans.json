@@ -1,0 +1,118 @@
+[
+  {
+    "n": 8192,
+    "seed": 8632417,
+    "methods": [
+      "original",
+      "dayj-attnrectc-1536",
+      "dayo-attnstitchb-1536"
+    ],
+    "sha_by_mode": {
+      "original": [
+        "417ddfe686cd52acf23cac28e73d858bc43dc17f9943bf2da66d1e9b88459cc9",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "dayj-attnrectc-1536": [
+        "5e86c48fe520f8269d2e4781fc01dba22bc2256d5a292c627a985b79178543ae",
+        "c5d841fc784ad1fc8b0cbd44e399483d32c10c42f62c929fe5d878aa3f1eec31"
+      ],
+      "dayo-attnstitchb-1536": [
+        "65f301c856e21c2393db311111588c8b3cfd73532ab46d586a853aa868ea3b85",
+        "1a07d7043ab114648017f5e5b8e4b29a5ca21ebbb3a0b1f833f8e3984aad0fae"
+      ]
+    },
+    "metal": {
+      "original": {},
+      "dayj-attnrectc-1536": {
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "1b13dcd758eca13d4bbf2ac36af0e46e7210372d2c77c27ad019912486ec5aa6"
+      },
+      "dayo-attnstitchb-1536": {
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+      }
+    },
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ]
+  },
+  {
+    "n": 32704,
+    "seed": 8632417,
+    "methods": [
+      "original",
+      "dayf-attnlean-1536",
+      "dayp-attnclip-768"
+    ],
+    "sha_by_mode": {
+      "original": [
+        "417ddfe686cd52acf23cac28e73d858bc43dc17f9943bf2da66d1e9b88459cc9",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "dayf-attnlean-1536": [
+        "deb8ae07861354cbba7a4ae5a1b56eff3912202933930c90a0ac782bb2405dd7",
+        "1a65ab5cd09900c88ec257ab21d5f67d05807e621680ff9e8fda102a3cc7a868"
+      ],
+      "dayp-attnclip-768": [
+        "4941379c9d869aeec2a8b9b0fdbf0ce9cec7b6126a31d376c9a8f95648a1da6d",
+        "829677d6464732564af44c9c723d00c47c4477cd59a95ac7be8c8663ddfb531f"
+      ]
+    },
+    "metal": {
+      "original": {},
+      "dayf-attnlean-1536": {
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "6d5ca628ad5dfcb6fe852a027d551dc23d437e7556f34415e98451f2c26996af"
+      },
+      "dayp-attnclip-768": {
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de"
+      }
+    },
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ]
+  }
+]
