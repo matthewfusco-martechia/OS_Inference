@@ -38,7 +38,8 @@ final class LayerSchedule {
         // attending the next stripe. None creates a tiny residual query.
         switch DayPlan.name {
         case "attnfit": stops = [6783, 11008, 18944, 24528, 28992, Self.length]
-        case "attnfitb","attnfitc": stops = [6975, 11008, 19136, 24832, 29184, Self.length]
+        case "attnfitb","attnfitc","attnslim": stops = [6975, 11008, 19136, 24832, 29184, Self.length]
+        case "attnslimb": stops = [6911, 10944, 18688, 24528, 28928, Self.length]
         case "layerlow","attnlayerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
         case "layerlate","attnlayerlate","attnprelate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
         default: stops = [6656, 10624, 18048, 23552, 28032, Self.length]
@@ -204,9 +205,15 @@ final class LayerSchedule {
         mark("cpuDown")
         stats.value += 3
 
-        let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
         var views=[MLXArray]()
-        if DayPlan.prepareViews {
+        if DayPlan.narrowLayer {
+            // Preserve the three independent CPU products, but only assemble
+            // the last two attention panels. The largest input is 10,240 rows.
+            views=[mid1.asType(.float32),mid2.asType(.float32),
+                   concatenated([mid3,mid4],axis:1).asType(.float32)]
+            eval(views)
+        } else if DayPlan.prepareViews {
+            let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
             // Even a contiguous slice is lazy. Materialize the slice views
             // before the last GPU dispatch so CPU data access cannot wait
             // behind that dispatch on the same stream.
@@ -215,14 +222,24 @@ final class LayerSchedule {
                 views.append(middle[0...,lo..<hi,0...])
             }
             eval(views)
-        } else { eval(middle) }
+        } else {
+            let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
+            eval(middle)
+            views=[middle]
+        }
         mark("wait4")
         let last=DayPlan.gpu(stripe(5),w)
         asyncEval(last)
         var projectedMiddle=[MLXArray]()
         for i in 0..<3 {
-            let lo=i*middle.dim(1)/3, hi=(i+1)*middle.dim(1)/3
-            let left=DayPlan.prepareViews ? views[i] : middle[0...,lo..<hi,0...]
+            let left:MLXArray
+            if DayPlan.prepareViews {
+                left=views[i]
+            } else {
+                let middle=views[0]
+                let lo=i*middle.dim(1)/3, hi=(i+1)*middle.dim(1)/3
+                left=middle[0...,lo..<hi,0...]
+            }
             projectedMiddle.append(scratch.product(left,wf).asType(.bfloat16))
             stats.value += 1
             stats.overlaps += 1
@@ -275,7 +292,9 @@ final class LayerSchedule {
                               _ up:QuantizedLinear,_ down:QuantizedLinear) -> MLXArray {
         let (gf,gw)=SplitWeights.weights(gate,5504)
         let (uf,uw)=SplitWeights.weights(up,5504)
-        let (df,dw)=SplitWeights.weights(down,DayPlan.name=="attnfitc" ? 1408 : 1472)
+        let downColumns=DayPlan.narrowLayer ? 2752 : (DayPlan.name=="attnfitc" ? 1408 : 1472)
+        let (df,dw)=SplitWeights.weights(down,downColumns)
+        let fullWeight=DayPlan.narrowLayer ? AttentionWork.dense(down) : nil
         var chunks=[parts.front]
         let count=Self.length-early
         for i in 0..<3 {
@@ -288,15 +307,22 @@ final class LayerSchedule {
                 mark("setupTail")
                 asyncEval([rg,ru])
                 let lg=scratch.product(a,gf), lu=scratch.product(a,uf)
-                let act=HiddenPack.call(lg,lu,rg,ru,wide:true,rows:true)
+                let act=HiddenPack.call(lg,lu,rg,ru,wide:true,rows:!DayPlan.narrowLayer,
+                                        top:DayPlan.narrowLayer ? 4608 : 0)
                 mark("tailPair")
-                let gpu=DayPlan.gpu(act[0],dw)
-                eval(act[1],df)
+                let gpu:MLXArray,edge:MLXArray?
+                if let fullWeight {
+                    gpu=DayPlan.gpu(act[0][0...,4608...,0...],fullWeight)
+                    edge=DayPlan.gpu(act[0][0...,..<4608,0...],dw)
+                } else { gpu=DayPlan.gpu(act[0],dw);edge=nil }
+                if let fullWeight { eval([act[1],df,fullWeight]) } else { eval(act[1],df) }
                 mark("tailActivation")
-                asyncEval(gpu)
-                let cpu=scratch.product(act[1],df).asType(.bfloat16)
+                if let edge { asyncEval([gpu,edge]) } else { asyncEval(gpu) }
+                let cpu=scratch.product(act[1],df)
                 mark("tailDown")
-                let out=part+concatenated([cpu,gpu],axis:2)
+                let projected=edge.map { Join.stitch(cpu,$0,gpu) }
+                    ?? concatenated([cpu.asType(.bfloat16),gpu],axis:2)
+                let out=part+projected
                 eval(out)
                 mark("tailWait")
                 chunks.append(out)

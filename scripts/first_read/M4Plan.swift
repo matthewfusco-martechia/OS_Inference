@@ -14,7 +14,7 @@ enum DayPlan {
         switch name {
         case "attnrect": return (4096,2880)
         case "attnrectb": return (4096,2944)
-        case "attnrectc","attnmerge","attnstripe","attnready": return (4608,2560)
+        case "attnrectc","attnmerge","attnstripe","attnready","attnstitch","attnstitchb": return (4608,2560)
         case "attnrectd": return (5120,2304)
         case "attnbar": return (2304,5120)
         case "attnbarb": return (2368,5120)
@@ -24,7 +24,9 @@ enum DayPlan {
         }
     }()
     static let merged = ["attnmerge","attnwoven"].contains(name)
-    static let prepareViews = ["attnpre","attnprelate","attnwoven","attnfit","attnfitb","attnfitc"].contains(name)
+    static let narrowLayer = ["attnslim","attnslimb"].contains(name)
+    static let stitch = ["attnstitch","attnstitchb"].contains(name)
+    static let prepareViews = narrowLayer || ["attnpre","attnprelate","attnwoven","attnfit","attnfitb","attnfitc"].contains(name)
     static let attention: [Int]? = {
         if ["attnstripe","attnfitc","attnready"].contains(name) { return [4,2,1,0,4,8,1,0] }
         if region != nil || prepareViews { return [4,2,1,0] }
@@ -44,7 +46,7 @@ enum DayPlan {
     static let rowKernel = ["attnrow","attnrowwide","attnrowgemm","attntrim","attnlow"].contains(name)
     static let direct = attention != nil || packedInputs || ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
     static let fused = direct || tiles || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
-    static let cast = ["attnjoin","tilejoin","attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
+    static let cast = name=="attnstitchb" || ["attnjoin","tilejoin","attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
     static let pipeline = (fused && !direct && !tiles) || ["attnfront","overlap","tileearly","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
     static let dualOutput = direct && !small && !["direct","lean","tiledirect","tilelean"].contains(name)
     static let reuse = name != "control" && name != "cap"
@@ -115,6 +117,28 @@ enum DayPlan {
 // Keep the same BF16 conversion as the ordinary adapter, but write straight
 // into the joined matrix. Sizes are multiples of four within every row.
 enum Join {
+    // Store both GPU results and the narrowed CPU rectangle directly in their
+    // final positions. Only the top-left panel starts as Float.
+    private static let stitchKernel=MLXFast.metalKernel(
+        name:"oscilla_join_region",inputNames:["cpu","right","tail"],outputNames:["joined"],
+        source:"""
+            const uint row=thread_position_in_grid.y, col=thread_position_in_grid.x*4;
+            const uint r=cpu_shape[1], c=cpu_shape[2], n=tail_shape[2];
+            const uint dst=row*n+col;
+            for(uint j=0;j<4;++j) {
+                if(row>=r) joined[dst+j]=tail[(row-r)*n+col+j];
+                else if(col<c) joined[dst+j]=bfloat16_t(cpu[row*c+col+j]);
+                else joined[dst+j]=right[row*(n-c)+col-c+j];
+            }
+            """,ensureRowContiguous:true)
+    static func stitch(_ cpu:MLXArray,_ edge:MLXArray,_ tail:MLXArray)->MLXArray {
+        let r=cpu.dim(1), c=cpu.dim(2), n=tail.dim(2), m=r+tail.dim(1)
+        precondition(cpu.dtype == .float32 && edge.dtype == .bfloat16 && tail.dtype == .bfloat16)
+        precondition(cpu.shape == [1,r,c] && edge.shape == [1,r,n-c] && tail.shape == [1,m-r,n])
+        precondition(n==5120 && c>0 && c<n && c%4==0 && r>0 && r<m && m<=9216)
+        return stitchKernel([cpu,edge,tail],grid:(n/4,m,1),threadGroup:(256,1,1),
+            outputShapes:[[1,m,n]],outputDTypes:[.bfloat16])[0]
+    }
     static let kernel = MLXFast.metalKernel(
         name: "oscilla_prompt_join4",
         inputNames: ["cpu", "gpu", "geometry"], outputNames: ["combined"],
@@ -199,7 +223,8 @@ final class DayScratch: @unchecked Sendable {
     func product(_ a: MLXArray, _ b: MLXArray) -> MLXArray {
         let m = a.dim(1), n = b.dim(0), k = a.dim(2)
         precondition(a.shape == [1,m,k] && b.shape == [n,k] && a.dtype == .float32 && b.dtype == .float32)
-        precondition(m > 0 && m <= 9216 && n > 0 && n <= 17408 && (k == 5120 || k == 17408))
+        let maxRows=(DayPlan.narrowLayer && n==5120 && k==5120) ? 10240 : 9216
+        precondition(m > 0 && m <= maxRows && n > 0 && n <= 17408 && (k == 5120 || k == 17408))
         let bytes = m * n * MemoryLayout<Float>.stride
         let base = take(bytes)
         withExtendedLifetime((a,b)) {
@@ -246,7 +271,9 @@ extension AttentionWork {
         let edge=full ? nil : DayPlan.gpu(gpuInput[0...,..<r,0...],w[c...])
         eval(a,b)
         if let edge { asyncEval([suffix,edge]) } else { asyncEval(suffix) }
-        let top=pool.product(a,b).asType(.bfloat16)
+        let product=pool.product(a,b)
+        if DayPlan.stitch, let edge { return Join.stitch(product,edge,suffix) }
+        let top=product.asType(.bfloat16)
         let head=edge.map { concatenated([top,$0],axis:2) } ?? top
         return concatenated([head,suffix],axis:1)
     }
