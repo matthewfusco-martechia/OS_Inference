@@ -25,6 +25,18 @@ git clone https://github.com/matthewfusco-martechia/OS_Inference.git
 cd OS_Inference
 ```
 
+### Check the native backend first
+
+With Apple’s Command Line Tools installed, this optional check builds the C++ engine and compiles its Metal pipelines at runtime. It works without a checkpoint or a Swift package download.
+
+```sh
+lockf -k /private/tmp/oscilla-heavy-inference.lock scripts/check-native.sh
+```
+
+If `OSCILLA_MODEL_DIR` is set, the check also opens the checkpoint and verifies its shard mappings. Building the chat command and running the full XCTest suite still require Xcode.
+
+### Build and run chat
+
 Get the [pinned Qwen3-14B-4bit checkpoint](https://huggingface.co/mlx-community/Qwen3-14B-4bit/tree/a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4) separately. Keep the tokenizer, configuration, index and shards together. Set `SOURCE_MODEL` to the downloaded directory and `OSCILLA_MODEL_DIR` to a **new sibling directory**. Allow space for a second copy if the headers need alignment.
 
 ```sh
