@@ -74,6 +74,11 @@ replace("        if let split, let routed = projectColumns(x, dense) {",'''     
         }
         if let split, let routed = projectColumns(x, dense) {''')
 replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
+replace("            work.pending = (x, key(x), value(x))",'''            if DayPlan.name == "attnkv" {
+                work.pending = (x,DayPlan.gpu(x,AttentionWork.dense(key)),DayPlan.gpu(x,AttentionWork.dense(value)))
+            } else {
+                work.pending = (x, key(x), value(x))
+            }''')
 replace("""        let b = dense[..<cpu].asType(.float32)
         let gpu = later.map { matmul($0, dense.T) } ?? matmul(x, dense[cpu...].T)""",
         """        let b: MLXArray, gpu: MLXArray
@@ -127,8 +132,30 @@ replace("        try model.update(modules:",'''        if DayPlan.pipeline, let 
         }
         try model.update(modules:''')
 replace("        let cut = offset == 0 ? 2 * width + 1152 : 3 * width",'''        let plan = work == nil || width != 2044 || length < 8100 ? nil : DayPlan.leading(offset / (4 * width))
-        let cut = plan?.0 ?? (offset == 0 ? 2 * width + 1152 : 3 * width)
+        let cut = plan?.0 ?? DayPlan.attentionCut(offset,width)
         var middle = [MLXArray]()''')
+replace("        var early = [MLXArray](), late = [MLXArray]()",'''        let base = offset
+        var prior: (MLXArray,MLXArray)?
+        if DayPlan.name == "attnhistory" {
+            let (k,v)=packed.updateQuantized(keys:keys,values:values)
+            offset=packed.offset
+            precondition(offset==base+length)
+            func unpack(_ p:(MLXArray,MLXArray,MLXArray?))->MLXArray {
+                dequantized(p.0,scales:p.1,biases:p.2,groupSize:64,bits:4,dtype:.bfloat16)
+            }
+            prior=(unpack(k),unpack(v))
+        }
+        var early = [MLXArray](), late = [MLXArray]()''')
+replace("""            let (k, v) = update(keys: keys[0..., 0..., lo..<hi, 0...],
+                                values: values[0..., 0..., lo..<hi, 0...])""",'''            let key=keys[0...,0...,lo..<hi,0...], value=values[0...,0...,lo..<hi,0...]
+            let k:MLXArray, v:MLXArray
+            if let prior {
+                let count=base+lo
+                k=count==0 ? key : concatenated([prior.0[0...,0...,..<count,0...],key],axis:2)
+                v=count==0 ? value : concatenated([prior.1[0...,0...,..<count,0...],value],axis:2)
+            } else {
+                (k,v)=update(keys:key,values:value)
+            }''')
 replace("            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }",'''            if let plan, hi > cut && lo < plan.1 {
                 middle.append(attend(max(lo,cut)..<min(hi,plan.1)))
             }

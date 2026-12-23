@@ -12,19 +12,21 @@ enum DayPlan {
         switch name {
         case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin",
              "attnlayer","attnlayerlow","attnlayerlate","attnrow","attnrowwide","attnrowgemm",
-             "attntrim","attnlow": return [4,2,1,0]
+             "attntrim","attnlow","attnfront","attnbalance","attnfast",
+             "attnnear","attnkv","attnwidth","attnhistory": return [4,2,1,0]
         case "attnalt": return [4,2,2,0]
         default: return nil
         }
     }()
     static let tiles = name.hasPrefix("tile") || attention != nil
     static let packedInputs = ["attnpack","attnmini","attnjoin","tilepack","tilemini","tilejoin"].contains(name)
-    static let small = ["attnlean","attnmini","tilemini","attnrow","attntrim","attnlow"].contains(name)
+    static let small = ["attnlean","attnmini","tilemini","attnrow","attntrim","attnlow",
+                        "attnbalance","attnfast","attnnear","attnwidth","attnhistory"].contains(name)
     static let rowKernel = ["attnrow","attnrowwide","attnrowgemm","attntrim","attnlow"].contains(name)
     static let direct = attention != nil || packedInputs || ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
     static let fused = direct || tiles || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
     static let cast = ["attnjoin","tilejoin","attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
-    static let pipeline = (fused && !direct && !tiles) || ["overlap","tileearly","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
+    static let pipeline = (fused && !direct && !tiles) || ["attnfront","overlap","tileearly","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
     static let dualOutput = direct && !small && !["direct","lean","tiledirect","tilelean"].contains(name)
     static let reuse = name != "control" && name != "cap"
     static let single = ["mono","both","low","high"].contains(name)
@@ -34,8 +36,25 @@ enum DayPlan {
     static func gpu(_ x: MLXArray,_ w: MLXArray) -> MLXArray {
         tiles ? Tiles.projection(x,w) : matmul(x,w.T)
     }
+    static func attentionCut(_ offset:Int,_ width:Int) -> Int {
+        if offset == 0 {
+            switch name {
+            case "attnfast","attnkv","attnfront": return 2*width+1088
+            case "attnnear","attnwidth": return 2*width+1024
+            default: return 2*width+1152
+            }
+        }
+        if name=="attnbalance" || name=="attnfast" {
+            return 3*width+[0,0,448,832][min(3,offset/(4*width))]
+        }
+        return 3*width
+    }
     static func leading(_ block: Int) -> (Int,Int)? {
         guard pipeline, (1...3).contains(block) else { return nil }
+        if name=="attnfront" {
+            let e=[0,1664,2496,3200][block]
+            return (e,e+[0,512,576,512][block])
+        }
         // The CPU projects completed rows while the GPU processes the longer causal suffix.
         let e = [0, 2048, 2688, 3200][block] + (name == "flowc" || name == "high" ? 256 :
                                                name == "flowd" || name == "low" ? -256 : 0)
@@ -48,6 +67,11 @@ enum DayPlan {
         guard reuse, m > 4096 else { return suggested }
         if tiles {
             if attention != nil || packedInputs {
+                if ["attnbalance","attnfast","attnnear","attnkv","attnwidth","attnfront","attnhistory"].contains(name) {
+                    if n==17408 { return ["attnnear","attnwidth"].contains(name) ? 5440 : 5504 }
+                    if k==17408 { return ["attnnear","attnhistory"].contains(name) ? 1408 : 1472 }
+                    return name=="attnwidth" ? 2432 : name=="attnhistory" ? 2304 : 2368
+                }
                 if n == 17408 { return name == "attnshift" ? 5568 : name == "attnlow" ? 5440 : 5504 }
                 if k == 17408 { return small && name != "attntrim" ? 1408 : 1472 }
                 return small || name=="attnrowgemm" ? 2304 : 2368
@@ -215,7 +239,7 @@ extension AttentionWork {
         asyncEval([p.middle, gateWeight, upWeight])
         let projected = pool.product(lhs,rhs).asType(.bfloat16)
         let normalized = post(x[0...,..<m,0...] + projected).asType(.float32)
-        let rest = matmul(concatenated([p.middle,p.last],axis:1),dense.T)
+        let rest = DayPlan.gpu(concatenated([p.middle,p.last],axis:1),dense)
         eval([normalized,gateWeight,upWeight])
         asyncEval(rest)
         firstGate = pool.product(normalized,gateWeight).asType(.bfloat16)
@@ -261,10 +285,11 @@ extension AttentionWork {
             // on each side before concatenation. The model's original lazy graph
             // is still constructed but never evaluated for these calls.
             let hidden: MLXArray
-            if DayPlan.direct && firstGate == nil && firstUp == nil {
-                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:DayPlan.dualOutput,rows:DayPlan.rowKernel)
+            if DayPlan.direct && ((firstGate == nil && firstUp == nil) || DayPlan.name=="attnfront") {
+                let wide = DayPlan.dualOutput && firstGate==nil
+                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:wide,rows:DayPlan.rowKernel)
                 hidden = buffers[0]
-                if DayPlan.dualOutput { wideHidden = buffers[1] }
+                if wide { wideHidden = buffers[1] }
             } else {
                 hidden = concatenated([compiledSiluProduct(gl,ul),compiledSiluProduct(gr,ur)],axis:2)
             }
