@@ -53,3 +53,42 @@ done
 ```
 
 The negative tests alter the last forced prediction, cache digest, binary or Metal digests, order, timings, prompt and reuse fields in memory. A valid replay must reject those changes. Comparing hashes checks agreement on these fixtures and cannot establish equivalent behavior for every model or prompt.
+
+## Shared weights and array lifetimes
+
+The [follow-up archive](../../docs/prefill/attention3/README.md) contains seven short profiles and a separate comparison on the 32,704-token logbook. Only the latter measures a full request. All of the checks below use the saved data. They need Python 3 and no model, credentials or Metal hardware. Run from the research branch root at the revision containing the study.
+
+```sh
+folder=docs/prefill/attention3
+python3 -I -B -S scripts/first_read/verify_screen.py "$folder"
+python3 -I -B -S scripts/first_read/test_screen.py "$folder"
+python3 -I -B -S scripts/first_read/memory_samples.py "$folder"
+```
+
+`verify_screen.py` regenerates the three sets of modified sources in memory. It compares each file with the build manifest, verifies the layer timing table, matches executables and Metal sources, and checks the logbook and routing runs against the frozen controls in `attention2`. It reuses the independent comparison checker. `test_screen.py` mutates copies of those records to test the rejection paths. `memory_samples.py` reconstructs process estimates from the numeric counters for both studies.
+
+### Reconstructing the original experiment
+
+The M4 used the isolated layout above with the `dayp` build as its control. The `attention3` folder held the trial scripts. The layer probe used a fresh logbook session for each build, with a control at each end. The same inference lock covered the entire sequence. The lease dates in the runners have expired for any later reproduction.
+
+To recreate the three scratch trees, copy the ten source files listed in `builds.json` from this directory into each of `sourcedaymem`, `sourcedayspeed` and `sourcedaymix` under `pbench`. Copy the measurement and staging scripts into `attention3`. Start with an empty `results/attention3` next to `pbench`. In the original setup, staging from `pbench` used these commands.
+
+```sh
+python3 -I -B -S attention3/attention_memory.py sourcedaymem
+python3 -I -B -S attention3/attention_speed.py --weights sourcedayspeed
+python3 -I -B -S attention3/attention_speed.py --weights sourcedaymix
+python3 -I -B -S attention3/attention_memory.py sourcedaymix
+for build in daymem dayspeed daymix; do
+    (cd "source$build" && shasum -a 256 *.swift *.py build.sh > staged.sha256)
+done
+```
+
+`profile_variants.sh` checked the staged hashes, built each variant, ran the numerical checks, then timed six layers per configuration. The full screen used `paired.py` in a separate invocation with no layer instrumentation and the following sequence.
+
+```text
+32704:tune:0:dayp:attnclip:768
+32704:tune:0:daymix:attnspeedw:768
+32704:audit:0:daymix:attnspeedw:768
+```
+
+The cache digest comes from a separate diagnostic executable. Its elapsed time and process peak are excluded from the latency and memory comparison.
