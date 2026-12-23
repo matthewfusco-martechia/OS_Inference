@@ -8,6 +8,16 @@ import MLXLMCommon
 import OscillaEngine
 
 final class LayerSchedule {
+    // Disabled in every paired benchmark. The diagnostic process stops
+    // after the requested number of complete layers and returns no logits.
+    private let countLimit=Int(ProcessInfo.processInfo.environment["OS_LAYER_PROBE"] ?? "") ?? 0
+    private func mark(_ label:String) {
+        if countLimit>0 {
+            let t=DispatchTime.now().uptimeNanoseconds
+            let line="CLOCK \(label) \(t) \(Memory.activeMemory) \(Memory.cacheMemory)\n"
+            FileHandle.standardError.write(Data(line.utf8))
+        }
+    }
     static var enabled: Bool { ["layer","layerlow","layerlate","layerfast","attnlayer","attnlayerlow","attnlayerlate"].contains(DayPlan.name) }
     static let width = 2044
     static let length = 16 * width - 1
@@ -41,6 +51,10 @@ final class LayerSchedule {
         }
         var h=embedding(ids)
         for index in 0..<40 {
+            if countLimit>0 && countLimit==index {
+                throw EngineError("LAYER_PROBE_DONE")
+            }
+            mark("start")
             try Task.checkCancellation()
             h = try autoreleasepool {
                 let name="model.layers.\(index)."
@@ -62,6 +76,7 @@ final class LayerSchedule {
                 let gate=try projection("mlp.gate_proj"), up=try projection("mlp.up_proj")
                 let down=try projection("mlp.down_proj")
                 let state=createState(pre(h),cache[index],q,k,v,queryNorm,keyNorm,index == 39)
+                mark("state")
                 if index == 39 {
                     // Only the final K/V rows survive the discarded prompt logits.
                     eval(cache[index].packed.innerState())
@@ -70,6 +85,7 @@ final class LayerSchedule {
                 let parts = overlap(h,state,post,o,gate,up,down)
                 let result = finish(h,parts,post,gate,up,down)
                 eval(result)
+                mark("merge")
                 return result
             }
         }
@@ -149,33 +165,42 @@ final class LayerSchedule {
         let w=AttentionWork.dense(o), wf=w.asType(.float32)
         let front=stripe(0).asType(.float32)
         eval(front,wf)
+        mark("attend0")
         let mid1=stripe(1)
         let gf=AttentionWork.dense(gate).asType(.float32)
         asyncEval([mid1,gf])
         let projected=scratch.product(front,wf).asType(.bfloat16)
+        mark("cpuO")
         stats.value += 1
         stats.overlaps += 1
         let first=h[0...,..<early,0...] + projected
         let a=post(first).asType(.float32)
         eval(a,gf)
+        mark("wait1")
         let mid2=stripe(2)
         let uf=AttentionWork.dense(up).asType(.float32)
         asyncEval([mid2,uf])
         let g=scratch.product(a,gf).asType(.bfloat16)
+        mark("cpuGate")
         let mid3=stripe(3)
         let df=AttentionWork.dense(down).asType(.float32)
         eval(uf)
+        mark("wait2")
         asyncEval([mid3,df])
         let u=scratch.product(a,uf).asType(.bfloat16)
+        mark("cpuUp")
         let active=compiledSiluProduct(g,u).asType(.float32)
         eval(active,df)
+        mark("wait3")
         let mid4=stripe(4)
         asyncEval(mid4)
         let firstResult=first+scratch.product(active,df).asType(.bfloat16)
+        mark("cpuDown")
         stats.value += 3
 
         let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
         eval(middle)
+        mark("wait4")
         let last=DayPlan.gpu(stripe(5),w)
         asyncEval(last)
         var projectedMiddle=[MLXArray]()
@@ -187,7 +212,9 @@ final class LayerSchedule {
             stats.overlaps += 1
         }
         let rest=concatenated(projectedMiddle+[last],axis:1)
+        mark("cpuMid")
         eval(firstResult,rest)
+        mark("wait5")
         return (firstResult,rest)
     }
 
@@ -242,15 +269,20 @@ final class LayerSchedule {
                 let x=post(part), a=x.asType(.float32)
                 let rg=DayPlan.gpu(x,gw), ru=DayPlan.gpu(x,uw)
                 eval([a,gf,uf])
+                mark("setupTail")
                 asyncEval([rg,ru])
                 let lg=scratch.product(a,gf), lu=scratch.product(a,uf)
                 let act=HiddenPack.call(lg,lu,rg,ru,wide:true,rows:true)
+                mark("tailPair")
                 let gpu=DayPlan.gpu(act[0],dw)
                 eval(act[1],df)
+                mark("tailActivation")
                 asyncEval(gpu)
                 let cpu=scratch.product(act[1],df).asType(.bfloat16)
+                mark("tailDown")
                 let out=part+concatenated([cpu,gpu],axis:2)
                 eval(out)
+                mark("tailWait")
                 chunks.append(out)
                 stats.value += 3
             }

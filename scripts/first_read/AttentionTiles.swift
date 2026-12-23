@@ -20,9 +20,15 @@ enum AttentionTiles {
         let rows=([3,5].contains(cfg[1]) ? 16 : 8)*wm
         precondition(rows <= 64)
         let groups=(m+rows-1)/rows
+        let extra=cfg.count>=7 ? Array(cfg[4...6]) : [8,8,0]
+        let grouping=cfg.count>=8 ? cfg[7] : 0
+        precondition((0...4).contains(grouping) && (grouping==0 || cfg[1]==2))
+        precondition([0,4,8,16].contains(extra[0]) && [0,4,8,16].contains(extra[1]))
         return kernel([q,k,v,MLXArray([scale])],template:[
+            ("GROUPING",grouping),
+            ("KPAD",extra[0]),("VPAD",extra[1]),("STRIPE",extra[2]),
             ("WM",wm),("REGQ",cfg[1]),("SEPARATE",cfg[2]),("FENCE",cfg[3])],
-            grid:(groups*32,40*wm,1),threadGroup:(32,wm,1),
+            grid:grouping==0 ? (groups*32,40*wm,1) : (groups*160,8*wm,1),threadGroup:(32,wm,1),
             outputShapes:[q.shape],outputDTypes:[.bfloat16])[0]
     }
 }

@@ -13,8 +13,9 @@ import MLX
         }
         let orig=standard()
         eval(orig)
-        let paths=[[0],[4,2,1,0],[4,4,0,0],[4,4,1,0],[8,4,1,0],[2,3,1,0],[4,3,1,0],
-                   [4,3,2,0],[4,3,0,0],[4,3,0,1],[4,5,1,0],[2,5,1,0],[0]]
+        let paths=[[0],[4,2,1,0]] + [4,8].flatMap { w in
+            (0...4).map { [w,2,1,0,4,8,1,$0] }
+        } + [[0]]
         for path in paths {
             func f() -> MLXArray {
                 path[0] == 0 ? standard() : AttentionTiles.run(q,k,v,scale,path)
@@ -29,14 +30,15 @@ import MLX
                 eval(o)
                 times.append(Double(DispatchTime.now().uptimeNanoseconds-t)/1e6)
             }
-            print(m,n,path,"different",diff,"ms",Int(times.sorted()[1]*100)/100)
+            print(m,n,path,"different",diff,"ms",times.sorted()[1])
             fflush(stdout)
         }
     }
     static func main() {
         MLXRandom.seed(7349)
         test(2044,6132)
+        test(891,8175)
         test(2043,32703)
-        test(2048,6144)
+        test(2048,8192)
     }
 }

@@ -12,7 +12,8 @@ import sys
 import time
 
 root = Path.cwd().parent
-out = root / "results/day1"
+campaign = "attention2" if Path(__file__).resolve().parent.name=="attention2" else "day1"
+out = root / "results" / campaign
 runner = root / "pbench/fastnight2/run_night.py"
 spec = importlib.util.spec_from_file_location("frozen", runner)
 base = importlib.util.module_from_spec(spec)
@@ -22,7 +23,9 @@ check(base.sha(runner) == "566684444179bddc689045995e658020bcbba54ff55c58e2a0332
 base.OUT = out
 base.__file__ = str(Path(__file__).resolve())  # the frozen launcher re-enters this wrapper for a trial
 baseline = base.executable
-deadline = 1798041600  # 16:00 UTC on Dec 23, over 19 minutes before the host release
+deadline = 1798041600  # Original experiment closes at 16:00 UTC on Dec 23.
+if campaign == "attention2":
+    deadline = 1798070340  # 23:59 UTC. Separate deadline for the approved extension.
 night = root / "results/night1"
 pinned = json.loads((night / "plan.json").read_text())["sha_by_mode"]
 tasks = ("dictionary", "logbook", "program", "routing")
@@ -43,7 +46,7 @@ def config(arg):
     elif phase == "tune":
         task, seed = ("logbook","dictionary")[i%2], 902033+n+101*i
     else:
-        task, seed = tasks[i%len(tasks)], 5000161+n+193*i
+        task, seed = tasks[i%len(tasks)], (8632417 if campaign=="attention2" else 5000161)+n+193*i
     block = f"{phase}-{i:02}-{n}"
     mode = style if build in ("ref","freshg2","night2") else f"{build}-{style}-{cap}"
     return dict(id=f"{block}-{mode}", block=block, phase=phase, n=n, task=task, seed=seed,
@@ -69,6 +72,7 @@ def shaders(s):
 
 def worker(s):
     path = binary(s)
+    check(not os.environ.get("OS_LAYER_PROBE"),"A timing probe cannot produce a paired result")
     base.executable = lambda mode, audit: path
     os.environ["OS_DAY_PLAN"] = s["prefill"]
     os.environ["OS_DAY_CACHE"] = str(s["cache_mib"])
@@ -93,7 +97,7 @@ def save(row, bucket):
     dest = out/(row["id"]+".json")
     base.atomic(dest,row)
     base.subprocess.run(["aws","s3","cp","--only-show-errors",str(dest),
-                         f"s3://{bucket}/results/day1/{dest.name}"], timeout=35, check=True)
+                         f"s3://{bucket}/results/{campaign}/{dest.name}"], timeout=35, check=True)
 
 def run(bucket, jobs):
     check(re.fullmatch(r"oslo-m4-[a-z0-9-]+-artifacts-[a-z0-9-]+",bucket),"Unexpected bucket")

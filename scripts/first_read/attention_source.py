@@ -21,6 +21,21 @@ constant int window_size=0;
     source = text[end:].split("// Pacifying compiler",1)[1].split("// Split KV attention kernel",1)[0]
     source = source[:source.rindex("\n}")]
     source = one(source, "(void)lid;", "")
+    source = one(source, "constexpr short padK = 16 / sizeof(T);",
+                 "constexpr short padK = KPAD;")
+    source = one(source, "constexpr short padV = 16 / sizeof(T);",
+                 "constexpr short padV = VPAD;")
+    # A set of five neighboring threadgroups covers the same causal
+    # tile of all five query heads that share one pair of K/V heads.
+    # Keep block bounds uniform at every threadgroup barrier.
+    source=one(source,"const short row_group = simd_group_id / WN;",
+               "const short row_group = shared_heads ? head_slot/5 : simd_group_id / WN;")
+    # Interleave independent output columns. Each dot product still visits
+    # both eight-key fragments in order, with the original causal mask.
+    source = one(source, "for (short id = 0; id < TVh; id++) {", "for (short oi=0;oi<(STRIPE ? TK : TVh);oi++) {")
+    source = one(source, "for (short ik = 0; ik < TK; ik++) {", """for (short ii=0;ii<(STRIPE ? TVh : TK);ii++) {
+          const short id=STRIPE ? ii : oi;
+          const short ik=STRIPE ? oi : ii;""")
     source = one(source, "(WN == 2) && (BK == 32 || sizeof(T) == 4)", "(REGQ == 1 || REGQ == 2)")
     source = one(source, 'static_assert(TQ == 1, "Check TQ");',
                  'static_assert(TQ == 1 || (TQ == 2 && !q_in_registers), "Check TQ");')
@@ -57,7 +72,13 @@ constant int window_size=0;
     constexpr int BQ = WM*((REGQ == 3 || REGQ == 5) ? 16 : 8), BK=16, BD=128, BV=128, WN=1;
     const uint simd_lane_id=thread_index_in_simdgroup;
     const uint simd_group_id=simdgroup_index_in_threadgroup;
-    const uint3 tid=threadgroup_position_in_grid;
+    const uint3 group=threadgroup_position_in_grid;
+    constexpr bool shared_heads=GROUPING==1 || GROUPING==3;
+    const uint head_slot=(group.x%5)*WM+simd_group_id;
+    const uint blocks=(queryData_shape[2]+BQ-1)/BQ;
+    const uint x=GROUPING ? group.x/5 : group.x;
+    const uint y=GROUPING ? group.y*5+(shared_heads ? head_slot%5 : group.x%5) : group.y;
+    const uint3 tid=uint3(GROUPING>=3 ? blocks-1-x : x,y,group.z);
     const device T* Q=queryData;
     const device T* K=keyData;
     const device T* V=valueData;
