@@ -1,8 +1,19 @@
-# Oscilla
+# OS Inference · Inkling experiments
 
-A local inference engine for running larger models with longer conversations on limited hardware. The first Mac target is Qwen3-14B in MLX 4-bit format. The original Qwen3-4B-Instruct-2507 Swift path remains a reference.
+This branch adds an experimental text runner for the mixed 2-bit and 3-bit OSLO Inkling 2 Mini checkpoint. The C++ session and Metal kernels operate inside a vMLX graph. Use [InklingBench](Apps/InklingBench/README.md) for its dependency pins, staged package requirements and build commands. The standard Qwen3 command below uses a separate loader.
 
-## Run on a Mac
+| Question | Start here |
+| --- | --- |
+| How do I run Inkling? | [Build, model layout and profiles](Apps/InklingBench/README.md) |
+| What changes on an ordinary M4? | [Latency, answers and memory on a 24 GiB M4](docs/m4/README.md) |
+| How did it perform on an M5 Pro? | [Tuned kernels](docs/inkling/kernels/README.md) and [repeat tests under variable load](docs/inkling/throughput/README.md) |
+| What runs outside vMLX? | [Integration and limitations](docs/inkling/README.md) |
+
+For a check without model weights, run `bash scripts/check_inkling.sh` on a Mac with Xcode and the Metal toolchain. It compiles the standalone session test, checks the comparison protocol and compiles the expert shader.
+
+[Main engine and setup](https://github.com/matthewfusco-martechia/OS_Inference) · [Public commit index](https://github.com/matthewfusco-martechia/OS_Inference/blob/main/docs/revisions.md)
+
+## Run the Qwen3 reference on a Mac
 
 Build with Xcode, Swift 6.2 or newer and the MLX dependencies pinned in this checkout. A Metal-capable Apple silicon Mac is required. Set `OSCILLA_MODEL_DIR` to a local aligned model directory. If a shard has an unaligned header, create a **new** directory first.
 
