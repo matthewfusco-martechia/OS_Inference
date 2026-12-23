@@ -4,6 +4,7 @@ This branch tests how quickly Qwen3-14B can read a new document on Apple silicon
 
 | Question | Start here |
 | --- | --- |
+| Did sharing weights reduce memory? | [Layer profiles, a 32K screen and replayable process measurements](docs/prefill/attention3/README.md) |
 | Did the attention changes help? | [Updated timings, memory costs and independent verification](docs/prefill/attention2/README.md) |
 | How did the earlier builds compare? | [Eight fresh documents, cache checks and matched predictions](docs/prefill/day1/README.md) |
 | How do grouped projections and prefix reuse work? | [Initial M4 study](docs/prefill/README.md) |
