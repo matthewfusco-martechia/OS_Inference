@@ -125,6 +125,14 @@ replace("            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }",'''
             }
             let last = plan?.1 ?? cut
             if hi > last { late.append(attend(max(lo,last)..<hi)) }''')
+replace("                let end = k.dim(2) - (hi - range.upperBound)",'''                let end = k.dim(2) - (hi - range.upperBound)
+                if let geometry = DayPlan.attention {
+                    guard case .causal = mask, range.count >= 16 else {
+                        preconditionFailure("Causal attention requires a full query stripe")
+                    }
+                    return AttentionTiles.run(queries[0...,0...,range,0...],
+                        k[0...,0...,..<end,0...],v[0...,0...,..<end,0...],scale,geometry)
+                }''')
 replace("        if !late.isEmpty { work?.rows = (heads(early), heads(late)) }",'''        if plan != nil {
             precondition(!middle.isEmpty && !late.isEmpty)
             work?.segments = (heads(early),heads(middle),heads(late))

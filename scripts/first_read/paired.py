@@ -57,6 +57,16 @@ def binary(s):
         return path
     return root / "pbench" / (s["build"]+("diag" if diag else "")) / "oscilla"
 
+def shaders(s):
+    if not s["prefill"].startswith("attn"):
+        return {}
+    folder=binary(s).parent
+    expected={name:digest for digest,name in (item.split() for item in
+              (folder/"kernels.sha256").read_text().splitlines())}
+    check(set(expected)=={"attention.h","attention.inc","gemm.h"}, "Missing Metal sources")
+    check(all(base.sha(folder/name)==digest for name,digest in expected.items()), "Changed Metal source")
+    return expected
+
 def worker(s):
     path = binary(s)
     base.executable = lambda mode, audit: path
@@ -97,12 +107,15 @@ def run(bucket, jobs):
         check(not (out/(s["id"]+".json")).exists(),"Trial already recorded")
         a = reference(s)
         digest = base.sha(binary(s))
+        shader_digests = shaders(s)
         now = time.time()
         print(base.utc(now), s["id"], flush=True)
         base.atomic(out/"active.json",dict(started=base.utc(now), **s))
         try:
             row = dict(s, **base.run_child(s), ok=True)
             check(row["binary_sha256"]==digest,"Changed executable")
+            check(shaders(s)==shader_digests, "Changed shader")
+            row["metal_sha256"]=shader_digests
             raw = json.loads((out/"raw"/(s["id"]+".json")).read_text())
             row.update(lifetime_peak=raw.get("phys_footprint_peak_bytes"),
                        samples=sum(bool(t["process"]) for t in raw["samples"]))

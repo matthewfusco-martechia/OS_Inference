@@ -17,11 +17,16 @@ def compare(rows, past, plan):
     rejects = {(r["mode"],r["n"]) for r in rows if not r.get("ok")}
     refs = {(r["phase"],r["n"],r["seed"],r["task"]):r for r in past+trials
             if r["ok"] and r["mode"]=="original" and (r["phase"]!="holdout" or r in trials)}
-    bins, audits, results, missing = {}, {}, defaultdict(list), []
+    bins, sources, audits, results, missing = {}, {}, {}, defaultdict(list), []
     for r in trials:
         n, mode, phase = r["n"], r["mode"], r["phase"]
         build = (r["build"],phase=="audit")
         require(bins.setdefault(build,r["binary_sha256"])==r["binary_sha256"],"Build changed")
+        if r.get("prefill","").startswith("attn"):
+            shaders=r.get("metal_sha256",{})
+            require(set(shaders)=={"gemm.h","attention.h","attention.inc"} and
+                    all(len(v)==64 for v in shaders.values()) and
+                    sources.setdefault(r["build"],shaders)==shaders,"Metal source mismatch")
         require(n in (8192,32704) and phase in ("audit","tune","holdout"),"Invalid task")
         require(r["prediction_count"]==len(r["token_ids"])==(256 if phase=="holdout" else 64),"Truncated")
         require(r["reused_tokens"]==0 and r["swapouts_pages"]==0 and r["samples"]>=10,"Unusable samples")
@@ -59,12 +64,17 @@ def compare(rows, past, plan):
         old, new=avg(a),avg(b)
         target=old*0.7
         prev=next(r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==("history" if n==8192 else "grouped"))
-        prior_peak=peak([r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==prev["mode"] and r["ok"]])
+        prior=[r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==prev["mode"] and r["ok"]]
+        prior_peak=peak(prior)
         audited=audits.get((mode,n),False)
         eligible=audited and (mode,n) not in rejects
         summary.append(dict(length=n,phase=phase,mode=mode,paired=len(pairs),
             ref_s=old,ttft_s=new,delta_s=old-new,saving_pct=100*(old-new)/old,
             limit_s=target,above30=new<target,baseline_peak=peak(a),prior_peak=prior_peak,
+            prior_mode=prev["mode"],prior_count=len(prior),prior_wait=avg(prior),
+            delta_prior_gib=prior_peak-peak(b),delta_original_gib=peak(a)-peak(b),
+            slowest_s=max(r["ttft_s"] for r in b), fastest_s=min(r["ttft_s"] for r in b),
+            wins30=sum(y["ttft_s"]<x["ttft_s"]*.70 for x,y,_ in pairs),
             peak=peak(b),lower_than_prior=peak(b)<prior_peak,lower_than_original=peak(b)<peak(a),
             native_ref=decode(a),native=decode(b),matched=sum(counts),
             tested=sum(r["prediction_count"] for r in b),exact_ref=sum(r["exact_answer"] for r in a),
@@ -90,7 +100,17 @@ def markdown(result):
                     f'{r["native_ref"]:.2f} → {r["native"]:.2f} | {r["exact_ref"]} → {r["exact"]} | '
                     f'{r["matched"]}/{r["tested"]} | {gate} |')
     text+=["","Each average uses only paired requests. Exact counts score the visible answer. The 256 predictions per request include tokens after the stop marker. Identical outputs can reproduce mistakes.",
-           "", "## Screening inputs", "", "These rows use frozen overnight controls. Diagnostic cache checks compare active bytes and predictions and are excluded from the timings.", "",
+           "", "## Performance targets", "",
+           "The 30% threshold uses the original engine on the same documents. Earlier optimized results are from separate overnight documents. Peak is the maximum sampled estimate across a set. A smaller set may miss occasional spikes.", "",
+           "| Tokens | Mode | Wait range, s | 30% threshold, s | Pairs past 30% | Earlier optimized wait, s | Earlier peak, GiB | New peak, GiB |",
+           "|--:|:--|--:|--:|--:|--:|--:|--:|"]
+    for r in result["summary"]:
+        if r["phase"]=="holdout":
+            text.append(f'| {r["length"]} | {r["mode"]} | {r["fastest_s"]:.2f}–{r["slowest_s"]:.2f} | '
+                        f'{r["limit_s"]:.2f} | {r["wins30"]}/{r["paired"]} | '
+                        f'{r["prior_wait"]:.2f} ({r["prior_mode"]}, n={r["prior_count"]}) | '
+                        f'{r["prior_peak"]:.2f} | {r["peak"]:.2f} |')
+    text+=["", "## Screening inputs", "", "These rows use frozen overnight controls. Diagnostic cache checks compare active bytes and predictions and are excluded from the timings.", "",
            "| Tokens | Mode | Mean wait, s | Saved | Peak, GiB | State |","|--:|:--|--:|--:|--:|:--|"]
     for r in result["summary"]:
         if r["phase"]!="tune":

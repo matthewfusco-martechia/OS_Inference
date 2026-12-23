@@ -14,6 +14,8 @@ cp "source$v/M4Plan.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/HiddenPack.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/LayerSchedule.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
 cp "source$v/Tiles.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+cp "source$v/AttentionTiles.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+python3 -I -B -S "source$v/attention_source.py" "$p"
 python3 -I -B -S - "$p" <<'PY'
 from pathlib import Path
 import sys
@@ -42,6 +44,8 @@ for variant in "$v" "$v"diag; do
     }
     "$variant/oscilla" --help | grep -- 'grouped-prefill'
     cp "fast$variant/gemm.h" "$variant"
+    cp "fast$variant"/attention.{h,inc} "$variant"
     shasum -a 256 "$variant/oscilla"
+    (cd "$variant" && shasum -a 256 gemm.h attention.h attention.inc > kernels.sha256)
 done
 date -u

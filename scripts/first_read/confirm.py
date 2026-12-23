@@ -30,7 +30,8 @@ def ensure(bucket,job):
         p["run"](bucket,[job])
     record = json.loads(dest.read_text())
     p["check"](record["ok"] and record.get("agrees",True) and
-               p["base"].sha(p["binary"](spec))==record["binary_sha256"], "Invalid saved trial")
+               p["base"].sha(p["binary"](spec))==record["binary_sha256"] and
+               p["shaders"](spec)==record.get("metal_sha256",{}), "Invalid saved trial")
     return record
 
 def confirm(bucket,n,strategy,count):

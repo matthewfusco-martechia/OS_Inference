@@ -21,6 +21,16 @@ assert not eligible([a,b])
 assert not eligible([a,b,dict(c,cache_sha256="0"*64)])
 assert not eligible([a,dict(b,answer="changed"),c])
 assert compare([b,c],old,plan)["unpaired"] == [b["id"]]
+compiled={k:"e"*64 for k in ("attention.h","attention.inc","gemm.h")}
+fresh=dict(b,prefill="attn",metal_sha256=compiled)
+audit=dict(c,prefill="attn",metal_sha256=compiled)
+assert eligible([a,fresh,audit])
+try:
+    eligible([a,fresh,dict(audit,metal_sha256=dict(compiled,**{"attention.inc":"f"*64}))])
+except ValueError as exc:
+    assert "Metal source" in str(exc)
+else:
+    raise ValueError("Mismatched shaders accepted")
 for change in [dict(prompt_sha256="changed"),dict(token_ids=b["token_ids"][:-1]),
                dict(swapouts_pages=1),dict(reused_tokens=512),dict(tokens_sha256="bad")]:
     try:
@@ -28,4 +38,4 @@ for change in [dict(prompt_sha256="changed"),dict(token_ids=b["token_ids"][:-1])
     except ValueError:
         continue
     raise ValueError(str(change.keys()))
-print("Positive, incomplete, wrong-answer, modified cache, token, prompt, reuse and swap checks passed.")
+print("Positive, incomplete, wrong-answer, changed shader, modified cache, token, prompt, reuse and swap checks passed.")
