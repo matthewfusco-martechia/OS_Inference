@@ -8,9 +8,11 @@ import MLXLMCommon
 enum DayPlan {
     static let name = ProcessInfo.processInfo.environment["OS_DAY_PLAN"] ?? "control"
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
-    static let fused = ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
+    static let direct = ["direct","dualout","lean","tuned","synchronized","overlap"].contains(name)
+    static let fused = direct || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
     static let cast = ["fusecopy","narrow","tight","splitcopy","cast"].contains(name)
-    static let pipeline = fused || ["flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
+    static let pipeline = (fused && !direct) || ["overlap","flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
+    static let dualOutput = direct && name != "direct" && name != "lean"
     static let reuse = name != "control" && name != "cap"
     static let single = ["mono","both","low","high"].contains(name)
     static let joint = fused || single || ["pair","flowb","flowc","twin"].contains(name)
@@ -28,6 +30,11 @@ enum DayPlan {
     }
     static func schedule(m: Int, n: Int, k: Int, suggested: Int) -> Int {
         guard reuse, m > 4096 else { return suggested }
+        if direct {
+            if n == 17408 { return name == "lean" ? 5504 : name == "tuned" ? 5760 : 5632 }
+            if k == 17408 { return name == "tuned" ? 1536 : 1472 }
+            return name == "lean" ? 2304 : 2368
+        }
         if n == 17408 { return name == "wide" ? 5888 : name == "narrow" ? 5504 : m >= 7500 ? 5632 : 5504 }
         if k == 17408 { return name == "wide" ? 1664 : name == "narrow" || name == "tight" ? 1472 : 1536 }
         if fused { return name == "tight" ? 2368 : 2304 }
@@ -217,13 +224,22 @@ extension AttentionWork {
         let ur = matmul(x, u[columns...].T)
         eval([a,b,c])
         asyncEval([gr,ur])
-        let gl = pool.product(a,b).asType(.bfloat16)
-        let ul = pool.product(a,c).asType(.bfloat16)
+        let gl32 = pool.product(a,b)
+        let ul32 = pool.product(a,c)
+        let gl = gl32.asType(.bfloat16)
+        let ul = ul32.asType(.bfloat16)
         if DayPlan.fused {
             // SwiGLU is independent per element. Apply the pinned implementation
             // on each side before concatenation. The model's original lazy graph
             // is still constructed but never evaluated for these calls.
-            let hidden = concatenated([compiledSiluProduct(gl,ul),compiledSiluProduct(gr,ur)],axis:2)
+            let hidden: MLXArray
+            if DayPlan.direct && firstGate == nil && firstUp == nil {
+                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:DayPlan.dualOutput)
+                hidden = buffers[0]
+                if DayPlan.dualOutput { wideHidden = buffers[1] }
+            } else {
+                hidden = concatenated([compiledSiluProduct(gl,ul),compiledSiluProduct(gr,ur)],axis:2)
+            }
             if let firstGate, let firstUp {
                 combinedHidden = concatenated([compiledSiluProduct(firstGate,firstUp),hidden],axis:1)
             } else {

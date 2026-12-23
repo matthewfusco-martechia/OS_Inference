@@ -11,6 +11,13 @@ test ! -e "$p"diag
 test -x ref/oscilla
 cp -cR fastfreshg2 "$p"
 cp "source$v/M4Plan.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+cp "source$v/HiddenPack.swift" "$p/Apps/BaselineBench/Sources/OscillaSessionKit"
+swiftc -swift-version 5 -parse-as-library -O -I lib -I headers/c -I headers/Cmlx -I headers/shims \
+    -target arm64-apple-macos14.0 "source$v/HiddenPack.swift" "source$v/check_hidden.swift" \
+    lib/*.o -lc++ -framework Metal -framework Accelerate -Xlinker -dead_strip -Xlinker -rpath \
+    -Xlinker /usr/lib/swift -o "meter/check$v"
+"meter/check$v" >"source$v/hidden.log" 2>&1 || { head -30 "source$v/hidden.log"; exit 1; }
+cat "source$v/hidden.log"
 python3 -I -B -S "source$v/stage.py" "$p"
 cp -cR "$p" "$p"diag
 (cd "$p"diag && git apply ../fastnight2/audit.patch)

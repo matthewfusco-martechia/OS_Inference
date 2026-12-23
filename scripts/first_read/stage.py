@@ -22,9 +22,11 @@ replace("    func clear() { pending = nil; rows = nil }", """    var residual: M
     var firstUp: MLXArray?
     var pairedUp: MLXArray?
     var combinedHidden: MLXArray?
+    var wideHidden: MLXArray?
     func clear() {
         pending = nil; rows = nil; segments = nil; residual = nil
         firstGate = nil; firstUp = nil; pairedUp = nil; combinedHidden = nil
+        wideHidden = nil
     }""")
 replace("        let dense = dequantized(weight", """        if role == "up_proj", let split, let work, let joined = work.pairedUp {
             work.pairedUp = nil
@@ -69,11 +71,20 @@ replace("        if let split, let routed = projectColumns(x, dense) {",'''     
         }
         if let split, let routed = projectColumns(x, dense) {''')
 replace("        let cpu = osc_projection_columns(m, n, k)", '''        let cpu = DayPlan.schedule(m:m,n:n,k:k,suggested:osc_projection_columns(m,n,k))''')
+replace("        let a = x.asType(.float32)",'''        let a: MLXArray
+        if role == "down_proj", let wide = work?.wideHidden {
+            precondition(wide.dtype == .float32 && wide.shape == x.shape)
+            a = wide
+            work?.wideHidden = nil
+        } else {
+            a = x.asType(.float32)
+        }''')
 replace("        eval(a, b)", """        let start = DayTrace.now()
         eval(a, b)
         let ready = DayTrace.now()""")
 replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if DayPlan.reuse, let split {
             let left = split.scratch.product(a,b)
+            if DayPlan.name == "synchronized" { eval(gpu) }
             DayTrace.note(role,m,start,ready,DayTrace.now(),gpu)
             return Join.output(left,gpu,byRow:later != nil)
         }
