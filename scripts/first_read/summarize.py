@@ -134,12 +134,13 @@ def markdown(result):
     if result["three_way"]:
         text+=["","## Same-document comparison", "",
             "Each triple lists original engine / previous optimized engine rerun / new candidate. Exact means all three gave the requested answer. A shared error means the outputs matched but the answer failed the task.",
-            "", "| Tokens | Task | First token, s | Peak, GiB | Time through 256 tokens, s | Compared predictions | Visible answer |",
-            "|--:|:--|--:|--:|--:|--:|:--|"]
+            "The primary candidate is dayf-attnlean-1536. The dayj follow-up uses the same four 8K prompts and existing controls. Its predictions are excluded from the primary sample size.",
+            "", "| Tokens | New candidate | Task | First token, s | Peak, GiB | Time through 256 tokens, s | Compared predictions | Visible answer |",
+            "|--:|:--|:--|--:|--:|--:|--:|:--|"]
         for t in result["three_way"]:
             values=lambda xs:" / ".join(f"{v:.2f}" for v in xs)
             label="different" if not t["all_equal"] else "exact" if all(t["visible_exact"]) else "shared error"
-            text.append(f'| {t["length"]} | {t["task"]} | {values([t["original"],t["previous"],t["new"]])} | '
+            text.append(f'| {t["length"]} | {t["mode"]} | {t["task"]} | {values([t["original"],t["previous"],t["new"]])} | '
                         f'{values([t["original_peak"],t["previous_peak"],t["new_peak"]])} | '
                         f'{values(t["elapsed"])} | {t["matched"]}/256 | {label} |')
     text+=["", "## Screening inputs", "", "These rows use frozen overnight controls. Diagnostic cache checks compare active bytes and predictions and are excluded from the timings.", "",
@@ -161,7 +162,13 @@ if __name__=="__main__":
     root=Path(sys.argv[1])
     past=root.parent/"night1"
     rows=[json.loads(p.read_text()) for p in sorted(root.glob("*-*.json")) if p.name.startswith(("audit-","tune-","holdout-"))]
-    result=compare(rows,json.loads((past/"trials.json").read_text()),json.loads((past/"plan.json").read_text()))
+    if (root/"controls.json").exists():
+        data=json.loads((root/"controls.json").read_text())
+        if not rows:
+            rows=json.loads((root/"trials.json").read_text())
+        result=compare(rows,data["trials"],data["plan"])
+    else:
+        result=compare(rows,json.loads((past/"trials.json").read_text()),json.loads((past/"plan.json").read_text()))
     text=markdown(result)
     for key,data in [("report.md",text),("summary.json",json.dumps(result,indent=2,allow_nan=False)),
                      ("trials.json",json.dumps(rows,indent=2,allow_nan=False))]:
