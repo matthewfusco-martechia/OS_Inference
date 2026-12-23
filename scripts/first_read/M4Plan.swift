@@ -10,14 +10,17 @@ enum DayPlan {
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
     static let attention: [Int]? = {
         switch name {
-        case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin": return [4,2,1,0]
+        case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin",
+             "attnlayer","attnlayerlow","attnlayerlate","attnrow","attnrowwide","attnrowgemm",
+             "attntrim","attnlow": return [4,2,1,0]
         case "attnalt": return [4,2,2,0]
         default: return nil
         }
     }()
     static let tiles = name.hasPrefix("tile") || attention != nil
     static let packedInputs = ["attnpack","attnmini","attnjoin","tilepack","tilemini","tilejoin"].contains(name)
-    static let small = ["attnlean","attnmini","tilemini"].contains(name)
+    static let small = ["attnlean","attnmini","tilemini","attnrow","attntrim","attnlow"].contains(name)
+    static let rowKernel = ["attnrow","attnrowwide","attnrowgemm","attntrim","attnlow"].contains(name)
     static let direct = attention != nil || packedInputs || ["direct","dualout","lean","tuned","synchronized","overlap","tiledual","tiledirect","tilelean","tilerun","tilesync","tileearly"].contains(name)
     static let fused = direct || tiles || ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
     static let cast = ["attnjoin","tilejoin","attncopy","fusecopy","narrow","tight","splitcopy","cast"].contains(name)
@@ -45,9 +48,9 @@ enum DayPlan {
         guard reuse, m > 4096 else { return suggested }
         if tiles {
             if attention != nil || packedInputs {
-                if n == 17408 { return name == "attnshift" ? 5568 : 5504 }
-                if k == 17408 { return small ? 1408 : 1472 }
-                return small ? 2304 : 2368
+                if n == 17408 { return name == "attnshift" ? 5568 : name == "attnlow" ? 5440 : 5504 }
+                if k == 17408 { return small && name != "attntrim" ? 1408 : 1472 }
+                return small || name=="attnrowgemm" ? 2304 : 2368
             }
             if n == 17408 { return ["tilelean","tilerun"].contains(name) ? 5504 : 5632 }
             if k == 17408 { return name == "tilelean" ? 1408 : 1472 }
@@ -259,7 +262,7 @@ extension AttentionWork {
             // is still constructed but never evaluated for these calls.
             let hidden: MLXArray
             if DayPlan.direct && firstGate == nil && firstUp == nil {
-                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:DayPlan.dualOutput)
+                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:DayPlan.dualOutput,rows:DayPlan.rowKernel)
                 hidden = buffers[0]
                 if DayPlan.dualOutput { wideHidden = buffers[1] }
             } else {

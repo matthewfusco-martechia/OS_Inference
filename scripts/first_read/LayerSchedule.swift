@@ -8,7 +8,7 @@ import MLXLMCommon
 import OscillaEngine
 
 final class LayerSchedule {
-    static var enabled: Bool { ["layer","layerlow","layerlate","layerfast"].contains(DayPlan.name) }
+    static var enabled: Bool { ["layer","layerlow","layerlate","layerfast","attnlayer","attnlayerlow","attnlayerlate"].contains(DayPlan.name) }
     static let width = 2044
     static let length = 16 * width - 1
     let leaves: [String:Module]
@@ -27,8 +27,8 @@ final class LayerSchedule {
         // Boundaries roughly equalize CPU work and the quadratic cost of
         // attending the next stripe. None creates a tiny residual query.
         switch DayPlan.name {
-        case "layerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
-        case "layerlate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
+        case "layerlow","attnlayerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
+        case "layerlate","attnlayerlate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
         default: stops = [6656, 10624, 18048, 23552, 28032, Self.length]
         }
         early = stops[0]
@@ -92,7 +92,7 @@ final class LayerSchedule {
                 let cut=2304
                 let a=features.asType(.float32)
                 let b=qWeight[..<cut].asType(.float32)
-                let tail=matmul(features,qWeight[cut...].T)
+                let tail=DayPlan.gpu(features,qWeight[cut...])
                 eval(a,b)
                 asyncEval([tail,k,v])
                 let head=scratch.product(a,b).asType(.bfloat16)
@@ -129,8 +129,11 @@ final class LayerSchedule {
                 if origin == 0 { return now }
                 return concatenated([past[0...,0...,..<origin,0...],now],axis:2)
             }
-            let a=MLXFast.scaledDotProductAttention(queries:s.q![0...,0...,start..<end,0...],
-                keys:rows(s.pastK,s.k),values:rows(s.pastV,s.v),scale:pow(Float(128),-0.5),mask:.causal)
+            let q=s.q![0...,0...,start..<end,0...]
+            let k=rows(s.pastK,s.k), v=rows(s.pastV,s.v)
+            let scale=pow(Float(128),-0.5)
+            let a=DayPlan.attention.map { AttentionTiles.run(q,k,v,scale,$0) } ??
+                MLXFast.scaledDotProductAttention(queries:q,keys:k,values:v,scale:scale,mask:.causal)
             results.append(a.transposed(0,2,1,3).reshaped(1,-1,5120))
             start=end
         }
@@ -173,7 +176,7 @@ final class LayerSchedule {
 
         let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
         eval(middle)
-        let last=matmul(stripe(5),w.T)
+        let last=DayPlan.gpu(stripe(5),w)
         asyncEval(last)
         var projectedMiddle=[MLXArray]()
         for i in 0..<3 {
@@ -190,6 +193,9 @@ final class LayerSchedule {
 
     private func finish(_ h:MLXArray,_ parts:Parts,_ post:RMSNorm,_ gate:QuantizedLinear,
                         _ up:QuantizedLinear,_ down:QuantizedLinear) -> MLXArray {
+        if DayPlan.attention != nil {
+            return finishPacked(h,parts,post,gate,up,down)
+        }
         let tail=h[0...,early...,0...] + parts.rest
         let g=AttentionWork.dense(gate), u=AttentionWork.dense(up), d=AttentionWork.dense(down)
         let split=5632, finalCut=1536
@@ -213,6 +219,36 @@ final class LayerSchedule {
                 eval(activation,df)
                 asyncEval(gpu)
                 let cpu=scratch.product(activation,df).asType(.bfloat16)
+                let out=part+concatenated([cpu,gpu],axis:2)
+                eval(out)
+                chunks.append(out)
+                stats.value += 3
+            }
+        }
+        return concatenated(chunks,axis:1)
+    }
+
+    private func finishPacked(_ h:MLXArray,_ parts:Parts,_ post:RMSNorm,_ gate:QuantizedLinear,
+                              _ up:QuantizedLinear,_ down:QuantizedLinear) -> MLXArray {
+        let (gf,gw)=SplitWeights.weights(gate,5504)
+        let (uf,uw)=SplitWeights.weights(up,5504)
+        let (df,dw)=SplitWeights.weights(down,1472)
+        var chunks=[parts.front]
+        let count=Self.length-early
+        for i in 0..<3 {
+            autoreleasepool {
+                let lo=i*count/3, hi=(i+1)*count/3
+                let part=h[0...,(early+lo)..<(early+hi),0...] + parts.rest[0...,lo..<hi,0...]
+                let x=post(part), a=x.asType(.float32)
+                let rg=DayPlan.gpu(x,gw), ru=DayPlan.gpu(x,uw)
+                eval([a,gf,uf])
+                asyncEval([rg,ru])
+                let lg=scratch.product(a,gf), lu=scratch.product(a,uf)
+                let act=HiddenPack.call(lg,lu,rg,ru,wide:true,rows:true)
+                let gpu=DayPlan.gpu(act[0],dw)
+                eval(act[1],df)
+                asyncEval(gpu)
+                let cpu=scratch.product(act[1],df).asType(.bfloat16)
                 let out=part+concatenated([cpu,gpu],axis:2)
                 eval(out)
                 chunks.append(out)
