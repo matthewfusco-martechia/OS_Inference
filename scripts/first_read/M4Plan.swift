@@ -129,7 +129,7 @@ final class DayScratch: @unchecked Sendable {
     func product(_ a: MLXArray, _ b: MLXArray) -> MLXArray {
         let m = a.dim(1), n = b.dim(0), k = a.dim(2)
         precondition(a.shape == [1,m,k] && b.shape == [n,k] && a.dtype == .float32 && b.dtype == .float32)
-        precondition(m > 0 && m <= 8192 && n > 0 && n <= 17408 && (k == 5120 || k == 17408))
+        precondition(m > 0 && m <= 9216 && n > 0 && n <= 17408 && (k == 5120 || k == 17408))
         let bytes = m * n * MemoryLayout<Float>.stride
         let base = take(bytes)
         withExtendedLifetime((a,b)) {

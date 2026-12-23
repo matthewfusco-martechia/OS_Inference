@@ -12,7 +12,10 @@ def replace(old,new):
     source = source.replace(old,new,1)
 
 replace("    let layers: [AttentionWork]", """    let scratch = DayScratch()
+    var dayLeaves = [String:Module]()
     let layers: [AttentionWork]""")
+replace("private final class ChunkKVCache:", "final class ChunkKVCache:")
+replace("    private let packed: QuantizedKVCache", "    let packed: QuantizedKVCache")
 replace("    func clear() { pending = nil; rows = nil }", """    var residual: MLXArray?
     var post: RMSNorm?
     var gate: QuantizedLinear?
@@ -90,6 +93,9 @@ replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if
         }
         let bytes = m * cpu * MemoryLayout<Float>.stride''')
 replace("        let changes = model.leafModules().flattened().compactMap",'''        let leaves = model.leafModules().flattened()
+        if LayerSchedule.enabled, let split {
+            for (name, layer) in leaves { split.dayLeaves[name] = layer }
+        }
         var changes = leaves.compactMap''')
 replace('parts[3] == "self_attn", let index', '(parts[3] == "self_attn" || parts[3] == "mlp"), let index')
 replace('                if parts[4] == "k_proj"', '''                if parts[4] == "gate_proj" { work.gate = linear }
@@ -130,4 +136,16 @@ replace("            for (index, layer) in grouped.enumerated() {",'''          
                 if DayPlan.limit > 0 { Memory.cacheLimit = originalLimit }
             }
             for (index, layer) in grouped.enumerated() {''')
+replace("                for start in stride(from: 0, to: total, by: 4 * width) {",'''                if LayerSchedule.enabled {
+                    guard total == LayerSchedule.length, width == LayerSchedule.width,
+                          prompt.count == total+1, input.text.tokens.size == total+1 else {
+                        throw EngineError("Layer schedule requires one fresh 32,704-token prompt")
+                    }
+                    let schedule = LayerSchedule(splitCount.dayLeaves,config:c,stats:splitCount)
+                    try schedule.run(input.text.tokens[.newAxis,0..<total],cache:grouped)
+                    eval(promptCache)
+                    Memory.clearCache()
+                    return
+                }
+                for start in stride(from: 0, to: total, by: 4 * width) {''')
 path.write_text(source)
