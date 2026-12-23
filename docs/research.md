@@ -17,6 +17,12 @@ At 32K, rearranging when the CPU prepares the attention inputs saved another 15.
 
 To check the new results, switch to `codex/qwen-prefill-m4` and run `python3 -I -B -S scripts/first_read/independent_attention_check.py docs/prefill/attention2`. The [replay guide](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/scripts/first_read) also shows how to regenerate the comparison from the trial records.
 
+### Testing shared weights at 32K
+
+In a [follow-up on one screening document](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/attention3), reusing weights and releasing temporary arrays earlier cut first-token latency from 276.33 to 275.32 seconds. The sampled process peak fell from 14.86 to 14.50 GiB. Repeating the control itself produced a 0.93 GiB spread across runs, so the evidence for a memory improvement is inconclusive. The new build matched all 64 logbook predictions and the separate 64-prediction cache audit. It missed both questions, as did the original.
+
+The [replay instructions](https://github.com/matthewfusco-martechia/OS_Inference/blob/codex/qwen-prefill-m4/scripts/first_read/README.md) include a check of the sampled process peaks for all 40 completed runs in the two attention studies. The earlier eight held-out inputs remain the basis for comparing methods.
+
 ### Earlier first-read study
 
 The [first-read study](https://github.com/matthewfusco-martechia/OS_Inference/tree/codex/qwen-prefill-m4/docs/prefill/day1) compares fresh requests using an initialized model and prepared input IDs. Each request starts in a separate process with no reused prompt tokens. The weights and key/value cache both use 4-bit storage. The model uses 4× YaRN. Wall time starts after model loading and tokenization.
