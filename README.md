@@ -1,6 +1,15 @@
-# Oscilla
+# OS Inference · Qwen3 prompt processing
 
-A local inference engine for running larger models with longer conversations on limited hardware. The first Mac target is Qwen3-14B in MLX 4-bit format. The original Qwen3-4B-Instruct-2507 Swift path remains a reference.
+This branch tests how quickly Qwen3-14B can read a new document on Apple silicon. The experiments use 8,192 or 32,704 prepared tokens, an empty prompt cache and greedy output. Decode throughput and the wait for the first token are measured separately.
+
+| Question | Start here |
+| --- | --- |
+| How do the optimized builds compare? | [Eight fresh documents, cache checks and matched predictions](docs/prefill/day1/README.md) |
+| How do grouped projections and prefix reuse work? | [Initial M4 study](docs/prefill/README.md) |
+| Which measurements can I reproduce without a model? | [Archived results and replay instructions](https://github.com/matthewfusco-martechia/OS_Inference/blob/main/docs/research.md) |
+| How were the experimental kernels built? | [First-read scripts](scripts/first_read/README.md) and [build procedure](docs/prefill/reproduce.md) |
+
+The scripts under `scripts/first_read` stage isolated experimental binaries. A normal chat session uses the default execution path. For the public equivalents of the recorded build IDs, see the [revision index](https://github.com/matthewfusco-martechia/OS_Inference/blob/main/docs/revisions.md).
 
 ## Run on a Mac
 
