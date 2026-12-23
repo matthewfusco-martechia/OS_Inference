@@ -14,7 +14,7 @@ enum DayPlan {
         switch name {
         case "attnrect": return (4096,2880)
         case "attnrectb": return (4096,2944)
-        case "attnrectc","attnmerge": return (4608,2560)
+        case "attnrectc","attnmerge","attnstripe","attnready": return (4608,2560)
         case "attnrectd": return (5120,2304)
         case "attnbar": return (2304,5120)
         case "attnbarb": return (2368,5120)
@@ -24,8 +24,9 @@ enum DayPlan {
         }
     }()
     static let merged = ["attnmerge","attnwoven"].contains(name)
-    static let prepareViews = ["attnpre","attnprelate","attnwoven"].contains(name)
+    static let prepareViews = ["attnpre","attnprelate","attnwoven","attnfit","attnfitb","attnfitc"].contains(name)
     static let attention: [Int]? = {
+        if ["attnstripe","attnfitc","attnready"].contains(name) { return [4,2,1,0,4,8,1,0] }
         if region != nil || prepareViews { return [4,2,1,0] }
         switch name {
         case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin",
@@ -57,7 +58,7 @@ enum DayPlan {
     static func attentionCut(_ offset:Int,_ width:Int) -> Int {
         if offset == 0 {
             switch name {
-            case "attnfast","attnkv","attnfront": return 2*width+1088
+            case "attnfast","attnkv","attnfront","attnready": return 2*width+1088
             case "attnnear","attnwidth": return 2*width+1024
             default: return 2*width+1152
             }

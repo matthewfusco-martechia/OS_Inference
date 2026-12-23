@@ -141,7 +141,8 @@ replace("        let cut = offset == 0 ? 2 * width + 1152 : 3 * width",'''      
         var middle = [MLXArray]()''')
 replace("        var early = [MLXArray](), late = [MLXArray]()",'''        let base = offset
         var prior: (MLXArray,MLXArray)?
-        if DayPlan.name == "attnhistory" || DayPlan.merged {
+        let mergeRows=DayPlan.merged && work != nil && length>=8100 && plan == nil
+        if DayPlan.name == "attnhistory" || mergeRows {
             let (k,v)=packed.updateQuantized(keys:keys,values:values)
             offset=packed.offset
             precondition(offset==base+length)
@@ -150,8 +151,8 @@ replace("        var early = [MLXArray](), late = [MLXArray]()",'''        let b
             }
             prior=(unpack(k),unpack(v))
         }
-        if DayPlan.merged, let prior {
-            guard case .causal = mask, let work, length >= 8100, plan == nil else {
+        if mergeRows, let prior {
+            guard case .causal = mask, let work else {
                 preconditionFailure("Expected grouped causal prompt")
             }
             let a=AttentionTiles.merge(queries,prior.0,prior.1,keys,values,scale,width,0..<cut)

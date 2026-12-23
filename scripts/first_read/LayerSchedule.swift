@@ -37,6 +37,8 @@ final class LayerSchedule {
         // Boundaries roughly equalize CPU work and the quadratic cost of
         // attending the next stripe. None creates a tiny residual query.
         switch DayPlan.name {
+        case "attnfit": stops = [6783, 11008, 18944, 24528, 28992, Self.length]
+        case "attnfitb","attnfitc": stops = [6975, 11008, 19136, 24832, 29184, Self.length]
         case "layerlow","attnlayerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
         case "layerlate","attnlayerlate","attnprelate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
         default: stops = [6656, 10624, 18048, 23552, 28032, Self.length]
@@ -273,7 +275,7 @@ final class LayerSchedule {
                               _ up:QuantizedLinear,_ down:QuantizedLinear) -> MLXArray {
         let (gf,gw)=SplitWeights.weights(gate,5504)
         let (uf,uw)=SplitWeights.weights(up,5504)
-        let (df,dw)=SplitWeights.weights(down,1472)
+        let (df,dw)=SplitWeights.weights(down,DayPlan.name=="attnfitc" ? 1408 : 1472)
         var chunks=[parts.front]
         let count=Self.length-early
         for i in 0..<3 {
