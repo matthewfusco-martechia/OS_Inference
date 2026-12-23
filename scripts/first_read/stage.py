@@ -51,6 +51,11 @@ replace('        if role == "o_proj", let split, let work, let pair = work.rows 
 replace("        if let split, let routed = projectColumns(x, dense) {",'''        if let split, let work, role == "down_proj", x.dim(1) >= 6144, DayPlan.rowDown || DayPlan.fused {
             let hidden = work.combinedHidden ?? x
             precondition(!DayPlan.fused || work.combinedHidden != nil)
+            if DayPlan.region != nil {
+                work.combinedHidden = nil
+                split.value += 1
+                return work.downRegion(hidden,dense,x.dim(1),pool:split.scratch)
+            }
             precondition(hidden.shape == x.shape)
             work.combinedHidden = nil
             split.value += 1

@@ -8,7 +8,23 @@ import MLXLMCommon
 enum DayPlan {
     static let name = ProcessInfo.processInfo.environment["OS_DAY_PLAN"] ?? "control"
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
+    // A full-width CPU stripe only needs a GPU buffer for the suffix.
+    // In the rectangular case the GPU also projects the upper right panel.
+    static let region: (rows:Int,columns:Int)? = {
+        switch name {
+        case "attnrect": return (4096,2880)
+        case "attnrectb": return (4096,2944)
+        case "attnrectc": return (4608,2560)
+        case "attnrectd": return (5120,2304)
+        case "attnbar": return (2304,5120)
+        case "attnbarb": return (2368,5120)
+        case "attnbarc": return (2432,5120)
+        case "attnbarlow": return (2240,5120)
+        default: return nil
+        }
+    }()
     static let attention: [Int]? = {
+        if region != nil { return [4,2,1,0] }
         switch name {
         case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin",
              "attnlayer","attnlayerlow","attnlayerlate","attnrow","attnrowwide","attnrowgemm",
@@ -67,6 +83,7 @@ enum DayPlan {
         guard reuse, m > 4096 else { return suggested }
         if tiles {
             if attention != nil || packedInputs {
+                if region != nil { return n==17408 ? 5504 : k==17408 ? 1408 : 2304 }
                 if ["attnbalance","attnfast","attnnear","attnkv","attnwidth","attnfront","attnhistory"].contains(name) {
                     if n==17408 { return ["attnnear","attnwidth"].contains(name) ? 5440 : 5504 }
                     if k==17408 { return ["attnnear","attnhistory"].contains(name) ? 1408 : 1472 }
@@ -213,6 +230,23 @@ final class DayTap: RMSNorm {
 }
 
 extension AttentionWork {
+    func downRegion(_ gpuInput:MLXArray,_ w:MLXArray,_ m:Int,pool:DayScratch) -> MLXArray {
+        let region=DayPlan.region!
+        let a=wideHidden!
+        wideHidden=nil
+        let r=region.rows, c=region.columns
+        let full=c==5120
+        precondition(a.shape==[1,r,17408] && w.shape==[5120,17408])
+        precondition(gpuInput.shape==[1,full ? m-r : m,17408] && r<m)
+        let b=w[..<c].asType(.float32)
+        let suffix=DayPlan.gpu(full ? gpuInput : gpuInput[0...,r...,0...],w)
+        let edge=full ? nil : DayPlan.gpu(gpuInput[0...,..<r,0...],w[c...])
+        eval(a,b)
+        if let edge { asyncEval([suffix,edge]) } else { asyncEval(suffix) }
+        let top=pool.product(a,b).asType(.bfloat16)
+        let head=edge.map { concatenated([top,$0],axis:2) } ?? top
+        return concatenated([head,suffix],axis:1)
+    }
     func downRows(_ x: MLXArray, _ w: MLXArray, pool: DayScratch) -> MLXArray {
         let cut = DayPlan.name == "high" ? 2688 : (DayPlan.name == "low" ? 2432 : 2560)
         let a = x[0..., ..<cut, 0...].asType(.float32)
@@ -287,7 +321,9 @@ extension AttentionWork {
             let hidden: MLXArray
             if DayPlan.direct && ((firstGate == nil && firstUp == nil) || DayPlan.name=="attnfront") {
                 let wide = DayPlan.dualOutput && firstGate==nil
-                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:wide,rows:DayPlan.rowKernel)
+                let top=DayPlan.region?.rows ?? 0
+                let skip=DayPlan.region?.columns==5120 ? top : 0
+                let buffers = HiddenPack.call(gl32,ul32,gr,ur,wide:wide,rows:DayPlan.rowKernel,top:top,skip:skip)
                 hidden = buffers[0]
                 if wide { wideHidden = buffers[1] }
             } else {

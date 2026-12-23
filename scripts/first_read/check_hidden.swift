@@ -27,6 +27,17 @@ import MLXLMCommon
             let u = concatenated([fu.asType(.bfloat16),bu],axis:2)
             let ref = compiledSiluProduct(g,u)
             eval(ref)
+            for skip in [0,m/2] {
+                let top=m/2
+                let out=HiddenPack.call(fg,fu,bg,bu,wide:true,top:top,skip:skip)
+                let gpu=ref[0...,skip...,0...]
+                let cpu=ref[0...,..<top,0...].asType(.float32)
+                let l=sum((out[0].view(dtype:.uint16) .!= gpu.view(dtype:.uint16)).asType(.int32)).item(Int.self)
+                let r=sum((out[1].view(dtype:.uint32) .!= cpu.view(dtype:.uint32)).asType(.int32)).item(Int.self)
+                print("Partition",m,cut,top,skip,"unequal",l,r)
+                fflush(stdout)
+                precondition(l==0 && r==0)
+            }
             for (wide,rows) in [(false,false),(true,false),(false,true),(true,true)] {
                 let out = HiddenPack.call(fg,fu,bg,bu,wide:wide,rows:rows)
                 eval(out)
