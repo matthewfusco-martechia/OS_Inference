@@ -10,7 +10,7 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def compare(rows, past, plan):
+def compare(rows, past, plan, previous=None):
     trials = [r for r in rows if r.get("ok")]
     errors = [r["id"] for r in rows if not r.get("ok")]
     require(len(rows)==len({r["id"] for r in rows}),"Repeated trial")
@@ -65,8 +65,11 @@ def compare(rows, past, plan):
         decode=lambda rows:median(r["decode_tps"] for r in rows)
         old, new=avg(a),avg(b)
         target=old*0.7
-        prev=next(r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==("history" if n==8192 else "grouped"))
-        prior=[r for r in past if r["phase"]=="holdout" and r["n"]==n and r["mode"]==prev["mode"] and r["ok"]]
+        name=previous[n] if previous else ("history" if n==8192 else "grouped")
+        prior=[r for r in (trials if previous else past)
+               if r["phase"]=="holdout" and r["n"]==n and r["mode"]==name and r["ok"]]
+        require(prior,"Missing prior results")
+        prev=prior[0]
         prior_peak=peak(prior)
         audited=audits.get((mode,n),False)
         eligible=audited and (mode,n) not in rejects
@@ -86,7 +89,7 @@ def compare(rows, past, plan):
             inputs=[r["id"] for r in b],reference=[r["id"] for r in a]))
     details=[]
     for group in summary:
-        if group["phase"]!="holdout" or not group["mode"].startswith("day"):
+        if group["phase"]!="holdout" or not group["mode"].startswith("day") or group["mode"]==group["prior_mode"]:
             continue
         n=group["length"]
         before={r["block"]:r for _,r,_ in results[n,"holdout",group["prior_mode"]]}

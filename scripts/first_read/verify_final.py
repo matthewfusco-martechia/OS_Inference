@@ -17,11 +17,18 @@ def digest(xs):
 
 def verify(rows,past,plan,candidate="dayf-attnlean-1536"):
     require(candidate in ("dayf-attnlean-1536","dayj-attnrectc-1536"),"Unregistered build")
+    cases = [(8192,"history",candidate)]
+    if candidate=="dayf-attnlean-1536":
+        cases.append((32704,"grouped",candidate))
+    return verify_cases(rows,past,plan,cases,5000161)
+
+def verify_cases(rows,past,plan,cases,seed):
+    """Check a complete paired experiment against an independently pinned plan."""
     result={}
-    for n,prior in [(8192,"history"),(32704,"grouped")]:
-        if candidate=="dayj-attnrectc-1536" and n!=8192:
-            continue
+    for n,prior,candidate in cases:
+        require(n in (8192,32704) and str(n) not in result,"Unknown or repeated input length")
         methods=["original",prior,candidate]
+        require(len(set(methods))==3,"Duplicate methods")
         raw=[r for r in rows if r["n"]==n and r["mode"] in methods]
         tests=[r for r in raw if r["phase"]=="holdout"]
         require(len(tests)==12,"Incomplete or duplicate comparison")
@@ -36,7 +43,7 @@ def verify(rows,past,plan,candidate="dayf-attnlean-1536"):
             for m in methods:
                 subset=[r for r in group if r["mode"]==m]
                 require(len({r["binary_sha256"] for r in subset})==1,"Changed binary")
-                if m!=candidate:
+                if m!=candidate or m in plan["sha_by_mode"]:
                     require(subset[0]["binary_sha256"]==plan["sha_by_mode"][m][int(phase=="audit")],"Changed baseline")
         results=[]
         for i,task in enumerate(("dictionary","logbook","program","routing","audit")):
@@ -49,7 +56,7 @@ def verify(rows,past,plan,candidate="dayf-attnlean-1536"):
                 require(r["ok"] and r["prediction_count"]==len(r["token_ids"])==count,"Wrong output count")
                 require(r["tokens_sha256"]==digest(r["token_ids"]),"Changed predictions")
                 require(r["reused_tokens"]==r["swapouts_pages"]==0,"Reuse or swap")
-                require(r["seed"]==(827401+n if task=="audit" else 5000161+n+193*i),"Wrong prompt")
+                require(r["seed"]==(827401+n if task=="audit" else seed+n+193*i),"Wrong prompt")
                 require(r["split_projections"]==(0 if r["mode"]=="original" else (195 if n==8192 else 780)),"Wrong prefill")
                 require(r["overlapped_attention"]==(0 if r["mode"]=="original" else (39 if n==8192 else 156)),"Wrong overlap")
                 for k in ("prompt_sha256","task","seed","record_positions","mlx_revision","cache_allocated_bytes",
