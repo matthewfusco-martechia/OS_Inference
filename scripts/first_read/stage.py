@@ -21,9 +21,10 @@ replace("    func clear() { pending = nil; rows = nil }", """    var residual: M
     var firstGate: MLXArray?
     var firstUp: MLXArray?
     var pairedUp: MLXArray?
+    var combinedHidden: MLXArray?
     func clear() {
         pending = nil; rows = nil; segments = nil; residual = nil
-        firstGate = nil; firstUp = nil; pairedUp = nil
+        firstGate = nil; firstUp = nil; pairedUp = nil; combinedHidden = nil
     }""")
 replace("        let dense = dequantized(weight", """        if role == "up_proj", let split, let work, let joined = work.pairedUp {
             work.pairedUp = nil
@@ -42,13 +43,19 @@ replace('        if role == "o_proj", let split, let work, let pair = work.rows 
             }
         }
         if role == "o_proj", let split, let work, let pair = work.rows {''')
-replace("        if let split, let routed = projectColumns(x, dense) {",'''        if DayPlan.rowDown, let split, let work, role == "down_proj", x.dim(1) >= 6144 {
+replace("        if let split, let routed = projectColumns(x, dense) {",'''        if let split, let work, role == "down_proj", x.dim(1) >= 6144, DayPlan.rowDown || DayPlan.fused {
+            let hidden = work.combinedHidden ?? x
+            precondition(!DayPlan.fused || work.combinedHidden != nil)
+            precondition(hidden.shape == x.shape)
+            work.combinedHidden = nil
             split.value += 1
-            return work.downRows(x, dense, pool:split.scratch)
+            if DayPlan.rowDown { return work.downRows(hidden, dense, pool:split.scratch) }
+            guard let result = projectColumns(hidden,dense) else { preconditionFailure("Missing down projection") }
+            return result
         }
         if let split, let work, role == "gate_proj" || role == "up_proj", x.dim(1) >= 6144 {
             let head = role == "gate_proj" ? work.firstGate : work.firstUp
-            if role == "gate_proj" { work.firstGate = nil } else { work.firstUp = nil }
+            defer { if role == "gate_proj" { work.firstGate = nil } else { work.firstUp = nil } }
             let rest = head.map { x[0..., $0.dim(1)..., 0...] } ?? x
             let projected: MLXArray?
             if DayPlan.joint && role == "gate_proj" {
@@ -68,7 +75,7 @@ replace("        eval(a, b)", """        let start = DayTrace.now()
 replace("        let bytes = m * cpu * MemoryLayout<Float>.stride",'''        if DayPlan.reuse, let split {
             let left = split.scratch.product(a,b)
             DayTrace.note(role,m,start,ready,DayTrace.now(),gpu)
-            return concatenated([left.asType(.bfloat16), gpu],axis:later == nil ? 2 : 1)
+            return Join.output(left,gpu,byRow:later != nil)
         }
         let bytes = m * cpu * MemoryLayout<Float>.stride''')
 replace("        let changes = model.leafModules().flattened().compactMap",'''        let leaves = model.leafModules().flattened()
@@ -91,7 +98,7 @@ replace("        try model.update(modules:",'''        if DayPlan.pipeline, let 
                 else { throw EngineError("Missing grouped Qwen3 layers") }
         }
         try model.update(modules:''')
-replace("        let cut = offset == 0 ? 2 * width + 1152 : 3 * width",'''        let plan = work == nil || length < 8100 ? nil : DayPlan.leading(offset / (4 * width))
+replace("        let cut = offset == 0 ? 2 * width + 1152 : 3 * width",'''        let plan = work == nil || width != 2044 || length < 8100 ? nil : DayPlan.leading(offset / (4 * width))
         let cut = plan?.0 ?? (offset == 0 ? 2 * width + 1152 : 3 * width)
         var middle = [MLXArray]()''')
 replace("            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }",'''            if let plan, hi > cut && lo < plan.1 {

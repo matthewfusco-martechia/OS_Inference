@@ -3,28 +3,65 @@ import Accelerate
 import Foundation
 import MLX
 import MLXNN
+import MLXLMCommon
 
 enum DayPlan {
     static let name = ProcessInfo.processInfo.environment["OS_DAY_PLAN"] ?? "control"
     static let limit = Int(ProcessInfo.processInfo.environment["OS_DAY_CACHE"] ?? "0") ?? 0
-    static let pipeline = ["flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
+    static let fused = ["fuse","fuserows","fusecopy","narrow","tight","splitcopy"].contains(name)
+    static let cast = ["fusecopy","narrow","tight","splitcopy","cast"].contains(name)
+    static let pipeline = fused || ["flow","flowb","flowc","flowd","mono","rows","both","twin","low","high","trace"].contains(name)
     static let reuse = name != "control" && name != "cap"
     static let single = ["mono","both","low","high"].contains(name)
-    static let joint = single || ["pair","flowb","flowc","twin"].contains(name)
-    static let rowDown = ["rows","both","low","high","twin"].contains(name)
+    static let joint = fused || single || ["pair","flowb","flowc","twin"].contains(name)
+    static let rowDown = ["rows","both","low","high","twin","fuserows","splitcopy"].contains(name)
     static let trace = name == "trace"
     static func leading(_ block: Int) -> (Int,Int)? {
         guard pipeline, (1...3).contains(block) else { return nil }
         // The CPU projects completed rows while the GPU processes the longer causal suffix.
         let e = [0, 2048, 2688, 3200][block] + (name == "flowc" || name == "high" ? 256 :
                                                name == "flowd" || name == "low" ? -256 : 0)
-        return (e, e + [0, 768, 640, 512][block])
+        // Do not split attention into tiny calls. An absolute cut at 2048
+        // would leave a four-row panel after the 2044-token boundary.
+        let first = e == 2048 ? 2044 : e
+        return (first, first + [0, 768, 640, 512][block])
     }
     static func schedule(m: Int, n: Int, k: Int, suggested: Int) -> Int {
         guard reuse, m > 4096 else { return suggested }
-        if n == 17408 { return name == "wide" ? 5888 : m >= 7500 ? 5632 : 5504 }
-        if k == 17408 { return name == "wide" ? 1664 : 1536 }
+        if n == 17408 { return name == "wide" ? 5888 : name == "narrow" ? 5504 : m >= 7500 ? 5632 : 5504 }
+        if k == 17408 { return name == "wide" ? 1664 : name == "narrow" || name == "tight" ? 1472 : 1536 }
+        if fused { return name == "tight" ? 2368 : 2304 }
         return name == "wide" ? 2432 : 2304
+    }
+}
+
+// Keep the same BF16 conversion as the ordinary adapter, but write straight
+// into the joined matrix. Sizes are multiples of four within every row.
+enum Join {
+    static let kernel = MLXFast.metalKernel(
+        name: "oscilla_prompt_join4",
+        inputNames: ["cpu", "gpu", "geometry"], outputNames: ["combined"],
+        source: """
+            uint i = thread_position_in_grid.x;
+            uint w = geometry[0], cut = geometry[1];
+            uint row = i / w, col = i - row*w;
+            if (col < cut) {
+                uint offset = (row*cut+col)*4;
+                for (uint j = 0; j < 4; ++j) combined[i*4+j] = bfloat16_t(cpu[offset+j]);
+            } else {
+                uint offset = (row*(w-cut)+col-cut)*4;
+                for (uint j = 0; j < 4; ++j) combined[i*4+j] = gpu[offset+j];
+            }
+            """, ensureRowContiguous: true)
+    static func output(_ a: MLXArray, _ b: MLXArray, byRow: Bool) -> MLXArray {
+        guard DayPlan.cast else { return concatenated([a.asType(.bfloat16),b],axis:byRow ? 1 : 2) }
+        let m = a.dim(1)+(byRow ? b.dim(1) : 0)
+        let n = a.dim(2)+(byRow ? 0 : b.dim(2))
+        precondition(a.dtype == .float32 && b.dtype == .bfloat16 && a.dim(0)==1 && b.dim(0)==1)
+        precondition(a.dim(2)%4==0 && b.dim(2)%4==0 && (byRow ? a.dim(2)==b.dim(2) : a.dim(1)==b.dim(1)))
+        let geom = MLXArray([UInt32((byRow ? m*n : n)/4),UInt32((byRow ? a.size : a.dim(2))/4)])
+        return kernel([a,b,geom],grid:(m*n/4,1,1),threadGroup:(256,1,1),
+                      outputShapes:[[1,m,n]],outputDTypes:[.bfloat16])[0]
     }
 }
 
@@ -126,8 +163,7 @@ extension AttentionWork {
         let tail = matmul(x[0..., cut..., 0...],w.T)
         eval(a,b)
         asyncEval(tail)
-        let first = pool.product(a,b).asType(.bfloat16)
-        return concatenated([first,tail],axis:1)
+        return Join.output(pool.product(a,b),tail,byRow:true)
     }
     static func dense(_ layer: QuantizedLinear) -> MLXArray {
         dequantized(layer.weight, scales:layer.scales, biases:layer.biases,
@@ -183,6 +219,18 @@ extension AttentionWork {
         asyncEval([gr,ur])
         let gl = pool.product(a,b).asType(.bfloat16)
         let ul = pool.product(a,c).asType(.bfloat16)
+        if DayPlan.fused {
+            // SwiGLU is independent per element. Apply the pinned implementation
+            // on each side before concatenation. The model's original lazy graph
+            // is still constructed but never evaluated for these calls.
+            let hidden = concatenated([compiledSiluProduct(gl,ul),compiledSiluProduct(gr,ur)],axis:2)
+            if let firstGate, let firstUp {
+                combinedHidden = concatenated([compiledSiluProduct(firstGate,firstUp),hidden],axis:1)
+            } else {
+                precondition(firstGate == nil && firstUp == nil)
+                combinedHidden = hidden
+            }
+        }
         let gv = concatenated([gl,gr],axis:2)
         let uv = concatenated([ul,ur],axis:2)
         pairedUp = firstUp.map { concatenated([$0,uv],axis:1) } ?? uv
