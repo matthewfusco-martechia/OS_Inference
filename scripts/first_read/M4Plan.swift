@@ -14,7 +14,7 @@ enum DayPlan {
         switch name {
         case "attnrect": return (4096,2880)
         case "attnrectb": return (4096,2944)
-        case "attnrectc": return (4608,2560)
+        case "attnrectc","attnmerge": return (4608,2560)
         case "attnrectd": return (5120,2304)
         case "attnbar": return (2304,5120)
         case "attnbarb": return (2368,5120)
@@ -23,8 +23,10 @@ enum DayPlan {
         default: return nil
         }
     }()
+    static let merged = ["attnmerge","attnwoven"].contains(name)
+    static let prepareViews = ["attnpre","attnprelate","attnwoven"].contains(name)
     static let attention: [Int]? = {
-        if region != nil { return [4,2,1,0] }
+        if region != nil || prepareViews { return [4,2,1,0] }
         switch name {
         case "attn","attnlean","attncopy","attnshift","attnpack","attnmini","attnjoin",
              "attnlayer","attnlayerlow","attnlayerlate","attnrow","attnrowwide","attnrowgemm",

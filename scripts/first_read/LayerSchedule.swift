@@ -18,7 +18,7 @@ final class LayerSchedule {
             FileHandle.standardError.write(Data(line.utf8))
         }
     }
-    static var enabled: Bool { ["layer","layerlow","layerlate","layerfast","attnlayer","attnlayerlow","attnlayerlate"].contains(DayPlan.name) }
+    static var enabled: Bool { DayPlan.prepareViews || ["layer","layerlow","layerlate","layerfast","attnlayer","attnlayerlow","attnlayerlate"].contains(DayPlan.name) }
     static let width = 2044
     static let length = 16 * width - 1
     let leaves: [String:Module]
@@ -38,7 +38,7 @@ final class LayerSchedule {
         // attending the next stripe. None creates a tiny residual query.
         switch DayPlan.name {
         case "layerlow","attnlayerlow": stops = [6144-12, 10220, 17300, 22484, 26572, Self.length]
-        case "layerlate","attnlayerlate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
+        case "layerlate","attnlayerlate","attnprelate": stops = [7104, 11008, 18560, 24320, 28616, Self.length]
         default: stops = [6656, 10624, 18048, 23552, 28032, Self.length]
         }
         early = stops[0]
@@ -134,6 +134,10 @@ final class LayerSchedule {
     }
 
     private func attend(_ s:State,_ range:Range<Int>) -> MLXArray {
+        if DayPlan.merged {
+            return AttentionTiles.merge(s.q!,s.pastK,s.pastV,s.k,s.v,
+                pow(Float(128),-0.5),Self.width,range).reshaped(1,-1,5120)
+        }
         var results=[MLXArray]()
         var start=range.lowerBound
         while start < range.upperBound {
@@ -199,14 +203,24 @@ final class LayerSchedule {
         stats.value += 3
 
         let middle=concatenated([mid1,mid2,mid3,mid4],axis:1).asType(.float32)
-        eval(middle)
+        var views=[MLXArray]()
+        if DayPlan.prepareViews {
+            // Even a contiguous slice is lazy. Materialize the slice views
+            // before the last GPU dispatch so CPU data access cannot wait
+            // behind that dispatch on the same stream.
+            for i in 0..<3 {
+                let lo=i*middle.dim(1)/3, hi=(i+1)*middle.dim(1)/3
+                views.append(middle[0...,lo..<hi,0...])
+            }
+            eval(views)
+        } else { eval(middle) }
         mark("wait4")
         let last=DayPlan.gpu(stripe(5),w)
         asyncEval(last)
         var projectedMiddle=[MLXArray]()
         for i in 0..<3 {
             let lo=i*middle.dim(1)/3, hi=(i+1)*middle.dim(1)/3
-            let left=middle[0...,lo..<hi,0...]
+            let left=DayPlan.prepareViews ? views[i] : middle[0...,lo..<hi,0...]
             projectedMiddle.append(scratch.product(left,wf).asType(.bfloat16))
             stats.value += 1
             stats.overlaps += 1
