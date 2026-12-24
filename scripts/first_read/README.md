@@ -92,3 +92,65 @@ done
 ```
 
 The cache digest comes from a separate diagnostic executable. Its elapsed time and process peak are excluded from the latency and memory comparison.
+
+## Feed-forward comparison
+
+The [feed-forward report](../../docs/prefill/ff/README.md) covers a new M4 booking. The three methods at each length are the original reader, the earlier optimized reader and one selected experimental reader. The 8K comparison uses `dayj` as the earlier reader. The 32K comparison uses `dayp`. Compare percentages against the original on the same documents. The report lists incremental gains against the previous optimized reader separately.
+
+### Check the saved measurements
+
+These commands require a complete archive containing `plans.json`, `trials.json`, `memory.json`, `diagnostics.json` and the recorded `plans.sha256`. The interim report includes only the plan digest. With the archive in place, run from the Qwen research branch root with Python 3.11 or later. No AWS access, model or GPU is needed for replay.
+
+```sh
+study=docs/prefill/ff
+tools=scripts/first_read
+python3 -I -B -S "$tools/ff_verify.py" "$study" --require-complete --plans-sha256 "$(cat "$study/plans.sha256")"
+python3 -I -B -S "$tools/ff_verify_test.py" "$study"
+python3 -I -B -S "$tools/ff_evidence.py" "$study"
+```
+
+The first command recomputes per-document matches, relative times, process peaks and target decisions. It exits with 1 on disagreement and 2 on an incomplete comparison. Success means the comparison is complete and matched. Read the last two lines to see which speed and memory targets passed. The second command runs synthetic and mutation checks. The third reconstructs four source transformations in memory, checks staged hashes and recomputes layer timing medians. The digests establish consistency within the supplied evidence. They cannot independently attest to the hardware or execution history.
+
+### Rebuild in an isolated M4 benchmark workspace
+
+Start from the [first-read setup](../../docs/prefill/reproduce.md) and the [overnight harness](../overnight/README.md). This is a research overlay for the pinned Qwen3-14B profile. It assumes a single active process on the M4 and temporarily changes the process-wide MLX allocator limit. Keep the packaged app separate.
+
+1. Place `ref` and the cache-instrumented `state` alongside the `fastfreshg2` source copy, `fastnight2/audit.patch`, `buildfreshg2.sh` and its headers and objects in `pbench`. Place [campaign.py](../overnight/campaign.py) at `fastnight2/run_night.py`. The runner checks its SHA-256 before adjusting the two physical dispatch counters for changed schedules. Keep the earlier sampler, native generation, chunk boundaries and answer scoring intact.
+2. Use the Steel generator sources from MLX Swift 0.33.1 (`4838dd67987ffb10bfa75005cdf5f8766171d3e8`) under `quickfreshg2/.build/checkouts/mlx-swift`. Link the Release MLX bundles beside the direct kernel checks in `meter`. The baseline app package and Steel generator use different resolved revisions.
+3. Use the ten source files named in `ff_evidence.py` from the first-read tree for `sourcedayp`. For `sourcedayj`, use the earlier tree from the 107-trial archive. The public research commits are `8da7795` and `343495e` respectively. Build both with their own `build.sh`. Copy the current first-read scripts to `ff`. Run each of the commands below from `pbench` in the same mutually exclusive benchmark queue.
+
+```sh
+for build in dayff daypanel dayviews daytrim; do
+    cp -cR sourcedayp "source$build"
+    python3 -I -B -S ff/ff_speed.py "source$build"
+    python3 -I -B -S ff/ff_memory.py "source$build"
+    case "$build" in
+        daypanel) python3 -I -B -S ff/ff_panels.py "source$build" ;;
+        dayviews|daytrim) python3 -I -B -S ff/ff_views.py "source$build" ;;
+    esac
+    if test "$build" = daytrim; then
+        python3 -I -B -S ff/ff_trim.py "source$build"
+    fi
+    bash "source$build/build.sh" "$build"
+done
+for w in 5376 5632; do
+    OS_FF_GATE=$w OS_TILES_DIR="$PWD/fastdaytrim" meter/checkdaytrim >"ff/check-$w.log"
+done
+```
+
+The direct tests check real matrix dimensions. `ff_cpu.cpp` is a separate CPU math comparison with a deterministic synthetic input. Mode 0 uses Accelerate SGEMM. Mode 1 uses BNNS with Float32 operands. Modes 2 and 3 use BF16 inputs with Float32 and BF16 outputs respectively. A difference count of −1 means no Float32 output was available. `ff_probe.py` times five layers on the screening document and omits the first from the median. These diagnostics never enter the requested latency or peak comparison.
+
+### Run the comparison
+
+Use the sibling `qwen` directory containing the pinned profile, tokenizer and benchmark dependencies. The runner expects `OSCILLA_MODEL_DIR` to be the absolute path to `profile`, `FF_CUTOFF` to be a Unix time before the host release window, and `BUCKET` to identify the isolated result bucket. Use a new empty `results/ff` directory. Only compact synthetic outcomes, hashes and numeric counters belong in shared storage.
+
+Run `python3 -I -B -S ../pbench/ff/ff_run.py` with successive actions. Start with `init` and the `tune:LENGTH:original` and `tune:LENGTH:prior` controls. Register each candidate with `register:LENGTH:MODE:NAME=VALUE:...`. The two selected configurations use these arguments.
+
+```text
+register:8192:daytrim-attnrectc-1472:OS_FF_SPEED=split:OS_FF_GATE=5376:OS_FF_DOWN=2496
+register:32704:daytrim-attnclip-768:OS_FF_SPEED=pair:OS_FF_TAIL_BLOCKS=3:OS_FF_DELAY_DOWN=1:OS_FF_RESIDUAL=1:OS_FF_SCRATCH_MIB=112
+```
+
+Screen each with `tune:LENGTH:MODE`. Use `select:LENGTH:MODE` once per length before any fresh documents and preserve the resulting full plan digest. Then run `confirm:8192 export confirm:32704 export`. Only rerun with the same plan and files. The runner checks the binary, generated Metal sources, settings and previous records before resuming.
+
+Each fresh document uses a new seed and the same prepared IDs across three separate processes. The order varies by document. The cache diagnostic uses a separate instrumented build and synthetic routing prompt. A mismatch must stop promotion. A shared wrong answer counts as a wrong answer for all three methods.
