@@ -19,16 +19,19 @@ from types import ModuleType
 here = Path(__file__).resolve().parent
 root = Path.cwd().parent
 bench = root / "pbench"
-out = root / "results" / "ff"
+study = globals().get("study", "ff")
+if study not in ("ff", "mm"):
+    raise ValueError("Unknown study")
+out = root / "results" / study
 runner = bench / "fastnight2" / "run_night.py"
 runner_sha = "566684444179bddc689045995e658020bcbba54ff55c58e2a03326b00940701a"
 checkpoints = runpy.run_path(str(here / "independent_attention_check.py"))
-audit = runpy.run_path(str(here / "ff_verify.py"))
+audit = runpy.run_path(str(here / "ff_verify.py"), init_globals={"study": study})
 counter = runpy.run_path(str(here / "memory_samples.py"))
-prior = {8192: "dayj-attnrectc-1536", 32704: "dayp-attnclip-768"}
+prior = audit["INCUMBENT"]
 tasks = ("dictionary", "logbook", "program", "routing")
 orders = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]]
-seed0 = 10569031
+seed0 = audit["SEED"]
 
 
 def require(condition, message):
@@ -72,7 +75,7 @@ def frozen_worker():
                         'and n == SHORT else (39 * groups if grouped else 0))')
     module = ModuleType("frozen")
     module.physical_splits = physical_splits
-    module.__file__ = str(Path(__file__).resolve())
+    module.__file__ = str(here / ("mm_run.py" if study == "mm" else "ff_run.py"))
     exec(compile(code, str(runner), "exec"), module.__dict__)
     module.OUT = out
     return module
@@ -116,7 +119,7 @@ def publish(file):
     require(re.fullmatch(r"oslo-m4-ff-[a-z0-9-]+-artifacts-[a-z0-9-]+", bucket), "Unexpected destination")
     require(file.parent == out and file.suffix == ".json", "Only compact synthetic results")
     subprocess.run(["aws", "s3", "cp", "--only-show-errors", "--sse", "AES256", str(file),
-                    f"s3://{bucket}/results/ff/{file.name}"], timeout=50, check=True)
+                    f"s3://{bucket}/results/{study}/{file.name}"], timeout=50, check=True)
 
 
 def save_plans(plans):
@@ -137,7 +140,18 @@ def initialize():
         p = dict(n=n, methods=["original", incumbent], seed=seed0, order=orders,
                  screens=[], sha_by_mode={}, env={}, metal={})
         for mode in p["methods"]:
-            register(p, mode, {})
+            register(p, mode, audit["CONTROL_FLAGS"].get(mode, {}))
+        if study == "mm":
+            archive = out.parent / "ff"
+            ff = read(archive / "plans.json")
+            summary = read(archive / "verified.json")
+            require(audit["digest"](ff) == audit["FF_PIN"] == summary["plans_sha256"]
+                    and summary["status"] == "verified", "FF reference not verified")
+            old = next(plan for plan in ff if plan["n"] == n)
+            require(old["methods"][2] == incumbent, "Incorrect previous winner")
+            for mode in p["methods"]:
+                for key in ("env", "metal", "sha_by_mode"):
+                    require(old[key][mode] == p[key][mode], "Control changed since FF")
         plans.append(p)
     save_plans(plans)
     print("Pinned fresh builds", audit["digest"](plans), flush=True)

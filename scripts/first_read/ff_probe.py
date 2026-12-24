@@ -15,7 +15,11 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-setup = runpy.run_path(str(Path(__file__).resolve().with_name("ff_run.py")))
+study = "mm" if sys.argv[1:2] == ["--mm"] else "ff"
+if study == "mm":
+    del sys.argv[1]
+setup = runpy.run_path(str(Path(__file__).resolve().with_name("ff_run.py")),
+                       init_globals={"study": study})
 base = setup["base"]
 require = setup["require"]
 out = setup["out"]

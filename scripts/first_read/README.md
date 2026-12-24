@@ -154,3 +154,74 @@ register:32704:daytrim-attnclip-768:OS_FF_SPEED=pair:OS_FF_TAIL_BLOCKS=3:OS_FF_D
 Screen each with `tune:LENGTH:MODE`. Use `select:LENGTH:MODE` once per length before any fresh documents and preserve the resulting full plan digest. Then run `confirm:8192 export confirm:32704 export`. Only rerun with the same plan and files. The runner checks the binary, generated Metal sources, settings and previous records before resuming.
 
 Each fresh document uses a new seed and the same prepared IDs across three separate processes. The order varies by document. The cache diagnostic uses a separate instrumented build and synthetic routing prompt. A mismatch must stop promotion. A shared wrong answer counts as a wrong answer for all three methods.
+
+## Matrix multiplication comparison
+
+See the [results and limitations](../../docs/prefill/mm/README.md). All commands below assume the same research revision.
+
+### Replay the archived results
+
+Run from the repository root with Python 3.11 or newer. These checks read the compact archives and source files. They do not need AWS, a checkpoint, Metal or a compiler.
+
+```sh
+set -eu
+tools=scripts/first_read
+study=docs/prefill/mm
+prior=docs/prefill/ff
+pin=$(cat "$study/plans.sha256")
+python3 -I -B -S "$tools/mm_run.py" verify "$study" --require-complete --plans-sha256 "$pin"
+python3 -I -B -S "$tools/mm_check.py" "$study" --ff "$prior" --plans-sha256 "$pin"
+python3 -I -B -S "$tools/mm_evidence.py" "$study"
+python3 -I -B -S "$tools/mm_test.py" "$study" "$prior" "$pin"
+```
+
+The first replay uses the feed-forward verifier with the new prompt seeds and prior build identities. The second recomputes scores, memory peaks and timing independently. It requires the prior experiment's plan digest and rejects changes to either control. The diagnostic replay regenerates the staged source files in memory and checks the published hashes and numerical summaries. The last command tests both replays against altered records. A successful replay certifies the checks that were run. Read the timing and memory decisions separately.
+
+### Recreate the experimental builds
+
+Start in the isolated M4 workspace described [above](#rebuild-in-an-isolated-m4-benchmark-workspace). Use the exact prior control artifacts with their original verified `results/ff` archive. A rebuilt executable with a different digest needs a new control campaign. Copy the current first-read scripts to `pbench/mm`. Run from `pbench` inside the same exclusive benchmark queue.
+
+```sh
+set -eu
+build_matrix_variant() {
+    tag=$1
+    script=$2
+    shift 2
+    test ! -e "source$tag"
+    cp -cR sourcedaytrim "source$tag"
+    python3 -I -B -S "mm/mm_$script.py" "source$tag" "$@"
+    bash "source$tag/build.sh" "$tag"
+}
+build_matrix_variant daymm gpu
+build_matrix_variant daymmbank bank
+build_matrix_variant daymmready ready
+build_matrix_variant daymmtt tt --gate --pair
+build_matrix_variant daymmttb tt --pair
+for layout in panel rows shuffle; do
+    build_matrix_variant "daymm$layout" direct --layout "$layout"
+done
+clang++ -std=c++17 -O3 mm/mm_cpu.cpp -framework Accelerate -o mm/mm_cpu
+mm/mm_cpu > mm/cpu.jsonl
+for width in 5376 5440 5632; do
+    src=daymm
+    if test "$width" = 5632; then src=daymmttb; fi
+    OS_FF_GATE="$width" OS_TILES_DIR="$PWD/fast$src" "meter/check$src" > "mm/width-$width.log"
+done
+for tag in daymm daymmbank daymmready daymmwide daymmwideb daymmttbwide; do
+    case "$tag" in
+        *wide*) alias_name=$tag; src=${tag%wide*} ;;
+        *) alias_name=${tag}warm; src=$tag ;;
+    esac
+    for suffix in "" diag; do
+        ln -s "$src$suffix" "$alias_name$suffix"
+    done
+done
+```
+
+The aliases give repeated runs and alternative column counts unique IDs. The binaries remain identical. Each process starts with an empty prompt cache. The isolated GPU tests use the original projection widths. The additional width checks test the gate split, paired outputs and activation at each listed width. The full model comparisons cover the changes to the down projection.
+
+### Run a new matrix comparison
+
+Use the same environment and a new `results/mm` directory. In `qwen`, call `python3 -I -B -S ../pbench/mm/mm_run.py` with the actions described in the feed-forward comparison. Run `init` once. Screen the original and prior controls first. For each additional mode, use `register` with the flags from [plans.json](../../docs/prefill/mm/plans.json) and then `tune`. Keep all screening attempts. Take the six layer profiles with `ff_probe.py --mm 6` and the tags in `mm_evidence.py`, using the prior 32K flags. The first layer is excluded from the median.
+
+Select one candidate per length before measuring the first fresh document. Save the final canonical list digest from `select`. It differs from a hash of the pretty-printed file. Run `confirm:8192 export confirm:32704 export` and replay with that digest. From `pbench`, use `mm_evidence.py ../results/mm --collect` for the compact diagnostics and save the output of `mm_check.py ../results/mm --ff ../results/ff --plans-sha256 "$pin"` as `../results/mm/independent.json`. Preserve the original numerical controls, including their errors, throughout the comparison.
