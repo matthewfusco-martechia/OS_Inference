@@ -20,7 +20,7 @@ here = Path(__file__).resolve().parent
 root = Path.cwd().parent
 bench = root / "pbench"
 study = globals().get("study", "ff")
-if study not in ("ff", "mm", "sync"):
+if study not in ("ff", "mm", "sync", "arch"):
     raise ValueError("Unknown study")
 out = root / "results" / study
 runner = bench / "fastnight2" / "run_night.py"
@@ -141,15 +141,15 @@ def initialize():
                  screens=[], sha_by_mode={}, env={}, metal={})
         for mode in p["methods"]:
             register(p, mode, audit["CONTROL_FLAGS"].get(mode, {}))
-        if study in ("mm", "sync"):
-            previous = "ff" if study == "mm" else "mm"
+        if study in ("mm", "sync", "arch"):
+            previous = {"mm":"ff", "sync":"mm", "arch":"sync"}[study]
             archive = out.parent / previous
             past = read(archive / "plans.json")
             summary = read(archive / "verified.json")
             require(audit["digest"](past) == audit[previous.upper()+"_PIN"] == summary["plans_sha256"]
                     and summary["status"] == "verified", "Unverified previous study")
             old = next(plan for plan in past if plan["n"] == n)
-            index = 1 if study == "sync" and n == 8192 else 2
+            index = 1 if (study, n) in (("sync",8192), ("arch",32704)) else 2
             require(old["methods"][index] == incumbent, "Incorrect previous winner")
             for mode in p["methods"]:
                 for key in ("env", "metal", "sha_by_mode"):

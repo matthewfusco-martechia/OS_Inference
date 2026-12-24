@@ -21,7 +21,9 @@ INCUMBENT = {8192: "dayj-attnrectc-1536", 32704: "dayp-attnclip-768"}
 CONTROL_FLAGS = {}
 FF_PIN = "2776039939b250c5ff615af632fe5a21953682ce228a13729da0416092931c7f"
 MM_PIN = "a464d11988628128dd90dcd789c82e10822587c748f0c766d10fe5b04261b02b"
-if globals().get("study") in ("mm", "sync"):
+SYNC_PIN = "34479e00a020d52a4b88ad39d8ccb0c7c8ff4836db38ed79b08117c371041978"
+ARCH = globals().get("study") == "arch"
+if globals().get("study") in ("mm", "sync", "arch"):
     SEED = 13047139
     INCUMBENT = {8192: "daytrim-attnrectc-1472", 32704: "daytrim-attnclip-768"}
     CONTROL_FLAGS = {
@@ -29,11 +31,16 @@ if globals().get("study") in ("mm", "sync"):
         INCUMBENT[32704]: {"OS_FF_SPEED":"pair", "OS_FF_TAIL_BLOCKS":"3", "OS_FF_DELAY_DOWN":"1",
                            "OS_FF_RESIDUAL":"1", "OS_FF_SCRATCH_MIB":"112"},
     }
-    if globals()["study"] == "sync":
+    if globals()["study"] in ("sync", "arch"):
         SEED = 17480273
         flags32 = CONTROL_FLAGS.pop(INCUMBENT[32704])
         INCUMBENT[32704] = "daymmttb-attnclip-768"
         CONTROL_FLAGS[INCUMBENT[32704]] = flags32
+    if ARCH:
+        SEED = 20865743
+        flags8 = CONTROL_FLAGS.pop(INCUMBENT[8192])
+        INCUMBENT[8192] = "daysyncsb-attnrectc-1472"
+        CONTROL_FLAGS[INCUMBENT[8192]] = flags8
 TASKS = ("dictionary", "logbook", "program", "routing")
 ORDER = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]]
 MLX = "f7184693987515412daf57f0fc2f4e2066a57524"
@@ -410,7 +417,9 @@ def gates(section):
     under = peak < 12
     hit35, hit40 = wait <= stats["limit35_s"], wait <= stats["limit40_s"]
     return dict(under_12_gib=under, saved_35_pct=hit35, saved_40_pct=hit40,
-                combined_35=under and hit35, combined_40=under and hit40)
+                combined_35=under and hit35, combined_40=under and hit40,
+                **(dict(saved_60_pct=stats["saved_pct"] >= 60,
+                        combined_60=under and stats["saved_pct"] >= 60) if ARCH else {}))
 
 
 def verify(plans, rows, memory=None, plans_sha256=None):
@@ -450,7 +459,7 @@ def verify(plans, rows, memory=None, plans_sha256=None):
         for s in lengths.values():
             s["gates"] = gates(s)
         overall = {k: all(s["gates"][k] for s in lengths.values())
-                   for k in ("combined_35", "combined_40")}
+                   for k in (("combined_35","combined_40","combined_60") if ARCH else ("combined_35","combined_40"))}
     return dict(status=status, plans_sha256=frozen, completed=len(successful), failures=sorted(failed),
                 memory_recomputed=memory is not None, process_samples=sum(r["samples"] for r in successful.values()),
                 lengths=lengths, gates=overall)
@@ -490,7 +499,7 @@ def display(data):
     if data["gates"] is None:
         print("No performance decision until both lengths are verified.")
     else:
-        for pct in (35, 40):
+        for pct in ((35, 40, 60) if ARCH else (35, 40)):
             outcome = "met" if data["gates"][f"combined_{pct}"] else "missed"
             print(f"At least {pct}% lower mean TTFT and peak under 12 GiB at both lengths   {outcome}")
 

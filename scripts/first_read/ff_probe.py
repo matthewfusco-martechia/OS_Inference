@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 import time
 
 study = "ff"
-if sys.argv[1:2] in (["--mm"], ["--sync"]):
+if sys.argv[1:2] in (["--mm"], ["--sync"], ["--arch"]):
     study = sys.argv.pop(1)[2:]
 setup = runpy.run_path(str(Path(__file__).resolve().with_name("ff_run.py")),
                        init_globals={"study": study})
