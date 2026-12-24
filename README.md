@@ -4,6 +4,7 @@ This branch tests how quickly Qwen3-14B can read a new document on Apple silicon
 
 | Question | Start here |
 | --- | --- |
+| Did fused projections and direct attention panels help? | [Verified results and throughput requirements](docs/prefill/arch/README.md) |
 | Did CPU and GPU overlap improve the first read? | [Verified 8K and 32K results, timing and output checks](docs/prefill/sync/README.md) |
 | Did the matrix multiplication changes help? | [8K and 32K comparisons, accuracy and kernel timings](docs/prefill/mm/README.md) |
 | How much memory did the feed-forward changes save? | [Verified 8K and 32K measurements, source checks and memory replay](docs/prefill/ff/README.md) |

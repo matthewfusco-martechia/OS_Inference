@@ -1,0 +1,582 @@
+{
+  "builds": {
+    "dayarchs": {
+      "files": {
+        "M4Plan.swift": "dc7e1b310824557f569f182fb3cb32f1d0d318bb1c184f8fc0123c3c70ee65a3",
+        "HiddenPack.swift": "af5160c2395b6aa65ee2165c989f0760f119ccf3703ad0c43c331b76225d4bc5",
+        "LayerSchedule.swift": "e72b7fb10b5840d70c7ee0807beaa291bce2731e916fdef6d0e5e3b044c5dee5",
+        "Tiles.swift": "dc9da5104566883a325398ee9c68d7e7665d0d0732c4d71564453c2359f0a349",
+        "AttentionTiles.swift": "d909d79563fa0c71fe98babdf67f40c7c9710e02309a0edc8b5bcd2a8985fc10",
+        "SplitWeights.swift": "9b57a1f73b3d7c1ab0a2221e5e5244b848d1614ea5e9f2511ebe63b236ca9a58",
+        "attention_source.py": "9f3372ff0ae543986127b8937f48448cd52534b5706d7c27e941efdb1ef2d72b",
+        "check_hidden.swift": "d3c13fc6a5f4291dfb6a6ec9fdfde158f80f956add1712dbfe093bd8e4ae2703",
+        "build.sh": "c31929937fcba6ab3c325f2c3403cb652bd77770b9cc9253226e1c19c415b0b6",
+        "stage.py": "78341977ad250166efe39412db93dd551a513a4b5a9fc58bfb932b0a6121cee5"
+      },
+      "programs": [
+        "89bb97cff0df5d2081161526a86051588e7f8e5dc91920942e0bfb32193cc818",
+        "ffe34f89dffc7c9dc92270163eb775c882101138e0203cd221d24525b6a13a40"
+      ],
+      "tests": [
+        {
+          "bf16_diff": 0,
+          "cpu_columns": 5376,
+          "fp32_diff": 0,
+          "gate_diff": 0,
+          "gpu_activation_diff": 0,
+          "gpu_columns": 12032,
+          "ms": [
+            555.817,
+            580.560708,
+            580.834875,
+            551.689959
+          ],
+          "order": [
+            "prior",
+            "fused",
+            "fused",
+            "prior"
+          ],
+          "rows": 8191,
+          "tile_n": 64,
+          "up_diff": 0,
+          "workload": "gate_up_swiglu"
+        }
+      ]
+    },
+    "dayarchsb": {
+      "files": {
+        "M4Plan.swift": "dc7e1b310824557f569f182fb3cb32f1d0d318bb1c184f8fc0123c3c70ee65a3",
+        "HiddenPack.swift": "af5160c2395b6aa65ee2165c989f0760f119ccf3703ad0c43c331b76225d4bc5",
+        "LayerSchedule.swift": "e72b7fb10b5840d70c7ee0807beaa291bce2731e916fdef6d0e5e3b044c5dee5",
+        "Tiles.swift": "02bf23c2214577a94643a5f78c72be2c39306330be95f44f62c309af2fcb7e24",
+        "AttentionTiles.swift": "d909d79563fa0c71fe98babdf67f40c7c9710e02309a0edc8b5bcd2a8985fc10",
+        "SplitWeights.swift": "9b57a1f73b3d7c1ab0a2221e5e5244b848d1614ea5e9f2511ebe63b236ca9a58",
+        "attention_source.py": "9f3372ff0ae543986127b8937f48448cd52534b5706d7c27e941efdb1ef2d72b",
+        "check_hidden.swift": "d3c13fc6a5f4291dfb6a6ec9fdfde158f80f956add1712dbfe093bd8e4ae2703",
+        "build.sh": "c31929937fcba6ab3c325f2c3403cb652bd77770b9cc9253226e1c19c415b0b6",
+        "stage.py": "78341977ad250166efe39412db93dd551a513a4b5a9fc58bfb932b0a6121cee5"
+      },
+      "programs": [
+        "9fbd6da39ddb7670789d8586a914de167710d6861fc9c53523091a5d23bef177",
+        "df43acebb0a5bf24ba7be9586ea0f1408c0cae6fdecc22fcec3c12c2a61d5c63"
+      ],
+      "tests": [
+        {
+          "bf16_diff": 0,
+          "cpu_columns": 5376,
+          "fp32_diff": 0,
+          "gate_diff": 0,
+          "gpu_activation_diff": 0,
+          "gpu_columns": 12032,
+          "ms": [
+            553.922042,
+            556.670625,
+            551.764416,
+            560.451958
+          ],
+          "order": [
+            "prior",
+            "fused",
+            "fused",
+            "prior"
+          ],
+          "rows": 8191,
+          "tile_n": 32,
+          "up_diff": 0,
+          "workload": "gate_up_swiglu"
+        }
+      ]
+    },
+    "dayarchlb": {
+      "files": {
+        "M4Plan.swift": "096ff22846202dbcf96c8fbdf577c4d95e94e037a0c2005eca9433c3ecd67f55",
+        "HiddenPack.swift": "af5160c2395b6aa65ee2165c989f0760f119ccf3703ad0c43c331b76225d4bc5",
+        "LayerSchedule.swift": "1e730655bd3e8531390833862e87db84aff7f67cfafc3038228c3a3a19af0330",
+        "Tiles.swift": "0b07bc4f44f22442c0f18e94b4306c3b69e34d2c182175f7eec518bee2dff81d",
+        "AttentionTiles.swift": "d909d79563fa0c71fe98babdf67f40c7c9710e02309a0edc8b5bcd2a8985fc10",
+        "SplitWeights.swift": "9b57a1f73b3d7c1ab0a2221e5e5244b848d1614ea5e9f2511ebe63b236ca9a58",
+        "attention_source.py": "9f3372ff0ae543986127b8937f48448cd52534b5706d7c27e941efdb1ef2d72b",
+        "check_hidden.swift": "2e929ebc8ee668ec82fb0d41ec554742aac56817e08ab2044379ae62fa701db8",
+        "build.sh": "eb96f405e9d00d1833e6ed6b19c67cd5ccf3f45fe2f60a8c017a8cb5e5f4e4e4",
+        "stage.py": "871989f52a9041222e48e3c133db2ec3236991ea4385dcc054fdf863d27113ec"
+      },
+      "programs": [
+        "849ff2416f5a87d251d5c882c2974a5217208848ebb404f9eba6bfc24f4b6911",
+        "d19d574b04df5d58c479799882f38fd883f2db8b2b5ff332b040ec337743c7e1"
+      ],
+      "tests": [
+        {
+          "shape": [
+            1,
+            6975,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "front0"
+        },
+        {
+          "shape": [
+            1,
+            7403,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "middle0"
+        },
+        {
+          "shape": [
+            1,
+            7403,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "middle1"
+        },
+        {
+          "shape": [
+            1,
+            7403,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "middle2"
+        },
+        {
+          "shape": [
+            1,
+            3519,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "suffix0"
+        },
+        {
+          "shape": [
+            1,
+            8176,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "query"
+        },
+        {
+          "shape": [
+            1,
+            8175,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "lastQuery"
+        },
+        {
+          "shape": [
+            1,
+            8576,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "down"
+        },
+        {
+          "shape": [
+            1,
+            6975,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "frontResidual"
+        },
+        {
+          "shape": [
+            1,
+            25728,
+            5120
+          ],
+          "unequal": 0,
+          "workload": "middleResidual"
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "prior": {
+      "mode": "daymmttb-attnclip-768",
+      "env": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "3",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "112"
+      },
+      "n": 32704,
+      "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+      "binary_sha256": "0ded39e2799cd2ab6fa77a325f68771a94c05e17195484f38a1aff080dd9e6bd",
+      "metal_sha256": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "swapouts_pages": 0,
+      "median_ms": {
+        "state": 601.6,
+        "attend0": 157.66,
+        "cpuO": 218.92,
+        "wait1": 18.2,
+        "cpuGate": 739.54,
+        "wait2": 4.4,
+        "cpuUp": 774.05,
+        "wait3": 135.51,
+        "cpuDown": 783.48,
+        "wait4": 29.21,
+        "cpuMid": 707.23,
+        "wait5": 46.98,
+        "setupTail": 48.17,
+        "tailPair": 1728.98,
+        "tailActivation": 115.74,
+        "tailDown": 890.89,
+        "tailWait": 34.03,
+        "merge": 21.41,
+        "total": 7032.35
+      },
+      "rows_ms": [
+        {
+          "state": 1421.349875,
+          "attend0": 157.787,
+          "cpuO": 219.236958,
+          "wait1": 18.049375,
+          "cpuGate": 817.366334,
+          "wait2": 0.396458,
+          "cpuUp": 734.216583,
+          "wait3": 136.804459,
+          "cpuDown": 776.549125,
+          "wait4": 30.425666,
+          "cpuMid": 694.303459,
+          "wait5": 39.196625,
+          "setupTail": 47.654792,
+          "tailPair": 1693.114959,
+          "tailActivation": 119.58374900000001,
+          "tailDown": 899.975167,
+          "tailWait": 33.473791,
+          "merge": 24.609542,
+          "total": 7864.093917
+        },
+        {
+          "state": 604.977333,
+          "attend0": 158.093125,
+          "cpuO": 218.921,
+          "wait1": 18.130208,
+          "cpuGate": 737.282125,
+          "wait2": 6.841125,
+          "cpuUp": 723.3435,
+          "wait3": 131.541125,
+          "cpuDown": 719.172917,
+          "wait4": 28.094167,
+          "cpuMid": 683.1525,
+          "wait5": 49.297791,
+          "setupTail": 45.170584000000005,
+          "tailPair": 1800.930541,
+          "tailActivation": 115.74074999999999,
+          "tailDown": 878.596125,
+          "tailWait": 37.927291999999994,
+          "merge": 20.700125,
+          "total": 6977.912333
+        },
+        {
+          "state": 594.776875,
+          "attend0": 157.656125,
+          "cpuO": 215.594792,
+          "wait1": 19.882458,
+          "cpuGate": 739.542375,
+          "wait2": 4.396708,
+          "cpuUp": 774.049042,
+          "wait3": 135.848292,
+          "cpuDown": 785.126125,
+          "wait4": 30.804583,
+          "cpuMid": 707.230208,
+          "wait5": 40.120459,
+          "setupTail": 47.845209000000004,
+          "tailPair": 1728.9778740000002,
+          "tailActivation": 114.864125,
+          "tailDown": 876.872251,
+          "tailWait": 38.751499,
+          "merge": 20.015583,
+          "total": 7032.354583
+        },
+        {
+          "state": 598.288334,
+          "attend0": 157.54075,
+          "cpuO": 222.114208,
+          "wait1": 15.5395,
+          "cpuGate": 811.594833,
+          "wait2": 0.34325,
+          "cpuUp": 827.785167,
+          "wait3": 135.507792,
+          "cpuDown": 783.476041,
+          "wait4": 29.208167,
+          "cpuMid": 711.363125,
+          "wait5": 46.978625,
+          "setupTail": 55.076083,
+          "tailPair": 1765.5981259999999,
+          "tailActivation": 122.798541,
+          "tailDown": 900.45325,
+          "tailWait": 34.031166999999996,
+          "merge": 25.944208,
+          "total": 7243.641167
+        },
+        {
+          "state": 601.602583,
+          "attend0": 158.066,
+          "cpuO": 215.211042,
+          "wait1": 20.031416,
+          "cpuGate": 739.326584,
+          "wait2": 5.627916,
+          "cpuUp": 777.075209,
+          "wait3": 142.489375,
+          "cpuDown": 790.400708,
+          "wait4": 29.744625,
+          "cpuMid": 715.071167,
+          "wait5": 39.477125,
+          "setupTail": 48.167083000000005,
+          "tailPair": 1719.8711670000002,
+          "tailActivation": 115.43629100000001,
+          "tailDown": 905.561584,
+          "tailWait": 31.708541,
+          "merge": 21.409084,
+          "total": 7076.2775
+        },
+        {
+          "state": 602.878125,
+          "attend0": 157.662208,
+          "cpuO": 220.32075,
+          "wait1": 18.2035,
+          "cpuGate": 742.31225,
+          "wait2": 2.11825,
+          "cpuUp": 718.001208,
+          "wait3": 131.42275,
+          "cpuDown": 732.426167,
+          "wait4": 29.027167,
+          "cpuMid": 685.494125,
+          "wait5": 47.777125,
+          "setupTail": 49.405542,
+          "tailPair": 1705.2512069999998,
+          "tailActivation": 119.644959,
+          "tailDown": 890.8894580000001,
+          "tailWait": 30.57325,
+          "merge": 25.263459,
+          "total": 6908.6715
+        }
+      ],
+      "max_mlx_bytes": {
+        "start": 10043566920,
+        "state": 10507940040,
+        "attend0": 10673646426,
+        "cpuO": 11224111962,
+        "wait1": 11343846256,
+        "cpuGate": 11653208912,
+        "wait2": 11606023004,
+        "cpuUp": 12271209312,
+        "wait3": 11896466258,
+        "cpuDown": 10805254974,
+        "wait4": 11389524798,
+        "cpuMid": 11101383472,
+        "wait5": 10728811312,
+        "setupTail": 10698730308,
+        "tailPair": 11251985216,
+        "tailActivation": 12017822546,
+        "tailDown": 11522026304,
+        "tailWait": 10912787256,
+        "merge": 10121423664
+      }
+    },
+    "direct": {
+      "mode": "dayarchlb-attnclip-768",
+      "env": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "3",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "112"
+      },
+      "n": 32704,
+      "prompt_sha256": "0ffe165f7c3e9b1df65384c0f2771fa85dfaefa561a4368e6eb1a52fd8e333fa",
+      "binary_sha256": "849ff2416f5a87d251d5c882c2974a5217208848ebb404f9eba6bfc24f4b6911",
+      "metal_sha256": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "swapouts_pages": 0,
+      "median_ms": {
+        "state": 569.64,
+        "attend0": 157.61,
+        "cpuO": 223.3,
+        "wait1": 19.61,
+        "cpuGate": 783.04,
+        "wait2": 0.32,
+        "cpuUp": 753.73,
+        "wait3": 51.75,
+        "cpuDown": 770.13,
+        "wait4": 23.53,
+        "cpuMid": 666.94,
+        "wait5": 53.07,
+        "setupTail": 50.26,
+        "tailPair": 1752.81,
+        "tailActivation": 115.07,
+        "tailDown": 899.44,
+        "tailWait": 17.98,
+        "merge": 20.73,
+        "total": 6908.37
+      },
+      "rows_ms": [
+        {
+          "state": 642.055291,
+          "attend0": 156.10325,
+          "cpuO": 218.6125,
+          "wait1": 40.375792,
+          "cpuGate": 725.440583,
+          "wait2": 21.3105,
+          "cpuUp": 740.025917,
+          "wait3": 52.303292,
+          "cpuDown": 788.257166,
+          "wait4": 21.85875,
+          "cpuMid": 753.176459,
+          "wait5": 64.821083,
+          "setupTail": 50.33175000000001,
+          "tailPair": 1760.8761250000002,
+          "tailActivation": 116.172125,
+          "tailDown": 907.6749580000001,
+          "tailWait": 49.1565,
+          "merge": 31.238,
+          "total": 7139.790041
+        },
+        {
+          "state": 585.64,
+          "attend0": 157.496625,
+          "cpuO": 227.630125,
+          "wait1": 14.899792,
+          "cpuGate": 792.2245,
+          "wait2": 0.29175,
+          "cpuUp": 789.640458,
+          "wait3": 51.178334,
+          "cpuDown": 760.610791,
+          "wait4": 23.529834,
+          "cpuMid": 666.939083,
+          "wait5": 53.065083,
+          "setupTail": 48.552251999999996,
+          "tailPair": 1752.808916,
+          "tailActivation": 115.072874,
+          "tailDown": 885.812417,
+          "tailWait": 18.994583,
+          "merge": 18.647833,
+          "total": 6963.03525
+        },
+        {
+          "state": 570.808375,
+          "attend0": 157.549333,
+          "cpuO": 222.300583,
+          "wait1": 18.418709,
+          "cpuGate": 783.036833,
+          "wait2": 0.321708,
+          "cpuUp": 713.490375,
+          "wait3": 74.384959,
+          "cpuDown": 776.149291,
+          "wait4": 22.009125,
+          "cpuMid": 655.492125,
+          "wait5": 64.129917,
+          "setupTail": 47.602041,
+          "tailPair": 1708.750084,
+          "tailActivation": 116.578249,
+          "tailDown": 899.178001,
+          "tailWait": 17.720083,
+          "merge": 21.26225,
+          "total": 6869.182041
+        },
+        {
+          "state": 569.644333,
+          "attend0": 157.606583,
+          "cpuO": 224.679584,
+          "wait1": 20.457666,
+          "cpuGate": 726.929959,
+          "wait2": 20.14175,
+          "cpuUp": 753.733333,
+          "wait3": 51.3235,
+          "cpuDown": 770.129292,
+          "wait4": 20.829625,
+          "cpuMid": 654.798625,
+          "wait5": 64.74225,
+          "setupTail": 52.786916000000005,
+          "tailPair": 1756.3137080000001,
+          "tailActivation": 115.18504100000001,
+          "tailDown": 910.7542510000001,
+          "tailWait": 17.581792,
+          "merge": 20.734875,
+          "total": 6908.373083
+        },
+        {
+          "state": 565.285041,
+          "attend0": 157.801417,
+          "cpuO": 223.299583,
+          "wait1": 19.636125,
+          "cpuGate": 774.045375,
+          "wait2": 0.268625,
+          "cpuUp": 710.406417,
+          "wait3": 73.582208,
+          "cpuDown": 785.347292,
+          "wait4": 26.828333,
+          "cpuMid": 671.150292,
+          "wait5": 49.175167,
+          "setupTail": 50.25720799999999,
+          "tailPair": 1746.230791,
+          "tailActivation": 113.72666699999999,
+          "tailDown": 899.437917,
+          "tailWait": 18.65775,
+          "merge": 21.144042,
+          "total": 6906.28025
+        },
+        {
+          "state": 566.215291,
+          "attend0": 157.77825,
+          "cpuO": 221.049625,
+          "wait1": 19.612834,
+          "cpuGate": 783.355041,
+          "wait2": 0.326959,
+          "cpuUp": 780.610458,
+          "wait3": 51.752875,
+          "cpuDown": 726.840083,
+          "wait4": 25.061542,
+          "cpuMid": 674.866833,
+          "wait5": 44.450625,
+          "setupTail": 51.091043000000006,
+          "tailPair": 1786.4377490000002,
+          "tailActivation": 113.66116699999999,
+          "tailDown": 927.600041,
+          "tailWait": 17.975,
+          "merge": 20.489417,
+          "total": 6969.174833
+        }
+      ],
+      "max_mlx_bytes": {
+        "start": 9955748680,
+        "state": 10470256840,
+        "attend0": 10608683944,
+        "cpuO": 11139570600,
+        "wait1": 11177585576,
+        "cpuGate": 11540421580,
+        "wait2": 11494366160,
+        "cpuUp": 11922181028,
+        "wait3": 11784678282,
+        "cpuDown": 10833419140,
+        "wait4": 11228076932,
+        "cpuMid": 11289815996,
+        "wait5": 11353664376,
+        "setupTail": 10800229168,
+        "tailPair": 11177847600,
+        "tailActivation": 12076034944,
+        "tailDown": 11408960320,
+        "tailWait": 10824969016,
+        "merge": 10033605416
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "8192": {
+    "research_choice": "daysyncsb-attnrectc-1472",
+    "new_wins": 3,
+    "measured_s": 50.96694925,
+    "target_s": 28.7197205624,
+    "gap_s": 22.2472286876,
+    "dense_tflop": {
+      "mlp": 170.83294285824,
+      "query_output": 33.4966554624,
+      "key_value": 6.8711088128,
+      "attention": 26.79732436992
+    },
+    "effective_tflops": 4.669654256446593,
+    "required_tflops": 8.286920166449955,
+    "required_rate_ratio": 1.7746324912619862,
+    "standalone_cpu_tflops": 1.88651192121937,
+    "standalone_gpu_tflops": 3.7406812472690216
+  },
+  "32704": {
+    "research_choice": "dayarchlb-attnclip-768",
+    "new_wins": 4,
+    "measured_s": 270.675641969,
+    "target_s": 153.0984308416,
+    "gap_s": 117.57721112740003,
+    "dense_tflop": {
+      "mlp": 682.05954465792,
+      "query_output": 133.7371656192,
+      "key_value": 27.4332647424,
+      "attention": 427.12307269632
+    },
+    "effective_tflops": 4.6932669614258495,
+    "required_tflops": 8.297622913132162,
+    "required_rate_ratio": 1.7679844298930063,
+    "standalone_cpu_tflops": 1.8939272982187374,
+    "standalone_gpu_tflops": 3.7419692233018402
+  }
+}

@@ -1,0 +1,166 @@
+[
+  {
+    "n": 8192,
+    "methods": [
+      "original",
+      "daysyncsb-attnrectc-1472",
+      "dayarchsb-attnrectc-1472"
+    ],
+    "seed": 20865743,
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ],
+    "screens": [
+      "dayarchs-attnrectc-1472"
+    ],
+    "sha_by_mode": {
+      "original": [
+        "d0fdd0d3dad63afe17f98934df66bb5a77c13a316c2f64f2d57af2938d258217",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "daysyncsb-attnrectc-1472": [
+        "dae08116850ec2222fc2ca21a87e5aeb253a99de4d95529e45a9ad683e79fab9",
+        "df0589e29a5e416f8929f763f081d149b5d1bda8055c34d3db9aa2fffd376505"
+      ],
+      "dayarchs-attnrectc-1472": [
+        "89bb97cff0df5d2081161526a86051588e7f8e5dc91920942e0bfb32193cc818",
+        "ffe34f89dffc7c9dc92270163eb775c882101138e0203cd221d24525b6a13a40"
+      ],
+      "dayarchsb-attnrectc-1472": [
+        "9fbd6da39ddb7670789d8586a914de167710d6861fc9c53523091a5d23bef177",
+        "df43acebb0a5bf24ba7be9586ea0f1408c0cae6fdecc22fcec3c12c2a61d5c63"
+      ]
+    },
+    "env": {
+      "original": {},
+      "daysyncsb-attnrectc-1472": {
+        "OS_FF_SPEED": "split",
+        "OS_FF_GATE": "5376",
+        "OS_FF_DOWN": "2496"
+      },
+      "dayarchs-attnrectc-1472": {
+        "OS_FF_SPEED": "split",
+        "OS_FF_GATE": "5376",
+        "OS_FF_DOWN": "2496"
+      },
+      "dayarchsb-attnrectc-1472": {
+        "OS_FF_SPEED": "split",
+        "OS_FF_GATE": "5376",
+        "OS_FF_DOWN": "2496"
+      }
+    },
+    "metal": {
+      "original": {},
+      "daysyncsb-attnrectc-1472": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayarchs-attnrectc-1472": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayarchsb-attnrectc-1472": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      }
+    }
+  },
+  {
+    "n": 32704,
+    "methods": [
+      "original",
+      "daymmttb-attnclip-768",
+      "dayarchlb-attnclip-768"
+    ],
+    "seed": 20865743,
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ],
+    "screens": [],
+    "sha_by_mode": {
+      "original": [
+        "d0fdd0d3dad63afe17f98934df66bb5a77c13a316c2f64f2d57af2938d258217",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "daymmttb-attnclip-768": [
+        "0ded39e2799cd2ab6fa77a325f68771a94c05e17195484f38a1aff080dd9e6bd",
+        "8b17db86d1a07372afe553cac0ffe3a484cb9711fa21afa287011c3a1f80576e"
+      ],
+      "dayarchlb-attnclip-768": [
+        "849ff2416f5a87d251d5c882c2974a5217208848ebb404f9eba6bfc24f4b6911",
+        "d19d574b04df5d58c479799882f38fd883f2db8b2b5ff332b040ec337743c7e1"
+      ]
+    },
+    "env": {
+      "original": {},
+      "daymmttb-attnclip-768": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "3",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "112"
+      },
+      "dayarchlb-attnclip-768": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "3",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "112"
+      }
+    },
+    "metal": {
+      "original": {},
+      "daymmttb-attnclip-768": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayarchlb-attnclip-768": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      }
+    }
+  }
+]
