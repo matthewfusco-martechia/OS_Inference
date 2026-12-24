@@ -1,0 +1,260 @@
+[
+  {
+    "n": 8192,
+    "methods": [
+      "original",
+      "dayj-attnrectc-1536",
+      "daytrim-attnrectc-1472"
+    ],
+    "seed": 10569031,
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ],
+    "screens": [
+      "dayff-attnrectc-1024",
+      "daypanel-attnrectc-1536",
+      "daytrim-attnrectc-1536",
+      "daytrim-attnrectc-1600",
+      "daytrim-attnrectc-1664"
+    ],
+    "sha_by_mode": {
+      "original": [
+        "d0fdd0d3dad63afe17f98934df66bb5a77c13a316c2f64f2d57af2938d258217",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "dayj-attnrectc-1536": [
+        "5e86c48fe520f8269d2e4781fc01dba22bc2256d5a292c627a985b79178543ae",
+        "faa18a88ea591c76860eed1ddd4a4c1a10d0656c0be4c79e7fe56a1e5d97fc39"
+      ],
+      "dayff-attnrectc-1024": [
+        "78c7e3402f69a1a5f3ab9a84d3fdbd3b54418e5a0c614a4e83145a73ecc9b3cd",
+        "2f97b49923f04466fad993ec74e973e3347a5b2686ba3ca4de3bebafacf50e61"
+      ],
+      "daypanel-attnrectc-1536": [
+        "e5f657df1c5663081a45f743ce8708bec43c0a15764f3fbfe19fa2b50055d0f1",
+        "ff4c167fb259898496ffa9e1d5653477932ffc41cc78359dd7436446425a686c"
+      ],
+      "daytrim-attnrectc-1536": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ],
+      "daytrim-attnrectc-1600": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ],
+      "daytrim-attnrectc-1472": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ],
+      "daytrim-attnrectc-1664": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ]
+    },
+    "env": {
+      "original": {},
+      "dayj-attnrectc-1536": {},
+      "dayff-attnrectc-1024": {
+        "OS_FF_SPEED": "pair"
+      },
+      "daypanel-attnrectc-1536": {
+        "OS_FF_SPEED": "split"
+      },
+      "daytrim-attnrectc-1536": {
+        "OS_FF_SPEED": "split"
+      },
+      "daytrim-attnrectc-1600": {
+        "OS_FF_SPEED": "pair"
+      },
+      "daytrim-attnrectc-1472": {
+        "OS_FF_SPEED": "split",
+        "OS_FF_GATE": "5376",
+        "OS_FF_DOWN": "2496"
+      },
+      "daytrim-attnrectc-1664": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_GATE": "5632",
+        "OS_FF_DOWN": "2624"
+      }
+    },
+    "metal": {
+      "original": {},
+      "dayj-attnrectc-1536": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "1b13dcd758eca13d4bbf2ac36af0e46e7210372d2c77c27ad019912486ec5aa6",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayff-attnrectc-1024": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daypanel-attnrectc-1536": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnrectc-1536": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnrectc-1600": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnrectc-1472": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnrectc-1664": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      }
+    }
+  },
+  {
+    "n": 32704,
+    "methods": [
+      "original",
+      "dayp-attnclip-768",
+      "daytrim-attnclip-768"
+    ],
+    "seed": 10569031,
+    "order": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ],
+    "screens": [
+      "dayff-attnclip-128",
+      "dayviews-attnclip-128",
+      "daytrim-attnclip-128"
+    ],
+    "sha_by_mode": {
+      "original": [
+        "d0fdd0d3dad63afe17f98934df66bb5a77c13a316c2f64f2d57af2938d258217",
+        "9cef32232fffe52facaa4b4e1c4bccc9dbda628fbf7349a609e617fee2cef87d"
+      ],
+      "dayp-attnclip-768": [
+        "babd941f0b9a7df6e04b372926cdebd5058096d280676f04a080885dfb9fb074",
+        "829677d6464732564af44c9c723d00c47c4477cd59a95ac7be8c8663ddfb531f"
+      ],
+      "dayff-attnclip-128": [
+        "78c7e3402f69a1a5f3ab9a84d3fdbd3b54418e5a0c614a4e83145a73ecc9b3cd",
+        "2f97b49923f04466fad993ec74e973e3347a5b2686ba3ca4de3bebafacf50e61"
+      ],
+      "dayviews-attnclip-128": [
+        "822a10f94f59a335bcd38174e2b255f1f9fbdaa095b8090d06a0095d0196946f",
+        "79c6d83dfb96f428491f54b379ee658b324efba009296a83405ee2527f9eb7ae"
+      ],
+      "daytrim-attnclip-128": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ],
+      "daytrim-attnclip-768": [
+        "f785a99ef032f29980c71faa70a98365819cc2f8980384840118ff296e8a5494",
+        "f2cb75d88bb82bfa8bc40ddb9dea8da0f278d4c8d8999e8e1fc1f174c0637580"
+      ]
+    },
+    "env": {
+      "original": {},
+      "dayp-attnclip-768": {},
+      "dayff-attnclip-128": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "6",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "0"
+      },
+      "dayviews-attnclip-128": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "6",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "0"
+      },
+      "daytrim-attnclip-128": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "6",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "0"
+      },
+      "daytrim-attnclip-768": {
+        "OS_FF_SPEED": "pair",
+        "OS_FF_TAIL_BLOCKS": "3",
+        "OS_FF_DELAY_DOWN": "1",
+        "OS_FF_RESIDUAL": "1",
+        "OS_FF_SCRATCH_MIB": "112"
+      }
+    },
+    "metal": {
+      "original": {},
+      "dayp-attnclip-768": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayff-attnclip-128": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "dayviews-attnclip-128": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnclip-128": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      },
+      "daytrim-attnclip-768": {
+        "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+        "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+        "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+      }
+    }
+  }
+]

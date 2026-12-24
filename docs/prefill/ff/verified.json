@@ -1,0 +1,768 @@
+{
+  "status": "verified",
+  "plans_sha256": "2776039939b250c5ff615af632fe5a21953682ce228a13729da0416092931c7f",
+  "completed": 44,
+  "failures": [],
+  "memory_recomputed": true,
+  "process_samples": 6630,
+  "lengths": {
+    "8192": {
+      "status": "verified",
+      "methods": [
+        "original",
+        "dayj-attnrectc-1536",
+        "daytrim-attnrectc-1472"
+      ],
+      "screens": {
+        "original": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 81.983867458,
+          "peak_gib": 9.35295221209526,
+          "decode_tps": 11.230287752654142,
+          "status": "reference"
+        },
+        "dayj-attnrectc-1536": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 52.082886709,
+          "peak_gib": 10.71197735518217,
+          "decode_tps": 11.289326418979297,
+          "saved_pct": 36.47178606732374,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnrectc-1472": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 50.807399,
+          "peak_gib": 8.893708772957325,
+          "decode_tps": 11.303414521481876,
+          "saved_pct": 38.02756496449937,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "dayff-attnrectc-1024": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 54.097091375,
+          "peak_gib": 10.600801415741444,
+          "decode_tps": 11.2970217509855,
+          "saved_pct": 34.01495556096605,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daypanel-attnrectc-1536": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 59.572030833,
+          "peak_gib": 10.734239906072617,
+          "decode_tps": 11.300375627696619,
+          "saved_pct": 27.336886292271455,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnrectc-1536": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 58.01946875,
+          "peak_gib": 8.91014239937067,
+          "decode_tps": 11.258620719853798,
+          "saved_pct": 29.230627257584384,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnrectc-1600": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 51.45394475,
+          "peak_gib": 8.910508677363396,
+          "decode_tps": 11.311444794231893,
+          "saved_pct": 37.23893938480075,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnrectc-1664": {
+          "predictions": 64,
+          "exact": true,
+          "correct": 8,
+          "requested": 8,
+          "ttft_s": 52.226493292,
+          "peak_gib": 8.91131741553545,
+          "decode_tps": 11.314811559854178,
+          "saved_pct": 36.29662162649815,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        }
+      },
+      "audits": {
+        "original": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 2,
+          "requested": 4,
+          "active_bytes": 377487360,
+          "status": "reference"
+        },
+        "dayj-attnrectc-1536": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 2,
+          "requested": 4,
+          "active_bytes": 377487360,
+          "cache_match": true,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnrectc-1472": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 2,
+          "requested": 4,
+          "active_bytes": 377487360,
+          "cache_match": true,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "dayff-attnrectc-1024": {
+          "status": "missing"
+        },
+        "daypanel-attnrectc-1536": {
+          "status": "missing"
+        },
+        "daytrim-attnrectc-1536": {
+          "status": "missing"
+        },
+        "daytrim-attnrectc-1600": {
+          "status": "missing"
+        },
+        "daytrim-attnrectc-1664": {
+          "status": "missing"
+        }
+      },
+      "holdout": [
+        {
+          "task": "dictionary",
+          "order": [
+            "original",
+            "dayj-attnrectc-1536",
+            "daytrim-attnrectc-1472"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 71.801796125,
+              "peak_gib": 9.353730365633965,
+              "decode_tps": 11.397871819544694,
+              "status": "reference"
+            },
+            "dayj-attnrectc-1536": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 51.631393084,
+              "peak_gib": 11.100618712604046,
+              "decode_tps": 11.383506666147222,
+              "saved_pct": 28.091780609339168,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnrectc-1472": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 51.075000583,
+              "peak_gib": 8.893556207418442,
+              "decode_tps": 11.397725479960034,
+              "saved_pct": 28.866681142511595,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "logbook",
+          "order": [
+            "daytrim-attnrectc-1472",
+            "dayj-attnrectc-1536",
+            "original"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 7,
+              "requested": 8,
+              "ttft_s": 71.777281958,
+              "peak_gib": 9.353486135601997,
+              "decode_tps": 11.399463818226277,
+              "status": "reference"
+            },
+            "dayj-attnrectc-1536": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 7,
+              "requested": 8,
+              "ttft_s": 51.518873167,
+              "peak_gib": 11.138933464884758,
+              "decode_tps": 11.386699419507005,
+              "saved_pct": 28.223984300288873,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnrectc-1472": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 7,
+              "requested": 8,
+              "ttft_s": 51.174785042,
+              "peak_gib": 8.893708661198616,
+              "decode_tps": 11.399368545390448,
+              "saved_pct": 28.70336735243808,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "program",
+          "order": [
+            "dayj-attnrectc-1536",
+            "daytrim-attnrectc-1472",
+            "original"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 71.788656917,
+              "peak_gib": 9.353684566915035,
+              "decode_tps": 11.392405296568235,
+              "status": "reference"
+            },
+            "dayj-attnrectc-1536": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 51.537016042,
+              "peak_gib": 11.331865593791008,
+              "decode_tps": 11.370592448724457,
+              "saved_pct": 28.210084635535626,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnrectc-1472": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 50.838336125,
+              "peak_gib": 8.901246659457684,
+              "decode_tps": 11.386624549990058,
+              "saved_pct": 29.183330196889134,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "routing",
+          "order": [
+            "original",
+            "daytrim-attnrectc-1472",
+            "dayj-attnrectc-1536"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 1,
+              "requested": 4,
+              "ttft_s": 71.812890333,
+              "peak_gib": 9.353592857718468,
+              "decode_tps": 11.399403325055077,
+              "status": "reference"
+            },
+            "dayj-attnrectc-1536": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 1,
+              "requested": 4,
+              "ttft_s": 51.582114166,
+              "peak_gib": 10.771120332181454,
+              "decode_tps": 11.381844482534818,
+              "saved_pct": 28.171510815382682,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnrectc-1472": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 1,
+              "requested": 4,
+              "ttft_s": 51.082085042,
+              "peak_gib": 8.893464542925358,
+              "decode_tps": 11.397160619957747,
+              "saved_pct": 28.86780520164306,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        }
+      ],
+      "paired": {
+        "documents": 4,
+        "positions": 1024,
+        "metrics": {
+          "original": {
+            "mean_ttft_s": 71.79515633324999,
+            "mean_engine_s": 94.16890521875,
+            "median_decode_tps": 11.398637572299887,
+            "max_peak_gib": 9.353730365633965,
+            "exact": 1,
+            "correct": 16,
+            "requested": 21
+          },
+          "dayj-attnrectc-1536": {
+            "mean_ttft_s": 51.56734911475,
+            "mean_engine_s": 73.97378737525,
+            "median_decode_tps": 11.38267557434102,
+            "max_peak_gib": 11.331865593791008,
+            "exact": 1,
+            "correct": 16,
+            "requested": 21
+          },
+          "daytrim-attnrectc-1472": {
+            "mean_ttft_s": 51.042551698,
+            "mean_engine_s": 73.42036047900001,
+            "median_decode_tps": 11.397443049958891,
+            "max_peak_gib": 8.901246659457684,
+            "exact": 1,
+            "correct": 16,
+            "requested": 21
+          }
+        },
+        "saved_pct": 28.90529904123767,
+        "saved_s": 20.752604635249995,
+        "saved_vs_incumbent_pct": 1.0176932220855521,
+        "saved_vs_incumbent_s": 0.5247974167500047,
+        "faster_than_incumbent": 4,
+        "limit35_s": 46.6668516166125,
+        "limit40_s": 43.07709379994999,
+        "seconds_to_35": 4.3757000813874996,
+        "seconds_to_40": 7.965457898050005
+      },
+      "gates": {
+        "under_12_gib": true,
+        "saved_35_pct": false,
+        "saved_40_pct": false,
+        "combined_35": false,
+        "combined_40": false
+      }
+    },
+    "32704": {
+      "status": "verified",
+      "methods": [
+        "original",
+        "dayp-attnclip-768",
+        "daytrim-attnclip-768"
+      ],
+      "screens": {
+        "original": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 382.707864834,
+          "peak_gib": 10.544892363250256,
+          "decode_tps": 8.759386382042742,
+          "status": "reference"
+        },
+        "dayp-attnclip-768": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 286.615507291,
+          "peak_gib": 13.324129968881607,
+          "decode_tps": 8.798823028984957,
+          "saved_pct": 25.108540056964923,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnclip-768": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 273.816223291,
+          "peak_gib": 11.316698603332043,
+          "decode_tps": 8.806551257894345,
+          "saved_pct": 28.452940623582933,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "dayff-attnclip-128": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 277.530254416,
+          "peak_gib": 12.53856110572815,
+          "decode_tps": 8.794953818465286,
+          "saved_pct": 27.48247947912461,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnclip-128": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 275.632845833,
+          "peak_gib": 11.460100680589676,
+          "decode_tps": 8.811644232702248,
+          "saved_pct": 27.97826458242345,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "dayviews-attnclip-128": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 7,
+          "requested": 8,
+          "ttft_s": 273.789168416,
+          "peak_gib": 11.88946783542633,
+          "decode_tps": 8.787733857900566,
+          "saved_pct": 28.460009951779707,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        }
+      },
+      "audits": {
+        "original": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 4,
+          "requested": 4,
+          "active_bytes": 1507000320,
+          "status": "reference"
+        },
+        "dayp-attnclip-768": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 4,
+          "requested": 4,
+          "active_bytes": 1507000320,
+          "cache_match": true,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "daytrim-attnclip-768": {
+          "predictions": 64,
+          "exact": false,
+          "correct": 4,
+          "requested": 4,
+          "active_bytes": 1507000320,
+          "cache_match": true,
+          "status": "match",
+          "matched": 64,
+          "visible_match": true
+        },
+        "dayff-attnclip-128": {
+          "status": "missing"
+        },
+        "daytrim-attnclip-128": {
+          "status": "missing"
+        },
+        "dayviews-attnclip-128": {
+          "status": "missing"
+        }
+      },
+      "holdout": [
+        {
+          "task": "dictionary",
+          "order": [
+            "original",
+            "dayp-attnclip-768",
+            "daytrim-attnclip-768"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 382.66010475,
+              "peak_gib": 10.575318343937397,
+              "decode_tps": 8.862898930159478,
+              "status": "reference"
+            },
+            "dayp-attnclip-768": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 279.793708125,
+              "peak_gib": 14.84027399122715,
+              "decode_tps": 8.84716739514481,
+              "saved_pct": 26.881923500283577,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnclip-768": {
+              "predictions": 256,
+              "exact": true,
+              "correct": 8,
+              "requested": 8,
+              "ttft_s": 276.604322291,
+              "peak_gib": 10.568086460232735,
+              "decode_tps": 8.876039722154472,
+              "saved_pct": 27.71540098968208,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "logbook",
+          "order": [
+            "daytrim-attnclip-768",
+            "dayp-attnclip-768",
+            "original"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 4,
+              "requested": 8,
+              "ttft_s": 382.741952,
+              "peak_gib": 10.575577788054943,
+              "decode_tps": 8.87251062088452,
+              "status": "reference"
+            },
+            "dayp-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 4,
+              "requested": 8,
+              "ttft_s": 280.093245834,
+              "peak_gib": 14.98677409440279,
+              "decode_tps": 8.853082382020553,
+              "saved_pct": 26.819298388800604,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 4,
+              "requested": 8,
+              "ttft_s": 273.593410583,
+              "peak_gib": 11.32667776197195,
+              "decode_tps": 8.874623366857218,
+              "saved_pct": 28.517527500356177,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "program",
+          "order": [
+            "dayp-attnclip-768",
+            "daytrim-attnclip-768",
+            "original"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 382.680223834,
+              "peak_gib": 10.567460022866726,
+              "decode_tps": 8.871838053929077,
+              "status": "reference"
+            },
+            "dayp-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 278.92253825,
+              "peak_gib": 14.997317671775818,
+              "decode_tps": 8.867710195129703,
+              "saved_pct": 27.113417187977884,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 0,
+              "requested": 1,
+              "ttft_s": 273.657867041,
+              "peak_gib": 11.373369678854942,
+              "decode_tps": 8.870697876846487,
+              "saved_pct": 28.48915360734503,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        },
+        {
+          "task": "routing",
+          "order": [
+            "original",
+            "daytrim-attnclip-768",
+            "dayp-attnclip-768"
+          ],
+          "runs": {
+            "original": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 2,
+              "requested": 4,
+              "ttft_s": 382.686768375,
+              "peak_gib": 10.575303219258785,
+              "decode_tps": 8.874685872554176,
+              "status": "reference"
+            },
+            "dayp-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 2,
+              "requested": 4,
+              "ttft_s": 279.454746833,
+              "peak_gib": 14.790606677532196,
+              "decode_tps": 8.846979238198882,
+              "saved_pct": 26.97559206981557,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            },
+            "daytrim-attnclip-768": {
+              "predictions": 256,
+              "exact": false,
+              "correct": 2,
+              "requested": 4,
+              "ttft_s": 275.033260458,
+              "peak_gib": 11.256151549518108,
+              "decode_tps": 8.87370351393368,
+              "saved_pct": 28.130972067345915,
+              "status": "match",
+              "matched": 256,
+              "visible_match": true
+            }
+          }
+        }
+      ],
+      "paired": {
+        "documents": 4,
+        "positions": 1024,
+        "metrics": {
+          "original": {
+            "mean_ttft_s": 382.69226223975,
+            "mean_engine_s": 411.43929384374997,
+            "median_decode_tps": 8.872174337406799,
+            "max_peak_gib": 10.575577788054943,
+            "exact": 1,
+            "correct": 14,
+            "requested": 21
+          },
+          "dayp-attnclip-768": {
+            "mean_ttft_s": 279.5660597605,
+            "mean_engine_s": 308.36749066675,
+            "median_decode_tps": 8.85012488858268,
+            "max_peak_gib": 14.997317671775818,
+            "exact": 1,
+            "correct": 14,
+            "requested": 21
+          },
+          "daytrim-attnclip-768": {
+            "mean_ttft_s": 274.72221509325,
+            "mean_engine_s": 303.4586060415,
+            "median_decode_tps": 8.87416344039545,
+            "max_peak_gib": 11.373369678854942,
+            "exact": 1,
+            "correct": 14,
+            "requested": 21
+          }
+        },
+        "saved_pct": 28.213282002252416,
+        "saved_s": 107.97004714650001,
+        "saved_vs_incumbent_pct": 1.73262973030406,
+        "saved_vs_incumbent_s": 4.843844667250039,
+        "faster_than_incumbent": 4,
+        "limit35_s": 248.7499704558375,
+        "limit40_s": 229.61535734384998,
+        "seconds_to_35": 25.972244637412473,
+        "seconds_to_40": 45.10685774940001
+      },
+      "gates": {
+        "under_12_gib": true,
+        "saved_35_pct": false,
+        "saved_40_pct": false,
+        "combined_35": false,
+        "combined_40": false
+      }
+    }
+  },
+  "gates": {
+    "combined_35": false,
+    "combined_40": false
+  }
+}

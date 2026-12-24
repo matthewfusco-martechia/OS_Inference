@@ -99,7 +99,7 @@ The [feed-forward report](../../docs/prefill/ff/README.md) covers a new M4 booki
 
 ### Check the saved measurements
 
-These commands require a complete archive containing `plans.json`, `trials.json`, `memory.json`, `diagnostics.json` and the recorded `plans.sha256`. The interim report includes only the plan digest. With the archive in place, run from the Qwen research branch root with Python 3.11 or later. No AWS access, model or GPU is needed for replay.
+These commands require a complete archive containing `plans.json`, `trials.json`, `memory.json`, `diagnostics.json` and the recorded `plans.sha256`. The [archive](../../docs/prefill/ff) includes these files. Run from the Qwen research branch root with Python 3.11 or later. No AWS access, model or GPU is needed for replay.
 
 ```sh
 study=docs/prefill/ff
