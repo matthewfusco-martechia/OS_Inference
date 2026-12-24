@@ -4,6 +4,7 @@ This branch tests how quickly Qwen3-14B can read a new document on Apple silicon
 
 | Question | Start here |
 | --- | --- |
+| Did the matrix multiplication changes help? | [8K and 32K comparisons, accuracy and kernel timings](docs/prefill/mm/README.md) |
 | How much memory did the feed-forward changes save? | [Verified 8K and 32K measurements, source checks and memory replay](docs/prefill/ff/README.md) |
 | Did sharing weights reduce memory? | [Layer profiles, a 32K screen and replayable process measurements](docs/prefill/attention3/README.md) |
 | Did the attention changes help? | [Updated timings, memory costs and independent verification](docs/prefill/attention2/README.md) |
