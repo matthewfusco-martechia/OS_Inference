@@ -20,7 +20,7 @@ here = Path(__file__).resolve().parent
 root = Path.cwd().parent
 bench = root / "pbench"
 study = globals().get("study", "ff")
-if study not in ("ff", "mm"):
+if study not in ("ff", "mm", "sync"):
     raise ValueError("Unknown study")
 out = root / "results" / study
 runner = bench / "fastnight2" / "run_night.py"
@@ -75,7 +75,7 @@ def frozen_worker():
                         'and n == SHORT else (39 * groups if grouped else 0))')
     module = ModuleType("frozen")
     module.physical_splits = physical_splits
-    module.__file__ = str(here / ("mm_run.py" if study == "mm" else "ff_run.py"))
+    module.__file__ = str(here / f"{study}_run.py")
     exec(compile(code, str(runner), "exec"), module.__dict__)
     module.OUT = out
     return module
@@ -141,17 +141,19 @@ def initialize():
                  screens=[], sha_by_mode={}, env={}, metal={})
         for mode in p["methods"]:
             register(p, mode, audit["CONTROL_FLAGS"].get(mode, {}))
-        if study == "mm":
-            archive = out.parent / "ff"
-            ff = read(archive / "plans.json")
+        if study in ("mm", "sync"):
+            previous = "ff" if study == "mm" else "mm"
+            archive = out.parent / previous
+            past = read(archive / "plans.json")
             summary = read(archive / "verified.json")
-            require(audit["digest"](ff) == audit["FF_PIN"] == summary["plans_sha256"]
-                    and summary["status"] == "verified", "FF reference not verified")
-            old = next(plan for plan in ff if plan["n"] == n)
-            require(old["methods"][2] == incumbent, "Incorrect previous winner")
+            require(audit["digest"](past) == audit[previous.upper()+"_PIN"] == summary["plans_sha256"]
+                    and summary["status"] == "verified", "Unverified previous study")
+            old = next(plan for plan in past if plan["n"] == n)
+            index = 1 if study == "sync" and n == 8192 else 2
+            require(old["methods"][index] == incumbent, "Incorrect previous winner")
             for mode in p["methods"]:
                 for key in ("env", "metal", "sha_by_mode"):
-                    require(old[key][mode] == p[key][mode], "Control changed since FF")
+                    require(old[key][mode] == p[key][mode], "Control changed since previous study")
         plans.append(p)
     save_plans(plans)
     print("Pinned fresh builds", audit["digest"](plans), flush=True)

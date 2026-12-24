@@ -225,3 +225,82 @@ The aliases give repeated runs and alternative column counts unique IDs. The bin
 Use the same environment and a new `results/mm` directory. In `qwen`, call `python3 -I -B -S ../pbench/mm/mm_run.py` with the actions described in the feed-forward comparison. Run `init` once. Screen the original and prior controls first. For each additional mode, use `register` with the flags from [plans.json](../../docs/prefill/mm/plans.json) and then `tune`. Keep all screening attempts. Take the six layer profiles with `ff_probe.py --mm 6` and the tags in `mm_evidence.py`, using the prior 32K flags. The first layer is excluded from the median.
 
 Select one candidate per length before measuring the first fresh document. Save the final canonical list digest from `select`. It differs from a hash of the pretty-printed file. Run `confirm:8192 export confirm:32704 export` and replay with that digest. From `pbench`, use `mm_evidence.py ../results/mm --collect` for the compact diagnostics and save the output of `mm_check.py ../results/mm --ff ../results/ff --plans-sha256 "$pin"` as `../results/mm/independent.json`. Preserve the original numerical controls, including their errors, throughout the comparison.
+
+## CPU and GPU synchronization
+
+This experiment keeps the matrix widths, precision, chunk boundaries and cache policy from the fastest previous build at each length. It varies the timing of computation and how the results are joined. The [matrix comparison](../../docs/prefill/mm/README.md) provides the two controls. The [scheduling report](../../docs/prefill/sync/README.md) has the results.
+
+### Check the archived experiment
+
+From the research branch root with Python 3.11 or newer, run the following commands. These replays require no checkpoint, compiler or Apple hardware.
+
+```sh
+set -eu
+tools=scripts/first_read
+study=docs/prefill/sync
+mm=docs/prefill/mm
+ff=docs/prefill/ff
+pin=$(cat "$study/plans.sha256")
+python3 -I -B -S "$tools/sync_run.py" verify "$study" --require-complete --plans-sha256 "$pin"
+python3 -I -B -S "$tools/sync_check.py" "$study" --mm "$mm" --ff "$ff" --plans-sha256 "$pin"
+python3 -I -B -S "$tools/sync_test.py" "$study" "$mm" "$ff" "$pin"
+python3 -I -B -S "$tools/sync_evidence.py" "$study"
+```
+
+The independent checker verifies the identities of the control programs and rejects reuse of any of the previous 16 fresh prompts. It recomputes the timing, peak and quality decisions. The tests alter records in memory. The source replay reconstructs each staged build from its baseline and compares file hashes, executable identities, screening decisions, recorded numerical checks and layer medians. A valid replay can report a missed target.
+
+### Rebuild in the single M4 queue
+
+Continue from the [matrix setup](#recreate-the-experimental-builds). Keep the two complete prior archives and original control executables. Copy the matrix script folder to `pbench/sync` and include the updated `ff_run.py`, `ff_probe.py`, `ff_verify.py` and all `sync_*.py` files from this revision. The input to the 8K changes is `sourcedaytrim`. The 32K changes use `sourcedaymmttb` with its transposed activation inputs. The experiment needs a new `results/sync` directory. Use the original exclusive lock and the same pinned model and environment throughout. In `qwen`, run the initial controls.
+
+```sh
+python3 -I -B -S ../pbench/sync/sync_run.py init tune:8192:original tune:8192:prior export tune:32704:original tune:32704:prior export
+```
+
+From `pbench`, build each candidate once from a fresh source copy. The short builds also run direct numerical tests with the measured gate and down widths.
+
+```sh
+set -eu
+for variant in q f l lb lq lf s sb; do
+    tag=daysync$variant
+    src=source$tag
+    test ! -e "$src"
+    case "$variant" in
+        s|sb) cp -cR sourcedaytrim "$src" ;;
+        *) cp -cR sourcedaymmttb "$src" ;;
+    esac
+    case "$variant" in
+        l|lq|lf) python3 -I -B -S sync/sync_long.py "$src" ;;
+        lb) python3 -I -B -S sync/sync_long.py "$src" --late-gpu ;;
+        s) python3 -I -B -S sync/sync_short.py "$src" ;;
+        sb) python3 -I -B -S sync/sync_short.py "$src" --joins-only ;;
+    esac
+    case "$variant" in
+        q|lq) python3 -I -B -S sync/sync_state.py "$src" ;;
+        f|lf) python3 -I -B -S sync/sync_state.py "$src" --front ;;
+    esac
+    case "$variant" in
+        s|sb) OS_FF_GATE=5376 OS_FF_DOWN=2496 bash "$src/build.sh" "$tag" ;;
+        *) bash "$src/build.sh" "$tag" ;;
+    esac
+done
+```
+
+Run six-layer diagnostics separately from full reads in `qwen`. Use `ff_probe.py --sync 6` with the profile labels and build names in `sync_evidence.py`. The opening and closing controls use `daymmttb`. Supply each build with the `attnclip-768` suffix and the identical 32K environment below. The median excludes the first layer. Labels describe host intervals and may include work in flight on the other processor.
+
+```sh
+set -eu
+runner=../pbench/sync/sync_run.py
+short=OS_FF_SPEED=split:OS_FF_GATE=5376:OS_FF_DOWN=2496
+long=OS_FF_SPEED=pair:OS_FF_TAIL_BLOCKS=3:OS_FF_DELAY_DOWN=1:OS_FF_RESIDUAL=1:OS_FF_SCRATCH_MIB=112
+for variant in s sb q f l lb lq lf; do
+    case "$variant" in
+        s|sb) mode=8192:daysync$variant-attnrectc-1472; flags=$short ;;
+        *) mode=32704:daysync$variant-attnclip-768; flags=$long ;;
+    esac
+    python3 -I -B -S "$runner" "register:$mode:$flags" "tune:$mode" export
+done
+python3 -I -B -S ../pbench/sync/sync_select.py
+```
+
+Selection uses the lowest screening time among matching candidates under 12 GiB, with peak and name as tiebreakers. The previous controls remain in every comparison. Record the joint digest from `selection.json` before confirming. Run `sync_run.py confirm:8192 export confirm:32704 export`. Check against the recorded digest. Save the output of `sync_check.py` as `independent.json` and run `sync_evidence.py ../results/sync --collect` from `pbench`. The diagnostics and synthetic measurements can then be replayed with the commands above.

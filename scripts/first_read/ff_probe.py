@@ -15,9 +15,9 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-study = "mm" if sys.argv[1:2] == ["--mm"] else "ff"
-if study == "mm":
-    del sys.argv[1]
+study = "ff"
+if sys.argv[1:2] in (["--mm"], ["--sync"]):
+    study = sys.argv.pop(1)[2:]
 setup = runpy.run_path(str(Path(__file__).resolve().with_name("ff_run.py")),
                        init_globals={"study": study})
 base = setup["base"]

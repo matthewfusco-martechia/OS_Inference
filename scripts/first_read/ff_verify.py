@@ -20,7 +20,8 @@ SEED = 10569031
 INCUMBENT = {8192: "dayj-attnrectc-1536", 32704: "dayp-attnclip-768"}
 CONTROL_FLAGS = {}
 FF_PIN = "2776039939b250c5ff615af632fe5a21953682ce228a13729da0416092931c7f"
-if globals().get("study") == "mm":
+MM_PIN = "a464d11988628128dd90dcd789c82e10822587c748f0c766d10fe5b04261b02b"
+if globals().get("study") in ("mm", "sync"):
     SEED = 13047139
     INCUMBENT = {8192: "daytrim-attnrectc-1472", 32704: "daytrim-attnclip-768"}
     CONTROL_FLAGS = {
@@ -28,6 +29,11 @@ if globals().get("study") == "mm":
         INCUMBENT[32704]: {"OS_FF_SPEED":"pair", "OS_FF_TAIL_BLOCKS":"3", "OS_FF_DELAY_DOWN":"1",
                            "OS_FF_RESIDUAL":"1", "OS_FF_SCRATCH_MIB":"112"},
     }
+    if globals()["study"] == "sync":
+        SEED = 17480273
+        flags32 = CONTROL_FLAGS.pop(INCUMBENT[32704])
+        INCUMBENT[32704] = "daymmttb-attnclip-768"
+        CONTROL_FLAGS[INCUMBENT[32704]] = flags32
 TASKS = ("dictionary", "logbook", "program", "routing")
 ORDER = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]]
 MLX = "f7184693987515412daf57f0fc2f4e2066a57524"
