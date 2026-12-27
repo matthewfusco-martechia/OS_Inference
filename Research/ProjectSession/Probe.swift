@@ -406,7 +406,8 @@ extension ProjectProbe {
 
     private static func chatTrial(mode: String, run: String, size: Int, cases: [Scenario],
                                   fixtures: URL, modelPath: URL, boot: Clock) async throws {
-        try check(["chat-control", "chat-alone", "chat-fifo", "chat-turn", "chat-yield", "chat-contract"].contains(mode),
+        try check(["chat-control", "chat-alone", "chat-fifo", "chat-turn", "chat-yield", "chat-contract",
+                   "chat-capacity", "chat-isolation"].contains(mode),
                   "Unexpected chat schedule")
         let ticket: [UInt32] = [151644,872,198,2195,331,567,6236,13,3017,869,11727,1372,374,220,
                                 22,15,19,24,16,21,13,17841,1172,448,279,4743,18509,315,847,11727,
@@ -423,6 +424,18 @@ extension ProjectProbe {
         let a = try input("agent_a"), b = try input("agent_b")
         let scope = try ProjectIdentity(account: "synthetic", project: "orchard",
                                         model: Data(repeating: 0, count: 32), execution: profile).scope
+        if mode == "chat-capacity" {
+            try check(size == 8192, "Use the 8K fixture for the chat limit")
+            try await record(admissionContract(modelPath: modelPath, scope: scope, background: a.1, ticket: ticket))
+            return
+        }
+        if mode == "chat-isolation" {
+            try check(size == 8192, "Use the 8K fixture for the isolation checks")
+            let baseline = try input("baseline"), chat = try input("chat")
+            try await record(isolationContract(modelPath: modelPath, project: "orchard", profile: profile,
+                                               baseline: baseline.1, agentA: a.1, agentB: b.1, chat: chat.1))
+            return
+        }
         if mode == "chat-contract" {
             try check(size == 8192, "Use the 8K fixture for the stream contract")
             try await streamContract(model: modelPath, scope: scope, background: a.1, ticket: ticket)

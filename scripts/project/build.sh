@@ -13,7 +13,7 @@ src="Research/ProjectSession"
 variant="${2:-bin}"
 [[ "$variant" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64
 out="$PWD/.build/project/$variant"
-swiftflags=(-swift-version 5)
+swiftflags=(-swift-version 5 -DOS_PROJECT_PROBE)
 case "${3:-serial}" in
     serial) ;;
     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
@@ -47,7 +47,8 @@ swiftc -target arm64-apple-macos14.0 -parse-as-library "${swiftflags[@]}" -O -wh
     -I "$lib" -I "$out/headers" -Xcc "-I$dep/mlx-swift/Source/Cmlx/include" \
     -import-objc-header "$src/ArchiveIO.h" \
     "$kit/Oscilla.swift" "$out/PromptReader.swift" "$kit/ProjectPlan.swift" "$kit/ProjectReader.swift" \
-    "$kit/ProjectStorage.swift" "$src/CheckpointLease.swift" "$src/AppleArchive.swift" "$src/Probe.swift" "${objs[@]}" \
+    "$kit/ProjectStorage.swift" "$src/CheckpointLease.swift" "$src/AppleArchive.swift" \
+    "$src/IsolationContract.swift" "$src/AdmissionContract.swift" "$src/Probe.swift" "${objs[@]}" \
     -Xlinker -dead_strip -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ \
     -framework Foundation -framework Metal -framework Accelerate -o "$out/project-probe"
 shasum -a 256 "$out/project-probe"

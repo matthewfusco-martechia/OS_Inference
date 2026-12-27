@@ -102,6 +102,15 @@ lockf -k "$lock" "$PYTHON" -I -B -S scripts/project/registration.py verify "$sid
 
 The 8K stream contract uses the first 2,050 prepared agent tokens and a separate 41-token chat. It checks a deliberate early stop against direct two-token controls, then cancels a replacement of each private history during the second token callback. Both branches must retain their committed cache digests. The check uses a synthetic owner and has no role in the latency comparison.
 
+Two more contracts exercise pressure and cancellation. Run them serially after registering the same binary. The first uses an explicit 225 MiB KV ceiling to leave exactly 112.5 MiB for a private foreground turn. Direct and interrupted chats must agree, five ineligible or over-budget requests must defer before emitting anything, and a full slot cannot be overwritten while another live allocation occupies its space. Only private foreground requests in slot 2 with zero public allowance, at most 2,048 input IDs and at most 256 output IDs can spend the reserve.
+
+The second contract cancels a restore immediately after sealing a partially populated mapping, then retries without a reset. Its disposable synthetic records never enter inference. It then resets and creates three distinct private histories with actual prompts. Replacing one history is cancelled after the final private prefill chunk and again during decode. Check all three hashes after each interruption and check the successful retry against the direct control. The seal hook is available only in the standalone probe build.
+
+~~~bash
+"$binary" "$fixtures" 8192 chat-capacity capacity agent_a
+"$binary" "$fixtures" 8192 chat-isolation isolation agent_a
+~~~
+
 The replay verifier is pinned to the original 48 GiB M5 Pro and OS version. Register different hardware separately before evaluating it. The fresh reference uses identical prompt arithmetic. It is independent of the native experimental projection screens. The chat workload uses a 41-token question arriving 250 ms after two agents. The question has no shareable prefix. All requests force 64 IDs even past a stop token. Score the visible answer before the first stop, and check every ID and active cache row separately. Earlier audits remain inside the time subsequent requests wait. Short screens cannot estimate p95.
 
 ### Freeze and verify local evidence

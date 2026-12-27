@@ -386,6 +386,21 @@ package final class ProjectReader {
     /// validation error or failed authentication leaves the session empty.
     package func restorePrefix(_ prompt: [UInt32], scope: String, shareable: Int,
                                from records: any ProjectRecords) throws -> Int {
+        try restoreVerified(prompt, scope: scope, shareable: shareable, from: records, afterSeal: nil)
+    }
+
+    #if OS_PROJECT_PROBE
+    // A cancellation can arrive while the last incomplete chunk is being
+    // cleared or while the allocation is being protected. Test this point
+    // deterministically in the standalone probe only.
+    func restorePrefix(_ prompt: [UInt32], scope: String, shareable: Int,
+                       from records: any ProjectRecords, afterSeal: @escaping () -> Void) throws -> Int {
+        try restoreVerified(prompt, scope: scope, shareable: shareable, from: records, afterSeal: afterSeal)
+    }
+    #endif
+
+    private func restoreVerified(_ prompt: [UInt32], scope: String, shareable: Int,
+                                 from records: any ProjectRecords, afterSeal: (() -> Void)?) throws -> Int {
         try enter(scope)
         defer { lane.unlock() }
         guard branches.isEmpty, project == nil else { throw ProjectAccessError.nonempty }
@@ -419,6 +434,10 @@ package final class ProjectReader {
         try authorization.authorize(records, owner: owner)
         if complete > 0, let p = candidate {
             try p.seal(completed: complete)
+            afterSeal?()
+            // Recheck the owner, model and cancellation after sealing. If this
+            // throws, the unpublished mapping is discarded and retry is safe.
+            try authorization.requireActive(owner: owner)
             project = p
         }
         return complete
@@ -458,7 +477,11 @@ package final class ProjectReader {
             ? osc_project_match(project?.value, scope, prompt, prompt.count, spec.authorized, UInt32(spec.width))
             : 0
         let creating = reuse && project == nil && spec.authorized > 0
-        let work = paused > 0 ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
+        // A short, private foreground turn can spend its reserved space
+        // whether it arrived directly or interrupted an agent. A long or
+        // project-sharing request in the same slot still leaves that reserve.
+        let foreground = agent == 2 && shareable == 0 && prompt.count <= 2048 && limit <= 256
+        let work = foreground ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
         let reserved = try admit(work, count: prompt.count, limit: limit,
                                  shared: creating ? spec.authorized : matched,
                                  candidate: creating ? spec.authorized : 0, paused: paused)
