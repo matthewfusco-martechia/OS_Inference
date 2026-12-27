@@ -16,6 +16,12 @@ The main branch targets **Qwen3-14B in MLX 4-bit format**. MLX reads the prompt 
 
 The research branches measure different workloads. Their fastest settings are experimental and remain outside the defaults on `main`.
 
+## Project session research
+
+This local review branch adds [isolated project sessions](docs/prefill/project-verification/README.md) to the engine. A separate probe lets two agents read an identical authorized prefix, retain independent histories and yield to a short question. A synthetic restart test checks encrypted, owner-scoped storage. The ordinary CLI still starts with an in-memory conversation. The probe is separate from the public Swift interface.
+
+Use the [safe replay and rollback guide](docs/prefill/project-verification/safety-replay.md) for the registered checkpoint, regeneration after a partial edit, and authorization checks. Restrict trials to synthetic fixtures. A signed application still needs identity, key lifecycle, crash recovery, release timing and end-to-end quality checks. This branch carries the default project reader, with no experimental scheduling or prompt kernel selected on startup.
+
 ## Quick start
 
 Use a Metal-capable Apple silicon Mac, macOS 14 or newer, full Xcode with Swift 6.2 or newer and the Metal toolchain, and Python 3. The first build needs network access to resolve Swift dependencies.
