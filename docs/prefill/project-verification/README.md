@@ -107,8 +107,8 @@ Two more contracts exercise pressure and cancellation. Run them serially after r
 The second contract cancels a restore immediately after sealing a partially populated mapping, then retries without a reset. Its disposable synthetic records never enter inference. It then resets and creates three distinct private histories with actual prompts. Replacing one history is cancelled after the final private prefill chunk and again during decode. Check all three hashes after each interruption and check the successful retry against the direct control. The seal hook is available only in the standalone probe build.
 
 ~~~bash
-"$binary" "$fixtures" 8192 chat-capacity capacity agent_a
-"$binary" "$fixtures" 8192 chat-isolation isolation agent_a
+lockf -k "$lock" "$probe" "$out/fixtures" 8192 chat-capacity capacity agent_a
+lockf -k "$lock" "$probe" "$out/fixtures" 8192 chat-isolation isolation agent_a
 ~~~
 
 The replay verifier is pinned to the original 48 GiB M5 Pro and OS version. Register different hardware separately before evaluating it. The fresh reference uses identical prompt arithmetic. It is independent of the native experimental projection screens. The chat workload uses a 41-token question arriving 250 ms after two agents. The question has no shareable prefix. All requests force 64 IDs even past a stop token. Score the visible answer before the first stop, and check every ID and active cache row separately. Earlier audits remain inside the time subsequent requests wait. Short screens cannot estimate p95.
