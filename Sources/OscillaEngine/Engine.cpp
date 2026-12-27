@@ -1,6 +1,7 @@
 #include "Backend.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -17,6 +18,8 @@ Mapping::Mapping(const char *path) {
         throw std::runtime_error("Invalid shard or exceeds the MLX word view limit");
     }
     size = size_t(st.st_size);
+    device = uint64_t(st.st_dev);
+    inode = uint64_t(st.st_ino);
     size_t page = size_t(getpagesize());
     length = (size + page - 1) / page * page;
     address = mmap(nullptr, length, PROT_READ, MAP_SHARED, fd, 0);
@@ -29,8 +32,50 @@ struct OscModel {
     Checkpoint weights;
     std::unique_ptr<Backend> gpu;
     std::vector<uint32_t> prefix;
+    bool projectPrepared = false, projectDecoding = false, yarnSet = false;
 };
 static thread_local std::string error;
+
+void oscilla::setProjectError(const std::exception& e) { error = e.what(); }
+
+bool osc_prepare_project(OscModel *m) {
+    try {
+        require(m && m->prefix.empty() && !m->projectDecoding && !m->projectPrepared,
+                "Expected an unused project session");
+        const auto& c = m->weights.config;
+        require(c.layers == 40 && c.heads == 40 && c.kv_heads == 8 &&
+                c.hidden == 5120 && c.intermediate == 17408 && c.yarn_factor == 4,
+                "Expected extended Qwen3-14B for project reuse");
+        m->gpu->prepareProject();
+        m->projectPrepared = true;
+        return true;
+    } catch (const std::exception& e) {
+        setProjectError(e);
+        return false;
+    }
+}
+
+bool osc_project_matches_source(const OscModel *m, size_t shard,
+                                uint64_t device, uint64_t inode, uint64_t bytes) {
+    if (!m || !m->projectPrepared || shard >= m->weights.files.size()) return false;
+    const auto& file = m->weights.files[shard];
+    return file && file->device == device && file->inode == inode && file->size == bytes;
+}
+
+bool osc_project_admit_chat(const OscModel *m, const char *owner, const char *scope,
+                            size_t background, size_t width, size_t completed,
+                            size_t *last, size_t chat, size_t limit, bool cancelled) {
+    if (!m || !m->projectPrepared || m->projectDecoding || cancelled || !owner || !*owner ||
+        !scope || std::strcmp(owner, scope) != 0 || !last || chat == 0 || chat > 2048 ||
+        limit == 0 || limit > 256 || background <= 2048 || background >= m->weights.config.context)
+        return false;
+    const size_t positions = background - 1;
+    const size_t chunks = (positions + 2047) / 2048;
+    if (width != (positions + chunks - 1) / chunks || *last >= completed ||
+        completed > positions || (completed != positions && completed % width != 0)) return false;
+    *last = completed;
+    return true;
+}
 
 OscModel *osc_open(const char *directory, const char *kernels) {
     try {
@@ -50,10 +95,12 @@ OscConfig osc_config(const OscModel *m) { return m->weights.config; }
 bool osc_set_yarn(OscModel *m, const float *freqs, size_t count) {
     try {
         require(m && m->weights.config.yarn_factor > 1 && freqs && count == 64 &&
-                m->prefix.empty() && std::all_of(freqs, freqs + count, [](float f) {
+                m->prefix.empty() && !m->projectDecoding && !(m->projectPrepared && m->yarnSet) &&
+                std::all_of(freqs, freqs + count, [](float f) {
                     return f > 0 && std::isfinite(f);
                 }), "Invalid YaRN frequency table");
         m->gpu->setYarn(freqs);
+        m->yarnSet = true;
         return true;
     } catch (const std::exception& e) {
         error = e.what();
@@ -81,15 +128,19 @@ size_t osc_reusable(const OscModel *m, const uint32_t *prompt, size_t count) {
     return std::mismatch(m->prefix.begin(), m->prefix.begin() + limit, prompt).first - m->prefix.begin();
 }
 
-bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
-                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
-                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
+static bool generate(OscModel *m, const uint32_t *prompt, size_t count,
+                     const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+                     uint32_t first, uint32_t limit, OscEmit emit, void *context,
+                     const ProjectKV *project) {
     try {
         require(m && prompt && count && limit && emit, "Missing generation input");
         auto c = m->weights.config;
-        require(capacity <= 262144 && count <= capacity && limit <= capacity - count &&
+        const size_t reused = project ? project->length : 0;
+        require(capacity <= 262144 && reused < count && count - reused <= capacity &&
+                limit <= capacity - (count - reused) &&
                 count + limit <= c.context, "Request exceeds the cache or model context");
         const bool packed = kvCount == 6 * c.layers;
+        require(!project || (packed && m->prefix.empty()), "Expected a dedicated affine4 session");
         require(kv && (packed || kvCount == 2 * c.layers), "Unexpected KV buffer count");
         const size_t rows = size_t(c.kv_heads) * capacity;
         for (size_t i = 0; i < kvCount; ++i) {
@@ -98,10 +149,10 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
         }
         require(first < c.vocab && std::all_of(prompt, prompt + count,
                 [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
-        m->prefix.assign(prompt, prompt + count);
+        if (!project) m->prefix.assign(prompt, prompt + count);
         if (!emit(context, first) || limit == 1) return true;
         auto& gpu = *m->gpu;
-        gpu.begin(kv, capacity, first, packed);
+        gpu.begin(kv, capacity, first, packed, project);
         uint32_t queued = 0, previous = first;
         for (uint32_t i = 0; i < limit - 1; ++i) {
             while (queued < limit - 1 && queued < i + 2) {
@@ -111,7 +162,7 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
             uint32_t token = gpu.wait(i);
             require(token < c.vocab, "Invalid greedy token");
             // The prediction itself has no cache row until the next step consumes it.
-            m->prefix.push_back(previous);
+            if (!project) m->prefix.push_back(previous);
             previous = token;
             if (!emit(context, token)) break;
         }
@@ -125,4 +176,31 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
         }
         return false;
     }
+}
+
+bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
+    if (m && m->projectPrepared) {
+        error = "Use the dedicated project route on this model";
+        return false;
+    }
+    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, nullptr);
+}
+
+bool oscilla::projectDecode(OscModel *m, const ProjectKV& prefix, const uint32_t *prompt,
+                            size_t count, const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+                            uint32_t first, uint32_t limit, OscEmit emit, void *context) {
+    // Reject callbacks that try to reenter before touching the GPU or the
+    // outer request's command ring. A normal request drains before return.
+    if (!m || !m->projectPrepared || m->projectDecoding) {
+        error = "Project decoder is unavailable";
+        return false;
+    }
+    m->projectDecoding = true;
+    struct Reset {
+        OscModel *model;
+        ~Reset() { model->projectDecoding = false; }
+    } reset{m};
+    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, &prefix);
 }

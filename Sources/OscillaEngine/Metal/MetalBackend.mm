@@ -3,6 +3,7 @@
 #include "../Backend.hpp"
 #include "WideNorm.hpp"
 #include "LongContext.hpp"
+#include "ProjectAttention.hpp"
 #include <array>
 #include <cmath>
 #include <unistd.h>
@@ -39,6 +40,7 @@ struct Params {
     float eps, base, scale;
     uint32_t capacity;
     float gain;
+    uint32_t prefix, pitch, privatePosition;
 };
 static_assert(sizeof(Params) <= 256);
 MTLSize size(NSUInteger x, NSUInteger y = 1, NSUInteger z = 1) { return MTLSizeMake(x,y,z); }
@@ -64,12 +66,13 @@ class MetalBackend final : public Backend {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     char gpu;
-    std::vector<Buffer> files, cache;
+    std::vector<Buffer> files, cache, projectCache;
     std::vector<Layer> layers;
     Matrix embeddings, output;
     Ref finalNorm;
     Pipeline embed, embedNorm, norm, wide, multi, matvec, qk, rope, onePass, pass1, pass2, silu, argmax;
     Pipeline yarn, append4, attention4, attention4GQA5;
+    Pipeline project4, project4GQA5;
     bool packedCache = false;
     Buffer frequencies, valueRow;
     Buffer x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf, logits;
@@ -131,7 +134,7 @@ class MetalBackend final : public Backend {
         defaults = {0, 0, -1, 0, d, mid, qd, 128, c.heads, c.heads / c.kv_heads, 128, 0,
                     {qd,qd + kd}, {mid,2*mid}, {128,0}, 0, 1, 0, c.vocab,
                     c.epsilon, std::log2(c.theta), 1.0f / std::sqrt(128.0f), 0,
-                    1.0f + 0.1f * std::log(c.yarn_factor)};
+                    1.0f + 0.1f * std::log(c.yarn_factor), 0, 0, 0};
     }
     void compile(const char *source) {
         NSString *code = [NSString stringWithUTF8String:source];
@@ -205,8 +208,46 @@ public:
         frequencies = allocate(64 * sizeof(float));
         memcpy(frequencies.contents, freqs, 64 * sizeof(float));
     }
-    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) override {
+    void prepareProject() override {
+        if (project4 && project4GQA5) return;
+        @autoreleasepool {
+            MTLCompileOptions *opts = [MTLCompileOptions new];
+            opts.languageVersion = MTLLanguageVersion3_1;
+            if (@available(macOS 15.0, iOS 18.0, *)) opts.mathMode = MTLMathModeRelaxed;
+            else opts.fastMathEnabled = NO;
+            NSString *prelude = @"#include <metal_stdlib>\n#include <metal_simdgroup>\nusing namespace metal;\n";
+            NSString *text = [prelude stringByAppendingString:[NSString stringWithUTF8String:longContext]];
+            text = [text stringByAppendingString:[NSString stringWithUTF8String:projectAttention]];
+            NSError *err = nil;
+            auto lib = [device newLibraryWithSource:text options:opts error:&err];
+            if (!lib) throw std::runtime_error(err.localizedDescription.UTF8String ?: "Project Metal failed");
+            auto pipeline = [&](NSString *name) {
+                auto fn = [lib newFunctionWithName:name];
+                require(fn != nil, "Missing project attention kernel");
+                NSError *failure = nil;
+                auto p = [device newComputePipelineStateWithFunction:fn error:&failure];
+                if (!p) throw std::runtime_error(failure.localizedDescription.UTF8String ?: "Project pipeline failed");
+                return p;
+            };
+            project4 = pipeline(@"osc_project_attention4");
+            project4GQA5 = pipeline(@"osc_project_attention4_gqa5");
+        }
+    }
+    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed,
+               const ProjectKV *project) override {
         require(c.yarn_factor == 1.0f || frequencies != nil, "Missing YaRN frequencies");
+        if (project && project->length) {
+            require(packed && project4 && project4GQA5 && project->length <= project->capacity,
+                    "Unprepared project decode");
+            for (uint32_t i = 0; i < 6*c.layers; ++i) {
+                const auto& plane = project->planes[i];
+                // Metal's no-copy constructor lacks a const overload. These
+                // buffers are mapped read-only and never bound to append4.
+                projectCache.push_back(wrap(const_cast<void *>(plane.data), plane.bytes));
+            }
+            defaults.prefix = project->length;
+            defaults.pitch = project->capacity;
+        }
         packedCache = packed;
         for (uint32_t i = 0; i < (packed ? 6 : 2)*c.layers; ++i)
             cache.push_back(wrap(kv[i].data, kv[i].bytes));
@@ -236,6 +277,8 @@ public:
             cb = nil;
         }
         cache.clear();
+        projectCache.clear();
+        defaults.prefix = defaults.pitch = 0;
         if (!failure.empty()) throw std::runtime_error(failure);
     }
 };
@@ -246,6 +289,7 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
         auto *p = reinterpret_cast<Params *>((char *)parameters.contents + 256*s);
         *p = defaults;
         p->position = position;
+        p->privatePosition = position - p->prefix;
         p->count = position + 1;
         p->next = (s+1) % ring;
         p->blocks = attentionBlocks(gpu, p->count, p->gqa);
@@ -299,12 +343,22 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
                          size(1,c.heads+c.kv_heads),size(64));
             if (packedCache) {
                 dispatch(append4, {keys,values,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],
-                    cache[j+5],PARAM(capacity),PARAM(position)},size(c.kv_heads*2,2),size(32));
+                    cache[j+5],PARAM(capacity),p->prefix ? PARAM(privatePosition) : PARAM(position)},
+                    size(c.kv_heads*2,2),size(32));
                 const bool share = p->gqa == 5 && p->count >= 8192;
-                dispatch(share ? attention4GQA5 : attention4,
-                    {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
-                     partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
-                    size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
+                if (p->prefix) {
+                    dispatch(share ? project4GQA5 : project4,
+                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale),
+                         projectCache[j],projectCache[j+1],projectCache[j+2],projectCache[j+3],
+                         projectCache[j+4],projectCache[j+5],PARAM(prefix),PARAM(pitch)},
+                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
+                } else {
+                    dispatch(share ? attention4GQA5 : attention4,
+                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
+                }
             } else if (!p->blocks) {
                 dispatch(onePass, {qr,keys,values,att,PARAM(gqa),PARAM(count),PARAM(headStride),
                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.heads),size(1024));

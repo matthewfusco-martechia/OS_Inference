@@ -10,7 +10,9 @@ out=$(mktemp -d "${TMPDIR:-/tmp}/oscilla-native.XXXXXXXX")
 trap 'rm -rf -- "$out"' EXIT
 root=Sources/OscillaEngine
 flags=(-std=c++17 -O2 -mmacosx-version-min=14.0 -I"$root" -I"$root/include")
-xcrun clang++ "${flags[@]}" -c "$root/Engine.cpp" -o "$out/session.o"
+for unit in Engine ProjectBudget ProjectPrefix; do
+    xcrun clang++ "${flags[@]}" -c "$root/$unit.cpp" -o "$out/$unit.o"
+done
 xcrun clang++ "${flags[@]}" -fobjc-arc -c "$root/Checkpoint.mm" -o "$out/checkpoint.o"
 xcrun clang++ "${flags[@]}" -fobjc-arc -c "$root/Metal/MetalBackend.mm" -o "$out/metal.o"
 xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macos14.0 \

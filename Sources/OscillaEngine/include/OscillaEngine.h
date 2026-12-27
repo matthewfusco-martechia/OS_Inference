@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include "OscillaProjectBudget.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -49,6 +50,51 @@ size_t osc_reusable(const OscModel *model, const uint32_t *prompt, size_t count)
 bool osc_generate(OscModel *model, const uint32_t *prompt, size_t count,
                   const OscBuffer *kv, size_t kv_count, uint32_t capacity,
                   uint32_t first, uint32_t limit, OscEmit emit, void *context);
+
+// Opt-in Qwen3-14B affine4 project session. Use a dedicated serial model.
+// The caller authenticates the scope, token IDs, model and chunk metadata
+// before import. Never include private rows in the authorized ID prefix.
+// A prefix cannot outlive its model. It has exactly one writer until sealed.
+typedef struct OscProjectPrefix OscProjectPrefix;
+typedef struct { const void *data; size_t bytes; } OscProjectView;
+bool osc_prepare_project(OscModel *model);
+// Confirm that an open checkpoint descriptor refers to the mapped shard.
+bool osc_project_matches_source(const OscModel *model, size_t shard,
+                                uint64_t device, uint64_t inode, uint64_t bytes);
+// One short chat may use the serial model after each newly completed prompt
+// chunk. Initialize last_service to the reused token count for this request.
+// Admission does not launch work. A rejection never advances last_service.
+bool osc_project_admit_chat(const OscModel *model, const char *owner, const char *scope,
+                            size_t background_count, size_t width, size_t completed,
+                            size_t *last_service, size_t chat_count, size_t limit, bool cancelled);
+OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
+                                    const uint32_t *authorized, size_t count, uint32_t width);
+void osc_project_destroy(OscProjectPrefix *prefix);
+// Append one whole balanced chunk from the evaluated prompt cache.
+bool osc_project_append(OscProjectPrefix *prefix, const char *scope,
+                        const OscBuffer *kv, size_t kv_count, uint32_t capacity);
+// Stream one layer of one chunk at a time in chunk-major, then layer order.
+// Within a layer use K codes/scales/biases then V, each in head-major order.
+bool osc_project_import(OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
+                        uint32_t layer, const void *bytes, size_t size);
+bool osc_project_export(const OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
+                        uint32_t layer, void *bytes, size_t size);
+// Drop an incomplete final chunk and permanently seal the completed chunks.
+bool osc_project_seal(OscProjectPrefix *prefix, const char *scope);
+size_t osc_project_match(const OscProjectPrefix *prefix, const char *scope,
+                         const uint32_t *prompt, size_t count, size_t shareable, uint32_t width);
+// Borrow a plane for prompt attention. Only completed rows may be consumed.
+OscProjectView osc_project_plane(const OscProjectPrefix *prefix, const char *scope, size_t index);
+uint32_t osc_project_capacity(const OscProjectPrefix *prefix);
+size_t osc_project_bytes(const OscProjectPrefix *prefix);
+// The immutable prefix and mutable suffix have different physical head pitches.
+// Positions, RoPE and attention partitions remain absolute. No legacy session
+// history is retained. Only the suffix receives writes, including queued steps.
+bool osc_generate_project(OscModel *model, const OscProjectPrefix *prefix,
+                          const char *scope, size_t shareable, uint32_t width, uint32_t reused,
+                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
+                          size_t kv_count, uint32_t capacity, uint32_t first, uint32_t limit,
+                          OscEmit emit, void *context);
 
 #ifdef __cplusplus
 }

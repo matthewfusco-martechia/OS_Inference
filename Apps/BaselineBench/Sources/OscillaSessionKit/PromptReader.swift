@@ -108,6 +108,8 @@ final class PromptReader {
     private let model: any LanguageModel
     private var cache: [BaseKVCache] = []
     private var capacity = 0
+    private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+    private var priorChunks: (width: Int, end: Int)?
     let kvBits: Int
     var allocatedBytes: Int { cache.flatMap { $0.innerState() }.reduce(0) { $0 + $1.nbytes } }
     private var layout: [(Int, DType)] {
@@ -152,30 +154,58 @@ final class PromptReader {
         for layer in cache { layer.offset = keep }
     }
 
-    func generate(_ prompt: [UInt32], limit: Int, sink: TokenSink) throws -> Int {
+    // A new question about the same document may diverge inside a chunk. The
+    // new chunk must see its own BF16 keys, including its unchanged first rows.
+    // Reuse only whole chunks with the same boundaries in both requests.
+    private func resume(_ input: LMInput.Text, prefix: Int, cache: [BaseKVCache]) throws -> LMInput.Text {
+        let consumed = try withPreparedCache(cache, lengths: input.sequenceLengths) {
+            let count = try prefill.forEachChunk(total: input.tokens.size, reserving: 1) { range in
+                guard range.lowerBound >= prefix else { return }
+                _ = model(input[.newAxis, range], cache: cache, state: nil)
+                asyncEval(cache)
+            }
+            eval(cache)
+            return count
+        }
+        return input[consumed...]
+    }
+
+    func generate(_ prompt: [UInt32], limit: Int, independent: Bool = false, sink: TokenSink) throws -> Int {
         let native = handle.value, c = handle.config
         guard !prompt.isEmpty, limit > 0, limit <= Int(c.context),
               prompt.count <= Int(c.context) - limit, prompt.allSatisfy({ $0 < c.vocab })
         else { throw EngineError("Invalid token or request exceeds the \(c.context)-token model context") }
         var success = false
-        defer { if !success { osc_reset(native) } }
-        let reused = osc_reusable(native, prompt, prompt.count)
+        defer { if !success { osc_reset(native); priorChunks = nil } }
+        let prefillStep = prefill.resolvedStepSize()
+        let extended = kvBits == 4 && c.yarn_factor > 1
+        let matching = osc_reusable(native, prompt, prompt.count)
+        let width = prefill.chunkLength(forChunking: prompt.count - 1)
+        var reused = independent ? 0 : matching
+        if independent, extended, prompt.count > prefillStep, let width,
+           let priorChunks, priorChunks.width == width {
+            reused = min(matching, priorChunks.end) / width * width
+        }
         reserve(prompt.count + limit, keep: reused)
-        let suffix = MLXArray(prompt.dropFirst(reused).map(Int32.init))
-        let prefillStep = 2048
+        let input = LMInput(tokens: MLXArray(prompt.dropFirst(independent ? 0 : reused).map(Int32.init)))
         // Only wrap a multi-chunk prefill. Short turns use the original affine
         // path so the same rows are rounded on a warm turn and a short replay.
         let promptCache: [BaseKVCache]
-        if kvBits == 4 && c.yarn_factor > 1 && suffix.size > prefillStep {
+        if extended && input.text.tokens.size > prefillStep {
             guard let packed = cache as? [QuantizedKVCache] else { throw EngineError("Expected affine cache") }
             promptCache = packed.map { ChunkKVCache($0) }
         } else {
             promptCache = cache
         }
-        guard case .tokens(let rem) = try model.prepare(
-            LMInput(tokens: suffix), cache: promptCache, state: nil,
-            prefill: PrefillParameters(stepSize: prefillStep, chunking: .balanced))
-        else { throw EngineError("Expected Qwen3 prompt tokens") }
+        let rem: LMInput.Text
+        if independent && reused > 0 {
+            rem = try resume(input.text, prefix: reused, cache: promptCache)
+        } else {
+            guard case .tokens(let tail) = try model.prepare(
+                input, cache: promptCache, state: nil, prefill: prefill)
+            else { throw EngineError("Expected Qwen3 prompt tokens") }
+            rem = tail
+        }
         let output = withPreparedCache(promptCache, lengths: rem.sequenceLengths) {
             model.nextTokenLogits(rem[text: .newAxis], cache: promptCache, state: nil)
         }
@@ -204,6 +234,10 @@ final class PromptReader {
             }, Unmanaged.passUnretained(sink).toOpaque())
         }
         guard ok else { throw EngineError() }
+        priorChunks = nil
+        if (independent || reused == 0), extended, prompt.count > prefillStep, let width {
+            priorChunks = (width, (prompt.count - 1) / width * width)
+        }
         success = true
         return reused
     }
