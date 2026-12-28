@@ -47,6 +47,7 @@ KINDS = {
     "fast-k32":"ProjectFastK32Check/fast.py",
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
+    "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
     "positions":"ProjectNativeRange/range_check.py",
@@ -60,7 +61,7 @@ KINDS = {
     "affine":"ProjectMatrixNext/probe.py",
 }
 BLOCKS = ("affine","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
-QUALITY = ("prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","sender-device","prefix-check")
@@ -127,6 +128,10 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
     elif kind in ("merge","shuffle","short-rows"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
+    elif kind=="control8k":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "control8k inventory")
     elif kind=="list-order":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-5]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -286,6 +291,13 @@ def replay(folder,meta,tokenizer):
               bool(doc["failures"]) is meta["stopped"] and doc["original_failure_preserved"] is True and
               doc["timing_eligible"] is False and doc["release_qualified"] is False,
               "dictionary audit cannot qualify a route")
+    if k=="control8k":
+        archive,_,_=prior(EVIDENCE,doc["parent_pin"],doc["parent_evidence"],("selective",))
+        check(Path(archive)==EVIDENCE/"k32-02/data" and doc["plan_sha256"]==p and
+              doc["complete"] is (not meta["stopped"]) and doc["original_gate_unchanged"] is True and
+              doc["timing_eligible"] is False and doc["release_qualified"] is False and
+              doc["eligible_for_unseen"] is False and doc["documents"]==1 and
+              (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if k=="list-order":
@@ -297,7 +309,7 @@ def replay(folder,meta,tokenizer):
             check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
-    check(proc.returncode==0 or (k in ("intervention","query","dictionary","list-order",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+    check(proc.returncode==0 or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     return doc
 

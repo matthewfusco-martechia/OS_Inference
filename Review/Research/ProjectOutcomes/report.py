@@ -1242,6 +1242,34 @@ def matched_questions(info):
             '<p>'+link("ac-02","First-read evidence")+' · '+link("k32-02","Precision evidence")+'</p></details>')
 
 
+def control8k(name,r):
+    out=['<h3>8K precision and projection controls</h3>']
+    old=r["original_delta_pct"]
+    out.append(f'<p>One previously scored document. The original K32 first-token change of '
+               f'{old["ttft_s"]:+.2f}% and the change to the 64th ID of {old["forced_s"]:+.2f}% '
+               'remain on record. The two archived replies ended at the same stop. Each new process '
+               'must repeat the entire 64-ID stream for its own key width.</p>')
+    t=r["timing_diagnostic"]
+    if t is None:
+        failure=r["failures"][0]
+        out.append(f'<p>Stopped at launch {failure["index"]+1} of 20. '
+                   f'{escape(", ".join(failure["codes"]))}. No timing comparison.</p>')
+    else:
+        rows=[]
+        labels={"AB":"G64 · packed vs original","CD":"K32 · packed vs original",
+                "AC":"K32 vs G64 · original","BD":"K32 vs G64 · packed","AD":"Packed K32 vs original G64"}
+        for label,desc in labels.items():
+            c=t["comparisons"][label]["clocks"]
+            rows.append([desc,*[f'{c[key]["mean_delta_pct"]:+.2f}%' for key in
+                               ("ttft_s","forced_s","entry_to_first_s")]])
+        out.append(table(["Candidate vs reference","First ID","64th ID","Entry to first ID"],rows,
+                         "Four setup audits precede four balanced timing blocks. Negative values mean less wait. "
+                         "Entry starts inside the executable and includes session setup."))
+        out.append('<p>'+('Eligible for another 8K test.' if t["warrants_follow_up_8k_only"] else
+                         'Hold the packed K32 route.')+' This diagnostic cannot qualify a fresh document.</p>')
+    return "".join(out)+'<p>'+link(name)+'</p>'
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append('<details><summary>Question-only intervention · retired</summary>'
@@ -1274,6 +1302,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="control8k":
+            out.append(control8k(name,r))
         if kind=="list-order":
             out.append(list_order(name,r))
         if kind=="native-width":
