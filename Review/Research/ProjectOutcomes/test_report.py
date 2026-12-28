@@ -185,6 +185,15 @@ class Report(unittest.TestCase):
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
 
+    def test_k32_failed_launch_is_explicit(self):
+        data=self.bank["fast-k32-01"][2]
+        content=R["fast_screen"]("fast-k32-01",data)
+        self.assertFalse(data["complete"])
+        self.assertEqual(data["timed_pairs"],0)
+        for label in ("448 of 448","3 of 3 completed audit pairs","eighth launch","no timed pair"):
+            self.assertIn(label,content)
+        self.assertNotIn("Mean first wait changed",content)
+
     def test_held_probes(self):
         for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
