@@ -91,6 +91,9 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
         }
     }
     static func launch() async throws {
+        #if OS_PROJECT_STOP
+        try await stopContract(manifest: pin, profile: profile, emit: record)
+        #else
         let boot = Clock()
         let argv = CommandLine.arguments, env = ProcessInfo.processInfo.environment
         guard argv.count >= 6, let n = Int(argv[2]), let folder = env["OSCILLA_MODEL_DIR"],
@@ -315,6 +318,7 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
             try record(result)
             previous = c
         }
+        #endif
     }
 }
 

@@ -17,7 +17,8 @@ swiftflags=(-swift-version 5 -DOS_PROJECT_PROBE)
 case "${3:-serial}" in
     serial) ;;
     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
-    *) echo "Select serial or parallel checkpoint hashing" >&2; exit 64 ;;
+    stop) swiftflags+=(-DOS_PROJECT_STOP "$src/StopContract.swift") ;;
+    *) echo "Select serial, parallel or stop" >&2; exit 64 ;;
 esac
 if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
 mkdir -p "$out/headers"
