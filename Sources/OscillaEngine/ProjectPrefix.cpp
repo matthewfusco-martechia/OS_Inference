@@ -210,3 +210,34 @@ bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char
     return projectDecode(model, project, prompt, count, suffix, kvCount, capacity, first,
                          limit, emit, context);
 }
+
+#ifdef OS_PROJECT_COMBINED
+// Internal synchronous bridge, never an exported resume handle. The original
+// prompt (including its width) and the original live buffers remain pinned.
+extern "C" bool osc_probe_resume_project(OscModel *model, const OscProjectPrefix *p,
+                          const char *scope, size_t shareable, uint32_t width, uint32_t reused,
+                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
+                          size_t kvCount, uint32_t capacity, uint32_t anchor, uint32_t limit,
+                          OscEmit emit, void *context, uint32_t emitted) {
+    if (!checked([&] {
+        const size_t cap = count == 8192 ? 6144 : 30660;
+        require(validProfile(model) && scope && *scope && prompt && suffix && kvCount == layers * planes &&
+                (count == 8192 || count == 32704) && width == (count == 8192 ? 2048u : 2044u) &&
+                (emitted == 8 || emitted == 20) && limit == 64 &&
+                shareable == reused && (reused == 0 || reused == cap) &&
+                capacity == ((count + limit - reused + 511) / 512) * 512, "Invalid continuation inputs");
+        if (!reused) {
+            require(!p, "Private continuation cannot borrow a mapping");
+            return;
+        }
+        require(p && p->owner == model && p->complete() == reused &&
+                p->match(scope, prompt, count, shareable, width) == reused,
+                "Continuation requires a full authorized prefix");
+        for (size_t i = 0; i < kvCount; ++i)
+            require(!p->overlaps(suffix[i].data, suffix[i].bytes), "Overlapping continuation buffers");
+    })) return false;
+    const ProjectKV project{p ? p->views.data() : nullptr, p ? p->capacity : 0, reused, emitted - 1};
+    return projectDecode(model, project, prompt, count, suffix, kvCount, capacity, anchor,
+                         limit, emit, context);
+}
+#endif

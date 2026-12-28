@@ -91,7 +91,9 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
         }
     }
     static func launch() async throws {
-        #if OS_PROJECT_STOP
+        #if OS_PROJECT_COMBINED
+        try await combinedContract(manifest: pin, profile: profile, emit: record)
+        #elseif OS_PROJECT_STOP
         try await stopContract(manifest: pin, profile: profile, emit: record)
         #else
         let boot = Clock()

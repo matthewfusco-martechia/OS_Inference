@@ -37,6 +37,9 @@ Checkpoint readCheckpoint(const char *path);
 struct ProjectKV {
     const OscProjectView *planes;
     uint32_t capacity, length;
+#ifdef OS_PROJECT_COMBINED
+    uint32_t resumeRows = 0; // consumed predictions already present in the live suffix
+#endif
 };
 void setProjectError(const std::exception& error);
 bool projectDecode(OscModel *model, const ProjectKV& prefix,

@@ -2,8 +2,17 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#ifdef OS_PROJECT_COMBINED
+#include "OscillaEngine.h"
+#endif
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef OS_PROJECT_COMBINED
+bool osc_probe_resume_project(OscModel *, const OscProjectPrefix *, const char *,
+                              size_t, uint32_t, uint32_t, const uint32_t *, size_t,
+                              const OscBuffer *, size_t, uint32_t, uint32_t, uint32_t,
+                              OscEmit, void *, uint32_t);
 #endif
 typedef struct OSProjectFile OSProjectFile;
 // The caller chooses a dedicated local directory. Pass only a scope digest,

@@ -150,13 +150,30 @@ static bool generate(OscModel *m, const uint32_t *prompt, size_t count,
         require(first < c.vocab && std::all_of(prompt, prompt + count,
                 [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
         if (!project) m->prefix.assign(prompt, prompt + count);
+#ifdef OS_PROJECT_COMBINED
+        uint32_t start = uint32_t(count), steps = limit - 1;
+        if (project && project->resumeRows) {
+            // The first segment drained after exactly 8 or 20 predictions.
+            // Its last prediction is the new seed, never a second callback.
+            require((project->resumeRows == 7 || project->resumeRows == 19) && limit == 64,
+                    "Invalid combined continuation");
+            start += project->resumeRows;
+            steps -= project->resumeRows;
+        } else
+#endif
         if (!emit(context, first) || limit == 1) return true;
         auto& gpu = *m->gpu;
         gpu.begin(kv, capacity, first, packed, project);
         uint32_t queued = 0, previous = first;
+#ifdef OS_PROJECT_COMBINED
+        for (uint32_t i = 0; i < steps; ++i) {
+            while (queued < steps && queued < i + 2) {
+                gpu.submit(start + queued, queued);
+#else
         for (uint32_t i = 0; i < limit - 1; ++i) {
             while (queued < limit - 1 && queued < i + 2) {
                 gpu.submit(uint32_t(count) + queued, queued);
+#endif
                 ++queued;
             }
             uint32_t token = gpu.wait(i);

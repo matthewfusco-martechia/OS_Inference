@@ -40,6 +40,22 @@ package struct ProjectChat {
     }
 }
 
+#if OS_PROJECT_COMBINED
+// Lifetime is one synchronous invocation of the registered first agent.
+// Ordinal zero requests layer polling during the first unresolved chunk.
+struct CombinedOffer {
+    let ordinal: Int
+    let offer: (_ layer: Int, _ paused: UInt64) -> ProjectChat?
+    let resume: () -> Void
+}
+private enum ProjectService {
+    case chunk((Int) -> ProjectChat?)
+    case combined(CombinedOffer)
+}
+#else
+private typealias ProjectService = (Int) -> ProjectChat?
+#endif
+
 private let layerBytes = 8 * 2 * (64 + 4 + 4)
 private let tokenBytes = 40 * layerBytes
 private let rowLayout: [(Int, DType)] = [(16, .uint32), (2, .bfloat16), (2, .bfloat16)]
@@ -455,14 +471,33 @@ package final class ProjectReader {
         guard serviceChat == nil || agent == 0 || agent == 1 else {
             throw EngineError("Only a background agent can offer a chat boundary")
         }
+        #if OS_PROJECT_COMBINED
+        let serviceChat = serviceChat.map(ProjectService.chunk)
+        #endif
         return try generateLocked(prompt, scope: scope, agent: agent, shareable: shareable,
                                   limit: limit, reuse: reuse, audit: audit, cancelled: cancelled,
                                   serviceChat: serviceChat, onToken: onToken)
     }
 
+    #if OS_PROJECT_COMBINED
+    func generateCombined(_ prompt: [UInt32], scope: String, share: Bool, job: CombinedOffer,
+                          cancelled: @escaping () -> Bool, onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard authorization != nil, project == nil, branches.isEmpty, cacheBudget == 2560 << 20,
+              [8192, 32704].contains(prompt.count), [0, 8, 20].contains(job.ordinal) else {
+            throw EngineError("Expected an authorized empty combined reader")
+        }
+        let cap = prompt.count == 8192 ? 6144 : 30660
+        return try generateLocked(prompt, scope: scope, agent: 0, shareable: share ? cap : 0,
+                                  limit: 64, reuse: share, audit: true, cancelled: cancelled,
+                                  serviceChat: .combined(job), onToken: onToken)
+    }
+    #endif
+
     private func generateLocked(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
                                 reuse: Bool, audit: Bool, cancelled: @escaping () -> Bool,
-                                serviceChat: ((Int) -> ProjectChat?)?, paused: UInt64 = 0,
+                                serviceChat: ProjectService?, paused: UInt64 = 0,
                                 onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
         func checkpoint() throws {
             if Task.isCancelled || cancelled() { throw CancellationError() }
@@ -493,7 +528,11 @@ package final class ProjectReader {
         // the preceding chunk is evaluated and its prepared cache finalized.
         // A chat has its own cache in slot 2 and cannot yield recursively.
         func boundary(_ completed: Int) throws {
+            #if OS_PROJECT_COMBINED
+            guard case .chunk(let serviceChat) = serviceChat else { return }
+            #else
             guard let serviceChat else { return }
+            #endif
             try checkpoint()
             guard let chat = serviceChat(completed) else { return }
             guard owner.utf8.elementsEqual(chat.scope.utf8) else {
@@ -527,6 +566,68 @@ package final class ProjectReader {
             try checkpoint()
         }
 
+        #if OS_PROJECT_COMBINED
+        // Never reenter native decode from an active callback. At both safe
+        // points the first agent's reservation is live but unpublished.
+        func serve(_ chat: ProjectChat, job: CombinedOffer) throws {
+            try checkpoint()
+            guard agent == 0, paused == 0, reserved > 0, project == nil, branches.isEmpty,
+                  owner.utf8.elementsEqual(chat.scope.utf8), chat.audit, chat.limit == 64,
+                  chat.prompt.count == (prompt.count == 8192 ? 128 : 160) || chat.prompt.count == 1024,
+                  chat.prompt.allSatisfy({ $0 < handle.config.vocab }) else {
+                throw EngineError("Unauthorized combined ticket")
+            }
+            guard !chat.cancelled() else { throw CancellationError() }
+            do {
+                let result = try autoreleasepool {
+                    try generateLocked(chat.prompt, scope: chat.scope, agent: 2, shareable: 0, limit: 64,
+                                       reuse: false, audit: true, cancelled: chat.cancelled, serviceChat: nil,
+                                       paused: reserved, onToken: chat.onToken)
+                }
+                MLX.Stream.gpu.synchronize()
+                guard project == nil, branches.count == 1, branches[2] != nil,
+                      result.prefixUsed == 0, result.reused == 0, result.sharedTokens == 0 else {
+                    throw EngineError("Unexpected paused allocation")
+                }
+                chat.completion(.success(result))
+            } catch {
+                MLX.Stream.gpu.synchronize()
+                chat.completion(.failure(error))
+                throw error
+            }
+            try checkpoint()
+            job.resume()
+        }
+
+        func pollLayers(_ part: ProjectTail, job: CombinedOffer) throws {
+            guard job.ordinal == 0, shared == 0, part.layers.count == 40,
+                  spec.width == (prompt.count == 8192 ? 2048 : 2044) else {
+                throw EngineError("Unexpected layer layout")
+            }
+            // Incoming K/V at zero-based block L depend on L completed
+            // blocks. Force each plane once, then synchronize before the poll.
+            for layer in 1...39 {
+                try checkpoint()
+                var planes = [MLXArray]()
+                for cache in part.layers[(layer == 1 ? 0 : layer)...layer] {
+                    let state = cache.innerState()
+                    guard state.count == 6, cache.offset == spec.width else {
+                        throw EngineError("Unexpected combined row count")
+                    }
+                    planes.append(contentsOf: state)
+                }
+                eval(planes)
+                MLX.Stream.gpu.synchronize()
+                try checkpoint()
+                if let chat = job.offer(layer, reserved) {
+                    try serve(chat, job: job)
+                    return
+                }
+            }
+            throw EngineError("Arrival missed the first prefill chunk")
+        }
+        #endif
+
         // Build a candidate in complete chunks with one temporary chunk of
         // writable rows. Never publish private data or replace a live prefix
         // in response to a diverging prompt.
@@ -540,6 +641,11 @@ package final class ProjectReader {
                     withPreparedCache(part.layers, lengths: input.text.sequenceLengths) {
                         _ = model(input.text[.newAxis, range], cache: part.layers, state: nil)
                     }
+                    #if OS_PROJECT_COMBINED
+                    if range.lowerBound == 0, case .combined(let job) = serviceChat, job.ordinal == 0 {
+                        try pollLayers(part, job: job)
+                    }
+                    #endif
                     let tensors = try part.evaluated(range.upperBound)
                     let buffers = try part.buffers(tensors)
                     let ok = withExtendedLifetime(tensors) {
@@ -568,6 +674,19 @@ package final class ProjectReader {
         } else {
             for range in spec.ranges where range.lowerBound >= shared {
                 try checkpoint()
+                #if OS_PROJECT_COMBINED
+                if range.lowerBound == 0, case .combined(let job) = serviceChat, job.ordinal == 0 {
+                    try autoreleasepool {
+                        withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
+                            _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
+                        }
+                        try pollLayers(tail, job: job)
+                        eval(tail.layers)
+                    }
+                    Memory.clearCache()
+                    continue
+                }
+                #endif
                 autoreleasepool {
                     withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
                         _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
@@ -591,18 +710,34 @@ package final class ProjectReader {
         try checkpoint()
         var generated: [UInt32] = []
         var stopped: Error?
+        #if OS_PROJECT_COMBINED
+        var continuing = true
+        #endif
         let sink = TokenSink { token in
             // Stop scheduling callbacks, then let the native lane drain before
             // surfacing a failed lease or cancellation. Intentional stops may commit.
             do { try checkpoint() }
             catch { stopped = error; return false }
             generated.append(token)
+            #if OS_PROJECT_COMBINED
+            continuing = onToken(token)
+            return continuing
+            #else
             return onToken(token)
+            #endif
         }
+        #if OS_PROJECT_COMBINED
+        let nativeLimit: Int
+        if case .combined(let job) = serviceChat, job.ordinal > 0 {
+            nativeLimit = job.ordinal
+        } else { nativeLimit = limit }
+        #else
+        let nativeLimit = limit
+        #endif
         let ok = withExtendedLifetime((mapping, tensors, sink)) {
             osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
                                  UInt32(spec.width), UInt32(shared), prompt, prompt.count,
-                                 buffers, buffers.count, UInt32(tail.capacity), first, UInt32(limit),
+                                 buffers, buffers.count, UInt32(tail.capacity), first, UInt32(nativeLimit),
                                  { context, token in
                 Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
             }, Unmanaged.passUnretained(sink).toOpaque())
@@ -610,6 +745,27 @@ package final class ProjectReader {
         guard ok else { throw EngineError() }
         if let stopped { throw stopped }
         try checkpoint()
+        #if OS_PROJECT_COMBINED
+        if case .combined(let job) = serviceChat, job.ordinal > 0 {
+            // The first native call has drained *and* returned. No work past
+            // the requested token has been issued, and no callback is active.
+            guard continuing, generated.count == job.ordinal, let anchor = generated.last,
+                  let chat = job.offer(0, reserved) else { throw EngineError("Missed decode arrival") }
+            try serve(chat, job: job)
+            let resumed = withExtendedLifetime((mapping, tensors, sink)) {
+                osc_probe_resume_project(handle.value, mapping?.value, scope, spec.authorized,
+                                         UInt32(spec.width), UInt32(shared), prompt, prompt.count,
+                                         buffers, buffers.count, UInt32(tail.capacity), anchor, UInt32(limit),
+                                         { context, token in
+                    Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
+                }, Unmanaged.passUnretained(sink).toOpaque(), UInt32(job.ordinal))
+            }
+            guard resumed else { throw EngineError() }
+            if let stopped { throw stopped }
+            try checkpoint()
+            guard generated.count > job.ordinal else { throw EngineError("No decode continuation") }
+        }
+        #endif
         let branch = ProjectBranch(history: Array(prompt.dropFirst(shared)) + generated, prefixUsed: shared,
                                    capacity: tail.capacity, tensors: tensors)
         let digest = audit ? try branch.digest(mapping) : nil

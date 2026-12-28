@@ -1,4 +1,4 @@
-#if OS_PROJECT_STOP
+#if OS_PROJECT_STOP || OS_PROJECT_COMBINED
 // Standalone synthetic experiment. No changes to decoding, cache layout,
 // model admission, the service boundary or the reader's default KV ceiling.
 import CryptoKit
@@ -7,20 +7,20 @@ import MLX
 import OscillaEngine
 
 private let order = ["agent_a", "agent_b", "chat_short"]
-private let modelPin = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
-private let rowBytes = 46_080
-private let limit = 64
+let modelPin = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
+let rowBytes = 46_080
+let limit = 64
 private let delay: UInt64 = 250_000_000
-private func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
-private func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
-private func pinned(_ url: URL, _ expected: String) throws -> Data {
+func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+func pinned(_ url: URL, _ expected: String) throws -> Data {
     let raw = try Data(contentsOf: url)
     guard hex(Data(SHA256.hash(data: raw))) == expected else { throw EngineError("Fixture changed") }
     return raw
 }
 private func stop(_ id: UInt32) -> Bool { id == 151643 || id == 151645 }
 
-private struct Fixture {
+struct Fixture {
     struct Manifest: Decodable {
         struct Item: Decodable {
             let name, project, session, path, sha256: String
@@ -39,6 +39,10 @@ private struct Fixture {
     static func load(_ root: URL, manifest: String, size n: Int) throws -> [Fixture] {
         let raw = try pinned(root.appendingPathComponent("manifest.json"), manifest)
         let plan = try JSONDecoder().decode(Manifest.self, from: raw)
+        return try load(root, registry: plan, size: n)
+    }
+
+    static func load(_ root: URL, registry plan: Manifest, size n: Int) throws -> [Fixture] {
         let cap = n == 8192 ? 6144 : 30660
         let width = n == 8192 ? 2048 : 2044
         guard plan.schema == 1, plan.cases.count == 22 else { throw EngineError("Wrong workload") }
@@ -67,11 +71,11 @@ private struct Fixture {
 
 // Reproduce the exact preflight in the host before starting the clock.
 // ProjectReader still performs the authoritative admission at every call.
-private struct Reservation {
+struct Reservation {
     let budget: OscProjectBudget
     let fields: [String: UInt64]
     init(_ fixture: Fixture, share: Bool = false, prefix: UInt64 = 0,
-         tails: UInt64 = 0, paused: UInt64 = 0) throws {
+         tails: UInt64 = 0, paused: UInt64 = 0, requireDeferral: Bool = false) throws {
         var r = OscProjectBudgetInput()
         let create = share && fixture.slot == 0
         r.work = fixture.slot == 2 ? OSC_KV_CHAT : (create ? OSC_KV_CREATE : OSC_KV_RUN)
@@ -86,7 +90,9 @@ private struct Reservation {
         r.shared_rows = share ? UInt32(fixture.cap) : 0
         r.candidate_rows = create ? r.shared_rows : 0
         var b = OscProjectBudget()
-        guard osc_project_budget(&r, &b) else { throw EngineError("Insufficient KV reservation") }
+        let accepted = osc_project_budget(&r, &b)
+        guard b.required_bytes > 0, accepted == (b.required_bytes <= r.ceiling_bytes),
+              accepted != requireDeferral else { throw EngineError("Unexpected KV reservation") }
         budget = b
         fields = [
             "held": b.held_bytes, "candidate": b.candidate_bytes, "chunk": b.chunk_bytes, "tail": b.tail_bytes,
@@ -97,7 +103,7 @@ private struct Reservation {
     }
 }
 
-private final class Turn {
+final class Turn {
     let fixture: Fixture
     let plan: Reservation
     let forced, reuse: Bool
@@ -107,6 +113,12 @@ private final class Turn {
     var boundary = 0, peak = 0
     var result: Result<ProjectUsage, Error>?
     var invalid = false
+    #if OS_PROJECT_COMBINED
+    var nested = false
+    var ordinal = 0
+    var arrival: UInt64?
+    var tokenTimes = [UInt64]()
+    #endif
     private var polls = 0
     private var stopped = false
 
@@ -122,7 +134,11 @@ private final class Turn {
     // The second poll then marks entry into the same generation routine.
     func cancelled() -> Bool {
         polls += 1
+        #if OS_PROJECT_COMBINED
+        if polls == (nested ? 2 : 1) { begin = now() }
+        #else
         if polls == (boundary == 0 ? 1 : 2) { begin = now() }
+        #endif
         return invalid
     }
 
@@ -132,6 +148,10 @@ private final class Turn {
         last = at
         ids.append(id)
         if stop(id) { stopped = true }
+        #if OS_PROJECT_COMBINED
+        tokenTimes.append(at)
+        if ids.count == ordinal, !stopped { arrival = at }
+        #endif
         if !stopped && visible == nil {
             let text = reader.decode(ids)
             if !text.hasSuffix("\u{FFFD}") && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -160,6 +180,12 @@ private final class Turn {
     }
 
     func validate() throws -> ProjectUsage {
+        #if OS_PROJECT_COMBINED
+        guard tokenTimes.count == ids.count, tokenTimes.first == first, tokenTimes.last == last,
+              zip(tokenTimes, tokenTimes.dropFirst()).allSatisfy({ $0 < $1 }) else {
+            throw EngineError("Invalid token timing")
+        }
+        #endif
         guard let result, !invalid, let first, let last,
               start > 0, start <= begin, begin <= first, first <= last, last <= end,
               visible.map({ $0 >= first && $0 <= end }) ?? true,
@@ -229,7 +255,7 @@ private func serve(_ turns: [Turn], reader: ProjectReader, scope: String, yieldi
 
 // Verify all slots, including those expected to be empty. The digest covers
 // the active rows only, so speculative work drained at EOS adds no history.
-private func audit(_ reader: ProjectReader, lease: CheckpointLease,
+func audit(_ reader: ProjectReader, lease: CheckpointLease,
                    committed: [Int: ProjectUsage]) throws -> [String: [String: Any]] {
     var result = [String: [String: Any]]()
     for slot in 0...2 {
@@ -246,7 +272,7 @@ private func audit(_ reader: ProjectReader, lease: CheckpointLease,
     return result
 }
 
-private func verifyOwner(_ reader: ProjectReader, lease: CheckpointLease, foreign: String, chat: Fixture) throws {
+func verifyOwner(_ reader: ProjectReader, lease: CheckpointLease, foreign: String, chat: Fixture) throws {
     var callbacks = 0
     do {
         _ = try reader.generate(chat.prompt, scope: foreign, agent: 2, shareable: 0, limit: limit,

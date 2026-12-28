@@ -18,7 +18,9 @@ case "${3:-serial}" in
     serial) ;;
     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
     stop) swiftflags+=(-DOS_PROJECT_STOP "$src/StopContract.swift") ;;
-    *) echo "Select serial, parallel or stop" >&2; exit 64 ;;
+    combined) swiftflags+=(-DOS_PROJECT_COMBINED -Xcc -DOS_PROJECT_COMBINED -Xcc "-I$PWD/$core/include"
+                             "$src/StopContract.swift" "$src/CombinedPlan.swift" "$src/CombinedContract.swift") ;;
+    *) echo "Select serial, parallel, stop or combined" >&2; exit 64 ;;
 esac
 if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
 mkdir -p "$out/headers"
@@ -31,6 +33,7 @@ objs=()
 for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
     obj="$out/$(basename "$f").o"
     opts=(-fvisibility=hidden)
+    if [[ "${3:-serial}" == combined ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
     if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
     clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
         "${opts[@]}" -c "$f" -o "$obj"
