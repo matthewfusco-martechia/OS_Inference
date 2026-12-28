@@ -28,6 +28,7 @@ if [[ $# == 1 ]]; then
     producer=(--parent "$PB")
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
+    "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
@@ -43,6 +44,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S "$f"
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
@@ -53,6 +56,7 @@ if [[ $# == 1 ]]; then
     echo "$f"
     "$PYTHON" -I -B "$f" "$TOKENIZER"
   done
+  "$PYTHON" -I -B Research/ProjectCombinedStop/test_review.py docs/prefill/project-cycle2/excluded/c-screen-8192-01 --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S "$L/check_reliable_test.py" --refs docs/prefill/project-cycle/evidence/stop-8192
   "$PYTHON" -I -B -S "$L/check_warm_test.py" --evidence docs/prefill/project-cycle/evidence
   "$PYTHON" -I -B -S "$L/check_boundaries_test.py" --evidence docs/prefill/project-cycle/evidence
@@ -77,6 +81,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActiveKV/audit_test.py
   "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
     da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \
@@ -100,6 +105,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  a239c5fc2b4afa3175bc31ea65647e859a0c928b1f7eaee852e320ae16debf0f
+  bf82c401b9ba7388f24edc72d53bb838acfc06c1426a338fe304b724bcd6add5
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check
