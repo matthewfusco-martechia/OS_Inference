@@ -56,6 +56,7 @@ if [[ $# == 1 ]]; then
     echo "$f"
     "$PYTHON" -I -B "$f" "$TOKENIZER"
   done
+  "$PYTHON" -I -B Research/ProjectCombinedStop/test_review.py docs/prefill/project-cycle2/excluded/c-screen-8192-01 --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S "$L/check_reliable_test.py" --refs docs/prefill/project-cycle/evidence/stop-8192
   "$PYTHON" -I -B -S "$L/check_warm_test.py" --evidence docs/prefill/project-cycle/evidence
   "$PYTHON" -I -B -S "$L/check_boundaries_test.py" --evidence docs/prefill/project-cycle/evidence
@@ -104,6 +105,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  a239c5fc2b4afa3175bc31ea65647e859a0c928b1f7eaee852e320ae16debf0f
+  bf82c401b9ba7388f24edc72d53bb838acfc06c1426a338fe304b724bcd6add5
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

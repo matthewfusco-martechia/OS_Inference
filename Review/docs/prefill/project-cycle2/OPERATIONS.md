@@ -18,19 +18,22 @@ The second reverse attempt, `reverse-k32-02`, used the same registration. The th
 
 The prompt-only study `query-01` stopped at launch index 9 under the timeout, swap and power rule. The nine completed launches produced 576 predictions, four matched pairs and one unpaired restated request. The first dictionary question still failed. The edited logbook answer improved, but the separate unedited Elm restatement at index 8 changed one wrong answer to another. The matched original for Elm never completed here. Earlier answers are the only reference for that observation. Both the mandatory dictionary recovery and the rule against changing a miss were already violated. Retire this wording without a retry. None of the partial requests contributes to timing or quality totals.
 
+The 8K shared-history and interruption screen `c-screen-8192-01` stopped during launch 36 of 42. The collector reported a system swap-out change. The marker establishes that the process was attempted. There is no result for that launch. [Replay of the completed prefix](../../../Research/ProjectCombinedStop/README.md) verifies 10 solo controls and 25 loaded sessions with 85 correct replies in total. Loaded sessions matched 1,575 delivered IDs and 75 active cache states against the controls. System swap-outs increased between some earlier launches, even though they remained unchanged within each of those processes. No timings from this interrupted schedule count toward eligibility. A new screen must begin with its own first control.
+
 The optional stock kernel sweep launched on AC before sleep and resumed on battery. We stopped that process to release the GPU after 52 successful test cases. They carry no timing or acceptance credit. A new [91-test run](stock/data/suite.json) on AC completed with no failures or skips on 28 December. The guard confirmed power 161 times. The seven earlier strict steps completed separately.
 
 The swap counter covers the whole Mac. It cannot identify which process caused an eviction. The zero-swap rule applies independently to each launch. Storage cleanup removed inactive local research compiler caches and verified temporary copies extracted for archive testing. Models, release products, applications, original archives and measurements remain intact.
 
 ### Registration hashes
 
+* `c-screen-8192-01` — `d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559`
 * `query-01` — `4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216`
 * `ac-01` — `c2d8bfeb3610d9c85a53d6c2717de9949c6b7130bcb803271a3edf19c0ee0025`
 * `mtx-01` — `cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9`
 * `w-screen-8192-01` — `30d4d100b17b228cbeb8f660738c26ecd329d0275975daa3538ce137fe380e8c`
 * `reverse-k32-01` and `reverse-k32-02` — `904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582`
 
-[Excluded records](exclusions.json) preserve the registration and input hashes for the seven unscored attempts. [The verifier](../../../Research/ProjectOutcomes/exclusions.py) checks all stored files, any trailing attempt marker, and the completed prefixes on the five interrupted comparisons. The underlying partial trials remain intact. The reasons observed outside the stored records are operator notes. The stock correctness suite has its own logs and never contributes timings to the catalog.
+[Excluded records](exclusions.json) preserve the registration and input hashes for the eight unscored attempts. [The verifier](../../../Research/ProjectOutcomes/exclusions.py) checks all stored files, any trailing attempt marker, and the completed prefixes on the six interrupted comparisons. The underlying partial trials remain intact. The reasons observed outside the stored records are operator notes. The stock correctness suite has its own logs and never contributes timings to the catalog.
 
 ## Completed checks with failures
 
