@@ -360,6 +360,30 @@ def resident_cost(times):
             f'{times["targets"]["60"]["target_s"]:.2f} s goal. These are scenarios based on prior traces.</p></details>')
 
 
+def arithmetic_cost(times):
+    study=checked(HERE.parent/"ProjectArithmeticRates/report.json",
+                  "5ed046ab119e0e156fa9cb7f508f1a8eaa93a96c5b47bad2a828762d2eb8f146")
+    rows=[]
+    for n in ("8192","32704"):
+        x=study["lengths"][n]
+        if any(abs(x["ac_means_s"][arm]-times[n][f"mean_{arm}_s"])>1e-8 for arm in ("original","current")):
+            raise ValueError("different AC controls for arithmetic estimate")
+        goal=x["targets"]["30"]
+        rows.append([LENGTH[int(n)],f'{goal["target_s"]:.3f} s',f'{x["single_fastest_s"]:.3f} s',
+                     f'{x["cumulative_s"]:.3f} s',f'{goal["excess_s"]*1000:,.2f} ms',
+                     f'{x["targets"]["60"]["excess_s"]:.3f} s'])
+    return ('<details><summary>Would the best measured matrix rates be enough?</summary>'+
+            table(["Length","30% goal","One rate","Four rates","Over 30% goal","Over 60% goal"],rows,
+                  "Estimated arithmetic time with every other cost set to zero. One rate uses the fastest "
+                  "median for every operation. Four rates use the best median measured for each class.")+
+            '<p>At 8K, a single rate would make the 30% goal look attainable by just '
+            f'{-1000*study["lengths"]["8192"]["targets"]["30"]["single_fastest_excess_s"]:.2f} ms. '
+            'Pricing each projection type and each attention product separately reverses that result. '
+            'The calculation assumes serial work and uses small repeated input panels from different runs. '
+            'It gives no end-to-end timing or hardware limit. The next backend must show its own rate on '
+            'each real operation, then preserve the answers and active history in the full reader.</p></details>')
+
+
 def fresh(bank):
     out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
            'the timer. The goal is 60% less time than the original route at each length.</p>']
@@ -402,6 +426,7 @@ def fresh(bank):
                    'separate active-history audits matched. The same incorrect answers still count '
                    'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
+        out.append(arithmetic_cost(s["timings"]))
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
@@ -418,6 +443,55 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def background_check(name,s):
+    m=s["process"]
+    title="Verified for one session" if s["contract_verified"] else "Hold for incomplete sampling or memory"
+    rows=[]
+    for label,amount in zip(("Agent A","Agent B","Private chat","Replace chat","Read A again"),
+                             s["allocation_by_turn"],strict=True):
+        rows.append([label,f'{amount/2**20:.1f} MiB'])
+    rows.insert(4,["Release both agents",f'{s["retained_chat_bytes"]/2**20:.1f} MiB'])
+    return ('<h3>Private chat after release · 8K</h3><p><strong>'+title+'.</strong> '
+            f'All {s["matched_ids"]} predictions across {s["exact_turns"]} turns matched. '
+            f'{s["slot_checks"]} slot checks included expected absences. '
+            'The owner refused one request. A stale ticket and a replay were also denied. '
+            'The private chat survived. Its presence blocked the empty-reader path. '
+            f'A rebuilt the shared history from {s["fresh_seed_reused"]} reused rows. {link(name)}</p>'+
+            table(["Action","Reserved history after action"],rows,
+                  "An identical chat replacement still invalidates a prior ticket. These are reservations. "
+                  "A reduction in the reservation does not measure pages returned to macOS.")+
+            f'<p>Peak process sample {m["sampled_peak_bytes"]/2**30:.2f} GiB across {m["samples"]} polls '
+            f'with {m["missed_polls"]} missed. Longest gap {s["max_poll_gap_s"]:.3f} s. '
+            'The controlled denials and cache audits preclude timing or release credit.</p>')
+
+
+def retained_checks(bank):
+    labels={"layer":"First layer","decode":"After ID 8","cancel-chat":"Cancel chat after ID 4",
+            "cancel-agent":"Cancel agent after chat"}
+    rows=[]
+    observed=set()
+    for name,(kind,s,r) in bank.items():
+        if kind!="retained":
+            continue
+        m=s["process"]
+        observed.add(s["profile"])
+        rows.append([link(name,labels[s["profile"]]),str(s["matched_ids"]),
+                     "New" if s["child_commit"] else "Previous",
+                     "Both" if s["parent_commit"] else "Neither",
+                     f'{s["held"]["final"]/2**20:.1f} MiB',f'{m["sampled_peak_bytes"]/2**30:.2f} GiB',
+                     "Pass" if s["contract_verified"] else "Hold"])
+    if not rows:
+        return ""
+    return ('<h3>Interrupting a new read with chat still open · 8K</h3>'+
+            table(["Interruption","IDs matched","Chat kept","Agents saved","Reserved at end","Peak sample","Check"],rows,
+                  f'{len(observed)} of 4 distinct cases recorded. Each starts a separate process. '
+                  'The first chat was forced to 64 IDs. Its replacement stops naturally or is cancelled. ')+
+            '<p>Each case checks all three slots five times. A paused agent still holds 382.5 MiB. '
+            'The previous chat and its replacement raise the temporary reservation to 427.5 MiB. '
+            'Matching a cancelled prefix gives no credit for completing that job. '
+            'These controlled interruptions measure correctness only.</p>')
+
+
 def safety(bank):
     out = ['<p>A private sender can cancel a pending turn, revoke access or interrupt a decoder. Only completed '
            'and authorized turns may replace earlier history. The reader still uses one GPU lane.</p>']
@@ -430,6 +504,8 @@ def safety(bank):
                      str(r["exact_commits"]),str(r["nonpublications"]),f'{m["sampled_peak_bytes"]/2**30:.2f} GiB'])
     out.append(table(["Chat pickup","Attempts","IDs matched","Saved","Discarded","Peak sample"],rows))
     for name,(kind,s,r) in bank.items():
+        if kind=="background":
+            out.append(background_check(name,s))
         if kind=="dynamic":
             data = [[e["phase"].replace("_"," "),str(e["arrival"]),str(e["delivered_before_chat"]),
                      str(e["delivered_after_chat"]),"Yes" if e["native_resumed"] else "No",
@@ -442,6 +518,7 @@ def safety(bank):
                        table(["Case","Arrival ID","Before chat","After chat","Resumed","Agent / chat"],data,
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
+    out.append(retained_checks(bank))
     faults=[]
     for name,(kind,s,r) in bank.items():
         if kind=="sender-device":
@@ -750,19 +827,52 @@ def gaps(bank):
               "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
 
 
+def list_order(name,r):
+    if (r["documents"]!=1 or r["eligible_for_unseen"] or r["timing_eligible"] or
+            r["release_qualified"] or bool(r["contrasts"])!=r["complete"]):
+        raise ValueError("Invalid scope for a single seen document")
+    title='<h3>Does the omission move when the question order changes?</h3>'
+    if not r["complete"]:
+        item=r["failures"][0]
+        return (title+f'<p>Stopped at launch {item["index"]+1} of six. '
+                +escape(", ".join(item["codes"]))+'. No comparison is scored. '+link(name)+'</p>')
+    patterns={
+        "inconclusive":"The controls do not isolate a cause.",
+        "late_omission_moves_to_cedar":"Elm was correct earlier. Cedar was omitted when asked last.",
+        "early_elm_attempt_incorrect":"Elm was attempted earlier but the number was wrong.",
+        "both_correct_after_exchange":"Both the earlier Elm and final Cedar were correct after the swap."}
+    names={"original":"Original","exchange":"Elm second","sham":"Oak second"}
+    rows=[]
+    for case in r["cases"]:
+        elm=case["slots"]["Elm"]
+        rows.append([case["arm"].upper(),names[case["name"]],str(elm["slot"]),
+                     escape(elm["observed"].replace("_"," ")),str(case["correct_positions"])+" / 8",
+                     str(case["visible_ids"]),"Stop" if case["stop"] is not None else "Limit"])
+    summary=" ".join(arm.upper()+". "+patterns[r["contrasts"][arm]["pattern"]] for arm in ("g64","k32"))
+    return (title+'<p>'+summary+'</p>'+
+            table(["Profile","Question order","Elm slot","Elm response","Official fields","IDs before stop","End"],
+                  rows,"One previously used 32K logbook. Two name tokens change in each variant. "
+                  "The document and all source positions are identical.")+
+            '<p>The comparison changes the requested order and therefore the history of earlier answers. '
+            'It cannot identify a specific internal mechanism. No scores from the original study change. '
+            +link(name,"Inspect the paired control and both name swaps")+'</p>')
+
+
 def dictionary_audit(name, r):
     rows = []
     for job in r["rows"]:
         ids = str(job["matching_ids"])+" of 64" if "matching_ids" in job else "Unknown"
         gap = f'{job["max_gap_s"]:.6f} s' if "max_gap_s" in job else "Unknown"
         result = ", ".join(job["codes"]) if job["codes"] else "Matched"
-        rows.append([escape(job["arm"].title()),ids,gap,escape(result)])
+        fields=str(job["correct"])+" / 8" if "correct" in job else "Unknown"
+        peak=f'{job["sampled_peak_bytes"]/2**30:.2f} GiB' if job.get("sampled_peak_bytes") else "Unknown"
+        rows.append([escape(job["arm"].title()),ids,fields,gap,peak,escape(result)])
     outcome = ("Both launches matched their 64 reference predictions and the active prompt and final caches."
                if r["dictionary_pair_matched"] else "This separate observation stopped on a failed check.")
     return ('<h3>Dictionary follow-up · diagnostic only</h3><p>'+outcome+' '+
             'The original fourth reference remains unverified. A new observation cannot establish '
             'why that process failed. No timing or release decision changes. '+link(name)+'</p>'+
-            table(["Route","Anchored IDs","Longest poll interval","Observation"],rows,
+            table(["Route","Anchored IDs","Fields","Longest poll interval","Sampled peak","Observation"],rows,
                   "One previously seen 32K prompt. The native route must match the prior successful native audit. "
                   "The reference must match the new native audit. A gap above 1.5 s fails coverage."))
 
@@ -1142,6 +1252,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="list-order":
+            out.append(list_order(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

@@ -143,12 +143,42 @@ class Report(unittest.TestCase):
         for text in ("Held","context_16k speed","No floor","2,890","29.4%","4 of five","0.9680×"):
             self.assertIn(text,view)
 
+    def test_retained_chat_status_and_old_state(self):
+        self.assertEqual(R["retained_checks"]({}),"")
+        case=dict(profile="cancel-chat",matched_ids=180,child_commit=False,parent_commit=True,
+                  held=dict(final=542638080),process=dict(sampled_peak_bytes=11<<30),contract_verified=True)
+        other=dict(case,profile="cancel-agent",matched_ids=135,child_commit=True,parent_commit=False,
+                   held=dict(final=23592960),contract_verified=False)
+        view=R["retained_checks"]({"t":("retained",case,{}),"a":("retained",other,{})})
+        for term in ("2 of 4","Previous","Both","Neither","22.5 MiB","517.5 MiB","11.00 GiB","Pass","Hold"):
+            self.assertIn(term,view)
+
+    def test_background_contract_ledger(self):
+        s=dict(matched_ids=98,exact_turns=5,slot_checks=18,fresh_seed_reused=0,
+               allocation_by_turn=[401080320,519045120,542638080,542638080,424673280],
+               retained_chat_bytes=23592960,max_poll_gap_s=.9,contract_verified=False,
+               process=dict(sampled_peak_bytes=11<<30,samples=81,missed_polls=1))
+        view=R["background_check"]("fake",s)
+        for value in ("98 predictions","Hold","517.5 MiB","22.5 MiB","405.0 MiB","0 reused rows","1 missed"):
+            self.assertIn(value,view)
+        self.assertNotIn("Verified for one session",view)
+        with self.assertRaises(ValueError):
+            R["background_check"]("bad",dict(s,allocation_by_turn=[]))
+
     def test_fresh_controls(self):
         html=R["fresh"](self.bank)
         for term in ("2.111–2.140×","6.436–7.283×","4 of 4 pairs","1,024 timed predictions",
                      "4 separate active-history audits","15 of 16","4 of 16","10.95 GiB"):
             self.assertIn(term,html)
         self.assertNotIn("pending",html)
+
+    def test_timing_is_separate_from_arithmetic_sensitivity(self):
+        times=self.bank["ac-02"][1]["timings"]
+        view=R["arithmetic_cost"](times)
+        for term in ("7.373 s","39.275 s","148.52 ms","1,295.92 ms","2.16 ms","hardware limit"):
+            self.assertIn(term,view)
+        with self.assertRaisesRegex(ValueError,"different AC controls"):
+            R["arithmetic_cost"]({**times,"8192":dict(times["8192"],mean_original_s=1)})
 
     def test_cross_study_evidence(self):
         for value in ("1.80×","1.83×","29.07 s","29.41 s","585 resident calls",
@@ -204,6 +234,39 @@ class Report(unittest.TestCase):
             self.assertIn(text,report)
         s.update(advance_primary=False,all_exact=False,advance_lengths=[])
         self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
+
+    def test_dictionary_is_distinct_from_failed_timing_study(self):
+        _,_,audit=self.bank["dictionary-01"]
+        _,_,stopped=self.bank["fast-k32-01"]
+        self.assertFalse(stopped["complete"])
+        self.assertTrue(audit["dictionary_pair_matched"] and audit["original_failure_preserved"])
+        self.assertFalse(audit["timing_eligible"] or audit["release_qualified"])
+        self.assertEqual(audit["rows"][0]["cache"],audit["rows"][1]["cache"])
+        view=R["dictionary_audit"]("dictionary-01",audit)
+        for item in ("11.02 GiB","10.70 GiB","0.809674 s","0.883814 s","diagnostic only"):
+            self.assertIn(item,view)
+        self.assertEqual(view.count("<td>8 / 8</td>"),2)
+
+    def test_station_exchange_is_one_unscored_document(self):
+        r=dict(documents=1,release_qualified=False,timing_eligible=False,eligible_for_unseen=False,
+               complete=False,failures=[dict(index=3,codes=["anchor_drift"])],contrasts={})
+        h=R["list_order"]("x",r)
+        self.assertIn("launch 4 of six",h)
+        self.assertIn("No comparison is scored",h)
+        cases=[dict(arm=arm,name=question,slots=dict(Elm=dict(slot=2 if question=="exchange" else 8,
+                  observed="correct" if question=="exchange" else "absent")),
+                  correct_positions=7,visible_ids=48,stop=151645)
+               for question in ("original","exchange","sham") for arm in ("g64","k32")]
+        r.update(complete=True,failures=[],cases=cases,contrasts=dict(
+            g64=dict(pattern="inconclusive"),k32=dict(pattern="late_omission_moves_to_cedar")))
+        h=R["list_order"]("x",r)
+        self.assertIn("do not isolate a cause",h)
+        self.assertIn("Cedar was omitted when asked last",h)
+        self.assertIn("No scores from the original study change",h)
+        self.assertEqual(h.count("<td>7 / 8</td>"),6)
+        for change in (dict(documents=6),dict(timing_eligible=True),dict(complete=False)):
+            with self.assertRaises(ValueError):
+                R["list_order"]("x",dict(r,**change))
 
     def test_planned_input_does_not_hide_new_deferrals(self):
         detail=R["ordering"]()
