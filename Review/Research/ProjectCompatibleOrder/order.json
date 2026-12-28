@@ -1,0 +1,701 @@
+{
+  "ceiling_bytes": 2684354560,
+  "corpus": "763029da51d7971e701fbdffd7cd2b78a6c91be1ee2506832f394eeeea858019",
+  "extra_input_limit": 4096,
+  "layouts": [
+    {
+      "base": 8192,
+      "cap": 6144,
+      "distinct_pair_matches": 16,
+      "layout": "ticket",
+      "original": {
+        "blocked": {
+          "admitted_peak_with_reserve_bytes": 778567680,
+          "covered_rows": [
+            0,
+            4644,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 0,
+          "hits": 1,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 660602880,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 778567680,
+          "misses": 7,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 94461,
+          "saved_ids": 0
+        },
+        "bounded": {
+          "admitted_peak_with_reserve_bytes": 778567680,
+          "covered_rows": [
+            0,
+            4644,
+            4638,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayed_jobs": 6,
+          "denied_then_private": 0,
+          "hits": 2,
+          "max_extra_prior_input_ids": 1544,
+          "max_held_after_commit_bytes": 660602880,
+          "max_later_places": 1,
+          "max_requested_pair_bytes": 778567680,
+          "misses": 6,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            11,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 89823,
+          "saved_ids": 4638
+        },
+        "fifo": {
+          "admitted_peak_with_reserve_bytes": 778567680,
+          "covered_rows": [
+            0,
+            4644,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 0,
+          "hits": 1,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 660602880,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 778567680,
+          "misses": 7,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 94461,
+          "saved_ids": 0
+        }
+      },
+      "rotations_and_reversals": {
+        "blocked": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 0,
+          "hits": 16,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        },
+        "bounded": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 24,
+          "hits": 47,
+          "max_extra_prior_input_ids": 1547,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            9282
+          ],
+          "unchanged": 8
+        },
+        "fifo": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 0,
+          "hits": 16,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        }
+      }
+    },
+    {
+      "base": 8192,
+      "cap": 6144,
+      "distinct_pair_matches": 20,
+      "layout": "with_notes",
+      "original": {
+        "blocked": {
+          "admitted_peak_with_reserve_bytes": 943718400,
+          "covered_rows": [
+            0,
+            6135,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4926
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 0,
+          "hits": 2,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 825753600,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 943718400,
+          "misses": 6,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 119836,
+          "saved_ids": 0
+        },
+        "bounded": {
+          "admitted_peak_with_reserve_bytes": 943718400,
+          "covered_rows": [
+            0,
+            6135,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4926
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 0,
+          "hits": 2,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 825753600,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 943718400,
+          "misses": 6,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 119836,
+          "saved_ids": 0
+        },
+        "fifo": {
+          "admitted_peak_with_reserve_bytes": 943718400,
+          "covered_rows": [
+            0,
+            6135,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4926
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 0,
+          "hits": 2,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 825753600,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 943718400,
+          "misses": 6,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 119836,
+          "saved_ids": 0
+        }
+      },
+      "rotations_and_reversals": {
+        "blocked": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 0,
+          "hits": 32,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        },
+        "bounded": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 14,
+          "hits": 66,
+          "max_extra_prior_input_ids": 2043,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            17190
+          ],
+          "unchanged": 18
+        },
+        "fifo": {
+          "denied_then_private": 0,
+          "fewer_input_ids": 0,
+          "hits": 32,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        }
+      }
+    },
+    {
+      "base": 32704,
+      "cap": 30660,
+      "distinct_pair_matches": 74,
+      "layout": "ticket",
+      "original": {
+        "blocked": {
+          "admitted_peak_with_reserve_bytes": 1698693120,
+          "covered_rows": [
+            28658,
+            28672,
+            28658,
+            28672,
+            0,
+            0,
+            28815,
+            0
+          ],
+          "delayed_jobs": 2,
+          "denied_then_private": 3,
+          "hits": 5,
+          "max_extra_prior_input_ids": 2037,
+          "max_held_after_commit_bytes": 1580728320,
+          "max_later_places": 1,
+          "max_requested_pair_bytes": 3019898880,
+          "misses": 3,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            5,
+            6,
+            8,
+            9,
+            10,
+            11,
+            12,
+            15,
+            13,
+            14
+          ],
+          "processed_ids": 347886,
+          "saved_ids": 86145
+        },
+        "bounded": {
+          "admitted_peak_with_reserve_bytes": 1698693120,
+          "covered_rows": [
+            28658,
+            28672,
+            28658,
+            28672,
+            0,
+            0,
+            28815,
+            0
+          ],
+          "delayed_jobs": 2,
+          "denied_then_private": 3,
+          "hits": 5,
+          "max_extra_prior_input_ids": 2037,
+          "max_held_after_commit_bytes": 1580728320,
+          "max_later_places": 1,
+          "max_requested_pair_bytes": 3019898880,
+          "misses": 3,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            5,
+            6,
+            8,
+            9,
+            10,
+            11,
+            12,
+            15,
+            13,
+            14
+          ],
+          "processed_ids": 347886,
+          "saved_ids": 86145
+        },
+        "fifo": {
+          "admitted_peak_with_reserve_bytes": 1698693120,
+          "covered_rows": [
+            28658,
+            28672,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 6,
+          "hits": 2,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 1580728320,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 3019898880,
+          "misses": 6,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 434031,
+          "saved_ids": 0
+        }
+      },
+      "rotations_and_reversals": {
+        "blocked": {
+          "denied_then_private": 124,
+          "fewer_input_ids": 32,
+          "hits": 132,
+          "max_extra_prior_input_ids": 2043,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            28658,
+            86145
+          ],
+          "unchanged": 0
+        },
+        "bounded": {
+          "denied_then_private": 124,
+          "fewer_input_ids": 32,
+          "hits": 132,
+          "max_extra_prior_input_ids": 2043,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            28658,
+            86145
+          ],
+          "unchanged": 0
+        },
+        "fifo": {
+          "denied_then_private": 208,
+          "fewer_input_ids": 0,
+          "hits": 48,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        }
+      }
+    },
+    {
+      "base": 32704,
+      "cap": 30660,
+      "distinct_pair_matches": 78,
+      "layout": "with_notes",
+      "original": {
+        "blocked": {
+          "admitted_peak_with_reserve_bytes": 1887436800,
+          "covered_rows": [
+            30645,
+            30660,
+            30645,
+            30660,
+            0,
+            0,
+            0,
+            28630
+          ],
+          "delayed_jobs": 2,
+          "denied_then_private": 3,
+          "hits": 5,
+          "max_extra_prior_input_ids": 2033,
+          "max_held_after_commit_bytes": 1769472000,
+          "max_later_places": 1,
+          "max_requested_pair_bytes": 3185049600,
+          "misses": 3,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            5,
+            6,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 371849,
+          "saved_ids": 61305
+        },
+        "bounded": {
+          "admitted_peak_with_reserve_bytes": 1887436800,
+          "covered_rows": [
+            30645,
+            30660,
+            30645,
+            30660,
+            0,
+            0,
+            0,
+            28630
+          ],
+          "delayed_jobs": 2,
+          "denied_then_private": 3,
+          "hits": 5,
+          "max_extra_prior_input_ids": 2033,
+          "max_held_after_commit_bytes": 1769472000,
+          "max_later_places": 1,
+          "max_requested_pair_bytes": 3185049600,
+          "misses": 3,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            5,
+            6,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 371849,
+          "saved_ids": 61305
+        },
+        "fifo": {
+          "admitted_peak_with_reserve_bytes": 1887436800,
+          "covered_rows": [
+            30645,
+            30660,
+            0,
+            0,
+            0,
+            0,
+            0,
+            28630
+          ],
+          "delayed_jobs": 0,
+          "denied_then_private": 5,
+          "hits": 3,
+          "max_extra_prior_input_ids": 0,
+          "max_held_after_commit_bytes": 1769472000,
+          "max_later_places": 0,
+          "max_requested_pair_bytes": 3185049600,
+          "misses": 5,
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "processed_ids": 433154,
+          "saved_ids": 0
+        }
+      },
+      "rotations_and_reversals": {
+        "blocked": {
+          "denied_then_private": 108,
+          "fewer_input_ids": 30,
+          "hits": 148,
+          "max_extra_prior_input_ids": 2039,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            120580
+          ],
+          "unchanged": 2
+        },
+        "bounded": {
+          "denied_then_private": 108,
+          "fewer_input_ids": 30,
+          "hits": 148,
+          "max_extra_prior_input_ids": 2039,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            120580
+          ],
+          "unchanged": 2
+        },
+        "fifo": {
+          "denied_then_private": 192,
+          "fewer_input_ids": 0,
+          "hits": 64,
+          "max_extra_prior_input_ids": 0,
+          "more_input_ids": 0,
+          "orders": 32,
+          "saved_ids_range": [
+            0,
+            0
+          ],
+          "unchanged": 32
+        }
+      }
+    }
+  ],
+  "prior_chat_bytes": 23592960,
+  "release_qualified": false,
+  "reserve_bytes": 117964800,
+  "row_bytes": 46080,
+  "schema": 1,
+  "window": 8
+}

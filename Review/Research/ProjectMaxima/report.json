@@ -1,0 +1,56 @@
+{
+  "arithmetic": {
+    "left_tie_words_original_and_unguarded": [
+      "80000000",
+      "00000000"
+    ],
+    "normal_grid_cases": 19683,
+    "rejected_group_cases": 1344
+  },
+  "conditional": {
+    "exclusive": {
+      "goal_sixty_s": 21.7022025876,
+      "helper_gap_pct_of_resident": 16.191152704443862,
+      "required_row_max_share_pct_for_ten_pct_operator": 20.34797533098047,
+      "required_row_max_share_pct_for_thirty_pct_goal": 90.7396928673022,
+      "required_row_max_share_pct_for_three_pct_prompt": 17.258152587,
+      "zero_resident_floor_s": 29.41475391949801
+    },
+    "inclusive": {
+      "goal_sixty_s": 21.7022025876,
+      "helper_gap_pct_of_resident": 18.01874326137284,
+      "required_row_max_share_pct_for_ten_pct_operator": 20.34063619786846,
+      "required_row_max_share_pct_for_thirty_pct_goal": 88.76096375725858,
+      "required_row_max_share_pct_for_three_pct_prompt": 16.881810020363687,
+      "zero_resident_floor_s": 29.065280883294697
+    }
+  },
+  "decision": "No dispatch. Row-maximum time, guard coverage and net savings unmeasured.",
+  "inputs": {
+    "Research/ProjectAttentionBudget/report.json": "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27",
+    "Research/ProjectHistoryBudget/report.json": "d7f5093149b181e309c9c50adb43f3c7f9eebae382879bc619c28c9bced24f3e",
+    "docs/prefill/metal-core/holdout/plan.json": "0c31c576c31e2136f26ed516258a10a08a49a8d3bf1666d71d8f348e61187b82",
+    "docs/prefill/project-cycle/evidence/tail-32704/records/dictionary-gpu-32704.metal.json": "bf67af6f0b51126d654165b5af3e5135bde618fa340bb93788d71370941fadd0"
+  },
+  "logical_counts": {
+    "edge_threadgroup_visits": 2193360,
+    "eligible_simd_visits_before_guard": 1608603360,
+    "exponent_fields_to_test": 308851845120,
+    "full_slab_threadgroup_visits": 405500160,
+    "group_votes": 1608603360,
+    "max_lane_maxima_removed": 205901230080,
+    "max_lane_shuffles_removed": 205901230080,
+    "padded_simd_visits_excluded": 13397280
+  },
+  "optional_header_checked": false,
+  "schema": 1,
+  "source_sha256": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+  "timing": {
+    "exclusive_ns": 15632578162,
+    "host_open_including_throttle_ns": 14047656972,
+    "inclusive_ns": 15981071871,
+    "next_chunk_input_overlap_ns": 348493709,
+    "overlap_count": 14,
+    "submission_ns": 29301664
+  }
+}

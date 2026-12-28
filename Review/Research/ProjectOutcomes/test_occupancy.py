@@ -35,6 +35,16 @@ class Occupancy(unittest.TestCase):
         del evidence["00.review.json"]
         self.assertEqual(capture("dictionary",evidence)[1]["occupancy"]["windows"],[])
 
+    def test_synthetic_clocks_do_not_count_as_new_requests(self):
+        paths={"records/clock.json":dict(elapsed_ns=9)}
+        kinds=["short-rows","word-decode"]
+        output=M["combine"]({k:capture(k,paths) for k in kinds})
+        self.assertEqual((output["dated"],output["undated"],output["total_ns"]),(0,2,18))
+        self.assertEqual(output["groups"],{"Short attention probes":[1,9],"Matrix probes":[1,9]})
+        for k in kinds:
+            with self.assertRaises(ValueError):
+                capture(k,{})
+
     def test_overlap(self):
         x=capture("combined",{"00.json":dict(started_ns=200,ended_ns=400,elapsed_ns=200)})
         with self.assertRaisesRegex(ValueError,"overlapping"):

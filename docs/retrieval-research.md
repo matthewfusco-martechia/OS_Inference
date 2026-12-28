@@ -23,3 +23,9 @@ The [offline diagnosis](../Review/Research/ProjectFastFailure/README.md) demonst
 The [matched-question audit](../Review/Research/ProjectQualitySplit/README.md) verifies the same prompts, model inputs and all 64 original G64 predictions on the two shared questions. Their score rose from 4 to 15 of 16 fields under the original rule. Six improvements came from fixing a shift after one malformed number. One number moved into the correct slot. Four missing codes newly appeared. Exact answers rose from zero to one of two. Count the two questions once. The binaries differ, and these records cannot establish identical cache bytes across the two studies.
 
 The [single-prompt follow-up](../Review/Research/ProjectDictionaryAudit/README.md) can retain redacted evidence before the final verification check. Even a successful pair cannot complete the stopped study.
+
+## Separate dictionary check and request order
+
+On [one 32K dictionary](../Review/docs/prefill/project-cycle2/evidence/dictionary-01/verified.json), both readers returned all eight fields, matched 64 predictions and agreed on all active cache bytes after the read and after generation. The two traces had 148 successful samples and no missed polls. This completes a separate correctness check. The interrupted study remains excluded and provides no speed comparison.
+
+The [next diagnostic](../Review/Research/ProjectListOrder/README.md) uses a previously seen logbook. Two name swaps isolate whether the missing field follows its position in the question. Those edits carry no credit on the unseen panel.

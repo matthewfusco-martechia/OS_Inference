@@ -275,9 +275,44 @@ def allocations():
             '<a href="README.md">Review memory accounting</a>.</p></details>')
 
 
+def ordering():
+    folder=HERE.parent/"ProjectCompatibleOrder"
+    plan=checked(folder/"order.json","09e25403a81b2d01c409f865c4934120f57cdc3993269a853332923586edeceb")
+    native=checked(folder/"verify.json","01939c708abd346c218f67457309f98a44e18febfc75acbe1119af8d03afc8e5")
+    if (plan["corpus"]!=native["corpus"] or native["policy"]!="blocked" or
+            native["release_qualified"] or plan["release_qualified"]):
+        raise ValueError("Inconsistent scheduling study")
+    rows=[]
+    for layout,observed in zip(plan["layouts"],native["layouts"],strict=True):
+        if any(layout[key]!=observed[key] for key in ("base","layout")):
+            raise ValueError("Mismatched request groups")
+        before=layout["original"]["fifo"]
+        after=layout["original"]["blocked"]
+        label="notes" if layout["layout"]=="with_notes" else "ticket"
+        deferred=lambda r:r["denied_then_private"]
+        if [deferred(before),deferred(after)]!=[len(observed["recorded_"+k+"_retry_ids"]) for k in ("fifo","blocked")]:
+            raise ValueError("Different private retries")
+        rows.append([LENGTH[layout["base"]]+" "+label,
+                     f'{before["hits"]} → {after["hits"]}',
+                     f'{deferred(before)} → {deferred(after)}',
+                     f'{after["saved_ids"]:,}',
+                     f'{after["admitted_peak_with_reserve_bytes"]/2**20:,.1f}',
+                     f'{observed["orders_with_new_retry"]}/32'])
+    return ('<details><summary>Would changing the request order let more agents share?</summary>'+
+            table(["Layout","Hits","Deferrals","Input IDs avoided","Reserved MiB","Orders shifting a retry"],rows,
+                  "Offline projection. Eight pairs of independent tasks per layout, in arrival order and "
+                  "then with reordering only on a denied second request. Every private retry is charged.")+
+            f'<p>The C++ budget checks matched all {native["matched_pairs"]:,} pairs in '
+            f'{native["matched_orders"]} simulated orders. The last column counts rotations and reversals '
+            'where at least one request would now have to wait for a release. For example, ticket 14 '
+            'became a new retry in the recorded 32K ticket order despite three fewer deferrals overall. '
+            'The calculation assumes an explicit release while keeping chat. It measures neither elapsed '
+            'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
+
+
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
-              "producers":"Dedicated weight unpacking"}
+              "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
     vals = []
     for name,(kind,s,r) in bank.items():
         if kind not in labels:
@@ -286,12 +321,12 @@ def probes(bank):
         for n in ("8192","32704"):
             entry = s["lengths"][n]
             arm = "block" if kind=="device" else "all"
-            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm]["saved_pct"]
-            values.append(delta(gain))
+            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm].get("saved_pct")
+            values.append(delta(gain) if gain is not None else "Ineligible")
         advance = s["advance"] if kind=="overlap" else s["advance_primary"]
         exact = s["exact"] if kind=="overlap" else s["primary_exact"]
         verdict = "Next test" if advance else "Reject"
-        if kind=="producers":
+        if kind in ("producers","word-decode"):
             exact=s["all_exact"]
             if advance:
                 verdict="Test "+", ".join(LENGTH[n] for n in s["advance_lengths"])
@@ -715,19 +750,52 @@ def gaps(bank):
               "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
 
 
+def list_order(name,r):
+    if (r["documents"]!=1 or r["eligible_for_unseen"] or r["timing_eligible"] or
+            r["release_qualified"] or bool(r["contrasts"])!=r["complete"]):
+        raise ValueError("Invalid scope for a single seen document")
+    title='<h3>Does the omission move when the question order changes?</h3>'
+    if not r["complete"]:
+        item=r["failures"][0]
+        return (title+f'<p>Stopped at launch {item["index"]+1} of six. '
+                +escape(", ".join(item["codes"]))+'. No comparison is scored. '+link(name)+'</p>')
+    patterns={
+        "inconclusive":"The controls do not isolate a cause.",
+        "late_omission_moves_to_cedar":"Elm was correct earlier. Cedar was omitted when asked last.",
+        "early_elm_attempt_incorrect":"Elm was attempted earlier but the number was wrong.",
+        "both_correct_after_exchange":"Both the earlier Elm and final Cedar were correct after the swap."}
+    names={"original":"Original","exchange":"Elm second","sham":"Oak second"}
+    rows=[]
+    for case in r["cases"]:
+        elm=case["slots"]["Elm"]
+        rows.append([case["arm"].upper(),names[case["name"]],str(elm["slot"]),
+                     escape(elm["observed"].replace("_"," ")),str(case["correct_positions"])+" / 8",
+                     str(case["visible_ids"]),"Stop" if case["stop"] is not None else "Limit"])
+    summary=" ".join(arm.upper()+". "+patterns[r["contrasts"][arm]["pattern"]] for arm in ("g64","k32"))
+    return (title+'<p>'+summary+'</p>'+
+            table(["Profile","Question order","Elm slot","Elm response","Official fields","IDs before stop","End"],
+                  rows,"One previously used 32K logbook. Two name tokens change in each variant. "
+                  "The document and all source positions are identical.")+
+            '<p>The comparison changes the requested order and therefore the history of earlier answers. '
+            'It cannot identify a specific internal mechanism. No scores from the original study change. '
+            +link(name,"Inspect the paired control and both name swaps")+'</p>')
+
+
 def dictionary_audit(name, r):
     rows = []
     for job in r["rows"]:
         ids = str(job["matching_ids"])+" of 64" if "matching_ids" in job else "Unknown"
         gap = f'{job["max_gap_s"]:.6f} s' if "max_gap_s" in job else "Unknown"
         result = ", ".join(job["codes"]) if job["codes"] else "Matched"
-        rows.append([escape(job["arm"].title()),ids,gap,escape(result)])
+        fields=str(job["correct"])+" / 8" if "correct" in job else "Unknown"
+        peak=f'{job["sampled_peak_bytes"]/2**30:.2f} GiB' if job.get("sampled_peak_bytes") else "Unknown"
+        rows.append([escape(job["arm"].title()),ids,fields,gap,peak,escape(result)])
     outcome = ("Both launches matched their 64 reference predictions and the active prompt and final caches."
                if r["dictionary_pair_matched"] else "This separate observation stopped on a failed check.")
     return ('<h3>Dictionary follow-up · diagnostic only</h3><p>'+outcome+' '+
             'The original fourth reference remains unverified. A new observation cannot establish '
             'why that process failed. No timing or release decision changes. '+link(name)+'</p>'+
-            table(["Route","Anchored IDs","Longest poll interval","Observation"],rows,
+            table(["Route","Anchored IDs","Fields","Longest poll interval","Sampled peak","Observation"],rows,
                   "One previously seen 32K prompt. The native route must match the prior successful native audit. "
                   "The reference must match the new native audit. A gap above 1.5 s fails coverage."))
 
@@ -1107,6 +1175,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="list-order":
+            out.append(list_order(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
@@ -1281,6 +1351,11 @@ def decoder_screen(name,r):
                     str(v["prelaunch_gpu_above_15"]),str(v["missing_prelaunch_gpu"])])
     splits=r["by_first"]
     omission=r["omit_one_mean_saved_us"]
+    first_wins=sum(p["first_id_delta_ms"]<0 for p in r["pairs"])
+    last_wins=sum(p["last_id_delta_ms"]<0 for p in r["pairs"])
+    decode_ms=r["mean_last_id_delta_ms"]-r["mean_first_id_delta_ms"]
+    if abs(decode_ms + 63*r["mean_saved_us"]/1000)>1e-6:
+        raise ValueError("Decode and callback clocks disagree")
     return (f'<h3>16K generation with the new merge · {status}</h3>'+
             table(["Kernel","Mean time per ID","Peak footprint","GPU above 15%","GPU unknown"],rows,
                   "One executable, six matched pairs in alternating order on one repeated prompt. "
@@ -1292,6 +1367,11 @@ def decoder_screen(name,r):
             f'Omitting one pair at a time gave {min(omission):+.2f} to {max(omission):+.2f} µs. '
             f'The minimum for both mean and median was {float(r["historical"]["floor_gap_us_per_id"]):.2f} µs, '
             'the size of the earlier shortfall against MLX. The original failures stand.</p>'
+            f'<p>Relative to the original, the first ID changed by {r["mean_first_id_delta_ms"]:+.2f} ms '
+            f'({first_wins} of six sooner), the next 63 by {decode_ms:+.2f} ms combined, and the final ID '
+            f'by {r["mean_last_id_delta_ms"]:+.2f} ms overall ({last_wins} of six sooner). '
+            'The merge runs after the first ID. Differences before it indicate variation elsewhere. '
+            'The GPU snapshots cannot identify the cause.</p>'
             f'<p>All {r["matched_ids"]:,} IDs matched, including the coding and 32K fallback checks. '
             f'The engine recorded {r["dispatches"]:,} shuffle dispatches. In the 16K test, 59 of 63 '
             'decode intervals follow the first stop. This measures forced generation on one input. '
@@ -1299,11 +1379,33 @@ def decoder_screen(name,r):
             +link(name,"See the paired decoder report")+'</p>')
 
 
+def short_rows(name,r):
+    results=r["shapes"]
+    if r["release_qualified"] or results["42"]["advance_to_separate_trial"]:
+        raise ValueError("Short attention scope changed")
+    rows=[]
+    for q,label in (("26","Follow-up, 26 new IDs"),("42","Coding, 42 IDs")):
+        t=results[q]
+        rows.append([label,f'{t["stock_ms"]:.3f} ms',f'{t["trimmed_ms"]:.3f} ms',
+                     delta(t["saved_pct"]),f'{t["wins"]}/8',f'{t["compared_bf16"]:,}'])
+    status="Test a full follow-up" if results["26"]["advance_to_separate_trial"] else "Hold"
+    return (f'<details><summary>Skipping empty attention groups · {status}</summary>'+
+            table(["Synthetic batch","Standard","Fewer groups","Time change","Wins","BF16 matches"],
+                  rows,"Median GPU time for 40 repeated dispatches. Negative changes mean less time.")+
+            '<p>Only the 26 new queries against 16,388 retained IDs can advance. The coding shape '
+            'is a control. This isolates attention with repeated inputs. It gives no first-token '
+            'measurement for a conversation or a fresh 8K or 32K document. '
+            +link(name,"Inspect the dispatch timings")+'</p></details>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
         if kind=="shuffle-run":
             out.append(decoder_screen(name,r))
+            continue
+        if kind=="short-rows":
+            out.append(short_rows(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))
@@ -1372,7 +1474,7 @@ def render(bank,pin):
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 
