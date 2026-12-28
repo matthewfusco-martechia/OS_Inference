@@ -6,6 +6,9 @@
 #ifdef OS_PROJECT_WARM
 #include "WarmRing.h"
 #endif
+#ifdef OS_PROJECT_VETO
+#include "BeforeCommit.hpp"
+#endif
 
 namespace oscilla::dynamic {
 
@@ -41,6 +44,9 @@ bool run(GPU& gpu, bool& session, bool& decoding, uint32_t count, uint32_t first
     if (initialDepth != 1 && initialDepth != 2)
         throw std::invalid_argument("Invalid research ring depth");
     trace.initial = trace.resumed = {};
+#ifdef OS_PROJECT_VETO
+    startAttempts(trace, limit);
+#endif
 #else
     constexpr uint32_t initialDepth = 2;
 #endif
@@ -75,7 +81,18 @@ bool run(GPU& gpu, bool& session, bool& decoding, uint32_t count, uint32_t first
                 // arrives. Stop feeding the ring, then consume that result
                 // exactly once unless a real stop or cancellation intervenes.
                 while ((!initial || !requested) && queued < steps && queued < i + depth) {
+#ifdef OS_PROJECT_VETO
+                    const auto position = start + queued;
+                    if (!submitStep(gpu, trace, pending, initial, position,
+                                    position - count + 1, queued, i, emitted)) {
+                        // Depth one, no command was enqueued. Leave the seed,
+                        // position, counters and cache at the last delivered ID.
+                        requested = emitted;
+                        break;
+                    }
+#else
                     gpu.submit(start + queued, queued);
+#endif
                     ++queued;
 #ifdef OS_PROJECT_WARM
                     ++stats.submitted;

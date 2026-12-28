@@ -23,20 +23,32 @@ final class WarmTrace {
     private(set) var depth = 2
     private var accepting: Bool?
     private var counts: (OscWarmSegment, OscWarmSegment)?
+#if OS_PROJECT_VETO
+    private let veto = VetoLog()
+#endif
 
     func begin(_ bridge: DynamicBridge, accepting: Bool) throws -> UnsafeMutablePointer<OscDynamicContext> {
         guard self.accepting == nil else { throw LiveError.boundary }
         let selected = try WarmMode.selection.get()
+#if OS_PROJECT_VETO
+        let arm = try VetoArm.selected.get()
+#endif
         self.accepting = accepting
         depth = accepting && selected == .one ? 1 : 2
         let input = UnsafeMutablePointer<OscDynamicContext>.allocate(capacity: 1)
         input.initialize(to: OscDynamicContext())
         input.pointee.receiver = Unmanaged.passUnretained(bridge).toOpaque()
         input.pointee.depth = UInt32(depth)
+#if OS_PROJECT_VETO
+        veto.bind(input, arm: arm)
+#endif
         return input
     }
 
     func finish(_ context: UnsafeMutablePointer<OscDynamicContext>) {
+#if OS_PROJECT_VETO
+        veto.finish(context)
+#endif
         counts = (context.pointee.initial, context.pointee.resumed)
         context.deinitialize(count: 1)
         context.deallocate()
@@ -47,8 +59,15 @@ final class WarmTrace {
         func part(_ s: OscWarmSegment) -> [String: UInt32] {
             ["submitted": s.submitted, "waited": s.waited, "max_inflight": s.max_inflight]
         }
-        return ["slot": slot, "accepting": accepting, "depth": depth,
-                "initial": part(counts.0), "resumed": part(counts.1)]
+        let result: Evidence = ["slot": slot, "accepting": accepting, "depth": depth,
+                                "initial": part(counts.0), "resumed": part(counts.1)]
+#if OS_PROJECT_VETO
+        var measured = result
+        measured["veto"] = try veto.evidence()
+        return measured
+#else
+        return result
+#endif
     }
 }
 #endif

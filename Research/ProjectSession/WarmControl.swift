@@ -80,8 +80,16 @@ struct WarmControl {
             "ring": mode.rawValue, "preload": proof, "before": before, "after": after,
             "decoders": decoders,
         ]
+#if OS_PROJECT_VETO
+        guard mode == .one else { throw LiveError.boundary }
+        var measured = report
+        measured["arm"] = try VetoArm.selected.get().rawValue
+        var line = Data("PROJECT_VETO ".utf8)
+        line.append(try JSONSerialization.data(withJSONObject: measured, options: [.sortedKeys]))
+#else
         var line = Data("PROJECT_WARM ".utf8)
         line.append(try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]))
+#endif
         line.append(10)
         return line
     }

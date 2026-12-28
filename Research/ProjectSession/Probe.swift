@@ -97,6 +97,9 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
         #if OS_PROJECT_INTERACTIVE
         #if OS_PROJECT_WARM
         _ = try WarmMode.selection.get()
+        #if OS_PROJECT_VETO
+        _ = try VetoArm.selected.get()
+        #endif
         #endif
         #if OS_PROJECT_RELIABLE
         if CommandLine.arguments.dropFirst(3).first == "reliable" {
