@@ -2,7 +2,7 @@
 
 **Keep the standard reader and MLX fallback enabled.** Shared public history and foreground priority deserve further testing together. The short pilot finished sooner and needed less retained cache. Long-context answer quality and the tail of the chat wait still block a release. No result here enables an experimental path in Oscilla.
 
-[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md)
+[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Milestone workflow](HANDOFF.md)
 
 ## User-visible results
 
