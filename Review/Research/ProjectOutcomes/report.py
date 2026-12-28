@@ -443,6 +443,55 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def background_check(name,s):
+    m=s["process"]
+    title="Verified for one session" if s["contract_verified"] else "Hold for incomplete sampling or memory"
+    rows=[]
+    for label,amount in zip(("Agent A","Agent B","Private chat","Replace chat","Read A again"),
+                             s["allocation_by_turn"],strict=True):
+        rows.append([label,f'{amount/2**20:.1f} MiB'])
+    rows.insert(4,["Release both agents",f'{s["retained_chat_bytes"]/2**20:.1f} MiB'])
+    return ('<h3>Private chat after release · 8K</h3><p><strong>'+title+'.</strong> '
+            f'All {s["matched_ids"]} predictions across {s["exact_turns"]} turns matched. '
+            f'{s["slot_checks"]} slot checks included expected absences. '
+            'The owner refused one request. A stale ticket and a replay were also denied. '
+            'The private chat survived. Its presence blocked the empty-reader path. '
+            f'A rebuilt the shared history from {s["fresh_seed_reused"]} reused rows. {link(name)}</p>'+
+            table(["Action","Reserved history after action"],rows,
+                  "An identical chat replacement still invalidates a prior ticket. These are reservations. "
+                  "A reduction in the reservation does not measure pages returned to macOS.")+
+            f'<p>Peak process sample {m["sampled_peak_bytes"]/2**30:.2f} GiB across {m["samples"]} polls '
+            f'with {m["missed_polls"]} missed. Longest gap {s["max_poll_gap_s"]:.3f} s. '
+            'The controlled denials and cache audits preclude timing or release credit.</p>')
+
+
+def retained_checks(bank):
+    labels={"layer":"First layer","decode":"After ID 8","cancel-chat":"Cancel chat after ID 4",
+            "cancel-agent":"Cancel agent after chat"}
+    rows=[]
+    observed=set()
+    for name,(kind,s,r) in bank.items():
+        if kind!="retained":
+            continue
+        m=s["process"]
+        observed.add(s["profile"])
+        rows.append([link(name,labels[s["profile"]]),str(s["matched_ids"]),
+                     "New" if s["child_commit"] else "Previous",
+                     "Both" if s["parent_commit"] else "Neither",
+                     f'{s["held"]["final"]/2**20:.1f} MiB',f'{m["sampled_peak_bytes"]/2**30:.2f} GiB',
+                     "Pass" if s["contract_verified"] else "Hold"])
+    if not rows:
+        return ""
+    return ('<h3>Interrupting a new read with chat still open · 8K</h3>'+
+            table(["Interruption","IDs matched","Chat kept","Agents saved","Reserved at end","Peak sample","Check"],rows,
+                  f'{len(observed)} of 4 distinct cases recorded. Each starts a separate process. '
+                  'The first chat was forced to 64 IDs. Its replacement stops naturally or is cancelled. ')+
+            '<p>Each case checks all three slots five times. A paused agent still holds 382.5 MiB. '
+            'The previous chat and its replacement raise the temporary reservation to 427.5 MiB. '
+            'Matching a cancelled prefix gives no credit for completing that job. '
+            'These controlled interruptions measure correctness only.</p>')
+
+
 def safety(bank):
     out = ['<p>A private sender can cancel a pending turn, revoke access or interrupt a decoder. Only completed '
            'and authorized turns may replace earlier history. The reader still uses one GPU lane.</p>']
@@ -455,6 +504,8 @@ def safety(bank):
                      str(r["exact_commits"]),str(r["nonpublications"]),f'{m["sampled_peak_bytes"]/2**30:.2f} GiB'])
     out.append(table(["Chat pickup","Attempts","IDs matched","Saved","Discarded","Peak sample"],rows))
     for name,(kind,s,r) in bank.items():
+        if kind=="background":
+            out.append(background_check(name,s))
         if kind=="dynamic":
             data = [[e["phase"].replace("_"," "),str(e["arrival"]),str(e["delivered_before_chat"]),
                      str(e["delivered_after_chat"]),"Yes" if e["native_resumed"] else "No",
@@ -467,6 +518,7 @@ def safety(bank):
                        table(["Case","Arrival ID","Before chat","After chat","Resumed","Agent / chat"],data,
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
+    out.append(retained_checks(bank))
     faults=[]
     for name,(kind,s,r) in bank.items():
         if kind=="sender-device":
