@@ -291,6 +291,14 @@ class Report(unittest.TestCase):
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
 
+    def test_layout_rejection_cannot_claim_numerical_or_speed_results(self):
+        r=dict(failure="stopped_at_mps_layout",
+               rows=[dict(status="stopped_at_mps_layout",m=2048,k=5120,n=17408)]+
+                    [dict(status="not_run") for _ in range(7)])
+        view=R["affine_backend"]({"mock":("affine",{},r)})
+        for phrase in ("before the candidate","2,048 × 5,120 × 17,408","0 of 8","7 shapes","No candidate output"):
+            self.assertIn(phrase,view)
+
     def test_no_speed_credit_for_matrix_counterexample(self):
         content=R["fresh"](self.bank)
         self.assertIn("same seven rounded intermediate products",content)

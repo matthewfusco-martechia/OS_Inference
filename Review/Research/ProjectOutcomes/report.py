@@ -310,6 +310,27 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def affine_backend(bank):
+    out=[]
+    for name,(kind,s,r) in bank.items():
+        if kind!="affine":
+            continue
+        tested=[x for x in r["rows"] if x["status"]!="not_run"]
+        exact=sum(x["status"]=="exact" for x in tested)
+        out.append('<h3>Apple affine matrix backend</h3>')
+        if r["failure"]=="stopped_at_mps_layout":
+            x=tested[-1]
+            out.append(f'<p>Stopped before the candidate multiplication at {x["m"]:,} × {x["k"]:,} × {x["n"]:,}. '
+                       'The Metal control completed five numerical checks. The requested transposed views '
+                       'did not pass setup. No candidate output or speed was measured for this shape.</p>')
+        elif r["failure"]:
+            out.append('<p>Stopped at '+escape(r["failure"].replace("_"," "))+'.</p>')
+        out.append(f'<p>{exact} of {len(r["rows"])} shapes completed exactly. '
+                   f'{len(r["rows"])-len(tested)} shapes were never reached. '
+                   'This synthetic screen gives no model latency or quality result. '+link(name)+'</p>')
+    return "".join(out)
+
+
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
               "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
@@ -433,6 +454,7 @@ def fresh(bank):
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
+    out.append(affine_backend(bank))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
