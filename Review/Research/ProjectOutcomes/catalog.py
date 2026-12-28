@@ -35,6 +35,8 @@ KINDS = {
     "handoff":"ProjectPathCheck/handoff.py",
     "transition":"ProjectPathCheck/transition.py",
     "query":"ProjectQueryRecovery/recovery.py",
+    "background":"ProjectBackgroundCheck/study.py",
+    "retained":"ProjectRetainedCheck/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -55,11 +57,12 @@ KINDS = {
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
     "word-decode":"ProjectWordDecode/probe.py",
+    "affine":"ProjectMatrixNext/probe.py",
 }
-BLOCKS = ("device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("affine","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
-HOSTS = ("live","dynamic","reliable")
+HOSTS = ("live","dynamic","reliable","background","retained")
 SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
@@ -134,6 +137,8 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
+    elif kind=="affine":
+        check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
     elif kind=="ac":
@@ -235,6 +240,9 @@ def replay(folder,meta,tokenizer):
         check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
               parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
               "different dictionary audit parents")
+    if k=="retained":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        flags.extend(["--control",*prior(EVIDENCE,parent["pin"],parent["stamp"],("background",))])
     if k in ("panel","repeat",*LINKED_SCREEN):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
@@ -248,9 +256,25 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="retained":
+        counts={"layer":183,"decode":183,"cancel-chat":180,"cancel-agent":135}
+        check(doc["pin"]==p and doc["stamp"]==s and doc["release_qualified"] is False and
+              doc["timing_eligible"] is False and doc["slot_checks"]==15 and
+              doc["matched_ids"]==counts[doc["profile"]] and type(doc["contract_verified"]) is bool,
+              "retained interruption scope")
+    if k=="background":
+        check(doc["pin"]==p and doc["stamp"]==s and doc["release_qualified"] is False and
+              doc["timing_eligible"] is False and doc["slot_checks"]==18 and doc["matched_ids"]==98 and
+              doc["exact_turns"]==5 and doc["fresh_seed_reused"]==0 and
+              type(doc["contract_verified"]) is bool,"background release scope")
     if k=="short-rows":
         check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
               doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="affine":
+        check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["release_qualified"] is False
+              and len(doc["rows"])==8 and doc["complete"] is (doc["failure"] is None)
+              and (doc["complete"] or not any(v["advance"] for v in doc["lengths"].values())),
+              "unsupported matrix advance")
     if k=="word-decode":
         check(doc["registration"]==p and doc["evidence_sha256"]==s and
               doc["eligible_for_release"] is False,"matrix scope")

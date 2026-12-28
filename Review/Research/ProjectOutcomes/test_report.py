@@ -143,6 +143,28 @@ class Report(unittest.TestCase):
         for text in ("Held","context_16k speed","No floor","2,890","29.4%","4 of five","0.9680×"):
             self.assertIn(text,view)
 
+    def test_retained_chat_status_and_old_state(self):
+        self.assertEqual(R["retained_checks"]({}),"")
+        case=dict(profile="cancel-chat",matched_ids=180,child_commit=False,parent_commit=True,
+                  held=dict(final=542638080),process=dict(sampled_peak_bytes=11<<30),contract_verified=True)
+        other=dict(case,profile="cancel-agent",matched_ids=135,child_commit=True,parent_commit=False,
+                   held=dict(final=23592960),contract_verified=False)
+        view=R["retained_checks"]({"t":("retained",case,{}),"a":("retained",other,{})})
+        for term in ("2 of 4","Previous","Both","Neither","22.5 MiB","517.5 MiB","11.00 GiB","Pass","Hold"):
+            self.assertIn(term,view)
+
+    def test_background_contract_ledger(self):
+        s=dict(matched_ids=98,exact_turns=5,slot_checks=18,fresh_seed_reused=0,
+               allocation_by_turn=[401080320,519045120,542638080,542638080,424673280],
+               retained_chat_bytes=23592960,max_poll_gap_s=.9,contract_verified=False,
+               process=dict(sampled_peak_bytes=11<<30,samples=81,missed_polls=1))
+        view=R["background_check"]("fake",s)
+        for value in ("98 predictions","Hold","517.5 MiB","22.5 MiB","405.0 MiB","0 reused rows","1 missed"):
+            self.assertIn(value,view)
+        self.assertNotIn("Verified for one session",view)
+        with self.assertRaises(ValueError):
+            R["background_check"]("bad",dict(s,allocation_by_turn=[]))
+
     def test_fresh_controls(self):
         html=R["fresh"](self.bank)
         for term in ("2.111–2.140×","6.436–7.283×","4 of 4 pairs","1,024 timed predictions",
@@ -268,6 +290,14 @@ class Report(unittest.TestCase):
         for item in ("SIMD shuffle · Eligible to test","484 of 504","117.04 µs","474.42","357.38",
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
+
+    def test_layout_rejection_cannot_claim_numerical_or_speed_results(self):
+        r=dict(failure="stopped_at_mps_layout",
+               rows=[dict(status="stopped_at_mps_layout",m=2048,k=5120,n=17408)]+
+                    [dict(status="not_run") for _ in range(7)])
+        view=R["affine_backend"]({"mock":("affine",{},r)})
+        for phrase in ("before the candidate","2,048 × 5,120 × 17,408","0 of 8","7 shapes","No candidate output"):
+            self.assertIn(phrase,view)
 
     def test_no_speed_credit_for_matrix_counterexample(self):
         content=R["fresh"](self.bank)

@@ -35,3 +35,9 @@ A [separate calculation](../Review/Research/ProjectMaxima/README.md) identifies 
 The [four-rate calculation](../Review/Research/ProjectArithmeticRates/README.md) prices each projection and attention product at its fastest observed median from three isolated GPU studies. With every other cost free, serial arithmetic takes an estimated 7.373 s at 8K and 39.275 s at 32K. Those values exceed the 30% targets by 149 ms and 1.296 s. At 8K, applying the fastest rate to all work instead suggests a 2.16 ms pass.
 
 These scenarios use repeated panels. They cannot establish a hardware limit or predict the performance of a new backend. Measure the new operation at each real shape, require the original numerical outputs and compare complete document reads before giving speed credit.
+
+## First affine matrix layout
+
+The [first MPS layout](../Review/docs/prefill/project-cycle2/evidence/affine-01/verified.json) failed during setup on the first 2,048 × 5,120 × 17,408 product. The existing Metal path passed five numerical checks. The requested transposed views failed the layout guard. No candidate multiplication was submitted. The remaining seven shapes are untested.
+
+Retire these views. A separate contiguous layout can test the arithmetic against the archived operands. Retain the original reader and give this attempt no speed or accuracy credit.

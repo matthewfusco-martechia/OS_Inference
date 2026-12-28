@@ -310,6 +310,27 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def affine_backend(bank):
+    out=[]
+    for name,(kind,s,r) in bank.items():
+        if kind!="affine":
+            continue
+        tested=[x for x in r["rows"] if x["status"]!="not_run"]
+        exact=sum(x["status"]=="exact" for x in tested)
+        out.append('<h3>Apple affine matrix backend</h3>')
+        if r["failure"]=="stopped_at_mps_layout":
+            x=tested[-1]
+            out.append(f'<p>Stopped before the candidate multiplication at {x["m"]:,} × {x["k"]:,} × {x["n"]:,}. '
+                       'The Metal control completed five numerical checks. The requested transposed views '
+                       'did not pass setup. No candidate output or speed was measured for this shape.</p>')
+        elif r["failure"]:
+            out.append('<p>Stopped at '+escape(r["failure"].replace("_"," "))+'.</p>')
+        out.append(f'<p>{exact} of {len(r["rows"])} shapes completed exactly. '
+                   f'{len(r["rows"])-len(tested)} shapes were never reached. '
+                   'This synthetic screen gives no model latency or quality result. '+link(name)+'</p>')
+    return "".join(out)
+
+
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
               "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
@@ -433,6 +454,7 @@ def fresh(bank):
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
+    out.append(affine_backend(bank))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -441,6 +463,55 @@ def fresh(bank):
                'ProjectNextProjection proof in the research checkout for the exact inputs.</p></details>')
     out.append(packed(bank))
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
+
+
+def background_check(name,s):
+    m=s["process"]
+    title="Verified for one session" if s["contract_verified"] else "Hold for incomplete sampling or memory"
+    rows=[]
+    for label,amount in zip(("Agent A","Agent B","Private chat","Replace chat","Read A again"),
+                             s["allocation_by_turn"],strict=True):
+        rows.append([label,f'{amount/2**20:.1f} MiB'])
+    rows.insert(4,["Release both agents",f'{s["retained_chat_bytes"]/2**20:.1f} MiB'])
+    return ('<h3>Private chat after release · 8K</h3><p><strong>'+title+'.</strong> '
+            f'All {s["matched_ids"]} predictions across {s["exact_turns"]} turns matched. '
+            f'{s["slot_checks"]} slot checks included expected absences. '
+            'The owner refused one request. A stale ticket and a replay were also denied. '
+            'The private chat survived. Its presence blocked the empty-reader path. '
+            f'A rebuilt the shared history from {s["fresh_seed_reused"]} reused rows. {link(name)}</p>'+
+            table(["Action","Reserved history after action"],rows,
+                  "An identical chat replacement still invalidates a prior ticket. These are reservations. "
+                  "A reduction in the reservation does not measure pages returned to macOS.")+
+            f'<p>Peak process sample {m["sampled_peak_bytes"]/2**30:.2f} GiB across {m["samples"]} polls '
+            f'with {m["missed_polls"]} missed. Longest gap {s["max_poll_gap_s"]:.3f} s. '
+            'The controlled denials and cache audits preclude timing or release credit.</p>')
+
+
+def retained_checks(bank):
+    labels={"layer":"First layer","decode":"After ID 8","cancel-chat":"Cancel chat after ID 4",
+            "cancel-agent":"Cancel agent after chat"}
+    rows=[]
+    observed=set()
+    for name,(kind,s,r) in bank.items():
+        if kind!="retained":
+            continue
+        m=s["process"]
+        observed.add(s["profile"])
+        rows.append([link(name,labels[s["profile"]]),str(s["matched_ids"]),
+                     "New" if s["child_commit"] else "Previous",
+                     "Both" if s["parent_commit"] else "Neither",
+                     f'{s["held"]["final"]/2**20:.1f} MiB',f'{m["sampled_peak_bytes"]/2**30:.2f} GiB',
+                     "Pass" if s["contract_verified"] else "Hold"])
+    if not rows:
+        return ""
+    return ('<h3>Interrupting a new read with chat still open · 8K</h3>'+
+            table(["Interruption","IDs matched","Chat kept","Agents saved","Reserved at end","Peak sample","Check"],rows,
+                  f'{len(observed)} of 4 distinct cases recorded. Each starts a separate process. '
+                  'The first chat was forced to 64 IDs. Its replacement stops naturally or is cancelled. ')+
+            '<p>Each case checks all three slots five times. A paused agent still holds 382.5 MiB. '
+            'The previous chat and its replacement raise the temporary reservation to 427.5 MiB. '
+            'Matching a cancelled prefix gives no credit for completing that job. '
+            'These controlled interruptions measure correctness only.</p>')
 
 
 def safety(bank):
@@ -455,6 +526,8 @@ def safety(bank):
                      str(r["exact_commits"]),str(r["nonpublications"]),f'{m["sampled_peak_bytes"]/2**30:.2f} GiB'])
     out.append(table(["Chat pickup","Attempts","IDs matched","Saved","Discarded","Peak sample"],rows))
     for name,(kind,s,r) in bank.items():
+        if kind=="background":
+            out.append(background_check(name,s))
         if kind=="dynamic":
             data = [[e["phase"].replace("_"," "),str(e["arrival"]),str(e["delivered_before_chat"]),
                      str(e["delivered_after_chat"]),"Yes" if e["native_resumed"] else "No",
@@ -467,6 +540,7 @@ def safety(bank):
                        table(["Case","Arrival ID","Before chat","After chat","Resumed","Agent / chat"],data,
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
+    out.append(retained_checks(bank))
     faults=[]
     for name,(kind,s,r) in bank.items():
         if kind=="sender-device":
