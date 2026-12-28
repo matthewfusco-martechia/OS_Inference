@@ -65,6 +65,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
   "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
+  "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
+  "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py

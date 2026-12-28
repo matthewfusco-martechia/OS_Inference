@@ -29,3 +29,9 @@ A [separate calculation](../Review/Research/ProjectMaxima/README.md) identifies 
 ## The packed word result
 
 [This M5 block comparison](../Review/docs/prefill/project-cycle2/evidence/word-01/verified.json) matched 480 of 480 results. The primary path saved 2.53% at 8K and 2.71% at 32K with both launch orders favorable. Neither reached the preset 4.49% or 6.19% threshold. The projected first-token reductions are 1.69% and 1.32%. The test uses real weights with synthetic activations and measures block completion. No new first-token timing is claimed. Keep the installed loader.
+
+## Arithmetic needed for the next first-read gain
+
+The [four-rate calculation](../Review/Research/ProjectArithmeticRates/README.md) prices each projection and attention product at its fastest observed median from three isolated GPU studies. With every other cost free, serial arithmetic takes an estimated 7.373 s at 8K and 39.275 s at 32K. Those values exceed the 30% targets by 149 ms and 1.296 s. At 8K, applying the fastest rate to all work instead suggests a 2.16 ms pass.
+
+These scenarios use repeated panels. They cannot establish a hardware limit or predict the performance of a new backend. Measure the new operation at each real shape, require the original numerical outputs and compare complete document reads before giving speed credit.

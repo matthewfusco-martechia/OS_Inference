@@ -150,6 +150,14 @@ class Report(unittest.TestCase):
             self.assertIn(term,html)
         self.assertNotIn("pending",html)
 
+    def test_timing_is_separate_from_arithmetic_sensitivity(self):
+        times=self.bank["ac-02"][1]["timings"]
+        view=R["arithmetic_cost"](times)
+        for term in ("7.373 s","39.275 s","148.52 ms","1,295.92 ms","2.16 ms","hardware limit"):
+            self.assertIn(term,view)
+        with self.assertRaisesRegex(ValueError,"different AC controls"):
+            R["arithmetic_cost"]({**times,"8192":dict(times["8192"],mean_original_s=1)})
+
     def test_cross_study_evidence(self):
         for value in ("1.80×","1.83×","29.07 s","29.41 s","585 resident calls",
                       "5 diverged only after a shared stop","4 differed earlier","726","426"):
