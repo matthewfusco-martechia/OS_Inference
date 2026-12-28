@@ -2,19 +2,19 @@
 import Foundation
 import MLX
 
-private typealias Evidence = [String: Any]
+typealias Evidence = [String: Any]
 private let phases = ["seed", "cancel_foreground", "consumer_error", "cancel_paused",
                       "revoke_background", "revoke_before_publish", "revoke_foreground", "retry", "close"]
-private let subjects = ["synthetic-agent-a", "synthetic-agent-b", "synthetic-support"]
+let subjects = ["synthetic-agent-a", "synthetic-agent-b", "synthetic-support"]
 private enum WitnessError: Error { case callback }
-private func demand(_ ok: Bool, _ why: String) throws {
+func demand(_ ok: Bool, _ why: String) throws {
     guard ok else { throw EngineError(why) }
 }
 
 // Test-only rendezvous. A separate OS thread receives only capabilities,
 // token arrays or a cancellation receipt. It never owns the model. No sleep
 // is used to fake an arrival and all handshake costs appear in the trace.
-private final class Transfer<T: Sendable>: @unchecked Sendable {
+final class Transfer<T: Sendable>: @unchecked Sendable {
     let done = DispatchSemaphore(value: 0)
     var response: (T, UInt64, UInt64, Bool)?
 
@@ -120,13 +120,13 @@ private final class Attempt {
     }
 }
 
-private func liveState(_ state: [Int: (Int, String)]) -> [String: Evidence] {
+func liveState(_ state: [Int: (Int, String)]) -> [String: Evidence] {
     Dictionary(uniqueKeysWithValues: state.map {
         (String($0.key), ["active_tokens": $0.value.0, "cache_sha256": $0.value.1] as Evidence)
     })
 }
 
-private func evidence(_ pass: LivePass, _ job: LiveJob, _ fixture: Fixture,
+func evidence(_ pass: LivePass, _ job: LiveJob, _ fixture: Fixture,
                       expected: LiveStatus, count: Int) throws -> Evidence {
     guard let snapshot = pass.inbox.snapshot(job), snapshot.status == expected,
           let begin = snapshot.begin, let finish = snapshot.finished,

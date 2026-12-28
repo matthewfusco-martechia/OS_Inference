@@ -211,6 +211,38 @@ bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char
                          limit, emit, context);
 }
 
+#ifdef OS_PROJECT_DYNAMIC
+// Private probe entry. There is no caller-supplied resume ordinal, seed
+// override, saved cursor, or separate public continuation API.
+extern "C" bool osc_probe_dynamic_project(OscModel *model, const OscProjectPrefix *p,
+                       const char *scope, size_t shareable, uint32_t width, uint32_t reused,
+                       const uint32_t *prompt, size_t count, const OscBuffer *suffix, size_t kvCount,
+                       uint32_t capacity, uint32_t first, uint32_t limit, OscEmit emit, void *context,
+                       bool (*pending)(void *, uint32_t),
+                       bool (*after)(void *, uint32_t, uint32_t, bool)) {
+    if (!checked([&] {
+        require(validProfile(model) && scope && *scope && prompt && count && count < 131072 &&
+                shareable == reused && reused < count && suffix && kvCount == layers * planes,
+                "Invalid dynamic project");
+        const size_t total = count - 1, pieces = (total + 2047) / 2048;
+        require(width == (count <= 2048 ? 0 : (total + pieces - 1) / pieces),
+                "Incorrect dynamic prompt geometry");
+        if (!reused) {
+            require(!p, "Unexpected dynamic mapping");
+            return;
+        }
+        require(p && p->owner == model && p->complete() == reused &&
+                p->match(scope, prompt, count, shareable, width) == reused,
+                "Expected an authorized complete dynamic prefix");
+        for (size_t i = 0; i < kvCount; ++i)
+            require(!p->overlaps(suffix[i].data, suffix[i].bytes), "Overlapping dynamic buffers");
+    })) return false;
+    const ProjectKV project{p ? p->views.data() : nullptr, p ? p->capacity : 0, reused};
+    return dynamicDecode(model, project, prompt, count, suffix, kvCount, capacity, first, limit,
+                         emit, context, pending, after);
+}
+#endif
+
 #ifdef OS_PROJECT_COMBINED
 // Internal synchronous bridge, never an exported resume handle. The original
 // prompt (including its width) and the original live buffers remain pinned.

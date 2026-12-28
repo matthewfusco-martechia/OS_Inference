@@ -46,6 +46,11 @@ bool projectDecode(OscModel *model, const ProjectKV& prefix,
                    const uint32_t *prompt, size_t count, const OscBuffer *suffix,
                    size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
                    OscEmit emit, void *context);
+#ifdef OS_PROJECT_DYNAMIC
+bool dynamicDecode(OscModel *, const ProjectKV&, const uint32_t *, size_t, const OscBuffer *,
+                   size_t, uint32_t, uint32_t, uint32_t, OscEmit, void *,
+                   bool (*)(void *, uint32_t), bool (*)(void *, uint32_t, uint32_t, bool));
+#endif
 
 // One backend per session. The two queued steps use GPU feedback between steps.
 // finish() waits for every outstanding write, including on early stop or errors.

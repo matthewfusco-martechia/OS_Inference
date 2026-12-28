@@ -89,6 +89,9 @@ final class LiveInbox: @unchecked Sendable {
     private var outer, waiting, child: LiveJob?
     private var accepting = false, opened = false
     private var nextLayer = 1, nextEnd = 0, width = 0
+    #if OS_PROJECT_DYNAMIC
+    private var awaitingPrompt = false
+    #endif
 
     init?(scope: String, principals: [String], publicIDs: [UInt32], vocab: UInt32, context: Int) {
         guard !scope.isEmpty, !scope.utf8.contains(0), principals.count == 3,
@@ -221,6 +224,9 @@ final class LiveInbox: @unchecked Sendable {
         lock.withLock {
             guard job.key === key, outer === job, job.state == .queued, valid(job.grant) else { return false }
             opened = false
+            #if OS_PROJECT_DYNAMIC
+            awaitingPrompt = false
+            #endif
             job.state = .running
             job.begin = DispatchTime.now().uptimeNanoseconds
             return true
@@ -252,14 +258,44 @@ final class LiveInbox: @unchecked Sendable {
 
     func polling(_ job: LiveJob) -> Bool { lock.withLock { outer === job && accepting } }
 
+    #if OS_PROJECT_DYNAMIC
+    func requirePromptPoll(_ job: LiveJob) throws {
+        try lock.withLock {
+            guard active(job) else { throw CancellationError() }
+            guard outer === job, accepting, opened, !awaitingPrompt, nextLayer == 1,
+                  job.ids.isEmpty else { throw LiveError.boundary }
+            awaitingPrompt = true
+        }
+    }
+
+    // A hint only. Do not claim a ticket, run callbacks or enter MLX from
+    // native decode. The terminal poll claims under the same mutex after
+    // all native work has drained, including any outstanding prediction.
+    func pendingForDrain(_ job: LiveJob) -> Bool {
+        lock.withLock {
+            active(job) && outer === job && accepting && !awaitingPrompt && nextEnd == 0 && waiting != nil
+        }
+    }
+    #endif
+
     // Polling and submission are linearized together. A ticket submitted
     // immediately after an empty poll is eligible at the very next boundary.
     func poll(_ job: LiveJob, rows: Int, layer: Int) throws -> (LivePoll, LiveJob?) {
         try lock.withLock {
             guard outer === job, active(job), accepting else { throw CancellationError() }
             if layer == 0 {
+                #if OS_PROJECT_DYNAMIC
+                guard !awaitingPrompt else { throw LiveError.boundary }
+                #endif
                 guard nextEnd == 0, rows == job.prompt.count else { throw LiveError.boundary }
                 accepting = false
+            } else if layer == 40 {
+                #if OS_PROJECT_DYNAMIC
+                guard awaitingPrompt, nextEnd == 0, rows == job.prompt.count else { throw LiveError.boundary }
+                awaitingPrompt = false
+                #else
+                throw LiveError.boundary
+                #endif
             } else {
                 guard rows > 0, rows == nextEnd, layer == nextLayer else { throw LiveError.boundary }
                 if layer == 39 {

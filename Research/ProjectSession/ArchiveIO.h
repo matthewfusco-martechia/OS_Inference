@@ -13,6 +13,13 @@ bool osc_probe_resume_project(OscModel *, const OscProjectPrefix *, const char *
                               size_t, uint32_t, uint32_t, const uint32_t *, size_t,
                               const OscBuffer *, size_t, uint32_t, uint32_t, uint32_t,
                               OscEmit, void *, uint32_t);
+#ifdef OS_PROJECT_DYNAMIC
+bool osc_probe_dynamic_project(OscModel *, const OscProjectPrefix *, const char *,
+                               size_t, uint32_t, uint32_t, const uint32_t *, size_t,
+                               const OscBuffer *, size_t, uint32_t, uint32_t, uint32_t,
+                               OscEmit, void *, bool (*)(void *, uint32_t),
+                               bool (*)(void *, uint32_t, uint32_t, bool));
+#endif
 #endif
 typedef struct OSProjectFile OSProjectFile;
 // The caller chooses a dedicated local directory. Pass only a scope digest,

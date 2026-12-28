@@ -93,6 +93,12 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
     static func launch() async throws {
         #if OS_PROJECT_COMBINED
         #if OS_PROJECT_LIVE
+        #if OS_PROJECT_DYNAMIC
+        if CommandLine.arguments.dropFirst(3).first == "dynamic" {
+            try await dynamicContract(manifest: pin, profile: profile, emit: record)
+            return
+        }
+        #endif
         if CommandLine.arguments.dropFirst(3).first == "live" {
             try await liveContract(manifest: pin, profile: profile, emit: record)
             return

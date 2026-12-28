@@ -551,6 +551,22 @@ package final class ProjectReader {
         return pass
     }
 
+    #if OS_PROJECT_DYNAMIC
+    func runDynamic(scope: String, job: LiveJob, observe: @escaping LivePass.Observer = { _, _ in }) throws -> LivePass {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard !removal.revoked, let inbox = liveInbox, inbox.begin(job) else { throw LiveError.unbound }
+        guard job.slot != 2, (1...256).contains(job.limit) else {
+            inbox.release(job, fallback: .failed)
+            throw LiveError.boundary
+        }
+        let pass = LivePass(inbox: inbox, observe: observe)
+        pass.dynamicTrace = DynamicTrace()
+        try executeLive(pass, job: job, paused: 0)
+        return pass
+    }
+    #endif
+
     private func executeLive(_ pass: LivePass, job: LiveJob, paused: UInt64) throws {
         let prior = liveBudget
         var fallback = LiveStatus.failed
@@ -617,6 +633,9 @@ package final class ProjectReader {
             guard spec.authorized == job.shareable, creating || matched == job.shareable,
                   pass.inbox.open(job, matched: matched, step: spec.width, reserved: reserved)
             else { throw CancellationError() }
+            #if OS_PROJECT_DYNAMIC
+            if pass.dynamicTrace != nil { try pass.inbox.requirePromptPoll(job) }
+            #endif
         }
         func liveOpportunity(_ pass: LivePass, _ job: LiveJob, end: Int, layer: Int) throws {
             try checkpoint()
@@ -877,6 +896,56 @@ package final class ProjectReader {
         #else
         let nativeLimit = limit
         #endif
+        #if OS_PROJECT_DYNAMIC
+        // Serve arrivals during the final block or logits calculation
+        // before entering decode. Never issue the private foreground job
+        // through this dynamic path, even if the parent is interrupted.
+        let ok: Bool
+        if case .live(let pass, let job) = serviceChat, let trace = pass.dynamicTrace, agent != 2 {
+            if pass.inbox.polling(job) {
+                MLX.Stream.gpu.synchronize()
+                try liveOpportunity(pass, job, end: prompt.count, layer: 40)
+            }
+            try checkpoint()
+            let bridge = DynamicBridge(sink, request: { ordinal in
+                pass.inbox.pendingForDrain(job) && trace.request(ordinal)
+            }, drain: { requested, delivered, resume in
+                if let stopped { throw stopped }
+                try checkpoint()
+                try trace.drain(request: requested, delivered: delivered, resumable: resume,
+                                count: generated.count, continuing: continuing, limit: limit)
+                if pass.inbox.polling(job) {
+                    try liveOpportunity(pass, job, end: prompt.count, layer: 0)
+                }
+                try checkpoint()
+                if resume { trace.resumeTime = DispatchTime.now().uptimeNanoseconds }
+            })
+            ok = withExtendedLifetime((mapping, tensors, bridge)) {
+                osc_probe_dynamic_project(handle.value, mapping?.value, scope, spec.authorized,
+                                          UInt32(spec.width), UInt32(shared), prompt, prompt.count,
+                                          buffers, buffers.count, UInt32(tail.capacity), first, UInt32(limit),
+                                          { context, token in
+                    Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().sink.push(token)
+                }, Unmanaged.passUnretained(bridge).toOpaque(), { context, ordinal in
+                    Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().request(Int(ordinal))
+                }, { context, requested, delivered, resume in
+                    Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().after(
+                        Int(requested), Int(delivered), resume)
+                })
+            }
+            trace.completed = DispatchTime.now().uptimeNanoseconds
+            if let failure = bridge.error { throw failure }
+        } else {
+            ok = withExtendedLifetime((mapping, tensors, sink)) {
+                osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
+                                     UInt32(spec.width), UInt32(shared), prompt, prompt.count,
+                                     buffers, buffers.count, UInt32(tail.capacity), first, UInt32(nativeLimit),
+                                     { context, token in
+                    Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
+                }, Unmanaged.passUnretained(sink).toOpaque())
+            }
+        }
+        #else
         let ok = withExtendedLifetime((mapping, tensors, sink)) {
             osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
                                  UInt32(spec.width), UInt32(shared), prompt, prompt.count,
@@ -885,6 +954,7 @@ package final class ProjectReader {
                 Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
             }, Unmanaged.passUnretained(sink).toOpaque())
         }
+        #endif
         guard ok else { throw EngineError() }
         if let stopped { throw stopped }
         try checkpoint()

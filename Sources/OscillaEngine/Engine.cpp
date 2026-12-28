@@ -1,4 +1,7 @@
 #include "Backend.hpp"
+#ifdef OS_PROJECT_DYNAMIC
+#include "DynamicDecode.hpp"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -33,6 +36,9 @@ struct OscModel {
     std::unique_ptr<Backend> gpu;
     std::vector<uint32_t> prefix;
     bool projectPrepared = false, projectDecoding = false, yarnSet = false;
+#ifdef OS_PROJECT_DYNAMIC
+    bool dynamicSession = false;
+#endif
 };
 static thread_local std::string error;
 
@@ -221,3 +227,37 @@ bool oscilla::projectDecode(OscModel *m, const ProjectKV& prefix, const uint32_t
     } reset{m};
     return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, &prefix);
 }
+
+#ifdef OS_PROJECT_DYNAMIC
+bool oscilla::dynamicDecode(OscModel *m, const ProjectKV& prefix, const uint32_t *prompt,
+                            size_t count, const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+                            uint32_t first, uint32_t limit, OscEmit emit, void *context,
+                            bool (*pending)(void *, uint32_t),
+                            bool (*after)(void *, uint32_t, uint32_t, bool)) {
+    try {
+        require(m && m->projectPrepared && !m->projectDecoding && !m->dynamicSession &&
+                m->prefix.empty() && prompt && count && kv && emit && context && pending && after,
+                "Invalid dynamic session");
+        const auto& c = m->weights.config;
+        require(count < c.context && limit && limit <= 256 && limit <= c.context - count &&
+                prefix.length < count && kvCount == 6 * c.layers &&
+                capacity == (count + limit - prefix.length + 511) / 512 * 512 &&
+                std::all_of(prompt, prompt + count, [&](uint32_t id) { return id < c.vocab; }),
+                "Invalid dynamic continuation bounds");
+        for (size_t i = 0; i < kvCount; ++i)
+            require(kv[i].data && kv[i].bytes == size_t(c.kv_heads) * capacity * (i % 3 == 0 ? 64 : 4),
+                    "Invalid dynamic suffix");
+        auto& gpu = *m->gpu;
+        auto begin = [&](uint32_t anchor) { gpu.begin(kv, capacity, anchor, true, &prefix); };
+        return dynamic::run(gpu, m->dynamicSession, m->projectDecoding, uint32_t(count), first, limit,
+                            c.vocab, begin, [&](uint32_t token) { return emit(context, token); },
+                            [&](uint32_t n) { return pending(context, n); },
+                            [&](uint32_t request, uint32_t delivered, bool resume) {
+                                return after(context, request, delivered, resume);
+                            });
+    } catch (const std::exception& e) {
+        setProjectError(e);
+        return false;
+    }
+}
+#endif

@@ -18,13 +18,17 @@ case "${3:-serial}" in
     serial) ;;
     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
     stop) swiftflags+=(-DOS_PROJECT_STOP "$src/StopContract.swift") ;;
-    combined|live)
+    combined|live|dynamic)
         swiftflags+=(-DOS_PROJECT_COMBINED -Xcc -DOS_PROJECT_COMBINED -Xcc "-I$PWD/$core/include"
                     "$src/StopContract.swift" "$src/CombinedPlan.swift" "$src/CombinedContract.swift")
-        if [[ "$3" == live ]]; then
+        if [[ "$3" == live || "$3" == dynamic ]]; then
             swiftflags+=(-DOS_PROJECT_LIVE "$src/LiveInbox.swift" "$src/LivePass.swift" "$src/LiveContract.swift")
+        fi
+        if [[ "$3" == dynamic ]]; then
+            swiftflags+=(-DOS_PROJECT_DYNAMIC -Xcc -DOS_PROJECT_DYNAMIC
+                        "$src/DynamicDecode.swift" "$src/DynamicContract.swift")
         fi ;;
-    *) echo "Select serial, parallel, stop, combined or live" >&2; exit 64 ;;
+    *) echo "Select serial, parallel, stop, combined, live or dynamic" >&2; exit 64 ;;
 esac
 if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
 mkdir -p "$out/headers"
@@ -37,7 +41,8 @@ objs=()
 for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
     obj="$out/$(basename "$f").o"
     opts=(-fvisibility=hidden)
-    if [[ "${3:-serial}" == combined || "${3:-serial}" == live ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
+    if [[ "${3:-serial}" =~ ^(combined|live|dynamic)$ ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
+    if [[ "${3:-serial}" == dynamic ]]; then opts+=(-DOS_PROJECT_DYNAMIC); fi
     if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
     clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
         "${opts[@]}" -c "$f" -o "$obj"

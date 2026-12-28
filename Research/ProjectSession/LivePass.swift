@@ -15,6 +15,9 @@ final class LivePass {
     var admissions = [Int: [String: UInt64]]()
     var polls = [LivePoll]()
     var resume: UInt64?
+    #if OS_PROJECT_DYNAMIC
+    var dynamicTrace: DynamicTrace?
+    #endif
 
     init(inbox: LiveInbox, observe: @escaping Observer) {
         self.inbox = inbox
