@@ -9,3 +9,7 @@ The [shuffle experiment](../Review/Research/ProjectShuffledMerge/README.md) save
 The [16K decoder test](../Review/Research/ProjectShuffleReview/README.md) alternates the reference and candidate in the same executable. Its two fallback controls use 42 and 32,768 prompt IDs. Advancement requires six paired improvements and a mean and median saving of at least 75.54 microseconds per ID. That is the size of the historical gap to the 97% MLX threshold. A new official comparison is required to change the release decision. The earlier 424 ms follow-up still counts.
 
 Only a research build can select this variant. It stays outside the standard route. See the [milestone workflow](../Review/docs/prefill/project-cycle2/HANDOFF.md) for branch, testing and rollback responsibilities.
+
+## Exactness before timing
+
+A [CPU witness](../Review/Research/ProjectNextProjection/README.md) shows that two valid BF16 inputs can produce identical seven FP32 intermediates in the proposed recursive split while requiring different results from the existing matrix product. A guard checking only the exactness of the input additions accepts both. Retire this scheme. The accompanying time estimates assume free transforms and the same compute rate. They receive no hardware speed credit.

@@ -367,6 +367,12 @@ def fresh(bank):
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
+    out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
+               '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
+               'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
+               'Recombining only those seven values cannot recover both answers. The arithmetic check '
+               'stopped this design before device testing. It earns no speed credit. See the '
+               'ProjectNextProjection proof in the research checkout for the exact inputs.</p></details>')
     out.append(packed(bank))
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 

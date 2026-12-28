@@ -185,6 +185,12 @@ class Report(unittest.TestCase):
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
 
+    def test_no_speed_credit_for_matrix_counterexample(self):
+        content=R["fresh"](self.bank)
+        self.assertIn("same seven rounded intermediate products",content)
+        self.assertIn("2⁻²⁵",content)
+        self.assertIn("no speed credit",content)
+
     def test_k32_failed_launch_is_explicit(self):
         data=self.bank["fast-k32-01"][2]
         content=R["fast_screen"]("fast-k32-01",data)
