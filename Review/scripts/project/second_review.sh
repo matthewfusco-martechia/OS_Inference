@@ -50,6 +50,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
+  "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
+  "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectExactCodes/proof.py | cmp - Research/ProjectExactCodes/report.json
   for f in Research/ProjectPathCheck/{test_packet,test_staged}.py "$L"/{test_contract,test_dynamic_contract,test_sender}.py Research/ProjectCombinedCheck/test_study.py;do
