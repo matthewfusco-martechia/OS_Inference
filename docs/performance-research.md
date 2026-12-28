@@ -5,3 +5,7 @@
 The prepared first prediction fell from 10.320 to 8.255 seconds at 8K and from 54.256 to 45.091 seconds at 32K. The 1,024 timed predictions and four active-history audits matched. The sampled 32K peak reached 10.95 GiB.
 
 The [shuffle experiment](../Review/Research/ProjectShuffledMerge/README.md) saved 117.04 microseconds per 40-dispatch batch on synthetic BF16 inputs. This qualifies the kernel for a separate decoder comparison. Only full first-read measurements count toward the 60% goal.
+
+The [16K decoder test](../Review/Research/ProjectShuffleReview/README.md) alternates the reference and candidate in the same executable. Its two fallback controls use 42 and 32,768 prompt IDs. Advancement requires six paired improvements and a mean and median saving of at least 75.54 microseconds per ID. That is the size of the historical gap to the 97% MLX threshold. A new official comparison is required to change the release decision. The earlier 424 ms follow-up still counts.
+
+Only a research build can select this variant. It stays outside the standard route. See the [milestone workflow](../Review/docs/prefill/project-cycle2/HANDOFF.md) for branch, testing and rollback responsibilities.

@@ -72,6 +72,35 @@ class Diagnostics(unittest.TestCase):
         with self.assertRaises(ValueError):
             WRAP["replay"](self.d, self.pin, self.ev)
 
+    def test_matched_decoder_series(self):
+        base=ROOT.parent
+        verify=runpy.run_path(str(base/"ProjectShuffleReview/test_review.py"))
+        collect=runpy.run_path(str(base/"ProjectShuffleRun/probe.py"))
+        plan,rows=verify["synthetic"]()
+        opened,closed=dict(rows[0]["start"]),dict(rows[-1]["end"])
+        for key in ("monotonic_ns","unix_ns"):
+            opened[key]-=1000
+            closed[key]+=1000
+        folder=self.d/"decoder"
+        folder.mkdir()
+        data=b"".join(map(collect["encode"],rows))
+        _,seal=collect["seal"](plan,rows[0]["pin"],data,opened,closed)
+        for key,record in (("plan.json",collect["encode"](plan)),("rows.jsonl",data),("seal.json",seal)):
+            (folder/key).write_bytes(record)
+        meta=dict(kind="shuffle-run",pin=rows[0]["pin"],evidence=sha256(seal).hexdigest(),stopped=False)
+        result=ARCHIVE["generate"](folder,meta,folder/"unused")
+        full=ARCHIVE["parse"](result["verified.json"])
+        view=REPORT["decoder_screen"]("demo",full)
+        for key in ("1,346","17,640","75.54","59 of 63","Eligible for official comparison"):
+            self.assertIn(key,view)
+        probe=verify["review"](*verify["synthetic"]((-20,)*6))
+        self.assertIn("Hold",REPORT["decoder_screen"]("demo",probe))
+        times=REPORT["ACCOUNT"]["summarize"]("shuffle-run",["rows.jsonl"],lambda _: rows)
+        self.assertEqual(len(times["windows"]),15)
+        (folder/"test.bin").write_bytes(b"x")
+        with self.assertRaises(ValueError):
+            ARCHIVE["entries"](folder,"shuffle-run")
+
     def test_merge_decision(self):
         r = dict(allow_full_comparison=False, stock_batch_us=450, candidate_batch_us=383,
                  wins=400, pairs=504, compared_bf16=232243200, positions=63, saved_batch_us=67)
