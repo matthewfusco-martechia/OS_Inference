@@ -118,6 +118,12 @@ def load(pin,base=ROOT):
             extra=dict(schema=info,schema_on_ids=ids)
         for key,summary,full in matched:
             summary["history_check"]=review(base/"evidence/k32-02",matched=full,**extra)
+    if "k32-02" in bank and "ac-02" in bank:
+        # Join by the original registered questions, never by a model name or a row number alone.
+        split=runpy.run_path(str(HERE.parent/"ProjectQualitySplit/split.py"))
+        if not all(catalog[name]["stamp"]==stamp for name,stamp in split["PINS"].items()):
+            raise ValueError("matched questions need their two pinned packages")
+        bank["k32-02"][1]["matched_questions"]=split["review"](base/"evidence")
     if "k32-02" in bank:
         inputs={}
         labels={"repeat":"repeat","fast-k32":"fast","native-width":"native","active-kv":"active"}
@@ -271,7 +277,7 @@ def allocations():
 
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
-              "producers":"Dedicated weight unpacking"}
+              "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
     vals = []
     for name,(kind,s,r) in bank.items():
         if kind not in labels:
@@ -280,12 +286,12 @@ def probes(bank):
         for n in ("8192","32704"):
             entry = s["lengths"][n]
             arm = "block" if kind=="device" else "all"
-            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm]["saved_pct"]
-            values.append(delta(gain))
+            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm].get("saved_pct")
+            values.append(delta(gain) if gain is not None else "Ineligible")
         advance = s["advance"] if kind=="overlap" else s["advance_primary"]
         exact = s["exact"] if kind=="overlap" else s["primary_exact"]
         verdict = "Next test" if advance else "Reject"
-        if kind=="producers":
+        if kind in ("producers","word-decode"):
             exact=s["all_exact"]
             if advance:
                 verdict="Test "+", ".join(LENGTH[n] for n in s["advance_lengths"])
@@ -359,7 +365,7 @@ def fresh(bank):
                          "do not measure a new kernel or forecast a hardware limit.")+
                    f'<p>All {r["timed_predictions"]:,} timed predictions and {r["cache_audits"]} '
                    'separate active-history audits matched. The same incorrect answers still count '
-                   'as errors. The 32K retrieval study below uses a different question set.</p></details>')
+                   'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
@@ -709,6 +715,23 @@ def gaps(bank):
               "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
 
 
+def dictionary_audit(name, r):
+    rows = []
+    for job in r["rows"]:
+        ids = str(job["matching_ids"])+" of 64" if "matching_ids" in job else "Unknown"
+        gap = f'{job["max_gap_s"]:.6f} s' if "max_gap_s" in job else "Unknown"
+        result = ", ".join(job["codes"]) if job["codes"] else "Matched"
+        rows.append([escape(job["arm"].title()),ids,gap,escape(result)])
+    outcome = ("Both launches matched their 64 reference predictions and the active prompt and final caches."
+               if r["dictionary_pair_matched"] else "This separate observation stopped on a failed check.")
+    return ('<h3>Dictionary follow-up · diagnostic only</h3><p>'+outcome+' '+
+            'The original fourth reference remains unverified. A new observation cannot establish '
+            'why that process failed. No timing or release decision changes. '+link(name)+'</p>'+
+            table(["Route","Anchored IDs","Longest poll interval","Observation"],rows,
+                  "One previously seen 32K prompt. The native route must match the prior successful native audit. "
+                  "The reference must match the new native audit. A gap above 1.5 s fails coverage."))
+
+
 def fast_screen(name,r):
     state = ("Passed the initial speed check" if r["faster_screen"] else
              "Held for review" if r["complete"] else "Stopped before completion")
@@ -1015,7 +1038,41 @@ def independent_widths(detail):
                   "are never additional tasks. Active pairs compare only within the same audit.")+
             f'<p>Of the nine initial G64 and K32 pairs, {post} diverged only after a shared stop and '
             f'{early} differed earlier or without stopping. The cache audits cover separate prompts. '
-            'No active cache identity across studies was measured.</p></details>')
+            'These counts exclude the separate dictionary follow-up.</p></details>')
+
+
+def matched_questions(info):
+    if not info:
+        return ""
+    labels=(("frozen","Original scoring rule"),("raw_slot","All numeric slots"),
+            ("anywhere","Distinct requested codes in the reply"))
+    rows=[]
+    for key,label in labels:
+        a,b,gain,loss=info["all"][key]
+        rows.append([label,f"{a} / 16",f"{b} / 16",str(gain),str(loss)])
+    docs=info["documents"].values()
+    before=sum(doc["g64"]["exact"] for doc in docs)
+    after=sum(doc["k32"]["exact"] for doc in docs)
+    locations=[]
+    for region,total in (("early",6),("middle",4),("late",6)):
+        a,b,added,lost=info["regions"][region]["anywhere"]
+        locations.append([region.title(),f"{a} / {total}",f"{b} / {total}",str(added),str(lost)])
+    return ('<h3>32K · the same two questions, scored three ways</h3>'
+            '<p>The two documents in the first-read test are part of the eight-prompt precision study. '
+            'The prompt hashes, checkpoint inputs and all 64 original predictions for each question match. '
+            'Count each question once. The two experiments used distinct executables.</p>'+
+            table(["Through the first stop or limit","G64","K32","Gained","Lost"],rows,
+                  "Only the original rule counts toward benchmark accuracy. The other rows diagnose mistakes.")+
+            f'<p>Complete answers rose from {before} to {after} of 2. Of the 11 gains under the original rule, '
+            'six came from repairing a shift after a seven-digit number. One code moved into the correct slot. '
+            'Four requested codes appeared for the first time. The K32 logbook response still stopped after '
+            'seven of eight fields, omitting Elm.</p>'
+            '<details><summary>Where did new codes appear?</summary>'+
+            table(["Record location","G64","K32","New","Lost"],locations,
+                  "Location uses the generator’s approximate early, middle and late record positions. "
+                  "Each distinct code counts once per reply regardless of order. These small groups cannot "
+                  "separate the effects of location, station name, answer order and early stopping.")+
+            '<p>'+link("ac-02","First-read evidence")+' · '+link("k32-02","Precision evidence")+'</p></details>')
 
 
 def quality(bank):
@@ -1026,6 +1083,7 @@ def quality(bank):
                'Only four pairs completed. These observations receive no timing or accuracy credit. '
                '<a href="exclusions.json">See the excluded launch record</a>.</p></details>')
     if "k32-02" in bank:
+        out.append(matched_questions(bank["k32-02"][1].get("matched_questions")))
         out.append(independent_widths(bank["k32-02"][1].get("width_check")))
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and r["profile"]=="smoke":
@@ -1047,6 +1105,8 @@ def quality(bank):
             out.append(known_prefix(name,r,s.get("history_check")))
         if kind=="fast-k32":
             out.append(fast_screen(name,r))
+        if kind=="dictionary":
+            out.append(dictionary_audit(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
@@ -1239,11 +1299,33 @@ def decoder_screen(name,r):
             +link(name,"See the paired decoder report")+'</p>')
 
 
+def short_rows(name,r):
+    results=r["shapes"]
+    if r["release_qualified"] or results["42"]["advance_to_separate_trial"]:
+        raise ValueError("Short attention scope changed")
+    rows=[]
+    for q,label in (("26","Follow-up, 26 new IDs"),("42","Coding, 42 IDs")):
+        t=results[q]
+        rows.append([label,f'{t["stock_ms"]:.3f} ms',f'{t["trimmed_ms"]:.3f} ms',
+                     delta(t["saved_pct"]),f'{t["wins"]}/8',f'{t["compared_bf16"]:,}'])
+    status="Test a full follow-up" if results["26"]["advance_to_separate_trial"] else "Hold"
+    return (f'<details><summary>Skipping empty attention groups · {status}</summary>'+
+            table(["Synthetic batch","Standard","Fewer groups","Time change","Wins","BF16 matches"],
+                  rows,"Median GPU time for 40 repeated dispatches. Negative changes mean less time.")+
+            '<p>Only the 26 new queries against 16,388 retained IDs can advance. The coding shape '
+            'is a control. This isolates attention with repeated inputs. It gives no first-token '
+            'measurement for a conversation or a fresh 8K or 32K document. '
+            +link(name,"Inspect the dispatch timings")+'</p></details>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
         if kind=="shuffle-run":
             out.append(decoder_screen(name,r))
+            continue
+        if kind=="short-rows":
+            out.append(short_rows(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))

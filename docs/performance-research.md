@@ -13,3 +13,9 @@ Only a research build can select this variant. It stays outside the standard rou
 ## Exactness before timing
 
 A [CPU witness](../Review/Research/ProjectNextProjection/README.md) shows that two valid BF16 inputs can produce identical seven FP32 intermediates in the proposed recursive split while requiring different results from the existing matrix product. A guard checking only the exactness of the input additions accepts both. Retire this scheme. The accompanying time estimates assume free transforms and the same compute rate. They receive no hardware speed credit.
+
+## Two isolated tests for different waits
+
+The [packed word screen](../Review/Research/ProjectWordDecode/README.md) holds the installed affine4 schedule fixed while extracting four byte pairs together. It uses real weights with synthetic inputs. Each length needs all 480 comparisons to pass, lower times in both orders, no additional peak MLX allocation and its own minimum block saving.
+
+The [short attention screen](../Review/Research/ProjectShortLogits/README.md) checks whether an existing 16K conversation can skip empty query groups on its next 26 IDs. A fresh 8K or 32K read uses other shapes. These tests register the control, rules and replay. Neither changes the standard runtime or earns a speed claim.

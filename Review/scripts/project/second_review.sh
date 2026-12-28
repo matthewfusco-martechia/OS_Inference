@@ -20,12 +20,14 @@ if [[ $# == 1 ]]; then
   swift=()
   stage=()
   producer=()
+  short_rows=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     swift=(--swift)
     stage=(--stage)
     producer=(--parent "$PB")
+    short_rows=(--native)
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
@@ -44,6 +46,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S "$f"
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectWordDecode/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
@@ -84,6 +88,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
+  "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
+  "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
     da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \

@@ -29,6 +29,17 @@ class Book(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"invalid premature"):
             M["validate_meta"](dict(META,kind="merge",stopped=True))
 
+    def test_measured_operation_domains(self):
+        for kind in ("word-decode","short-rows"):
+            M["validate_meta"](dict(META,kind=kind))
+            with self.assertRaisesRegex(ValueError,"invalid premature"):
+                M["validate_meta"](dict(META,kind=kind,stopped=True))
+        with self.assertRaisesRegex(ValueError,"standard decode inventory"):
+            M["entries"](self.d/"data","short-rows")
+        with self.assertRaisesRegex(ValueError,"matrix inventory"):
+            M["entries"](M["EVIDENCE"]/"shuffle-01/data","word-decode")
+        self.assertEqual(len(M["entries"](self.d/"data","word-decode")),3)
+
     def test_full(self):
         out = CHECK(self.bank,self.fake)
         digest = M["receipt"](out)
@@ -80,6 +91,21 @@ class Book(unittest.TestCase):
             f.write_bytes(data)
         with self.assertRaises(ValueError):
             VERIFY(self.d,"0"*64,self.fake)
+
+    def test_dictionary_inventory(self):
+        data=self.root/"dictionary"
+        data.mkdir()
+        for f in ("plan","00.attempt","00.capture","00.review","01.attempt","01.review"):
+            (data/(f+".json")).write_bytes(b"{}")
+        self.assertEqual(len(M["entries"](data,"dictionary")),6)
+        for extra in ("00.stderr","02.attempt.json","01.trace.json","private.json"):
+            (data/extra).write_bytes(b"{}")
+            with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
+                M["entries"](data,"dictionary")
+            (data/extra).unlink()
+        (data/"00.attempt.json").unlink()
+        with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
+            M["entries"](data,"dictionary")
 
     def test_linkage(self):
         parent = dict(plan=META["pin"],evidence=META["evidence"])

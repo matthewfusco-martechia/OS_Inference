@@ -24,6 +24,7 @@ KINDS = {
     "prefix-rejection":"ProjectPrefixRejection/reject.py",
     "merge":"ProjectStandardDecode/screen.py",
     "shuffle":"ProjectShuffledMerge/screen.py",
+    "short-rows":"ProjectShortLogits/screen.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -42,6 +43,7 @@ KINDS = {
     "active-kv":"ProjectActiveKV/audit.py",
     "schema":"ProjectSchemaStop/schema.py",
     "fast-k32":"ProjectFastK32Check/fast.py",
+    "dictionary":"ProjectDictionaryAudit/audit.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
     "positions":"ProjectNativeRange/range_check.py",
@@ -51,9 +53,10 @@ KINDS = {
     "lookup":"ProjectPalette/probe.py",
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
+    "word-decode":"ProjectWordDecode/probe.py",
 }
-BLOCKS = ("device","lookup","overlap","producers","merge","shuffle")
-QUALITY = ("prefix-rejection","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+BLOCKS = ("device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+QUALITY = ("prefix-rejection","dictionary","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable")
 SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","sender-device","prefix-check")
@@ -118,8 +121,12 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind=="follow-up":
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
-    elif kind in ("merge","shuffle"):
+    elif kind in ("merge","shuffle","short-rows"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
+    elif kind=="dictionary":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[01]\.(attempt|capture|review)\.json",s) for s in names),
+              "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
     elif kind in BLOCKS:
@@ -210,8 +217,15 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"]:
+    if meta["stopped"] and k!="dictionary":
         flags.append("--partial")
+    if k=="dictionary":
+        plan = parse(read(folder/"plan.json"))
+        fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
+        first,_,_ = prior(EVIDENCE,plan["control_pin"],plan["control_evidence"],("selective",))
+        check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
+              parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
+              "different dictionary audit parents")
     if k in ("panel","repeat",*LINKED_SCREEN):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
@@ -225,15 +239,27 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="short-rows":
+        check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
+              doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="word-decode":
+        check(doc["registration"]==p and doc["evidence_sha256"]==s and
+              doc["eligible_for_release"] is False,"matrix scope")
     if k=="shuffle-run":
         check(doc["pin"]==p and doc["stamp"]==s and not doc["release_qualified"],"bad decoder proof")
+    if k=="dictionary":
+        check(doc["plan_sha256"]==p and doc["complete"] is (not meta["stopped"]) and
+              doc["dictionary_pair_matched"] is doc["complete"] and
+              bool(doc["failures"]) is meta["stopped"] and doc["original_failure_preserved"] is True and
+              doc["timing_eligible"] is False and doc["release_qualified"] is False,
+              "dictionary audit cannot qualify a route")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if meta["stopped"]:
             check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
-    check(proc.returncode==0 or (k in ("intervention","query",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+    check(proc.returncode==0 or (k in ("intervention","query","dictionary",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     return doc
 
