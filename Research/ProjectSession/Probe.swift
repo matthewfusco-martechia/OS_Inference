@@ -95,6 +95,12 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
         #if OS_PROJECT_LIVE
         #if OS_PROJECT_DYNAMIC
         #if OS_PROJECT_INTERACTIVE
+        #if OS_PROJECT_RELIABLE
+        if CommandLine.arguments.dropFirst(3).first == "reliable" {
+            try await reliableContract(manifest: pin, profile: profile, emit: record)
+            return
+        }
+        #endif
         if CommandLine.arguments.dropFirst(3).first == "interactive" {
             try await interactiveContract(manifest: pin, profile: profile, emit: record)
             return

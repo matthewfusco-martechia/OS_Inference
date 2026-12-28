@@ -140,6 +140,11 @@ final class LiveInbox: @unchecked Sendable {
         if waiting === job { waiting = nil }
         if outer === job {
             accepting = false
+            #if OS_PROJECT_INTERACTIVE
+            // An unadmitted or aborted operation will never signal its
+            // ordinary trigger. Wake the producer without waiting on it.
+            if status != .served { job.window?.abort() }
+            #endif
             if let waiting { finish(waiting, .deferred) }
             if job.begin == nil { outer = nil }
         }
@@ -240,6 +245,10 @@ final class LiveInbox: @unchecked Sendable {
         job.key === key && (outer === job || child === job) && job.state == .running && valid(job.grant)
     }
     func running(_ job: LiveJob) -> Bool { lock.withLock { active(job) } }
+
+    #if OS_PROJECT_RELIABLE
+    var idle: Bool { lock.withLock { outer == nil && child == nil && waiting == nil && !accepting } }
+    #endif
 
     #if OS_PROJECT_INTERACTIVE
     // Attach only to this authorized outer request. The one-way signal
@@ -370,7 +379,18 @@ final class LiveInbox: @unchecked Sendable {
             guard job.key === key && (outer === job || child === job) else { return }
             if !job.state.terminal { finish(job, fallback == .deferred ? .deferred : .failed) }
             if child === job { child = nil }
-            if outer === job { outer = nil; accepting = false }
+            if outer === job {
+                // The one synchronous lane has returned from any nested
+                // call. A remaining child was claimed by poll(), but the
+                // observer or a guard threw before its own release scope.
+                // Preserve a cancellation or denial that won the race.
+                if let orphan = child {
+                    finish(orphan, .failed)
+                    child = nil
+                }
+                outer = nil
+                accepting = false
+            }
         }
     }
 }

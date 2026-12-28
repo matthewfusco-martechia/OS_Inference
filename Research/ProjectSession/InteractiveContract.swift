@@ -54,8 +54,8 @@ private final class InteractiveRun {
         let pass = try reader.runDynamic(scope: scope, job: job) { [unowned self] job, event in
             try self.observe(job, event)
         }
-        windows[slot].end()
         guard pass.results[slot] != nil, windows[slot].opened != nil else { throw LiveError.boundary }
+        windows[slot].end()
         passes[slot] = pass
         if pass.results[2] != nil {
             guard passes[2] == nil else { throw LiveError.boundary }
@@ -95,6 +95,15 @@ private final class InteractiveRun {
         enqueued[0] = now()
         enqueued[1] = now()
         let producer = InteractiveProducer(sender, ids: cases[2].prompt, window: initial)
+        do {
+            return try serve(producer)
+        } catch {
+            producer.abortAndJoin()
+            throw error
+        }
+    }
+
+    private func serve(_ producer: InteractiveProducer) throws -> (InteractiveReply, String) {
         try agent(0)
         let early = producer.take(wait: false)
         if let early, try deferred(early) { try direct() }
