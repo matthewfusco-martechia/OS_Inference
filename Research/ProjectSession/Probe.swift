@@ -92,6 +92,12 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
     }
     static func launch() async throws {
         #if OS_PROJECT_COMBINED
+        #if OS_PROJECT_LIVE
+        if CommandLine.arguments.dropFirst(3).first == "live" {
+            try await liveContract(manifest: pin, profile: profile, emit: record)
+            return
+        }
+        #endif
         try await combinedContract(manifest: pin, profile: profile, emit: record)
         #elseif OS_PROJECT_STOP
         try await stopContract(manifest: pin, profile: profile, emit: record)

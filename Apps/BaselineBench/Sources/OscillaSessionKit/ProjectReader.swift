@@ -51,6 +51,9 @@ struct CombinedOffer {
 private enum ProjectService {
     case chunk((Int) -> ProjectChat?)
     case combined(CombinedOffer)
+    #if OS_PROJECT_LIVE
+    case live(LivePass, LiveJob)
+    #endif
 }
 #else
 private typealias ProjectService = (Int) -> ProjectChat?
@@ -250,6 +253,10 @@ package final class ProjectReader {
     private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
     private var project: ProjectMapping?
     private var branches: [Int: ProjectBranch] = [:]
+    #if OS_PROJECT_LIVE
+    private var liveInbox: LiveInbox?
+    private var liveBudget: ((OscProjectBudgetInput, OscProjectBudget, Bool) -> Void)?
+    #endif
 
     package init(directory: URL, scope: String, authorization: (any ProjectAuthorization)? = nil,
                  cacheBudget: UInt64 = 2560 << 20) async throws {
@@ -299,6 +306,14 @@ package final class ProjectReader {
             lane.unlock()
             throw ProjectAccessError.revoked
         }
+        #if OS_PROJECT_LIVE
+        // Once bound, the old scope-only entry points cannot bypass the
+        // per-slot gate. Only the trusted host retains the reader itself.
+        if liveInbox != nil {
+            lane.unlock()
+            throw LiveError.unbound
+        }
+        #endif
     }
 
     /// An explicit forget permanently invalidates this reader, including when
@@ -309,6 +324,9 @@ package final class ProjectReader {
         try claimLane(scope)
         defer { lane.unlock() }
         try removal.forget(revoke: {
+            #if OS_PROJECT_LIVE
+            liveInbox?.close()
+            #endif
             authorization?.revoke()
             branches.removeAll()
             project = nil
@@ -366,7 +384,11 @@ package final class ProjectReader {
         input.candidate_rows = UInt32(candidate)
         input.work = work
         var budget = OscProjectBudget()
-        guard osc_project_budget(&input, &budget) else {
+        let accepted = osc_project_budget(&input, &budget)
+        #if OS_PROJECT_LIVE
+        liveBudget?(input, budget, accepted)
+        #endif
+        guard accepted else {
             if budget.required_bytes > 0 { throw ProjectAccessError.deferForMemory }
             throw EngineError("Invalid KV allocation plan")
         }
@@ -495,6 +517,72 @@ package final class ProjectReader {
     }
     #endif
 
+    #if OS_PROJECT_LIVE
+    // One-shot binding. The owner has independently authorized the exact
+    // public data. An agent or chat sender never receives the reader.
+    func connectLive(scope: String, principals: [String], publicIDs: [UInt32]) throws -> LiveInbox {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard let authorization, project == nil, branches.isEmpty,
+              let inbox = LiveInbox(scope: owner, principals: principals, publicIDs: publicIDs,
+                                    vocab: handle.config.vocab, context: Int(handle.config.context))
+        else { throw LiveError.unbound }
+        try authorization.requireActive(owner: owner)
+        liveInbox = inbox
+        return inbox
+    }
+
+    func auditLive(scope: String, inbox: LiveInbox) throws -> [Int: (Int, String)] {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard !removal.revoked, liveInbox === inbox, let authorization else { throw LiveError.unbound }
+        try authorization.requireActive(owner: owner)
+        let state = try branches.mapValues { ($0.prefixUsed + $0.privateRows, try $0.digest(project)) }
+        try authorization.requireActive(owner: owner)
+        return state
+    }
+
+    func runLive(scope: String, job: LiveJob, observe: @escaping LivePass.Observer = { _, _ in }) throws -> LivePass {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard !removal.revoked, let inbox = liveInbox, inbox.begin(job) else { throw LiveError.unbound }
+        let pass = LivePass(inbox: inbox, observe: observe)
+        try executeLive(pass, job: job, paused: 0)
+        return pass
+    }
+
+    private func executeLive(_ pass: LivePass, job: LiveJob, paused: UInt64) throws {
+        let prior = liveBudget
+        var fallback = LiveStatus.failed
+        defer {
+            liveBudget = prior
+            pass.inbox.release(job, fallback: fallback)
+            pass.returns[job.slot] = DispatchTime.now().uptimeNanoseconds
+        }
+        liveBudget = { pass.record(job.slot, input: $0, budget: $1, accepted: $2) }
+        do {
+            let result = try generateLocked(job.prompt, scope: owner, agent: job.slot, shareable: job.shareable,
+                                            limit: job.limit, reuse: job.shareable > 0, audit: true,
+                                            cancelled: { !pass.inbox.running(job) },
+                                            serviceChat: .live(pass, job), paused: paused) { id in
+                guard let ordinal = pass.inbox.deliver(job, id) else { return false }
+                // Receipt and callback are distinct. Never call client code
+                // under the authorization mutex or while publishing state.
+                do { try pass.observe(job, .token(ordinal)) }
+                catch { pass.inbox.consumerFailed(job); return false }
+                return pass.inbox.running(job) && !job.stops.contains(id)
+            }
+            pass.results[job.slot] = result
+        } catch ProjectAccessError.deferForMemory {
+            fallback = .deferred
+        } catch is CancellationError where !Task.isCancelled && !pass.inbox.running(job) {
+            // External cancellation, revoked grant or failed consumer. Only
+            // this job lost its publication right. Real device/lease errors
+            // still abort the lane rather than continuing with untrusted KV.
+        }
+    }
+    #endif
+
     private func generateLocked(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
                                 reuse: Bool, audit: Bool, cancelled: @escaping () -> Bool,
                                 serviceChat: ProjectService?, paused: UInt64 = 0,
@@ -523,6 +611,43 @@ package final class ProjectReader {
         var mapping = matched > 0 ? project : nil
         var shared = matched
         var lastService = matched
+
+        #if OS_PROJECT_LIVE
+        if case .live(let pass, let job) = serviceChat, agent != 2 {
+            guard spec.authorized == job.shareable, creating || matched == job.shareable,
+                  pass.inbox.open(job, matched: matched, step: spec.width, reserved: reserved)
+            else { throw CancellationError() }
+        }
+        func liveOpportunity(_ pass: LivePass, _ job: LiveJob, end: Int, layer: Int) throws {
+            try checkpoint()
+            let (event, ticket) = try pass.inbox.poll(job, rows: end, layer: layer)
+            pass.polls.append(event)
+            try pass.observe(job, .polled(event))
+            if let ticket {
+                guard ticket.slot == 2, ticket.shareable == 0, paused == 0 else { throw LiveError.boundary }
+                try autoreleasepool { try executeLive(pass, job: ticket, paused: reserved) }
+                MLX.Stream.gpu.synchronize()
+                pass.resume = DispatchTime.now().uptimeNanoseconds
+            }
+            try checkpoint()
+        }
+        func liveLayers(_ part: ProjectTail, end: Int, pass: LivePass, job: LiveJob) throws {
+            guard part.layers.count == 40 else { throw LiveError.boundary }
+            for layer in 1...39 {
+                if !pass.inbox.polling(job) { break }
+                try checkpoint()
+                var planes = [MLXArray]()
+                for cache in part.layers[(layer == 1 ? 0 : layer)...layer] {
+                    let state = cache.innerState()
+                    guard state.count == 6, cache.offset == end else { throw LiveError.boundary }
+                    planes.append(contentsOf: state)
+                }
+                eval(planes)
+                MLX.Stream.gpu.synchronize()
+                try liveOpportunity(pass, job, end: end, layer: layer)
+            }
+        }
+        #endif
 
         // Hold the public lock throughout. Admission is possible only after
         // the preceding chunk is evaluated and its prepared cache finalized.
@@ -646,6 +771,11 @@ package final class ProjectReader {
                         try pollLayers(part, job: job)
                     }
                     #endif
+                    #if OS_PROJECT_LIVE
+                    if case .live(let pass, let job) = serviceChat, pass.inbox.polling(job) {
+                        try liveLayers(part, end: range.upperBound, pass: pass, job: job)
+                    }
+                    #endif
                     let tensors = try part.evaluated(range.upperBound)
                     let buffers = try part.buffers(tensors)
                     let ok = withExtendedLifetime(tensors) {
@@ -674,6 +804,19 @@ package final class ProjectReader {
         } else {
             for range in spec.ranges where range.lowerBound >= shared {
                 try checkpoint()
+                #if OS_PROJECT_LIVE
+                if case .live(let pass, let job) = serviceChat, pass.inbox.polling(job) {
+                    try autoreleasepool {
+                        withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
+                            _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
+                        }
+                        try liveLayers(tail, end: range.upperBound, pass: pass, job: job)
+                        eval(tail.layers)
+                    }
+                    Memory.clearCache()
+                    continue
+                }
+                #endif
                 #if OS_PROJECT_COMBINED
                 if range.lowerBound == 0, case .combined(let job) = serviceChat, job.ordinal == 0 {
                     try autoreleasepool {
@@ -766,12 +909,37 @@ package final class ProjectReader {
             guard generated.count > job.ordinal else { throw EngineError("No decode continuation") }
         }
         #endif
+        #if OS_PROJECT_LIVE
+        if case .live(let pass, let job) = serviceChat, pass.inbox.polling(job) {
+            // Covers a ticket submitted during native generation. The ring
+            // has drained and returned. Later submissions defer immediately.
+            try liveOpportunity(pass, job, end: prompt.count, layer: 0)
+        }
+        #endif
         let branch = ProjectBranch(history: Array(prompt.dropFirst(shared)) + generated, prefixUsed: shared,
                                    capacity: tail.capacity, tensors: tensors)
         let digest = audit ? try branch.digest(mapping) : nil
         try checkpoint()
+        #if OS_PROJECT_LIVE
+        if case .live(let pass, let job) = serviceChat {
+            pass.gates[agent] = DispatchTime.now().uptimeNanoseconds
+            try pass.observe(job, .beforePublication)
+            try authorization?.requireActive(owner: owner)
+            let displaced = branches[agent]
+            try withExtendedLifetime(displaced) {
+                try pass.inbox.publish(job) {
+                    if project == nil { project = mapping }
+                    branches[agent] = branch
+                }
+            }
+        } else {
+            if project == nil { project = mapping }
+            branches[agent] = branch
+        }
+        #else
         if project == nil { project = mapping }
         branches[agent] = branch
+        #endif
         let active = prompt.count + generated.count - 1
         let publicRows = project?.ids.count ?? 0
         let allocated = branches.values.reduce(project?.allocated ?? 0) { $0 + $1.capacity * tokenBytes }

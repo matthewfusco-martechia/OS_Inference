@@ -289,7 +289,7 @@ private final class CombinedRun {
 
 // FileHandle writes directly to the descriptor. Keep this optional receipt
 // outside all reported intervals, with the reader retained through the poll.
-private func acknowledge() throws {
+func acknowledge() throws {
     try FileHandle.standardOutput.write(contentsOf: Data("ready\n".utf8))
     guard fflush(nil) == 0 else { throw EngineError("Receipt flush failed") }
     let deadline = now() + 5_000_000_000
