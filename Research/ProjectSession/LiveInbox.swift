@@ -59,6 +59,9 @@ final class LiveJob: @unchecked Sendable {
     fileprivate var state: LiveStatus = .queued
     fileprivate var ids = [UInt32]()
     fileprivate var times = [UInt64]()
+    #if OS_PROJECT_INTERACTIVE
+    fileprivate var window: InteractiveWindow?
+    #endif
 
     fileprivate init(_ key: LiveKey, _ grant: LiveGrant, _ ids: [UInt32],
                      _ limit: Int, _ cap: Int, _ stops: Set<UInt32>) {
@@ -238,6 +241,19 @@ final class LiveInbox: @unchecked Sendable {
     }
     func running(_ job: LiveJob) -> Bool { lock.withLock { active(job) } }
 
+    #if OS_PROJECT_INTERACTIVE
+    // Attach only to this authorized outer request. The one-way signal
+    // contains no prompt or grant and never waits for its consumer.
+    func attach(_ window: InteractiveWindow, to job: LiveJob) -> Bool {
+        lock.withLock {
+            guard outer === job, job.state == .queued, valid(job.grant), job.slot != 2,
+                  job.window == nil, window.opened == nil else { return false }
+            job.window = window
+            return true
+        }
+    }
+    #endif
+
     // Open only after the real planner admitted this operation. The window
     // starts at an authorized whole-chunk boundary for this precise prompt.
     func open(_ job: LiveJob, matched: Int, step: Int, reserved: UInt64) -> Bool {
@@ -252,6 +268,9 @@ final class LiveInbox: @unchecked Sendable {
             nextLayer = 1
             opened = true
             accepting = true
+            #if OS_PROJECT_INTERACTIVE
+            job.window?.open()
+            #endif
             return true
         }
     }

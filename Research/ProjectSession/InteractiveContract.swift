@@ -1,0 +1,220 @@
+#if OS_PROJECT_INTERACTIVE
+import Foundation
+import MLX
+
+// Unmodified dynamic ring, two independently authorized background turns
+// and one private foreground request. No benchmark observer blocks an ID,
+// layer or publication callback while waiting for the producer.
+private final class InteractiveRun {
+    let reader: ProjectReader
+    let scope: String
+    let inbox: LiveInbox
+    let grants: [LiveGrant]
+    let cases: [Fixture]
+    let windows: [InteractiveWindow]
+    private var jobs = [Int: LiveJob]()
+    private var passes = [Int: LivePass]()
+    private var enqueued = [Int: UInt64]()
+    private var callbacks = [[UInt64]](repeating: [], count: 3)
+    private var visible = [Int: UInt64]()
+
+    init(_ reader: ProjectReader, _ scope: String, _ inbox: LiveInbox, _ grants: [LiveGrant],
+         _ fixtures: [Fixture], _ mode: InteractiveMode, _ value: Int) {
+        self.reader = reader
+        self.scope = scope
+        self.inbox = inbox
+        self.grants = grants
+        cases = fixtures
+        windows = [InteractiveWindow(mode, value), InteractiveWindow(.alone, 0)]
+    }
+
+    private func observe(_ job: LiveJob, _ event: LivePass.Event) throws {
+        guard case .token(let ordinal) = event else { return }
+        let at = now(), slot = job.slot
+        if slot == 0 { windows[0].token(ordinal) }
+        guard callbacks[slot].count + 1 == ordinal else { throw LiveError.boundary }
+        callbacks[slot].append(at)
+        if visible[slot] == nil {
+            guard let snap = inbox.snapshot(job), snap.ids.count == ordinal,
+                  let last = snap.ids.last else { throw LiveError.boundary }
+            if !InteractiveProducer.stops.contains(last) {
+                let text = reader.decode(snap.ids)
+                if !text.hasSuffix("\u{FFFD}") && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    visible[slot] = now()
+                }
+            }
+        }
+    }
+
+    private func agent(_ slot: Int) throws {
+        let job = inbox.prepare(grants[slot], cases[slot].prompt, limit: 64, share: true,
+                                stops: InteractiveProducer.stops)
+        guard inbox.attach(windows[slot], to: job) else { throw LiveError.boundary }
+        jobs[slot] = job
+        let pass = try reader.runDynamic(scope: scope, job: job) { [unowned self] job, event in
+            try self.observe(job, event)
+        }
+        windows[slot].end()
+        guard pass.results[slot] != nil, windows[slot].opened != nil else { throw LiveError.boundary }
+        passes[slot] = pass
+        if pass.results[2] != nil {
+            guard passes[2] == nil else { throw LiveError.boundary }
+            passes[2] = pass
+        }
+    }
+
+    // An authorized direct dispatch is permitted once after a definitive
+    // off-window response. Never retry an accepted, revoked or failed turn.
+    @discardableResult
+    private func direct() throws -> InteractiveReply {
+        guard passes[2] == nil else { throw LiveError.boundary }
+        let grant = grants[2], ids = cases[2].prompt, stops = InteractiveProducer.stops
+        let submitted = now()
+        let job = inbox.prepare(grant, ids, limit: 64, share: false, stops: stops)
+        let replied = now()
+        guard let receipt = inbox.receipt(job) else { throw LiveError.boundary }
+        jobs[2] = job
+        passes[2] = try reader.runLive(scope: scope, job: job) { [unowned self] job, event in
+            try self.observe(job, event)
+        }
+        return InteractiveReply(receipt: receipt, submitted: submitted, replied: replied, separate: false)
+    }
+
+    private func deferred(_ answer: InteractiveReply) throws -> Bool {
+        guard answer.separate, let original = inbox.identify(answer.receipt),
+              let state = inbox.snapshot(original) else { throw LiveError.unbound }
+        if state.status == .served { return false }
+        guard state.status == .deferred, state.begin == nil, state.finished != nil,
+              state.ids.isEmpty, passes[2] == nil else { throw LiveError.boundary }
+        return true
+    }
+
+    private func loaded(_ sender: LiveSender) throws -> (InteractiveReply, String) {
+        let initial = windows[0]
+        // Only the host queue owns B until the serial lane is free.
+        enqueued[0] = now()
+        enqueued[1] = now()
+        let producer = InteractiveProducer(sender, ids: cases[2].prompt, window: initial)
+        try agent(0)
+        let early = producer.take(wait: false)
+        if let early, try deferred(early) { try direct() }
+        try agent(1)
+        guard let answer = early ?? producer.take(wait: true) else { throw LiveError.boundary }
+        if answer.receipt.status == .deferred {
+            if early != nil { return (answer, "before_b") }
+            guard try deferred(answer) else { throw LiveError.boundary }
+            try direct()
+            return (answer, "after_b")
+        }
+        guard answer.separate, answer.receipt.status == .served,
+              let original = inbox.identify(answer.receipt), let host = passes[2] else {
+            throw LiveError.boundary
+        }
+        jobs[2] = original
+        if host === passes[0] { return (answer, "agent_a") }
+        guard host === passes[1] else { throw LiveError.boundary }
+        return (answer, "agent_b")
+    }
+
+    private func jobEvidence(_ slot: Int, final: [Int: (Int, String)]) throws -> Evidence {
+        guard let job = jobs[slot], let pass = passes[slot], let queued = enqueued[slot],
+              let snapshot = inbox.snapshot(job), let first = snapshot.times.first,
+              let last = snapshot.times.last, let callback = callbacks[slot].first,
+              let stop = snapshot.ids.last, callbacks[slot].count == snapshot.ids.count,
+              snapshot.ids.count == 64 || InteractiveProducer.stops.contains(stop),
+              !snapshot.ids.dropLast().contains(where: InteractiveProducer.stops.contains),
+              let usage = pass.results[slot], let saved = final[slot],
+              saved.0 == usage.activeTokens, saved.1 == usage.cacheSHA256 else { throw LiveError.boundary }
+        var result = try evidence(pass, job, cases[slot], expected: .served, count: snapshot.ids.count)
+        result["enqueued_ns"] = queued
+        result["first_ns"] = first
+        result["last_ns"] = last
+        result["first_callback_ns"] = callback
+        result["callback_times_ns"] = callbacks[slot]
+        result["visible_ns"] = visible[slot] as Any
+        if slot < 2 {
+            guard let opened = windows[slot].opened, let d = pass.dynamicTrace,
+                  let drained = d.drained, let drainTime = d.drainTime,
+                  let end = d.completed else { throw LiveError.boundary }
+            result["opened_ns"] = opened
+            result["polls"] = pass.polls.map {
+                ["rows": UInt64($0.rows), "layer": UInt64($0.layer), "at_ns": $0.time]
+            }
+            result["requested_ordinal"] = d.requested as Any
+            result["requested_ns"] = d.requestTime as Any
+            result["drained_ordinal"] = drained
+            result["drained_ns"] = drainTime
+            result["resume_ns"] = pass.resume as Any
+            result["native_resume_ns"] = d.resumeTime as Any
+            result["native_end_ns"] = end
+        }
+        return result
+    }
+
+    func run(label: String, n: Int) throws -> Evidence {
+        let initial = windows[0], single = initial.mode == .alone
+        guard let sender = inbox.sender(grants[2]) else { throw LiveError.unbound }
+        let start = now()
+        let (answer, route) = try single ? (direct(), "alone") : loaded(sender)
+        let end = now()
+        enqueued[2] = answer.submitted
+        guard let original = inbox.identify(answer.receipt), let state = inbox.snapshot(original),
+              let outcome = state.finished, let served = jobs[2],
+              (original === served) == (state.status == .served) else { throw LiveError.boundary }
+        let final = try reader.auditLive(scope: scope, inbox: inbox)
+        guard final.count == (single ? 1 : 3) else { throw LiveError.boundary }
+        let chat = try jobEvidence(2, final: final)
+        let a = single ? nil : try jobEvidence(0, final: final)
+        let b = single ? nil : try jobEvidence(1, final: final)
+        return [
+            "schema": 1, "run": label, "n": n, "width": cases[0].width,
+            "mode": initial.mode.rawValue, "value": initial.value, "owner_denied": true,
+            "clock_ns": start, "opened_ns": initial.opened as Any, "signal_ns": initial.signal as Any,
+            "due_ns": initial.due as Any, "trigger": initial.trigger,
+            "submit_ns": answer.submitted, "received_ns": state.received,
+            "reply_ns": answer.replied, "outcome_ns": outcome,
+            "disposition": single ? "direct" : state.status.rawValue, "route": route,
+            "end_ns": end, "audited_ns": now(), "agent_a": a as Any, "agent_b": b as Any,
+            "chat": chat, "final": liveState(final), "peak_mlx_bytes": Memory.peakMemory,
+        ]
+    }
+}
+
+func interactiveContract(manifest: String, profile: String, emit: (Evidence) throws -> Void) async throws {
+    let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+    let ack = env["OS_PROJECT_COMBINED_ACK"]
+    guard env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1", let model = env["OSCILLA_MODEL_DIR"],
+          env["OS_RESEARCH_ARCHIVE"] == nil, env["OS_PROBE_TIMING_ONLY"] == nil, ack == nil || ack == "1",
+          args.count == 7, ["8192", "32704"].contains(args[2]), let n = Int(args[2]), args[3] == "interactive",
+          args[4].range(of: "^[A-Za-z0-9_-]{1,64}\\z", options: .regularExpression) != nil,
+          let mode = InteractiveMode(rawValue: args[5]), let value = Int(args[6]),
+          String(value) == args[6], mode.accepts(value)
+    else { throw EngineError("Expected isolated interactive pilot") }
+    let cases = try Fixture.load(URL(fileURLWithPath: args[1]), manifest: manifest, size: n)
+    let directory = URL(fileURLWithPath: model)
+    let lease = try CheckpointLease(directory: directory, account: "synthetic", project: "orchard", execution: profile)
+    let fingerprint = try lease.fingerprint()
+    try demand(hex(fingerprint) == modelPin, "Unexpected checkpoint")
+    let foreign = try ProjectIdentity(account: "unrelated", project: "orchard", model: fingerprint, execution: profile)
+    let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
+    try verifyOwner(reader, lease: lease, foreign: foreign.scope, chat: cases[2])
+    let scope = lease.scope
+    let inbox = try reader.connectLive(scope: scope, principals: subjects,
+                                       publicIDs: Array(cases[0].prompt.prefix(cases[0].cap)))
+    try demand(inbox.issue(scope: foreign.scope, principal: subjects[0], slot: 0) == nil &&
+               inbox.issue(scope: scope, principal: subjects[0], slot: 1) == nil, "Foreign authorization")
+    let grants = try (0...2).map { slot -> LiveGrant in
+        guard let grant = inbox.issue(scope: scope, principal: subjects[slot], slot: slot) else {
+            throw LiveError.unbound
+        }
+        return grant
+    }
+    let trial = InteractiveRun(reader, scope, inbox, grants, cases, mode, value)
+    let result = try trial.run(label: args[4], n: n)
+    try emit(result)
+    if ack == "1" { try withExtendedLifetime((reader, trial)) { try acknowledge() } }
+    var removals = 0
+    try reader.forget(scope: scope) { removals += 1 }
+    try demand(removals == 1 && !lease.active, "Interactive reader not revoked")
+}
+#endif
