@@ -256,7 +256,14 @@ public:
         defaults.stride = packed ? 0 : 128;
         *(uint32_t *)tokens.contents = first;
     }
+#ifdef OS_PROJECT_VETO
+    void submit(uint32_t position, uint32_t step) override {
+        require(submitGuarded(position, step, nullptr), "Unexpected regular command discard");
+    }
+    bool submitGuarded(uint32_t position, uint32_t step, dynamic::CommitGate *) override;
+#else
     void submit(uint32_t position, uint32_t step) override;
+#endif
     uint32_t wait(uint32_t step) override {
         @autoreleasepool {
             unsigned s = step % ring;
@@ -283,9 +290,16 @@ public:
     }
 };
 
+#ifdef OS_PROJECT_VETO
+bool MetalBackend::submitGuarded(uint32_t position, uint32_t step, dynamic::CommitGate *check) {
+#else
 void MetalBackend::submit(uint32_t position, uint32_t step) {
+#endif
     @autoreleasepool {
         unsigned s = step % ring;
+#ifdef OS_PROJECT_VETO
+        require(!commands[s], "Decode parameter block is still in use");
+#endif
         auto *p = reinterpret_cast<Params *>((char *)parameters.contents + 256*s);
         *p = defaults;
         p->position = position;
@@ -383,8 +397,21 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
         dispatch(argmax, {logits,Ref(results,4*s),PARAM(vocab),tokens,PARAM(position)}, size(1),size(1024));
 #undef PARAM
         [enc endEncoding];
+#ifdef OS_PROJECT_VETO
+        if (check) {
+            bool idle = true;
+            for (auto& active : commands) if (active) idle = false;
+            // No explicit enqueue anywhere on this path. ARC releases an
+            // abandoned encoding here without installing it in the ring.
+            if (check->discard(cb.status == MTLCommandBufferStatusNotEnqueued, idle))
+                return false;
+        }
+#endif
         commands[s] = cb;
         [cb commit];
+#ifdef OS_PROJECT_VETO
+        return true;
+#endif
     }
 }
 } // namespace

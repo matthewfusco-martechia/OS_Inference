@@ -920,13 +920,19 @@ package final class ProjectReader {
                 try checkpoint()
                 if resume { trace.resumeTime = DispatchTime.now().uptimeNanoseconds }
             })
+            #if OS_PROJECT_WARM
+            let context = try trace.ring.begin(bridge, accepting: pass.inbox.polling(job))
+            defer { trace.ring.finish(context) }
+            #else
+            let context = Unmanaged.passUnretained(bridge).toOpaque()
+            #endif
             ok = withExtendedLifetime((mapping, tensors, bridge)) {
                 osc_probe_dynamic_project(handle.value, mapping?.value, scope, spec.authorized,
                                           UInt32(spec.width), UInt32(shared), prompt, prompt.count,
                                           buffers, buffers.count, UInt32(tail.capacity), first, UInt32(limit),
                                           { context, token in
                     Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().sink.push(token)
-                }, Unmanaged.passUnretained(bridge).toOpaque(), { context, ordinal in
+                }, context, { context, ordinal in
                     Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().request(Int(ordinal))
                 }, { context, requested, delivered, resume in
                     Unmanaged<DynamicBridge>.fromOpaque(context!).takeUnretainedValue().after(

@@ -231,10 +231,15 @@ bool oscilla::projectDecode(OscModel *m, const ProjectKV& prefix, const uint32_t
 #ifdef OS_PROJECT_DYNAMIC
 bool oscilla::dynamicDecode(OscModel *m, const ProjectKV& prefix, const uint32_t *prompt,
                             size_t count, const OscBuffer *kv, size_t kvCount, uint32_t capacity,
-                            uint32_t first, uint32_t limit, OscEmit emit, void *context,
+                            uint32_t first, uint32_t limit, OscEmit emit, OscDynamicContext *input,
                             bool (*pending)(void *, uint32_t),
                             bool (*after)(void *, uint32_t, uint32_t, bool)) {
     try {
+#ifdef OS_PROJECT_WARM
+        void *context = input ? input->receiver : nullptr;
+#else
+        void *context = input;
+#endif
         require(m && m->projectPrepared && !m->projectDecoding && !m->dynamicSession &&
                 m->prefix.empty() && prompt && count && kv && emit && context && pending && after,
                 "Invalid dynamic session");
@@ -254,7 +259,11 @@ bool oscilla::dynamicDecode(OscModel *m, const ProjectKV& prefix, const uint32_t
                             [&](uint32_t n) { return pending(context, n); },
                             [&](uint32_t request, uint32_t delivered, bool resume) {
                                 return after(context, request, delivered, resume);
-                            });
+                            }
+#ifdef OS_PROJECT_WARM
+                            , *input
+#endif
+                            );
     } catch (const std::exception& e) {
         setProjectError(e);
         return false;

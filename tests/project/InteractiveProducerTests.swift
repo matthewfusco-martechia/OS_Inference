@@ -57,8 +57,13 @@ private func late() throws {
     let producer = InteractiveProducer(run.sender, ids: [81], window: window)
     let m = try run.begin(window)
     _ = try run.gate.poll(m, rows: 1, layer: 40)
+    // A genuine late trigger follows a successful, shorter completion.
+    // Failure and cancellation have their own no-submission checks.
+    precondition(run.gate.deliver(m, 10) == 1 && run.gate.deliver(m, 11) == 2)
     _ = try run.gate.poll(m, rows: 1, layer: 0)
+    try run.gate.publish(m) {}
     run.gate.release(m, fallback: .failed)
+    precondition(run.gate.snapshot(m)?.status == .served)
     window.end()
     let result = producer.take(wait: true)!
     precondition(result.receipt.status == .deferred && result.receipt.delivered.isEmpty)
