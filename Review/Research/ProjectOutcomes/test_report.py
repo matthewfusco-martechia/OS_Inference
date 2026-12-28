@@ -185,6 +185,12 @@ class Report(unittest.TestCase):
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
 
+    def test_no_speed_credit_for_matrix_counterexample(self):
+        content=R["fresh"](self.bank)
+        self.assertIn("same seven rounded intermediate products",content)
+        self.assertIn("2⁻²⁵",content)
+        self.assertIn("no speed credit",content)
+
     def test_k32_failed_launch_is_explicit(self):
         data=self.bank["fast-k32-01"][2]
         content=R["fast_screen"]("fast-k32-01",data)
@@ -193,6 +199,27 @@ class Report(unittest.TestCase):
         for label in ("448 of 448","3 of 3 completed audit pairs","eighth launch","no timed pair"):
             self.assertIn(label,content)
         self.assertNotIn("Mean first wait changed",content)
+
+    def test_dictionary_preserves_the_prior_failure(self):
+        review=dict(dictionary_pair_matched=False, rows=[dict(arm="native",codes=["poll_gap"],max_gap_s=1.501)])
+        html=R["dictionary_audit"]("dictionary",review)
+        for term in ("poll_gap","Unknown","1.501000 s","original fourth reference remains unverified"):
+            self.assertIn(term,html)
+        self.assertNotIn("Both launches matched",html)
+        review["dictionary_pair_matched"]=True
+        review["rows"]=[dict(arm=a,codes=[],matching_ids=64,max_gap_s=1.12) for a in ("native","reference")]
+        html=R["dictionary_audit"]("dictionary",review)
+        self.assertEqual(html.count("64 of 64"),2)
+        self.assertIn("No timing or release decision changes",html)
+
+    def test_overlap_is_two_questions_not_more_documents(self):
+        info=self.bank["k32-02"][1]["matched_questions"]
+        html=R["matched_questions"](info)
+        self.assertEqual(info["all"],dict(frozen=[4,15,11,0],raw_slot=[10,15,5,0],anywhere=[11,15,4,0]))
+        self.assertIn("from 0 to 1 of 2",html)
+        self.assertIn("Count each question once",html)
+        self.assertIn("four requested codes",html.lower())
+        self.assertNotIn("different question set",self.output)
 
     def test_held_probes(self):
         for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",

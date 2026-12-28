@@ -42,7 +42,7 @@ The [second isolated comparison](evidence/shuffle-01/verified.json) used a SIMD 
 
 ## Performance
 
-The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. These questions differ from the smaller-key study. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
+The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. Both 32K questions also appear in the smaller-key study. Count each once. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
 
 | Input | Further seconds to save for 30% | Further seconds to save for 60% | 60% goal | Required combined projection and attention rate |
 | --- | ---: | ---: | ---: | ---: |
@@ -57,6 +57,8 @@ The [8K packed path](evidence/p-packed-8192-01/verified.json) saved 2.54% in six
 
 The real-weight matrix tests eliminated full-K device tensors, an affine register table, concurrent independent dispatch and wider producer groups. The last [producer study](evidence/prod-01/verified.json) passed 480 numerical checks but added 15.83% and 11.46% to the tested blocks. A [counterexample](../../../Research/ProjectExactCodes/README.md) also rules out postponing the scale and additive bias until after an integer dot while keeping the existing BF16 rounding. The [cost model](../../../Research/ProjectAmdahl/README.md) explains why a faster projection alone would struggle to reach the long-document target. Only a measured first read counts.
 
+A [seven-product matrix multiplication test](../../../Research/ProjectNextProjection/README.md) ruled out a proposed shortcut before using the GPU. Two legal inputs produced the same seven FP32 values but required different BF16 answers. Even an exact check on the input additions would let both examples through. Keep the original reduction order. This is an arithmetic result with no new device timings.
+
 The [shared-prefix attention audit](evidence/b-audit-32704-01/verified.json) compared 3,020,000,256 BF16 words on the second agent, plus all 56 delivered IDs and three active cache states. In the [six-pair timing screen](evidence/b-screen-32704-01/verified.json) B's first prediction arrived in 4.34 s versus 4.58 s, 5.10% sooner. All six pairs improved. Both run orders improved by at least 4.07%, and removing any one pair left at least 3.60%. All 672 delivered IDs and 36 active states matched, with a 10.90 GiB sampled peak and no swap-outs.
 
 Hold the timing claim. The unmodified A reader also finished its first prediction 4.73% sooner on average. A [sensitivity analysis](../../../Research/ProjectPrefixSensitivity/README.md) rescales each B time by the ratio of the two A times. The mean saving falls to 0.014% if both agents respond proportionally to machine speed. That assumption is unverified and adjusted results differ by run order. The timing screen cannot identify how much of B's gain came from the new path. Each 32K run reproduced A's known wrong answer. This timing measures only reuse of a verified public prefix.
@@ -66,6 +68,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 ## Memory and cancellation
 
 The [memory review](../../../Research/ProjectAdmissionReview/README.md) reconstructs the 2,560 MiB cache budget including the 112.5 MiB chat reserve for new background work. Sharing saved 270 MiB with the same sessions retained at 8K. At 32K the shared path retained both agents and chat in 1,597.5 MiB. Independent admission required 2,992.5–3,015 MiB and deferred B without a callback. Releasing A before retry changed the comparison. Neither release fell inside a memory sample.
+
+The [larger 8K screen](../../../Research/ProjectCombinedStop/README.md) stopped during launch 36 of 42 when the system swap-out count changed. All 85 completed answers were exact. The interrupted schedule is excluded from all timing and release decisions.
 
 Keep two agents for now. A third matching 32K agent would require 1,822.5 MiB including the reserve. An unrelated agent would require 3,150 MiB and must wait. These calculations cover cache admission only. A third background slot still needs a new host and process measurements.
 
@@ -83,11 +87,15 @@ A [separate diagnostic](evidence/panel-01/verified.json) crossed two record name
 
 The [K32 screen](evidence/k32-02/verified.json) kept values in groups of 64 and stored keys in groups of 32. On eight previously seen 32K prompts, fully correct replies rose from four to seven. The original scorer rose from 28 to 47 of 48 fields. Keeping raw slots gave 37 to 47. Looking anywhere in each response gave 40 to 47. K32 still stopped after seven requested logbook codes and left Elm unanswered.
 
+The [two matched questions](../../../Research/ProjectQualitySplit/README.md) share the same prompt hashes, checkpoint inputs and all 64 G64 predictions per question across the speed and precision runs. The executables differ. These questions are already among the eight prompts above. On this subset, the frozen score rose from 4 to 15 of 16 fields and exact replies from zero to one of two. Of 11 gains, six reflect a scoring shift caused by a malformed number, one code moved into the correct slot and four requested codes newly appeared. Counting all visible numeric slots gave 10 to 15 of 16. Counting distinct requested codes anywhere in each reply gave 11 to 15. The remaining miss was Elm in the logbook.
+
 The [independent width review](../../../Research/ProjectWidthReview/README.md) found a difference between G64 and K32 in all nine 64-ID pairs. Five first diverged after the stop. Across all 18 launches, 726 IDs covered the reply through the stop or limit and 426 followed the stop. The latter help verify execution and receive no answer credit. An optimized reader must reproduce its own precision profile. The two active-state studies cover different inputs, so a match in one cannot serve as evidence for the other.
 
 The [K32 native comparison](evidence/fast-k32-01/verified.json) is blocked. Seven fresh launches reproduced 448 of 448 anchored predictions. The first three complete pairs matched the active prompt and final cache. Launch eight was the reference side of the dictionary pair. Its process exited successfully and failed subsequent verification. Only the phase and exit code survive for that launch. The fourth pair cannot be assessed. No timing pair ran, so neither a speed gain nor a numerical mismatch is established. Keep the wider native comparison closed.
 
 The [failure analysis](../../../Research/ProjectFastFailure/README.md) found a 1.450516 s interval between samples in the previous successful run. Adding 50 ms to this interval in a synthetic replay trips the 1.5 s limit. Other checks can fail in the same phase. The cause of the eighth launch's failure remains unknown. A separate observation can test the dictionary again but cannot complete this series.
+
+A [separate dictionary audit](../../../Research/ProjectDictionaryAudit/README.md) checks just that previously seen prompt. It preserves sanitized diagnostics before the final checks. It cannot replace the original failed comparison, establish a speed gain or unlock the reserved inputs.
 
 The [question-only diagnostic](OPERATIONS.md) was interrupted after nine of 24 launches. Wording alone did not recover the required dictionary field. It also changed an incorrect logbook answer to a different error. Keep the original prompts. The incomplete attempt receives no scored credit.
 
