@@ -32,6 +32,12 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
+    "$PYTHON" -I -B -S Research/ProjectBackgroundProbe/test_probe.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectRetainedChat/fixture.py --combined ../project-combined |
+        swift -swift-version 5 -package-name BaselineBench -module-cache-path "$PWD/.build/retained-module-cache" \
+          -DOS_PROJECT_COMBINED -DOS_PROJECT_BACKGROUND_RELEASE -DOS_PROJECT_RETAINED_CHAT - |
+        grep -x 'retained guard fixture passed'
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/check.py --verify ../project-combined ../project-warm-interactive ../project-reliable-interactive | cmp - Research/ProjectBackgroundRelease/results.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/typecheck.py --combined ../project-combined --xcode "${XCODE:?Provide pinned Xcode products}" | cmp - Research/ProjectBackgroundRelease/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
@@ -56,6 +62,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectStableScreen/test_step.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
+  "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/order.py | cmp - Research/ProjectCompatibleOrder/order.json
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
