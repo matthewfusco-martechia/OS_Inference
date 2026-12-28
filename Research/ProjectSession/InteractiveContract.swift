@@ -74,19 +74,65 @@ private final class InteractiveRun {
         let replied = now()
         guard let receipt = inbox.receipt(job) else { throw LiveError.boundary }
         jobs[2] = job
-        passes[2] = try reader.runLive(scope: scope, job: job) { [unowned self] job, event in
-            try self.observe(job, event)
+        do {
+            passes[2] = try reader.runLive(scope: scope, job: job) { [unowned self] job, event in
+                try self.observe(job, event)
+            }
+        } catch LiveError.unbound where receipt.status == .denied && inbox.snapshot(job)?.begin == nil {
+            // The original private grant was revoked before direct admission.
+            // Preserve the denial. Never issue a new grant or try again.
         }
         return InteractiveReply(receipt: receipt, submitted: submitted, replied: replied, separate: false)
     }
 
-    private func deferred(_ answer: InteractiveReply) throws -> Bool {
+    private enum Disposition {
+        case served(LiveJob)
+        case direct
+        case stopped(LiveStatus)
+    }
+
+    private struct ForegroundFailure: Error, CustomStringConvertible {
+        let status: LiveStatus
+        var description: String { "private chat \(status.rawValue), both agent states verified" }
+    }
+
+    // Only an unclaimed off-window reply permits a direct dispatch. All
+    // other terminal outcomes are final, including a claimed KV refusal.
+    private func resolve(_ answer: InteractiveReply) throws -> Disposition {
         guard answer.separate, let original = inbox.identify(answer.receipt),
-              let state = inbox.snapshot(original) else { throw LiveError.unbound }
-        if state.status == .served { return false }
-        guard state.status == .deferred, state.begin == nil, state.finished != nil,
-              state.ids.isEmpty, passes[2] == nil else { throw LiveError.boundary }
-        return true
+              original.slot == 2, original.shareable == 0, original.prompt == cases[2].prompt,
+              original.limit == 64, original.stops == InteractiveProducer.stops,
+              let state = inbox.snapshot(original), state.status.terminal, state.finished != nil
+        else { throw LiveError.unbound }
+        if state.status == .served {
+            guard passes[2]?.results[2] != nil else { throw LiveError.boundary }
+            return .served(original)
+        }
+        guard passes[2] == nil, jobs[2] == nil else { throw LiveError.boundary }
+        if state.status == .deferred {
+            guard state.ids.isEmpty else { throw LiveError.boundary }
+            if state.begin == nil {
+                let fallback = try direct()
+                guard !fallback.separate, let job = inbox.identify(fallback.receipt),
+                      job !== original, job === jobs[2], fallback.receipt.status.terminal
+                else { throw LiveError.boundary }
+                if fallback.receipt.status == .served { return .direct }
+                return .stopped(fallback.receipt.status)
+            }
+        }
+        return .stopped(state.status)
+    }
+
+    private func rejectForeground(_ status: LiveStatus) throws -> Never {
+        // The fresh interactive trial has no earlier private publication.
+        // A failed turn cannot produce a success record or include any IDs.
+        guard status.terminal, status != .served, passes[2]?.results[2] == nil
+        else { throw LiveError.boundary }
+        let final = try reader.auditLive(scope: scope, inbox: inbox)
+        guard final.count == 2, final[2] == nil else { throw LiveError.boundary }
+        _ = try jobEvidence(0, final: final)
+        _ = try jobEvidence(1, final: final)
+        throw ForegroundFailure(status: status)
     }
 
     private func loaded(_ sender: LiveSender) throws -> (InteractiveReply, String) {
@@ -106,23 +152,21 @@ private final class InteractiveRun {
     private func serve(_ producer: InteractiveProducer) throws -> (InteractiveReply, String) {
         try agent(0)
         let early = producer.take(wait: false)
-        if let early, try deferred(early) { try direct() }
+        let prior = try early.map(resolve)
         try agent(1)
         guard let answer = early ?? producer.take(wait: true) else { throw LiveError.boundary }
-        if answer.receipt.status == .deferred {
-            if early != nil { return (answer, "before_b") }
-            guard try deferred(answer) else { throw LiveError.boundary }
-            try direct()
-            return (answer, "after_b")
+        switch try prior ?? resolve(answer) {
+        case .stopped(let status):
+            try rejectForeground(status)
+        case .direct:
+            return (answer, early == nil ? "after_b" : "before_b")
+        case .served(let original):
+            guard let host = passes[2] else { throw LiveError.boundary }
+            jobs[2] = original
+            if host === passes[0] { return (answer, "agent_a") }
+            guard host === passes[1] else { throw LiveError.boundary }
+            return (answer, "agent_b")
         }
-        guard answer.separate, answer.receipt.status == .served,
-              let original = inbox.identify(answer.receipt), let host = passes[2] else {
-            throw LiveError.boundary
-        }
-        jobs[2] = original
-        if host === passes[0] { return (answer, "agent_a") }
-        guard host === passes[1] else { throw LiveError.boundary }
-        return (answer, "agent_b")
     }
 
     private func jobEvidence(_ slot: Int, final: [Int: (Int, String)]) throws -> Evidence {
@@ -242,7 +286,13 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
     #if OS_PROJECT_WARM
     let before = try warm?.before()
     #endif
-    let result = try trial.run(label: args[4], n: n)
+    let result: Evidence
+    do {
+        result = try trial.run(label: args[4], n: n)
+    } catch {
+        try reader.forget(scope: scope) {}
+        throw error
+    }
     #if OS_PROJECT_WARM
     let telemetry = try warm.map { try trial.telemetry($0, before: before, n: n, run: args[4]) }
     #endif
