@@ -24,6 +24,7 @@ KINDS = {
     "prefix-rejection":"ProjectPrefixRejection/reject.py",
     "merge":"ProjectStandardDecode/screen.py",
     "shuffle":"ProjectShuffledMerge/screen.py",
+    "short-rows":"ProjectShortLogits/screen.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -52,8 +53,9 @@ KINDS = {
     "lookup":"ProjectPalette/probe.py",
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
+    "word-decode":"ProjectWordDecode/probe.py",
 }
-BLOCKS = ("device","lookup","overlap","producers","merge","shuffle")
+BLOCKS = ("device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("prefix-rejection","dictionary","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable")
@@ -119,7 +121,7 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind=="follow-up":
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
-    elif kind in ("merge","shuffle"):
+    elif kind in ("merge","shuffle","short-rows"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="dictionary":
         check({"plan.json","00.attempt.json"}<=names and all(
@@ -237,6 +239,12 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="short-rows":
+        check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
+              doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="word-decode":
+        check(doc["registration"]==p and doc["evidence_sha256"]==s and
+              doc["eligible_for_release"] is False,"matrix scope")
     if k=="shuffle-run":
         check(doc["pin"]==p and doc["stamp"]==s and not doc["release_qualified"],"bad decoder proof")
     if k=="dictionary":

@@ -277,7 +277,7 @@ def allocations():
 
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
-              "producers":"Dedicated weight unpacking"}
+              "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
     vals = []
     for name,(kind,s,r) in bank.items():
         if kind not in labels:
@@ -286,12 +286,12 @@ def probes(bank):
         for n in ("8192","32704"):
             entry = s["lengths"][n]
             arm = "block" if kind=="device" else "all"
-            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm]["saved_pct"]
-            values.append(delta(gain))
+            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm].get("saved_pct")
+            values.append(delta(gain) if gain is not None else "Ineligible")
         advance = s["advance"] if kind=="overlap" else s["advance_primary"]
         exact = s["exact"] if kind=="overlap" else s["primary_exact"]
         verdict = "Next test" if advance else "Reject"
-        if kind=="producers":
+        if kind in ("producers","word-decode"):
             exact=s["all_exact"]
             if advance:
                 verdict="Test "+", ".join(LENGTH[n] for n in s["advance_lengths"])
@@ -1299,11 +1299,33 @@ def decoder_screen(name,r):
             +link(name,"See the paired decoder report")+'</p>')
 
 
+def short_rows(name,r):
+    results=r["shapes"]
+    if r["release_qualified"] or results["42"]["advance_to_separate_trial"]:
+        raise ValueError("Short attention scope changed")
+    rows=[]
+    for q,label in (("26","Follow-up, 26 new IDs"),("42","Coding, 42 IDs")):
+        t=results[q]
+        rows.append([label,f'{t["stock_ms"]:.3f} ms',f'{t["trimmed_ms"]:.3f} ms',
+                     delta(t["saved_pct"]),f'{t["wins"]}/8',f'{t["compared_bf16"]:,}'])
+    status="Test a full follow-up" if results["26"]["advance_to_separate_trial"] else "Hold"
+    return (f'<details><summary>Skipping empty attention groups · {status}</summary>'+
+            table(["Synthetic batch","Standard","Fewer groups","Time change","Wins","BF16 matches"],
+                  rows,"Median GPU time for 40 repeated dispatches. Negative changes mean less time.")+
+            '<p>Only the 26 new queries against 16,388 retained IDs can advance. The coding shape '
+            'is a control. This isolates attention with repeated inputs. It gives no first-token '
+            'measurement for a conversation or a fresh 8K or 32K document. '
+            +link(name,"Inspect the dispatch timings")+'</p></details>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
         if kind=="shuffle-run":
             out.append(decoder_screen(name,r))
+            continue
+        if kind=="short-rows":
+            out.append(short_rows(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))
