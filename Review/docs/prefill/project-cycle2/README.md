@@ -67,7 +67,14 @@ The real-weight matrix tests eliminated full-K device tensors, an affine registe
 
 A [seven-product matrix multiplication test](../../../Research/ProjectNextProjection/README.md) ruled out a proposed shortcut before using the GPU. Two legal inputs produced the same seven FP32 values but required different BF16 answers. Even an exact check on the input additions would let both examples through. Keep the original reduction order. This is an arithmetic result with no new device timings.
 
-A [packed word test](../../../Research/ProjectWordDecode/README.md) isolates code extraction in all three feed-forward products. Both arms use the installed 128-thread schedule and the same real weights. The screen requires 480 exact outputs across both lengths and a reduction in both run orders. Even a qualifying block needs an independent first-read test.
+The [packed word test](evidence/word-01/verified.json) changed only the extraction of four-bit coefficients in the three feed-forward products. At each length it won all six shape medians, including all three full widths, and 17 of 24 individual pairs. All 480 outputs matched. No primary shape needed a larger peak MLX allocation. The [screen](../../../Research/ProjectWordDecode/README.md) still missed its minimum at both lengths. Stop work on this loader family. Keep the installed schedule.
+
+| Input | Less block time | Control first | New loader first | Minimum required | Projected first-token saving |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8,192 | 2.53% | 1.06% | 2.29% | 4.49% | 1.69% |
+| 32,704 | 2.71% | 2.61% | 2.79% | 6.19% | 1.32% |
+
+The block numbers use real weights and seeded activations. The last column applies the measured block reduction to an earlier fraction of time spent in feed-forward work. Both estimates are below the 3% minimum for a document trial. The order-specific numbers combine medians within each order, while the overall column takes the median across both orders per shape. No first-token improvement is credited.
 
 The [shared-prefix attention audit](evidence/b-audit-32704-01/verified.json) compared 3,020,000,256 BF16 words on the second agent, plus all 56 delivered IDs and three active cache states. In the [six-pair timing screen](evidence/b-screen-32704-01/verified.json) B's first prediction arrived in 4.34 s versus 4.58 s, 5.10% sooner. All six pairs improved. Both run orders improved by at least 4.07%, and removing any one pair left at least 3.60%. All 672 delivered IDs and 36 active states matched, with a 10.90 GiB sampled peak and no swap-outs.
 
