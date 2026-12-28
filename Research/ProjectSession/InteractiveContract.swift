@@ -17,6 +17,9 @@ private final class InteractiveRun {
     private var enqueued = [Int: UInt64]()
     private var callbacks = [[UInt64]](repeating: [], count: 3)
     private var visible = [Int: UInt64]()
+    #if OS_PROJECT_SENDER_DEVICE
+    private var diagnostic: SenderTrial?
+    #endif
 
     init(_ reader: ProjectReader, _ scope: String, _ inbox: LiveInbox, _ grants: [LiveGrant],
          _ fixtures: [Fixture], _ mode: InteractiveMode, _ value: Int) {
@@ -44,9 +47,15 @@ private final class InteractiveRun {
                 }
             }
         }
+        #if OS_PROJECT_SENDER_DEVICE
+        if slot == 2 { try diagnostic?.delivered(inbox, job, ordinal) }
+        #endif
     }
 
     private func agent(_ slot: Int) throws {
+        #if OS_PROJECT_SENDER_DEVICE
+        diagnostic?.agents.append(slot)
+        #endif
         let job = inbox.prepare(grants[slot], cases[slot].prompt, limit: 64, share: true,
                                 stops: InteractiveProducer.stops)
         guard inbox.attach(windows[slot], to: job) else { throw LiveError.boundary }
@@ -67,6 +76,9 @@ private final class InteractiveRun {
     // off-window response. Never retry an accepted, revoked or failed turn.
     @discardableResult
     private func direct() throws -> InteractiveReply {
+        #if OS_PROJECT_SENDER_DEVICE
+        diagnostic?.direct += 1
+        #endif
         guard passes[2] == nil else { throw LiveError.boundary }
         let grant = grants[2], ids = cases[2].prompt, stops = InteractiveProducer.stops
         let submitted = now()
@@ -140,6 +152,9 @@ private final class InteractiveRun {
         // Only the host queue owns B until the serial lane is free.
         enqueued[0] = now()
         enqueued[1] = now()
+        #if OS_PROJECT_SENDER_DEVICE
+        diagnostic?.producers += 1
+        #endif
         let producer = InteractiveProducer(sender, ids: cases[2].prompt, window: initial)
         do {
             return try serve(producer)
@@ -152,6 +167,10 @@ private final class InteractiveRun {
     private func serve(_ producer: InteractiveProducer) throws -> (InteractiveReply, String) {
         try agent(0)
         let early = producer.take(wait: false)
+        #if OS_PROJECT_SENDER_DEVICE
+        diagnostic?.early = early
+        diagnostic?.taken = now()
+        #endif
         let prior = try early.map(resolve)
         try agent(1)
         guard let answer = early ?? producer.take(wait: true) else { throw LiveError.boundary }
@@ -219,6 +238,54 @@ private final class InteractiveRun {
     }
     #endif
 
+    #if OS_PROJECT_SENDER_DEVICE
+    func diagnose(_ test: SenderTrial, label: String, n: Int) throws -> Evidence {
+        diagnostic = test
+        let start = now()
+        var row: Evidence
+        do {
+            row = try run(label: label, n: n)
+            guard test.expected == .served, let host = passes[0], host === passes[2],
+                  jobs[2] === test.job else { throw LiveError.boundary }
+        } catch let loss as ForegroundFailure {
+            // Only the deliberately injected, independently confirmed
+            // terminal condition may produce a failed-chat evidence row.
+            let end = now()
+            guard test.expected == loss.status, let ticket = test.early, let chat = test.job,
+                  let snapshot = inbox.snapshot(chat), let outcome = snapshot.finished,
+                  let a = passes[0], a.results[2] == nil, a.gates[2] == nil,
+                  a.returns[2] != nil, passes[1]?.returns[2] == nil, passes[2] == nil,
+                  callbacks[2].count == 4, let first = snapshot.times.first,
+                  let last = snapshot.times.last, let visibleAt = visible[2] else { throw loss }
+            let final = try reader.auditLive(scope: scope, inbox: inbox)
+            guard final.count == 2, final[2] == nil else { throw LiveError.boundary }
+            let firstAgent = try jobEvidence(0, final: final)
+            let secondAgent = try jobEvidence(1, final: final)
+            var partial = try evidence(a, chat, cases[2], expected: loss.status, count: 4)
+            partial["enqueued_ns"] = ticket.submitted
+            partial["first_ns"] = first
+            partial["last_ns"] = last
+            partial["first_callback_ns"] = callbacks[2][0]
+            partial["callback_times_ns"] = callbacks[2]
+            partial["visible_ns"] = visibleAt
+            let w = windows[0]
+            row = [
+                "schema": 1, "run": label, "n": n, "width": cases[0].width,
+                "mode": w.mode.rawValue, "value": w.value, "owner_denied": true,
+                "clock_ns": start, "opened_ns": w.opened as Any, "signal_ns": w.signal as Any,
+                "due_ns": w.due as Any, "trigger": w.trigger,
+                "submit_ns": ticket.submitted, "received_ns": snapshot.received,
+                "reply_ns": ticket.replied, "outcome_ns": outcome,
+                "disposition": loss.status.rawValue, "route": "agent_a",
+                "end_ns": end, "audited_ns": now(), "agent_a": firstAgent, "agent_b": secondAgent,
+                "chat": partial, "final": liveState(final), "peak_mlx_bytes": Memory.peakMemory,
+            ]
+        }
+        row["sender"] = try test.proof(inbox, published: passes[2]?.results[2] != nil)
+        return row
+    }
+    #endif
+
     func run(label: String, n: Int) throws -> Evidence {
         let initial = windows[0], single = initial.mode == .alone
         guard let sender = inbox.sender(grants[2]) else { throw LiveError.unbound }
@@ -258,6 +325,9 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
           let mode = InteractiveMode(rawValue: args[5]), let value = Int(args[6]),
           String(value) == args[6], mode.accepts(value)
     else { throw EngineError("Expected isolated interactive pilot") }
+    #if OS_PROJECT_SENDER_DEVICE
+    let diagnostic = try SenderTrial.select(env, args)
+    #endif
     let cases = try Fixture.load(URL(fileURLWithPath: args[1]), manifest: manifest, size: n)
     let directory = URL(fileURLWithPath: model)
     let lease = try CheckpointLease(directory: directory, account: "synthetic", project: "orchard", execution: profile)
@@ -288,7 +358,15 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
     #endif
     let result: Evidence
     do {
+        #if OS_PROJECT_SENDER_DEVICE
+        if let diagnostic {
+            result = try trial.diagnose(diagnostic, label: args[4], n: n)
+        } else {
+            result = try trial.run(label: args[4], n: n)
+        }
+        #else
         result = try trial.run(label: args[4], n: n)
+        #endif
     } catch {
         try reader.forget(scope: scope) {}
         throw error
