@@ -205,6 +205,39 @@ class Report(unittest.TestCase):
         s.update(advance_primary=False,all_exact=False,advance_lengths=[])
         self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
 
+    def test_dictionary_is_distinct_from_failed_timing_study(self):
+        _,_,audit=self.bank["dictionary-01"]
+        _,_,stopped=self.bank["fast-k32-01"]
+        self.assertFalse(stopped["complete"])
+        self.assertTrue(audit["dictionary_pair_matched"] and audit["original_failure_preserved"])
+        self.assertFalse(audit["timing_eligible"] or audit["release_qualified"])
+        self.assertEqual(audit["rows"][0]["cache"],audit["rows"][1]["cache"])
+        view=R["dictionary_audit"]("dictionary-01",audit)
+        for item in ("11.02 GiB","10.70 GiB","0.809674 s","0.883814 s","diagnostic only"):
+            self.assertIn(item,view)
+        self.assertEqual(view.count("<td>8 / 8</td>"),2)
+
+    def test_station_exchange_is_one_unscored_document(self):
+        r=dict(documents=1,release_qualified=False,timing_eligible=False,eligible_for_unseen=False,
+               complete=False,failures=[dict(index=3,codes=["anchor_drift"])],contrasts={})
+        h=R["list_order"]("x",r)
+        self.assertIn("launch 4 of six",h)
+        self.assertIn("No comparison is scored",h)
+        cases=[dict(arm=arm,name=question,slots=dict(Elm=dict(slot=2 if question=="exchange" else 8,
+                  observed="correct" if question=="exchange" else "absent")),
+                  correct_positions=7,visible_ids=48,stop=151645)
+               for question in ("original","exchange","sham") for arm in ("g64","k32")]
+        r.update(complete=True,failures=[],cases=cases,contrasts=dict(
+            g64=dict(pattern="inconclusive"),k32=dict(pattern="late_omission_moves_to_cedar")))
+        h=R["list_order"]("x",r)
+        self.assertIn("do not isolate a cause",h)
+        self.assertIn("Cedar was omitted when asked last",h)
+        self.assertIn("No scores from the original study change",h)
+        self.assertEqual(h.count("<td>7 / 8</td>"),6)
+        for change in (dict(documents=6),dict(timing_eligible=True),dict(complete=False)):
+            with self.assertRaises(ValueError):
+                R["list_order"]("x",dict(r,**change))
+
     def test_planned_input_does_not_hide_new_deferrals(self):
         detail=R["ordering"]()
         self.assertIn(detail,self.output)

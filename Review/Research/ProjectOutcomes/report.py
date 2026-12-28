@@ -750,19 +750,52 @@ def gaps(bank):
               "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
 
 
+def list_order(name,r):
+    if (r["documents"]!=1 or r["eligible_for_unseen"] or r["timing_eligible"] or
+            r["release_qualified"] or bool(r["contrasts"])!=r["complete"]):
+        raise ValueError("Invalid scope for a single seen document")
+    title='<h3>Does the omission move when the question order changes?</h3>'
+    if not r["complete"]:
+        item=r["failures"][0]
+        return (title+f'<p>Stopped at launch {item["index"]+1} of six. '
+                +escape(", ".join(item["codes"]))+'. No comparison is scored. '+link(name)+'</p>')
+    patterns={
+        "inconclusive":"The controls do not isolate a cause.",
+        "late_omission_moves_to_cedar":"Elm was correct earlier. Cedar was omitted when asked last.",
+        "early_elm_attempt_incorrect":"Elm was attempted earlier but the number was wrong.",
+        "both_correct_after_exchange":"Both the earlier Elm and final Cedar were correct after the swap."}
+    names={"original":"Original","exchange":"Elm second","sham":"Oak second"}
+    rows=[]
+    for case in r["cases"]:
+        elm=case["slots"]["Elm"]
+        rows.append([case["arm"].upper(),names[case["name"]],str(elm["slot"]),
+                     escape(elm["observed"].replace("_"," ")),str(case["correct_positions"])+" / 8",
+                     str(case["visible_ids"]),"Stop" if case["stop"] is not None else "Limit"])
+    summary=" ".join(arm.upper()+". "+patterns[r["contrasts"][arm]["pattern"]] for arm in ("g64","k32"))
+    return (title+'<p>'+summary+'</p>'+
+            table(["Profile","Question order","Elm slot","Elm response","Official fields","IDs before stop","End"],
+                  rows,"One previously used 32K logbook. Two name tokens change in each variant. "
+                  "The document and all source positions are identical.")+
+            '<p>The comparison changes the requested order and therefore the history of earlier answers. '
+            'It cannot identify a specific internal mechanism. No scores from the original study change. '
+            +link(name,"Inspect the paired control and both name swaps")+'</p>')
+
+
 def dictionary_audit(name, r):
     rows = []
     for job in r["rows"]:
         ids = str(job["matching_ids"])+" of 64" if "matching_ids" in job else "Unknown"
         gap = f'{job["max_gap_s"]:.6f} s' if "max_gap_s" in job else "Unknown"
         result = ", ".join(job["codes"]) if job["codes"] else "Matched"
-        rows.append([escape(job["arm"].title()),ids,gap,escape(result)])
+        fields=str(job["correct"])+" / 8" if "correct" in job else "Unknown"
+        peak=f'{job["sampled_peak_bytes"]/2**30:.2f} GiB' if job.get("sampled_peak_bytes") else "Unknown"
+        rows.append([escape(job["arm"].title()),ids,fields,gap,peak,escape(result)])
     outcome = ("Both launches matched their 64 reference predictions and the active prompt and final caches."
                if r["dictionary_pair_matched"] else "This separate observation stopped on a failed check.")
     return ('<h3>Dictionary follow-up · diagnostic only</h3><p>'+outcome+' '+
             'The original fourth reference remains unverified. A new observation cannot establish '
             'why that process failed. No timing or release decision changes. '+link(name)+'</p>'+
-            table(["Route","Anchored IDs","Longest poll interval","Observation"],rows,
+            table(["Route","Anchored IDs","Fields","Longest poll interval","Sampled peak","Observation"],rows,
                   "One previously seen 32K prompt. The native route must match the prior successful native audit. "
                   "The reference must match the new native audit. A gap above 1.5 s fails coverage."))
 
@@ -1142,6 +1175,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="list-order":
+            out.append(list_order(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
