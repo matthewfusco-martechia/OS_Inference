@@ -1,0 +1,114 @@
+{
+  "ac_plan": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+  "fastest_by_class": {
+    "down17408": {
+      "median_gpu_ns": 2327458.5,
+      "method": "square",
+      "ops_per_dispatch": 73014444032,
+      "source_sha256": "3c5ff6ae7acb1cba44aaa615ef955e214da155ad2b91759515c46ab72b06c81e",
+      "study": "square-01",
+      "useful_tops": 31.37088976323316
+    },
+    "proj5120": {
+      "median_gpu_ns": 2639187.5,
+      "method": "square",
+      "ops_per_dispatch": 85899345920,
+      "source_sha256": "3c5ff6ae7acb1cba44aaa615ef955e214da155ad2b91759515c46ab72b06c81e",
+      "study": "square-01",
+      "useful_tops": 32.54764806214034
+    },
+    "pv_chain4096": {
+      "median_gpu_ns": 2136916.5,
+      "method": "helper",
+      "ops_per_dispatch": 68719476736,
+      "source_sha256": "5807db036c17b01911eb156185bb3c09fb668949d6771aa531b557916d5945e4",
+      "study": "hot-01",
+      "useful_tops": 32.15824143620024
+    },
+    "qk_chain4096": {
+      "median_gpu_ns": 2086833.0,
+      "method": "persistent",
+      "ops_per_dispatch": 68719476736,
+      "source_sha256": "5807db036c17b01911eb156185bb3c09fb668949d6771aa531b557916d5945e4",
+      "study": "hot-01",
+      "useful_tops": 32.930031648914884
+    }
+  },
+  "inputs": {
+    "project-cycle/evidence/collective-01/records/plan.json": "290bca4323a2fc3d09b6866406ac78bfddedf51208698a17a688d5209beb1a6c",
+    "project-cycle/evidence/collective-01/records/trials.jsonl": "d9b4faca9743efcd924371d7f4a9c31e4fe3a196f945b0776da3172c33c074e0",
+    "project-cycle/evidence/hot-01/records/plan.json": "597a29fd1c5bb1539d33f23aa376c83887c9c0559c2f3ecd897de91ec81f45a2",
+    "project-cycle/evidence/hot-01/records/trials.jsonl": "42f81032dd5bf0c02a4748e38061c09214ff152dec67caa94fcc354950c75ce8",
+    "project-cycle/evidence/square-01/records/plan.json": "947c025f9d8a583b1e26b6af9632262a2f9c919e053761b888aded02f62d4b3d",
+    "project-cycle/evidence/square-01/records/trials.jsonl": "5cc4addee21d6ad6aae0e8b69686925653decb9088b3657fcbd0e5d80e81f2ca",
+    "project-cycle2/evidence/ac-02/verified.json": "5949a3f609fa9a44cdb68d84d50999c2856ae08508865abe5427e71c825ed246"
+  },
+  "lengths": {
+    "32704": {
+      "ac_means_s": {
+        "current": 45.09126231225,
+        "original": 54.255506469
+      },
+      "by_class_s": {
+        "down17408": 7.247265961168213,
+        "proj5120": 18.901241671096802,
+        "pv_chain4096": 6.640958174651792,
+        "qk_chain4096": 6.485312210600238
+      },
+      "cumulative_s": 39.27477801751704,
+      "single_fastest_s": 38.55651369041785,
+      "targets": {
+        "30": {
+          "excess_s": 1.2959234892170446,
+          "single_fastest_excess_s": 0.5776591621178524,
+          "target_s": 37.9788545283
+        },
+        "60": {
+          "excess_s": 17.572575429917045,
+          "single_fastest_excess_s": 16.854311102817853,
+          "target_s": 21.7022025876
+        }
+      },
+      "useful_ops": {
+        "down17408": 227353181552640,
+        "proj5120": 615190961848320,
+        "pv_chain4096": 213561536348160,
+        "qk_chain4096": 213561536348160
+      }
+    },
+    "8192": {
+      "ac_means_s": {
+        "current": 8.25459708325,
+        "original": 10.32047352075
+      },
+      "by_class_s": {
+        "down17408": 1.815196021402588,
+        "proj5120": 4.734124408401489,
+        "pv_chain4096": 0.4166478509573364,
+        "qk_chain4096": 0.40688276063049317
+      },
+      "cumulative_s": 7.372851041391907,
+      "single_fastest_s": 7.222169001191253,
+      "targets": {
+        "30": {
+          "excess_s": 0.14851957686690673,
+          "single_fastest_excess_s": -0.0021624633337463377,
+          "target_s": 7.224331464525
+        },
+        "60": {
+          "excess_s": 3.2446616330919067,
+          "single_fastest_excess_s": 3.0939795928912535,
+          "target_s": 4.1281894083
+        }
+      },
+      "useful_ops": {
+        "down17408": 56944314286080,
+        "proj5120": 154084615127040,
+        "pv_chain4096": 13398662184960,
+        "qk_chain4096": 13398662184960
+      }
+    }
+  },
+  "schema": 1,
+  "scope": "Sum valid work divided by the fastest GPU median rate in each class. All other costs free. Neither measured TTFT nor a device limit."
+}

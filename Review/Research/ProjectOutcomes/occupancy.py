@@ -68,7 +68,7 @@ def combine(bank):
                   "Matrix probes" if kind in ("device","lookup","overlap","producers","word-decode") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
-                    "fast-k32","matched-history","dictionary","native-width","positions","panel","query","intervention")
+                    "fast-k32","matched-history","dictionary","list-order","native-width","positions","panel","query","intervention")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

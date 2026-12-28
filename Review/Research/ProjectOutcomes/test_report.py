@@ -150,6 +150,14 @@ class Report(unittest.TestCase):
             self.assertIn(term,html)
         self.assertNotIn("pending",html)
 
+    def test_timing_is_separate_from_arithmetic_sensitivity(self):
+        times=self.bank["ac-02"][1]["timings"]
+        view=R["arithmetic_cost"](times)
+        for term in ("7.373 s","39.275 s","148.52 ms","1,295.92 ms","2.16 ms","hardware limit"):
+            self.assertIn(term,view)
+        with self.assertRaisesRegex(ValueError,"different AC controls"):
+            R["arithmetic_cost"]({**times,"8192":dict(times["8192"],mean_original_s=1)})
+
     def test_cross_study_evidence(self):
         for value in ("1.80×","1.83×","29.07 s","29.41 s","585 resident calls",
                       "5 diverged only after a shared stop","4 differed earlier","726","426"):
@@ -204,6 +212,39 @@ class Report(unittest.TestCase):
             self.assertIn(text,report)
         s.update(advance_primary=False,all_exact=False,advance_lengths=[])
         self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
+
+    def test_dictionary_is_distinct_from_failed_timing_study(self):
+        _,_,audit=self.bank["dictionary-01"]
+        _,_,stopped=self.bank["fast-k32-01"]
+        self.assertFalse(stopped["complete"])
+        self.assertTrue(audit["dictionary_pair_matched"] and audit["original_failure_preserved"])
+        self.assertFalse(audit["timing_eligible"] or audit["release_qualified"])
+        self.assertEqual(audit["rows"][0]["cache"],audit["rows"][1]["cache"])
+        view=R["dictionary_audit"]("dictionary-01",audit)
+        for item in ("11.02 GiB","10.70 GiB","0.809674 s","0.883814 s","diagnostic only"):
+            self.assertIn(item,view)
+        self.assertEqual(view.count("<td>8 / 8</td>"),2)
+
+    def test_station_exchange_is_one_unscored_document(self):
+        r=dict(documents=1,release_qualified=False,timing_eligible=False,eligible_for_unseen=False,
+               complete=False,failures=[dict(index=3,codes=["anchor_drift"])],contrasts={})
+        h=R["list_order"]("x",r)
+        self.assertIn("launch 4 of six",h)
+        self.assertIn("No comparison is scored",h)
+        cases=[dict(arm=arm,name=question,slots=dict(Elm=dict(slot=2 if question=="exchange" else 8,
+                  observed="correct" if question=="exchange" else "absent")),
+                  correct_positions=7,visible_ids=48,stop=151645)
+               for question in ("original","exchange","sham") for arm in ("g64","k32")]
+        r.update(complete=True,failures=[],cases=cases,contrasts=dict(
+            g64=dict(pattern="inconclusive"),k32=dict(pattern="late_omission_moves_to_cedar")))
+        h=R["list_order"]("x",r)
+        self.assertIn("do not isolate a cause",h)
+        self.assertIn("Cedar was omitted when asked last",h)
+        self.assertIn("No scores from the original study change",h)
+        self.assertEqual(h.count("<td>7 / 8</td>"),6)
+        for change in (dict(documents=6),dict(timing_eligible=True),dict(complete=False)):
+            with self.assertRaises(ValueError):
+                R["list_order"]("x",dict(r,**change))
 
     def test_planned_input_does_not_hide_new_deferrals(self):
         detail=R["ordering"]()

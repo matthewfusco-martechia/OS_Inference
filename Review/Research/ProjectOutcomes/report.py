@@ -360,6 +360,30 @@ def resident_cost(times):
             f'{times["targets"]["60"]["target_s"]:.2f} s goal. These are scenarios based on prior traces.</p></details>')
 
 
+def arithmetic_cost(times):
+    study=checked(HERE.parent/"ProjectArithmeticRates/report.json",
+                  "5ed046ab119e0e156fa9cb7f508f1a8eaa93a96c5b47bad2a828762d2eb8f146")
+    rows=[]
+    for n in ("8192","32704"):
+        x=study["lengths"][n]
+        if any(abs(x["ac_means_s"][arm]-times[n][f"mean_{arm}_s"])>1e-8 for arm in ("original","current")):
+            raise ValueError("different AC controls for arithmetic estimate")
+        goal=x["targets"]["30"]
+        rows.append([LENGTH[int(n)],f'{goal["target_s"]:.3f} s',f'{x["single_fastest_s"]:.3f} s',
+                     f'{x["cumulative_s"]:.3f} s',f'{goal["excess_s"]*1000:,.2f} ms',
+                     f'{x["targets"]["60"]["excess_s"]:.3f} s'])
+    return ('<details><summary>Would the best measured matrix rates be enough?</summary>'+
+            table(["Length","30% goal","One rate","Four rates","Over 30% goal","Over 60% goal"],rows,
+                  "Estimated arithmetic time with every other cost set to zero. One rate uses the fastest "
+                  "median for every operation. Four rates use the best median measured for each class.")+
+            '<p>At 8K, a single rate would make the 30% goal look attainable by just '
+            f'{-1000*study["lengths"]["8192"]["targets"]["30"]["single_fastest_excess_s"]:.2f} ms. '
+            'Pricing each projection type and each attention product separately reverses that result. '
+            'The calculation assumes serial work and uses small repeated input panels from different runs. '
+            'It gives no end-to-end timing or hardware limit. The next backend must show its own rate on '
+            'each real operation, then preserve the answers and active history in the full reader.</p></details>')
+
+
 def fresh(bank):
     out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
            'the timer. The goal is 60% less time than the original route at each length.</p>']
@@ -402,6 +426,7 @@ def fresh(bank):
                    'separate active-history audits matched. The same incorrect answers still count '
                    'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
+        out.append(arithmetic_cost(s["timings"]))
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
@@ -750,19 +775,52 @@ def gaps(bank):
               "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
 
 
+def list_order(name,r):
+    if (r["documents"]!=1 or r["eligible_for_unseen"] or r["timing_eligible"] or
+            r["release_qualified"] or bool(r["contrasts"])!=r["complete"]):
+        raise ValueError("Invalid scope for a single seen document")
+    title='<h3>Does the omission move when the question order changes?</h3>'
+    if not r["complete"]:
+        item=r["failures"][0]
+        return (title+f'<p>Stopped at launch {item["index"]+1} of six. '
+                +escape(", ".join(item["codes"]))+'. No comparison is scored. '+link(name)+'</p>')
+    patterns={
+        "inconclusive":"The controls do not isolate a cause.",
+        "late_omission_moves_to_cedar":"Elm was correct earlier. Cedar was omitted when asked last.",
+        "early_elm_attempt_incorrect":"Elm was attempted earlier but the number was wrong.",
+        "both_correct_after_exchange":"Both the earlier Elm and final Cedar were correct after the swap."}
+    names={"original":"Original","exchange":"Elm second","sham":"Oak second"}
+    rows=[]
+    for case in r["cases"]:
+        elm=case["slots"]["Elm"]
+        rows.append([case["arm"].upper(),names[case["name"]],str(elm["slot"]),
+                     escape(elm["observed"].replace("_"," ")),str(case["correct_positions"])+" / 8",
+                     str(case["visible_ids"]),"Stop" if case["stop"] is not None else "Limit"])
+    summary=" ".join(arm.upper()+". "+patterns[r["contrasts"][arm]["pattern"]] for arm in ("g64","k32"))
+    return (title+'<p>'+summary+'</p>'+
+            table(["Profile","Question order","Elm slot","Elm response","Official fields","IDs before stop","End"],
+                  rows,"One previously used 32K logbook. Two name tokens change in each variant. "
+                  "The document and all source positions are identical.")+
+            '<p>The comparison changes the requested order and therefore the history of earlier answers. '
+            'It cannot identify a specific internal mechanism. No scores from the original study change. '
+            +link(name,"Inspect the paired control and both name swaps")+'</p>')
+
+
 def dictionary_audit(name, r):
     rows = []
     for job in r["rows"]:
         ids = str(job["matching_ids"])+" of 64" if "matching_ids" in job else "Unknown"
         gap = f'{job["max_gap_s"]:.6f} s' if "max_gap_s" in job else "Unknown"
         result = ", ".join(job["codes"]) if job["codes"] else "Matched"
-        rows.append([escape(job["arm"].title()),ids,gap,escape(result)])
+        fields=str(job["correct"])+" / 8" if "correct" in job else "Unknown"
+        peak=f'{job["sampled_peak_bytes"]/2**30:.2f} GiB' if job.get("sampled_peak_bytes") else "Unknown"
+        rows.append([escape(job["arm"].title()),ids,fields,gap,peak,escape(result)])
     outcome = ("Both launches matched their 64 reference predictions and the active prompt and final caches."
                if r["dictionary_pair_matched"] else "This separate observation stopped on a failed check.")
     return ('<h3>Dictionary follow-up · diagnostic only</h3><p>'+outcome+' '+
             'The original fourth reference remains unverified. A new observation cannot establish '
             'why that process failed. No timing or release decision changes. '+link(name)+'</p>'+
-            table(["Route","Anchored IDs","Longest poll interval","Observation"],rows,
+            table(["Route","Anchored IDs","Fields","Longest poll interval","Sampled peak","Observation"],rows,
                   "One previously seen 32K prompt. The native route must match the prior successful native audit. "
                   "The reference must match the new native audit. A gap above 1.5 s fails coverage."))
 
@@ -1142,6 +1200,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="list-order":
+            out.append(list_order(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
