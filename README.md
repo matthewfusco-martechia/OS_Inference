@@ -2,6 +2,10 @@
 
 ## Research checkpoint · 28 December 2026
 
+**Development integration checkpoint.** This branch combines the guarded session host and isolated projection probes. The research snapshot and separately measured paths are available below. The integrated tree still needs its own hardware acceptance run.
+
+[Performance decisions](docs/performance-research.md) · [Concurrency decisions](docs/concurrency-research.md) · [Retrieval decisions](docs/retrieval-research.md)
+
 **Experimental branches.** Use [main](https://github.com/matthewfusco-martechia/OS_Inference/tree/main) for the stable engine. The [engineering review](Review/docs/prefill/project-cycle2/README.md) covers the measured configurations. [Replay the evidence](Review/README.md) or open the [interactive report](Review/docs/prefill/project-cycle2/index.html) locally.
 
 | Branch | Focus |
