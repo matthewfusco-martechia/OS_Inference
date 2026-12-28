@@ -179,6 +179,32 @@ class Report(unittest.TestCase):
                       "The original 424 ms miss still counts","follow16-01/verified.json"):
             self.assertIn(value,block)
 
+    def test_only_26_row_dispatch_can_advance(self):
+        shape=dict(stock_ms=10.,trimmed_ms=4.,wins=8,saved_pct=60.,compared_bf16=101,
+                   advance_to_separate_trial=False)
+        trial=dict(shapes={"26":dict(shape,wins=5),"42":shape},release_qualified=False)
+        bank={"mock":("short-rows",{},trial)}
+        view=R["decode_probe"](bank)
+        self.assertIn("groups · Hold",view)
+        self.assertIn("no first-token measurement",view)
+        self.assertIn("5/8",view)
+        trial["shapes"]["26"].update(wins=8,advance_to_separate_trial=True)
+        self.assertIn("Test a full follow-up",R["decode_probe"](bank))
+        shape["advance_to_separate_trial"]=True
+        with self.assertRaises(ValueError):
+            R["decode_probe"](bank)
+
+    def test_masks_report_both_lengths_independently(self):
+        def length(stats):
+            return dict(stats=dict(all=stats))
+        s=dict(lengths={"8192":length({"saved_pct":5}),"32704":length({"eligible":False})},
+               advance_primary=True,primary_exact=False,all_exact=True,advance_lengths=[8192])
+        report=R["probes"]({"mock":("word-decode",s,{})})
+        for text in ("Packed word masks","−5.00%","Test 8K","Ineligible","<td>Yes</td>"):
+            self.assertIn(text,report)
+        s.update(advance_primary=False,all_exact=False,advance_lengths=[])
+        self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
+
     def test_shuffle_cleared_first_gate(self):
         block=R["decode_probe"](self.bank)
         for item in ("SIMD shuffle · Eligible to test","484 of 504","117.04 µs","474.42","357.38",

@@ -29,6 +29,17 @@ class Book(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"invalid premature"):
             M["validate_meta"](dict(META,kind="merge",stopped=True))
 
+    def test_measured_operation_domains(self):
+        for kind in ("word-decode","short-rows"):
+            M["validate_meta"](dict(META,kind=kind))
+            with self.assertRaisesRegex(ValueError,"invalid premature"):
+                M["validate_meta"](dict(META,kind=kind,stopped=True))
+        with self.assertRaisesRegex(ValueError,"standard decode inventory"):
+            M["entries"](self.d/"data","short-rows")
+        with self.assertRaisesRegex(ValueError,"matrix inventory"):
+            M["entries"](M["EVIDENCE"]/"shuffle-01/data","word-decode")
+        self.assertEqual(len(M["entries"](self.d/"data","word-decode")),3)
+
     def test_full(self):
         out = CHECK(self.bank,self.fake)
         digest = M["receipt"](out)
