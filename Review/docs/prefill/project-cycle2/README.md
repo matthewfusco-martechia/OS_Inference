@@ -67,6 +67,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 The [memory review](../../../Research/ProjectAdmissionReview/README.md) reconstructs the 2,560 MiB cache budget including the 112.5 MiB chat reserve for new background work. Sharing saved 270 MiB with the same sessions retained at 8K. At 32K the shared path retained both agents and chat in 1,597.5 MiB. Independent admission required 2,992.5–3,015 MiB and deferred B without a callback. Releasing A before retry changed the comparison. Neither release fell inside a memory sample.
 
+The [larger 8K screen](../../../Research/ProjectCombinedStop/README.md) stopped during launch 36 of 42 when the system swap-out count changed. All 85 completed answers were exact. The interrupted schedule is excluded from all timing and release decisions.
+
 Keep two agents for now. A third matching 32K agent would require 1,822.5 MiB including the reserve. An unrelated agent would require 3,150 MiB and must wait. These calculations cover cache admission only. A third background slot still needs a new host and process measurements.
 
 The paired pilot matched 762 predictions and 24 active states at 8K, and 720 and 24 at 32K. It uses a single executing lane with scheduled arrivals. The [independent sender](../../../Research/ProjectLiveCheck/ASYNC.md) then delivered seven correct loaded chats per length. One request per length was deferred until both agents finished. Keep deferred arrivals in the denominator.
