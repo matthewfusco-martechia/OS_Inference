@@ -24,6 +24,7 @@ KINDS = {
     "prefix-rejection":"ProjectPrefixRejection/reject.py",
     "merge":"ProjectStandardDecode/screen.py",
     "shuffle":"ProjectShuffledMerge/screen.py",
+    "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
     "service":"ProjectPathCheck/service.py",
@@ -113,6 +114,8 @@ def entries(folder,kind,importing=False):
         check({"plan.json","registry.json","verified.json"}<=names and
               all(re.fullmatch(r"([0-9]{2,3}|plan|registry|verified)\.json",s) for s in names),
               "not a sealed combined trial")
+    elif kind=="shuffle-run":
+        check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind=="follow-up":
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
     elif kind in ("merge","shuffle"):
@@ -203,7 +206,7 @@ def replay(folder,meta,tokenizer):
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in HOSTS:
+    elif k in (*HOSTS,"shuffle-run"):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
@@ -213,15 +216,17 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up"):
+    if k not in (*BLOCKS,"ac","follow-up","shuffle-run"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
-    if k!="ac":
+    if k not in ("ac","shuffle-run"):
         cmd.append("replay")
     env = {name:os.environ[name] for name in ("PATH","TMPDIR","HOME","LANG") if name in os.environ}
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="shuffle-run":
+        check(doc["pin"]==p and doc["stamp"]==s and not doc["release_qualified"],"bad decoder proof")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if meta["stopped"]:

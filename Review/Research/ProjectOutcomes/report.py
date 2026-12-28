@@ -83,7 +83,7 @@ def load(pin,base=ROOT):
                 raise ValueError("overlap or missing paired sender processes")
             summary=dict(summary,pair_gaps_s=gaps)
         def read_clock(key):
-            if kind=="follow-up" and key=="rows.jsonl":
+            if kind in ("follow-up","shuffle-run") and key=="rows.jsonl":
                 raw=(path/"data"/key).read_bytes()
                 if sha256(raw).hexdigest()!=meta["files"][key]:
                     raise ValueError("Changed follow-up clocks")
@@ -725,10 +725,17 @@ def fast_screen(name,r):
                    f'Metal won {r["ttft_wins"]} of {len(timed)} first waits. '
                    'One observation per mode and case cannot establish stability.</p>')
     if r["failures"]:
-        detail += '<p>First rejected attempt · '+escape(str(r["failures"][0])[:210])+'</p>'
+        fail=r["failures"][0]
+        if fail=={"index":7,"reasons":["verify"],"exit_code":0}:
+            detail += ('<p>The eighth launch was the dictionary reference. It exited successfully, '
+                       'then failed verification. Only the phase and exit status were retained. '
+                       'The fourth active-state comparison never ran, and no timed pair launched. '
+                       'This record cannot identify a model, cache or measurement error.</p>')
+        else:
+            detail += '<p>First rejected attempt · '+escape(str(fail)[:210])+'</p>'
     return (f'<h3>32K · native Metal with smaller key groups</h3><p><strong>{state}</strong>. '
             f'{r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched the earlier K32 outputs. '
-            f'Both cache checks matched in {r["matched_active_pairs"]} of {r["audit_pairs"]} audit pairs. '
+            f'Both cache checks matched in {r["matched_active_pairs"]} of {r["audit_pairs"]} completed audit pairs. '
             'Preserving a known error still counts as an error. '+link(name)+'</p>'+detail)
 
 
@@ -1198,9 +1205,40 @@ def follow_up_details(name,r):
             +link(name,"Review the two turns and phase counters")+'</p></details>')
 
 
+def decoder_screen(name,r):
+    status="Eligible for official comparison" if r["advance_to_new_comparison"] else "Hold"
+    active=r["arms"]
+    rows=[]
+    for arm,label in (("reference","Original merge"),("shuffle","SIMD shuffle")):
+        v=active[arm]
+        rows.append([label,f'{v["mean_us_per_id"]/1000:.3f} ms',f'{v["peak_footprint_bytes"]/2**30:.2f} GiB',
+                    str(v["prelaunch_gpu_above_15"]),str(v["missing_prelaunch_gpu"])])
+    splits=r["by_first"]
+    omission=r["omit_one_mean_saved_us"]
+    return (f'<h3>16K generation with the new merge · {status}</h3>'+
+            table(["Kernel","Mean time per ID","Peak footprint","GPU above 15%","GPU unknown"],rows,
+                  "One executable, six matched pairs in alternating order on one repeated prompt. "
+                  "GPU snapshots were taken before each process. The first predicted ID is excluded.")+
+            f'<p>The candidate won {r["wins"]} of six. Mean and median savings were '
+            f'{r["mean_saved_us"]:+.2f} and {r["median_saved_us"]:+.2f} µs per ID. '
+            f'With the reference first, mean savings were {splits["reference"]["mean_saved_us"]:+.2f} µs. '
+            f'With shuffle first they were {splits["shuffle"]["mean_saved_us"]:+.2f} µs. '
+            f'Omitting one pair at a time gave {min(omission):+.2f} to {max(omission):+.2f} µs. '
+            f'The minimum for both mean and median was {float(r["historical"]["floor_gap_us_per_id"]):.2f} µs, '
+            'the size of the earlier shortfall against MLX. The original failures stand.</p>'
+            f'<p>All {r["matched_ids"]:,} IDs matched, including the coding and 32K fallback checks. '
+            f'The engine recorded {r["dispatches"]:,} shuffle dispatches. In the 16K test, 59 of 63 '
+            'decode intervals follow the first stop. This measures forced generation on one input. '
+            'Natural replies and active cache contents need separate checks. '
+            +link(name,"See the paired decoder report")+'</p>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="shuffle-run":
+            out.append(decoder_screen(name,r))
+            continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))
             continue

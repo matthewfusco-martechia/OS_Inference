@@ -28,6 +28,7 @@ if [[ $# == 1 ]]; then
     producer=(--parent "$PB")
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
+    "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
@@ -43,6 +44,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S "$f"
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
@@ -77,6 +80,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActiveKV/audit_test.py
   "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
     da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \

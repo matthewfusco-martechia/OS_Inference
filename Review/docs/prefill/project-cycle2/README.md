@@ -2,7 +2,7 @@
 
 **Keep the standard reader and MLX fallback enabled.** Shared public history and foreground priority deserve further testing together. The short pilot finished sooner and needed less retained cache. Long-context answer quality and the tail of the chat wait still block a release. No result here enables an experimental path in Oscilla.
 
-[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md)
+[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Milestone workflow](HANDOFF.md)
 
 ## User-visible results
 
@@ -84,6 +84,10 @@ A [separate diagnostic](evidence/panel-01/verified.json) crossed two record name
 The [K32 screen](evidence/k32-02/verified.json) kept values in groups of 64 and stored keys in groups of 32. On eight previously seen 32K prompts, fully correct replies rose from four to seven. The original scorer rose from 28 to 47 of 48 fields. Keeping raw slots gave 37 to 47. Looking anywhere in each response gave 40 to 47. K32 still stopped after seven requested logbook codes and left Elm unanswered.
 
 The [independent width review](../../../Research/ProjectWidthReview/README.md) found a difference between G64 and K32 in all nine 64-ID pairs. Five first diverged after the stop. Across all 18 launches, 726 IDs covered the reply through the stop or limit and 426 followed the stop. The latter help verify execution and receive no answer credit. An optimized reader must reproduce its own precision profile. The two active-state studies cover different inputs, so a match in one cannot serve as evidence for the other.
+
+The [K32 native comparison](evidence/fast-k32-01/verified.json) is blocked. Seven fresh launches reproduced 448 of 448 anchored predictions. The first three complete pairs matched the active prompt and final cache. Launch eight was the reference side of the dictionary pair. Its process exited successfully and failed subsequent verification. Only the phase and exit code survive for that launch. The fourth pair cannot be assessed. No timing pair ran, so neither a speed gain nor a numerical mismatch is established. Keep the wider native comparison closed.
+
+The [failure analysis](../../../Research/ProjectFastFailure/README.md) found a 1.450516 s interval between samples in the previous successful run. Adding 50 ms to this interval in a synthetic replay trips the 1.5 s limit. Other checks can fail in the same phase. The cause of the eighth launch's failure remains unknown. A separate observation can test the dictionary again but cannot complete this series.
 
 The [question-only diagnostic](OPERATIONS.md) was interrupted after nine of 24 launches. Wording alone did not recover the required dictionary field. It also changed an incorrect logbook answer to a different error. Keep the original prompts. The incomplete attempt receives no scored credit.
 

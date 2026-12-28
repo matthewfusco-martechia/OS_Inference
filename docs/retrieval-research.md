@@ -11,3 +11,9 @@ Run the independent archived comparison from the repository root with Python 3.1
 ~~~bash
 python3 -I -B -S Review/Research/ProjectWidthReview/review.py
 ~~~
+
+## Native cache verification
+
+The [four-pair check](../Review/docs/prefill/project-cycle2/evidence/fast-k32-01/verified.json) stopped during verification of the fourth dictionary reference. Seven launches matched 448 of 448 anchored predictions. The first three pairs also matched both active cache snapshots. The last process exited normally and verification failed before a result could be recorded. Its cause remains unknown. No timing pair ran. Keep the native timing and width experiments closed.
+
+The [offline diagnosis](../Review/Research/ProjectFastFailure/README.md) demonstrates several ways the verifier can fail. Reproduce its checks with `python3 -I -B -S Review/Research/ProjectFastFailure/test_diagnose.py`.
