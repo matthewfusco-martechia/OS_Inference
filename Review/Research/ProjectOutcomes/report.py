@@ -725,10 +725,17 @@ def fast_screen(name,r):
                    f'Metal won {r["ttft_wins"]} of {len(timed)} first waits. '
                    'One observation per mode and case cannot establish stability.</p>')
     if r["failures"]:
-        detail += '<p>First rejected attempt · '+escape(str(r["failures"][0])[:210])+'</p>'
+        fail=r["failures"][0]
+        if fail=={"index":7,"reasons":["verify"],"exit_code":0}:
+            detail += ('<p>The eighth launch was the dictionary reference. It exited successfully, '
+                       'then failed verification. Only the phase and exit status were retained. '
+                       'The fourth active-state comparison never ran, and no timed pair launched. '
+                       'This record cannot identify a model, cache or measurement error.</p>')
+        else:
+            detail += '<p>First rejected attempt · '+escape(str(fail)[:210])+'</p>'
     return (f'<h3>32K · native Metal with smaller key groups</h3><p><strong>{state}</strong>. '
             f'{r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched the earlier K32 outputs. '
-            f'Both cache checks matched in {r["matched_active_pairs"]} of {r["audit_pairs"]} audit pairs. '
+            f'Both cache checks matched in {r["matched_active_pairs"]} of {r["audit_pairs"]} completed audit pairs. '
             'Preserving a known error still counts as an error. '+link(name)+'</p>'+detail)
 
 
