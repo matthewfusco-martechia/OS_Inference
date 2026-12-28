@@ -25,3 +25,7 @@ The [short attention screen](../Review/Research/ProjectShortLogits/README.md) ch
 The [15-process comparison](../Review/docs/prefill/project-cycle2/evidence/shuffle-run-01/verified.json) reproduced all 1,346 IDs. The shuffle path won four of six 16K generation pairs, short of six. Its first loss was pair three. Across 63 intervals it saved 40.18 ms on average. The first ID was 220.36 ms later on average and the final ID arrived 180.19 ms later. The merge begins only after the first prediction. GPU samples before all twelve timed processes exceeded 15%. The cause of the variation is unresolved. Keep the standard route and the two earlier acceptance failures.
 
 A [separate calculation](../Review/Research/ProjectMaxima/README.md) identifies a signed-zero counterexample to unconditional regrouping of attention maxima. Guarding exceptional values would add work. The observed timings do not establish enough time in this step to justify a device trial.
+
+## The packed word result
+
+[This M5 block comparison](../Review/docs/prefill/project-cycle2/evidence/word-01/verified.json) matched 480 of 480 results. The primary path saved 2.53% at 8K and 2.71% at 32K with both launch orders favorable. Neither reached the preset 4.49% or 6.19% threshold. The projected first-token reductions are 1.69% and 1.32%. The test uses real weights with synthetic activations and measures block completion. No new first-token timing is claimed. Keep the installed loader.

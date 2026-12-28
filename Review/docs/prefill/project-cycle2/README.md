@@ -67,7 +67,14 @@ The real-weight matrix tests eliminated full-K device tensors, an affine registe
 
 A [seven-product matrix multiplication test](../../../Research/ProjectNextProjection/README.md) ruled out a proposed shortcut before using the GPU. Two legal inputs produced the same seven FP32 values but required different BF16 answers. Even an exact check on the input additions would let both examples through. Keep the original reduction order. This is an arithmetic result with no new device timings.
 
-A [packed word test](../../../Research/ProjectWordDecode/README.md) isolates code extraction in all three feed-forward products. Both arms use the installed 128-thread schedule and the same real weights. The screen requires 480 exact outputs across both lengths and a reduction in both run orders. Even a qualifying block needs an independent first-read test.
+The [packed word test](evidence/word-01/verified.json) changed only the extraction of four-bit coefficients in the three feed-forward products. At each length it won all six shape medians, including all three full widths, and 17 of 24 individual pairs. All 480 outputs matched. No primary shape needed a larger peak MLX allocation. The [screen](../../../Research/ProjectWordDecode/README.md) still missed its minimum at both lengths. Stop work on this loader family. Keep the installed schedule.
+
+| Input | Less block time | Control first | New loader first | Minimum required | Projected first-token saving |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8,192 | 2.53% | 1.06% | 2.29% | 4.49% | 1.69% |
+| 32,704 | 2.71% | 2.61% | 2.79% | 6.19% | 1.32% |
+
+The block numbers use real weights and seeded activations. The last column applies the measured block reduction to an earlier fraction of time spent in feed-forward work. Both estimates are below the 3% minimum for a document trial. The order-specific numbers combine medians within each order, while the overall column takes the median across both orders per shape. No first-token improvement is credited.
 
 The [shared-prefix attention audit](evidence/b-audit-32704-01/verified.json) compared 3,020,000,256 BF16 words on the second agent, plus all 56 delivered IDs and three active cache states. In the [six-pair timing screen](evidence/b-screen-32704-01/verified.json) B's first prediction arrived in 4.34 s versus 4.58 s, 5.10% sooner. All six pairs improved. Both run orders improved by at least 4.07%, and removing any one pair left at least 3.60%. All 672 delivered IDs and 36 active states matched, with a 10.90 GiB sampled peak and no swap-outs.
 
@@ -79,7 +86,11 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 The [memory review](../../../Research/ProjectAdmissionReview/README.md) reconstructs the 2,560 MiB cache budget including the 112.5 MiB chat reserve for new background work. Sharing saved 270 MiB with the same sessions retained at 8K. At 32K the shared path retained both agents and chat in 1,597.5 MiB. Independent admission required 2,992.5–3,015 MiB and deferred B without a callback. Releasing A before retry changed the comparison. Neither release fell inside a memory sample.
 
-The [larger 8K screen](../../../Research/ProjectCombinedStop/README.md) stopped during launch 36 of 42 when the system swap-out count changed. All 85 completed answers were exact. The interrupted schedule is excluded from all timing and release decisions.
+The [larger 8K screen](../../../Research/ProjectCombinedStop/README.md) stopped during launch 36 of 42 when the system swap-out count changed. All 85 completed answers were exact. The interrupted schedule is excluded from all timing and release decisions. Its [fresh attempt](../../../Research/ProjectStableScreen/README.md) adds a quiet-period check before starting each command. The swap rule during execution stays unchanged.
+
+**Request order changes who waits.** On the [frozen length corpus](../../../Research/ProjectCompatibleOrder/README.md), selecting a compatible second agent only when the next one would be denied left 8K in arrival order. For eight pairs at 32K, planned private retries fell from six to three in the ticket layout and five to three with notes. Projected input fell by 86,145 and 61,305 IDs respectively. The C++ and Python ledgers agreed on all 1,024 pairs across 128 orders. In 29 of 32 ticket orders and 12 of 32 notes orders at least one previously admitted request would now wait. Keep the scheduler experimental. These counts include the cost of processing a retry but exclude waiting for release, chat and generation.
+
+The [Swift release test](../../../Research/ProjectBackgroundRelease/README.md) retained a private chat and removed both background slots and their mapping from a simulated session. All three reader versions rejected stale state. The complete combined source passed type checking with the experiment disabled and enabled. Real cache contents, process memory, host consent and user-visible latency still need separate verification. A bound live inbox cannot use this operation.
 
 Keep two agents for now. A third matching 32K agent would require 1,822.5 MiB including the reserve. An unrelated agent would require 3,150 MiB and must wait. These calculations cover cache admission only. A third background slot still needs a new host and process measurements.
 
@@ -125,4 +136,4 @@ For an offline replay, set `PYTHON` to a Python 3.11+ interpreter with tokenizer
 bash scripts/project/second_review.sh "$CATALOG_PIN"
 ~~~
 
-The command checks the raw data, failed-attempt inventory, parent registrations and report. Append `--tests` in the research checkout with the registered Git history. To run the source-dependent Swift and staging tests, also set `OS_PROJECT_MAC_SOURCE=1` and `PB` to the private pbench source directory. The full source tests require the two native worktrees named by the sender fixture. No inference runs as part of this command.
+The command checks the raw data, failed-attempt inventory, parent registrations and report. Append `--tests` in the research checkout with the registered Git history. To run the source-dependent Swift and staging tests, also set `OS_PROJECT_MAC_SOURCE=1`, `PB` to the private pbench source directory and `XCODE` to its pinned Xcode build root. The full source tests require the native worktrees named by the sender and background release fixtures. No inference runs as part of this command.

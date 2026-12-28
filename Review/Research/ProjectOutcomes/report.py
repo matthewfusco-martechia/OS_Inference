@@ -275,6 +275,41 @@ def allocations():
             '<a href="README.md">Review memory accounting</a>.</p></details>')
 
 
+def ordering():
+    folder=HERE.parent/"ProjectCompatibleOrder"
+    plan=checked(folder/"order.json","09e25403a81b2d01c409f865c4934120f57cdc3993269a853332923586edeceb")
+    native=checked(folder/"verify.json","01939c708abd346c218f67457309f98a44e18febfc75acbe1119af8d03afc8e5")
+    if (plan["corpus"]!=native["corpus"] or native["policy"]!="blocked" or
+            native["release_qualified"] or plan["release_qualified"]):
+        raise ValueError("Inconsistent scheduling study")
+    rows=[]
+    for layout,observed in zip(plan["layouts"],native["layouts"],strict=True):
+        if any(layout[key]!=observed[key] for key in ("base","layout")):
+            raise ValueError("Mismatched request groups")
+        before=layout["original"]["fifo"]
+        after=layout["original"]["blocked"]
+        label="notes" if layout["layout"]=="with_notes" else "ticket"
+        deferred=lambda r:r["denied_then_private"]
+        if [deferred(before),deferred(after)]!=[len(observed["recorded_"+k+"_retry_ids"]) for k in ("fifo","blocked")]:
+            raise ValueError("Different private retries")
+        rows.append([LENGTH[layout["base"]]+" "+label,
+                     f'{before["hits"]} → {after["hits"]}',
+                     f'{deferred(before)} → {deferred(after)}',
+                     f'{after["saved_ids"]:,}',
+                     f'{after["admitted_peak_with_reserve_bytes"]/2**20:,.1f}',
+                     f'{observed["orders_with_new_retry"]}/32'])
+    return ('<details><summary>Would changing the request order let more agents share?</summary>'+
+            table(["Layout","Hits","Deferrals","Input IDs avoided","Reserved MiB","Orders shifting a retry"],rows,
+                  "Offline projection. Eight pairs of independent tasks per layout, in arrival order and "
+                  "then with reordering only on a denied second request. Every private retry is charged.")+
+            f'<p>The C++ budget checks matched all {native["matched_pairs"]:,} pairs in '
+            f'{native["matched_orders"]} simulated orders. The last column counts rotations and reversals '
+            'where at least one request would now have to wait for a release. For example, ticket 14 '
+            'became a new retry in the recorded 32K ticket order despite three fewer deferrals overall. '
+            'The calculation assumes an explicit release while keeping chat. It measures neither elapsed '
+            'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
+
+
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
               "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
@@ -1404,7 +1439,7 @@ def render(bank,pin):
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 
