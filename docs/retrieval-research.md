@@ -2,7 +2,7 @@
 
 [Selective key and value tests](../Review/Research/ProjectSelective/README.md) · [Independent audit](../Review/Research/ProjectWidthReview/README.md) · [Decision rules](../Review/Research/ProjectOutcomes/RETRIEVAL.md)
 
-On eight previously seen long prompts, reducing key groups from 64 to 32 while keeping value groups at 64 raised accuracy from 28 to 47 of 48 fields. Fully correct replies increased from four to seven. These prompts differ from the performance panel. The last logbook value was still missing. The first 8K timing pair regressed by 10.7%.
+On eight previously seen long prompts, reducing key groups from 64 to 32 while keeping value groups at 64 raised accuracy from 28 to 47 of 48 fields. Fully correct replies increased from four to seven. Two of the eight long prompts also appear in the performance panel. The last logbook value was still missing. The first 8K timing pair regressed by 10.7%.
 
 Keep the original precision by default. Check every prediction against its own profile and count incorrect answers even when they reproduce exactly. Preserve the reserved evaluation inputs until the eligibility rules pass.
 
@@ -17,3 +17,9 @@ python3 -I -B -S Review/Research/ProjectWidthReview/review.py
 The [four-pair check](../Review/docs/prefill/project-cycle2/evidence/fast-k32-01/verified.json) stopped during verification of the fourth dictionary reference. Seven launches matched 448 of 448 anchored predictions. The first three pairs also matched both active cache snapshots. The last process exited normally and verification failed before a result could be recorded. Its cause remains unknown. No timing pair ran. Keep the native timing and width experiments closed.
 
 The [offline diagnosis](../Review/Research/ProjectFastFailure/README.md) demonstrates several ways the verifier can fail. Reproduce its checks with `python3 -I -B -S Review/Research/ProjectFastFailure/test_diagnose.py`.
+
+## Which requested codes appeared for the first time?
+
+The [matched-question audit](../Review/Research/ProjectQualitySplit/README.md) verifies the same prompts, model inputs and all 64 original G64 predictions on the two shared questions. Their score rose from 4 to 15 of 16 fields under the original rule. Six improvements came from fixing a shift after one malformed number. One number moved into the correct slot. Four missing codes newly appeared. Exact answers rose from zero to one of two. Count the two questions once. The binaries differ, and these records cannot establish identical cache bytes across the two studies.
+
+The [single-prompt follow-up](../Review/Research/ProjectDictionaryAudit/README.md) can retain redacted evidence before the final verification check. Even a successful pair cannot complete the stopped study.

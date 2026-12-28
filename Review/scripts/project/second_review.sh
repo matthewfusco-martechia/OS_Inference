@@ -84,6 +84,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
+  "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
+  "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
     da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \

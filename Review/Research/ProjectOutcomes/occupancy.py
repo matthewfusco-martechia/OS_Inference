@@ -34,8 +34,14 @@ def summarize(kind,files,read):
         elif path=="trace.json" or re.fullmatch(r"[0-9]{2,3}\.json",path):
             r=read(path)
             record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
-        elif path.endswith(".trace.json"):
+        elif path.endswith(".trace.json") or (kind=="dictionary" and path.endswith(".capture.json")):
             r=read(path)
+            if kind=="dictionary":
+                # A failed clock check has no trustworthy elapsed time.
+                review=read(path.replace(".capture.json",".review.json")) if path.replace(".capture.json",".review.json") in files else {}
+                if review.get("outcome",{}).get("phase")!="observed":
+                    continue
+                r=r["trace"]
             # An attempted launch may have failed before the sampler returned.
             if "failed_phase" in r:
                 continue
@@ -61,7 +67,7 @@ def combine(bank):
                   "Matrix probes" if kind in ("device","lookup","overlap","producers") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
-                    "fast-k32","matched-history","native-width","positions","panel","query","intervention")
+                    "fast-k32","matched-history","dictionary","native-width","positions","panel","query","intervention")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

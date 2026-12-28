@@ -81,6 +81,21 @@ class Book(unittest.TestCase):
         with self.assertRaises(ValueError):
             VERIFY(self.d,"0"*64,self.fake)
 
+    def test_dictionary_inventory(self):
+        data=self.root/"dictionary"
+        data.mkdir()
+        for f in ("plan","00.attempt","00.capture","00.review","01.attempt","01.review"):
+            (data/(f+".json")).write_bytes(b"{}")
+        self.assertEqual(len(M["entries"](data,"dictionary")),6)
+        for extra in ("00.stderr","02.attempt.json","01.trace.json","private.json"):
+            (data/extra).write_bytes(b"{}")
+            with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
+                M["entries"](data,"dictionary")
+            (data/extra).unlink()
+        (data/"00.attempt.json").unlink()
+        with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
+            M["entries"](data,"dictionary")
+
     def test_linkage(self):
         parent = dict(plan=META["pin"],evidence=META["evidence"])
         pk,sk = META["pin"],META["evidence"]

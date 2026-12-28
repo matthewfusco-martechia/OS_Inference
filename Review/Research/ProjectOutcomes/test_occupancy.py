@@ -24,6 +24,17 @@ class Occupancy(unittest.TestCase):
         self.assertEqual((d["dated"],d["undated"],d["total_ns"]),(4,1,1250000017))
         self.assertEqual(sum(v[1] for v in d["groups"].values()),d["total_ns"])
 
+    def test_dictionary_uses_only_verified_clocks(self):
+        evidence={"00.capture.json":dict(trace=dict(spawn_ns=200,elapsed_s=0.5,wall_s=0.5)),
+                  "01.capture.json":dict(trace=dict(spawn_ns=201,elapsed_s=-2,wall_s=-2)),
+                  "00.review.json":dict(outcome=dict(phase="observed")),
+                  "01.review.json":dict(outcome=dict(phase="verify"))}
+        entry=capture("dictionary",evidence)
+        self.assertEqual(entry[1]["occupancy"]["windows"],[(200,500000200,500000000)])
+        self.assertEqual(M["combine"]({"a":entry})["groups"]["Retrieval and cache tests"],[1,500000000])
+        del evidence["00.review.json"]
+        self.assertEqual(capture("dictionary",evidence)[1]["occupancy"]["windows"],[])
+
     def test_overlap(self):
         x=capture("combined",{"00.json":dict(started_ns=200,ended_ns=400,elapsed_ns=200)})
         with self.assertRaisesRegex(ValueError,"overlapping"):

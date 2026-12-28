@@ -200,6 +200,27 @@ class Report(unittest.TestCase):
             self.assertIn(label,content)
         self.assertNotIn("Mean first wait changed",content)
 
+    def test_dictionary_preserves_the_prior_failure(self):
+        review=dict(dictionary_pair_matched=False, rows=[dict(arm="native",codes=["poll_gap"],max_gap_s=1.501)])
+        html=R["dictionary_audit"]("dictionary",review)
+        for term in ("poll_gap","Unknown","1.501000 s","original fourth reference remains unverified"):
+            self.assertIn(term,html)
+        self.assertNotIn("Both launches matched",html)
+        review["dictionary_pair_matched"]=True
+        review["rows"]=[dict(arm=a,codes=[],matching_ids=64,max_gap_s=1.12) for a in ("native","reference")]
+        html=R["dictionary_audit"]("dictionary",review)
+        self.assertEqual(html.count("64 of 64"),2)
+        self.assertIn("No timing or release decision changes",html)
+
+    def test_overlap_is_two_questions_not_more_documents(self):
+        info=self.bank["k32-02"][1]["matched_questions"]
+        html=R["matched_questions"](info)
+        self.assertEqual(info["all"],dict(frozen=[4,15,11,0],raw_slot=[10,15,5,0],anywhere=[11,15,4,0]))
+        self.assertIn("from 0 to 1 of 2",html)
+        self.assertIn("Count each question once",html)
+        self.assertIn("four requested codes",html.lower())
+        self.assertNotIn("different question set",self.output)
+
     def test_held_probes(self):
         for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):

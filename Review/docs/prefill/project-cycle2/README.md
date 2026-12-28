@@ -42,7 +42,7 @@ The [second isolated comparison](evidence/shuffle-01/verified.json) used a SIMD 
 
 ## Performance
 
-The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. These questions differ from the smaller-key study. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
+The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. Both 32K questions also appear in the smaller-key study. Count each once. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
 
 | Input | Further seconds to save for 30% | Further seconds to save for 60% | 60% goal | Required combined projection and attention rate |
 | --- | ---: | ---: | ---: | ---: |
@@ -87,11 +87,15 @@ A [separate diagnostic](evidence/panel-01/verified.json) crossed two record name
 
 The [K32 screen](evidence/k32-02/verified.json) kept values in groups of 64 and stored keys in groups of 32. On eight previously seen 32K prompts, fully correct replies rose from four to seven. The original scorer rose from 28 to 47 of 48 fields. Keeping raw slots gave 37 to 47. Looking anywhere in each response gave 40 to 47. K32 still stopped after seven requested logbook codes and left Elm unanswered.
 
+The [two matched questions](../../../Research/ProjectQualitySplit/README.md) share the same prompt hashes, checkpoint inputs and all 64 G64 predictions per question across the speed and precision runs. The executables differ. These questions are already among the eight prompts above. On this subset, the frozen score rose from 4 to 15 of 16 fields and exact replies from zero to one of two. Of 11 gains, six reflect a scoring shift caused by a malformed number, one code moved into the correct slot and four requested codes newly appeared. Counting all visible numeric slots gave 10 to 15 of 16. Counting distinct requested codes anywhere in each reply gave 11 to 15. The remaining miss was Elm in the logbook.
+
 The [independent width review](../../../Research/ProjectWidthReview/README.md) found a difference between G64 and K32 in all nine 64-ID pairs. Five first diverged after the stop. Across all 18 launches, 726 IDs covered the reply through the stop or limit and 426 followed the stop. The latter help verify execution and receive no answer credit. An optimized reader must reproduce its own precision profile. The two active-state studies cover different inputs, so a match in one cannot serve as evidence for the other.
 
 The [K32 native comparison](evidence/fast-k32-01/verified.json) is blocked. Seven fresh launches reproduced 448 of 448 anchored predictions. The first three complete pairs matched the active prompt and final cache. Launch eight was the reference side of the dictionary pair. Its process exited successfully and failed subsequent verification. Only the phase and exit code survive for that launch. The fourth pair cannot be assessed. No timing pair ran, so neither a speed gain nor a numerical mismatch is established. Keep the wider native comparison closed.
 
 The [failure analysis](../../../Research/ProjectFastFailure/README.md) found a 1.450516 s interval between samples in the previous successful run. Adding 50 ms to this interval in a synthetic replay trips the 1.5 s limit. Other checks can fail in the same phase. The cause of the eighth launch's failure remains unknown. A separate observation can test the dictionary again but cannot complete this series.
+
+A [separate dictionary audit](../../../Research/ProjectDictionaryAudit/README.md) checks just that previously seen prompt. It preserves sanitized diagnostics before the final checks. It cannot replace the original failed comparison, establish a speed gain or unlock the reserved inputs.
 
 The [question-only diagnostic](OPERATIONS.md) was interrupted after nine of 24 launches. Wording alone did not recover the required dictionary field. It also changed an incorrect logbook answer to a different error. Keep the original prompts. The incomplete attempt receives no scored credit.
 
