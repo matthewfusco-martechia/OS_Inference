@@ -19,3 +19,9 @@ A [CPU witness](../Review/Research/ProjectNextProjection/README.md) shows that t
 The [packed word screen](../Review/Research/ProjectWordDecode/README.md) holds the installed affine4 schedule fixed while extracting four byte pairs together. It uses real weights with synthetic inputs. Each length needs all 480 comparisons to pass, lower times in both orders, no additional peak MLX allocation and its own minimum block saving.
 
 The [short attention screen](../Review/Research/ProjectShortLogits/README.md) checks whether an existing 16K conversation can skip empty query groups on its next 26 IDs. A fresh 8K or 32K read uses other shapes. These tests register the control, rules and replay. Neither changes the standard runtime or earns a speed claim.
+
+## The faster merge did not shorten the full reply
+
+The [15-process comparison](../Review/docs/prefill/project-cycle2/evidence/shuffle-run-01/verified.json) reproduced all 1,346 IDs. The shuffle path won four of six 16K generation pairs, short of six. Its first loss was pair three. Across 63 intervals it saved 40.18 ms on average. The first ID was 220.36 ms later on average and the final ID arrived 180.19 ms later. The merge begins only after the first prediction. GPU samples before all twelve timed processes exceeded 15%. The cause of the variation is unresolved. Keep the standard route and the two earlier acceptance failures.
+
+A [separate calculation](../Review/Research/ProjectMaxima/README.md) identifies a signed-zero counterexample to unconditional regrouping of attention maxima. Guarding exceptional values would add work. The observed timings do not establish enough time in this step to justify a device trial.

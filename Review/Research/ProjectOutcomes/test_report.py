@@ -205,6 +205,16 @@ class Report(unittest.TestCase):
         s.update(advance_primary=False,all_exact=False,advance_lengths=[])
         self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
 
+    def test_decoder_hold_and_end_to_end_clock(self):
+        entry=self.bank["shuffle-run-01"]
+        block=R["decode_probe"]({"shuffle-run-01":entry})
+        for item in ("16K generation with the new merge · Hold","4 of six","1,346","17,640",
+                     "59 of 63","+220.36 ms","-40.18 ms","+180.19 ms","2 of six sooner",
+                     "merge runs after the first ID","shuffle-run-01/verified.json"):
+            self.assertIn(item,block)
+        with self.assertRaisesRegex(ValueError,"clocks disagree"):
+            R["decoder_screen"]("mock",dict(entry[2],mean_last_id_delta_ms=0.))
+
     def test_shuffle_cleared_first_gate(self):
         block=R["decode_probe"](self.bank)
         for item in ("SIMD shuffle · Eligible to test","484 of 504","117.04 µs","474.42","357.38",
