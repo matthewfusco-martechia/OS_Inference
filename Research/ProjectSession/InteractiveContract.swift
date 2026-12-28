@@ -160,6 +160,21 @@ private final class InteractiveRun {
         return result
     }
 
+    #if OS_PROJECT_WARM
+    func telemetry(_ warm: WarmControl, before: Evidence?, n: Int, run: String) throws -> Data {
+        let window = windows[0]
+        var decoders = [Evidence]()
+        if window.mode != .alone {
+            for slot in 0...1 {
+                guard let trace = passes[slot]?.dynamicTrace else { throw LiveError.boundary }
+                decoders.append(try trace.ring.evidence(slot: slot))
+            }
+        }
+        return try warm.finish(before: before, n: n, run: run, request: window.mode, value: window.value,
+                               first: passes[window.mode == .alone ? 2 : 0], decoders: decoders)
+    }
+    #endif
+
     func run(label: String, n: Int) throws -> Evidence {
         let initial = windows[0], single = initial.mode == .alone
         guard let sender = inbox.sender(grants[2]) else { throw LiveError.unbound }
@@ -208,6 +223,11 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
     let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
     try verifyOwner(reader, lease: lease, foreign: foreign.scope, chat: cases[2])
     let scope = lease.scope
+    #if OS_PROJECT_WARM
+    let warm = try WarmMode.selection.get().map {
+        try WarmControl($0, reader: reader, lease: lease, chat: cases[2], n: n)
+    }
+    #endif
     let inbox = try reader.connectLive(scope: scope, principals: subjects,
                                        publicIDs: Array(cases[0].prompt.prefix(cases[0].cap)))
     try demand(inbox.issue(scope: foreign.scope, principal: subjects[0], slot: 0) == nil &&
@@ -219,11 +239,20 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
         return grant
     }
     let trial = InteractiveRun(reader, scope, inbox, grants, cases, mode, value)
+    #if OS_PROJECT_WARM
+    let before = try warm?.before()
+    #endif
     let result = try trial.run(label: args[4], n: n)
+    #if OS_PROJECT_WARM
+    let telemetry = try warm.map { try trial.telemetry($0, before: before, n: n, run: args[4]) }
+    #endif
     try emit(result)
     if ack == "1" { try withExtendedLifetime((reader, trial)) { try acknowledge() } }
     var removals = 0
     try reader.forget(scope: scope) { removals += 1 }
     try demand(removals == 1 && !lease.active, "Interactive reader not revoked")
+    #if OS_PROJECT_WARM
+    if let telemetry { try FileHandle.standardError.write(contentsOf: telemetry) }
+    #endif
 }
 #endif

@@ -6,6 +6,9 @@ import Foundation
 final class DynamicTrace {
     var requested, drained: Int?
     var requestTime, drainTime, resumeTime, completed: UInt64?
+    #if OS_PROJECT_WARM
+    let ring = WarmTrace()
+    #endif
 
     func request(_ ordinal: Int) -> Bool {
         requested = ordinal
@@ -15,9 +18,14 @@ final class DynamicTrace {
 
     func drain(request: Int, delivered: Int, resumable: Bool, count: Int,
                continuing: Bool, limit: Int) throws {
+        #if OS_PROJECT_WARM
+        let depth = ring.depth
+        #else
+        let depth = 2
+        #endif
         guard drained == nil, request == (requested ?? 0), delivered == count,
               (1...limit).contains(delivered),
-              request == 0 || delivered == (request == 1 ? 1 : request + 1),
+              request == 0 || delivered == (request == 1 ? 1 : request + depth - 1),
               resumable == (continuing && count < limit),
               !resumable || request > 0 else { throw LiveError.boundary }
         drained = delivered

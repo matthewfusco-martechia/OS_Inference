@@ -4,6 +4,9 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#ifdef OS_PROJECT_WARM
+#include "WarmRing.h"
+#endif
 
 namespace oscilla {
 inline void require(bool ok, const std::string& what) {
@@ -47,8 +50,11 @@ bool projectDecode(OscModel *model, const ProjectKV& prefix,
                    size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
                    OscEmit emit, void *context);
 #ifdef OS_PROJECT_DYNAMIC
+#ifndef OS_PROJECT_WARM
+using OscDynamicContext = void;
+#endif
 bool dynamicDecode(OscModel *, const ProjectKV&, const uint32_t *, size_t, const OscBuffer *,
-                   size_t, uint32_t, uint32_t, uint32_t, OscEmit, void *,
+                   size_t, uint32_t, uint32_t, uint32_t, OscEmit, OscDynamicContext *,
                    bool (*)(void *, uint32_t), bool (*)(void *, uint32_t, uint32_t, bool));
 #endif
 

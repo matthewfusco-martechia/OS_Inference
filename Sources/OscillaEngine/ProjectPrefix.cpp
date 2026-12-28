@@ -217,7 +217,7 @@ bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char
 extern "C" bool osc_probe_dynamic_project(OscModel *model, const OscProjectPrefix *p,
                        const char *scope, size_t shareable, uint32_t width, uint32_t reused,
                        const uint32_t *prompt, size_t count, const OscBuffer *suffix, size_t kvCount,
-                       uint32_t capacity, uint32_t first, uint32_t limit, OscEmit emit, void *context,
+                       uint32_t capacity, uint32_t first, uint32_t limit, OscEmit emit, OscDynamicContext *context,
                        bool (*pending)(void *, uint32_t),
                        bool (*after)(void *, uint32_t, uint32_t, bool)) {
     if (!checked([&] {

@@ -11,6 +11,12 @@ namespace {
 using IDs = std::vector<uint32_t>;
 using Writes = std::vector<std::pair<uint32_t, uint32_t>>;
 constexpr uint32_t vocab = 151936;
+#ifdef OS_PROJECT_WARM
+OscDynamicContext trace{};
+const auto& depth = trace.depth;
+#else
+constexpr uint32_t depth = 2;
+#endif
 uint32_t prediction(uint32_t seed, uint32_t position) {
     return (seed * 97 + position) % vocab;
 }
@@ -63,7 +69,7 @@ void check(uint32_t n, uint32_t prefix, uint32_t limit, uint32_t arrival, uint32
            bool cancel = false) {
     const auto deliver = std::min(limit, stop);
     const auto requested = arrival && arrival < deliver ? arrival : 0;
-    const auto drain = requested ? (requested == 1 ? 1 : requested + 1) : deliver;
+    const auto drain = requested ? (requested == 1 ? 1 : requested + depth - 1) : deliver;
     const bool resume = requested && drain < deliver;
     Ring gpu;
     gpu.prefix = prefix;
@@ -97,9 +103,23 @@ void check(uint32_t n, uint32_t prefix, uint32_t limit, uint32_t arrival, uint32
             gpu.pending.fill(777);
             after = true;
             return !cancel;
-        });
+        }
+#ifdef OS_PROJECT_WARM
+        , trace
+#endif
+        );
     assert(ok != cancel && after && !gpu.active && !gpu.decoding && !gpu.session);
     assert(ids.size() == (cancel ? drain : deliver));
+#ifdef OS_PROJECT_WARM
+    const uint32_t before = drain - 1 + (depth == 2 && !requested && drain > 1 && drain < limit);
+    const uint32_t tail = resume && !cancel ? deliver - drain : 0;
+    const uint32_t resumed = tail + (tail && deliver < limit);
+    assert(trace.initial.submitted == before && trace.initial.waited == drain - 1);
+    assert(trace.initial.max_inflight == std::min(depth, before));
+    assert(trace.resumed.submitted == resumed && trace.resumed.waited == tail);
+    assert(trace.resumed.max_inflight == std::min(2u, resumed));
+    assert(gpu.writes.size() == before + resumed);
+#endif
     // An ordinary EOS can drain one speculative result, never deliver it.
     assert(gpu.writes.size() >= ids.size() - 1 && gpu.writes.size() <= ids.size());
     if (stop >= limit || cancel) assert(gpu.writes.size() == ids.size() - 1);
@@ -112,8 +132,21 @@ void failures() {
     auto invoke = [&](uint32_t n, uint32_t limit) {
         (void)oscilla::dynamic::run(gpu, gpu.session, gpu.decoding, n, 77, limit, vocab,
             [&](uint32_t seed) { gpu.begin(seed); }, [](uint32_t) { return true; },
-            [](uint32_t) { return false; }, [](uint32_t, uint32_t, bool) { return true; });
+            [](uint32_t) { return false; }, [](uint32_t, uint32_t, bool) { return true; }
+#ifdef OS_PROJECT_WARM
+            , trace
+#endif
+            );
     };
+#ifdef OS_PROJECT_WARM
+    const auto normal = depth;
+    for (auto invalid : {0u, 3u, 256u}) {
+        trace.depth = invalid;
+        rejects([&] { invoke(8192, 4); });
+        assert(!gpu.active && !gpu.decoding && !gpu.session && gpu.calls == 0);
+    }
+    trace.depth = normal;
+#endif
     rejects([&] { invoke(8192, 0); });
     rejects([&] { invoke(8192, 257); });
     rejects([&] { invoke(0, 2); });
@@ -132,7 +165,7 @@ void failures() {
 }
 } // namespace
 
-int main() {
+static void exercise() {
     unsigned count = 0;
     for (uint32_t limit = 1; limit <= 256; ++limit)
         for (uint32_t at = 0; at <= limit; ++at) {
@@ -152,4 +185,16 @@ int main() {
             }
     failures();
     std::printf("PASS %u dynamic CPU traces, limits 1-256, EOS, denial, cancellation and five faults\n", count);
+}
+
+int main() {
+#ifdef OS_PROJECT_WARM
+    for (auto d : {1u, 2u}) {
+        trace.depth = d;
+        std::printf("Depth %u ", d);
+        exercise();
+    }
+#else
+    exercise();
+#endif
 }
