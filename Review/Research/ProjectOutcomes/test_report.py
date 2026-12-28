@@ -205,6 +205,13 @@ class Report(unittest.TestCase):
         s.update(advance_primary=False,all_exact=False,advance_lengths=[])
         self.assertIn("<td>No</td><td>Reject</td>",R["probes"]({"mock":("word-decode",s,{})}))
 
+    def test_planned_input_does_not_hide_new_deferrals(self):
+        detail=R["ordering"]()
+        self.assertIn(detail,self.output)
+        for x in ("Offline projection","1,024","6 → 3","86,145","61,305","29/32","12/32",
+                  "ticket 14","neither elapsed time nor process memory"):
+            self.assertIn(x,detail)
+
     def test_decoder_hold_and_end_to_end_clock(self):
         entry=self.bank["shuffle-run-01"]
         block=R["decode_probe"]({"shuffle-run-01":entry})
