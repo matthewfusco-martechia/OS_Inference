@@ -57,8 +57,9 @@ KINDS = {
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
     "word-decode":"ProjectWordDecode/probe.py",
+    "affine":"ProjectMatrixNext/probe.py",
 }
-BLOCKS = ("device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("affine","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -136,6 +137,8 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
+    elif kind=="affine":
+        check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
     elif kind=="ac":
@@ -267,6 +270,11 @@ def replay(folder,meta,tokenizer):
     if k=="short-rows":
         check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
               doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="affine":
+        check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["release_qualified"] is False
+              and len(doc["rows"])==8 and doc["complete"] is (doc["failure"] is None)
+              and (doc["complete"] or not any(v["advance"] for v in doc["lengths"].values())),
+              "unsupported matrix advance")
     if k=="word-decode":
         check(doc["registration"]==p and doc["evidence_sha256"]==s and
               doc["eligible_for_release"] is False,"matrix scope")
