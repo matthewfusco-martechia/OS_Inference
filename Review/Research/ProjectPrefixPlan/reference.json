@@ -1,0 +1,871 @@
+{
+  "ceiling_bytes": 2684354560,
+  "comparisons": 1090,
+  "corpus": "763029da51d7971e701fbdffd7cd2b78a6c91be1ee2506832f394eeeea858019",
+  "layouts": [
+    {
+      "base": 8192,
+      "cap": 6144,
+      "chunk_lists": {
+        "6177": [
+          "4x1544",
+          "3x2048+32",
+          "3x2048+32"
+        ],
+        "6178": [
+          "3x1545+1542",
+          "3x2048+33",
+          "3x2048+33"
+        ],
+        "6179": [
+          "3x1545+1543",
+          "3x2048+34",
+          "3x2048+34"
+        ],
+        "6180": [
+          "3x1545+1544",
+          "3x2048+35",
+          "3x2048+35"
+        ],
+        "6182": [
+          "3x1546+1543",
+          "3x2048+37",
+          "3x2048+37"
+        ],
+        "6184": [
+          "3x1546+1545",
+          "3x2048+39",
+          "3x2048+39"
+        ],
+        "6185": [
+          "4x1546",
+          "3x2048+40",
+          "3x2048+40"
+        ],
+        "6192": [
+          "3x1548+1547",
+          "3x2048+47",
+          "3x2048+47"
+        ],
+        "6193": [
+          "4x1548",
+          "3x2048+48",
+          "3x2048+48"
+        ],
+        "6194": [
+          "3x1549+1546",
+          "3x2048+49",
+          "3x2048+49"
+        ],
+        "6200": [
+          "3x1550+1549",
+          "3x2048+55",
+          "3x2048+55"
+        ],
+        "6202": [
+          "3x1551+1548",
+          "3x2048+57",
+          "3x2048+57"
+        ],
+        "6204": [
+          "3x1551+1550",
+          "3x2048+59",
+          "3x2048+59"
+        ],
+        "6212": [
+          "3x1553+1552",
+          "3x2048+67",
+          "3x2048+67"
+        ],
+        "6221": [
+          "4x1555",
+          "3x2048+76",
+          "3x2048+76"
+        ],
+        "6222": [
+          "3x1556+1553",
+          "3x2048+77",
+          "3x2048+77"
+        ]
+      },
+      "layout": "ticket",
+      "policies": {
+        "balanced": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 0,
+          "changed_current_positions": 0,
+          "changed_lists": 0,
+          "common_admissions": 240,
+          "common_b_forwards": 1152,
+          "common_b_private_ids": 12015,
+          "common_b_public_ids_recomputed": 1400328,
+          "full_matches": 0,
+          "last_chunk_rows": [
+            1542,
+            1555
+          ],
+          "matches": 16,
+          "pair_required_bytes": [
+            566231040,
+            778567680
+          ],
+          "replacement_required_bytes": [
+            660602880,
+            1085276160
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 1412343,
+          "retained_bytes_if_admitted": [
+            448266240,
+            660602880
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            471859200,
+            471859200
+          ],
+          "through_replacement_bytes": [
+            660602880,
+            1085276160
+          ],
+          "total_chunks": 128
+        },
+        "balanced_private": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 148622,
+          "changed_lists": 32,
+          "common_admissions": 240,
+          "common_b_forwards": 480,
+          "common_b_private_ids": 12015,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            32,
+            77
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            471859200,
+            471859200
+          ],
+          "replacement_required_bytes": [
+            495452160,
+            495452160
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 12015,
+          "retained_bytes_if_admitted": [
+            353894400,
+            353894400
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            519045120,
+            519045120
+          ],
+          "through_replacement_bytes": [
+            519045120,
+            519045120
+          ],
+          "total_chunks": 128
+        },
+        "fixed": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 148622,
+          "changed_lists": 32,
+          "common_admissions": 240,
+          "common_b_forwards": 480,
+          "common_b_private_ids": 12015,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            32,
+            77
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            471859200,
+            471859200
+          ],
+          "replacement_required_bytes": [
+            495452160,
+            495452160
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 12015,
+          "retained_bytes_if_admitted": [
+            353894400,
+            353894400
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            519045120,
+            519045120
+          ],
+          "through_replacement_bytes": [
+            519045120,
+            519045120
+          ],
+          "total_chunks": 128
+        }
+      },
+      "prepared": "1e52a020daae8d798199e9cf8769bbd3e5b651b36632c7d21889a1a9f20f9835"
+    },
+    {
+      "base": 8192,
+      "cap": 6144,
+      "chunk_lists": {
+        "8164": [
+          "3x2041+2040",
+          "3x2048+2019",
+          "3x2048+2019"
+        ],
+        "8165": [
+          "4x2041",
+          "3x2048+2020",
+          "3x2048+2020"
+        ],
+        "8166": [
+          "3x2042+2039",
+          "3x2048+2021",
+          "3x2048+2021"
+        ],
+        "8167": [
+          "3x2042+2040",
+          "3x2048+2022",
+          "3x2048+2022"
+        ],
+        "8169": [
+          "4x2042",
+          "3x2048+2024",
+          "3x2048+2024"
+        ],
+        "8171": [
+          "3x2043+2041",
+          "3x2048+2026",
+          "3x2048+2026"
+        ],
+        "8172": [
+          "3x2043+2042",
+          "3x2048+2027",
+          "3x2048+2027"
+        ],
+        "8179": [
+          "3x2045+2043",
+          "3x2048+2034",
+          "3x2048+2034"
+        ],
+        "8180": [
+          "3x2045+2044",
+          "3x2048+2035",
+          "3x2048+2035"
+        ],
+        "8181": [
+          "4x2045",
+          "3x2048+2036",
+          "3x2048+2036"
+        ],
+        "8187": [
+          "3x2047+2045",
+          "3x2048+2042",
+          "3x2048+2042"
+        ],
+        "8189": [
+          "4x2047",
+          "3x2048+2044",
+          "3x2048+2044"
+        ],
+        "8191": [
+          "3x2048+2046",
+          "3x2048+2046",
+          "3x2048+2046"
+        ],
+        "8199": [
+          "4x1640+1638",
+          "4x2048+6",
+          "3x2048+2x1027"
+        ],
+        "8208": [
+          "4x1642+1639",
+          "4x2048+15",
+          "3x2048+1032+1031"
+        ],
+        "8209": [
+          "4x1642+1640",
+          "4x2048+16",
+          "3x2048+2x1032"
+        ]
+      },
+      "layout": "with_notes",
+      "policies": {
+        "balanced": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 1,
+          "changed_current_positions": 0,
+          "changed_lists": 0,
+          "common_admissions": 240,
+          "common_b_forwards": 1185,
+          "common_b_private_ids": 488895,
+          "common_b_public_ids_recomputed": 1354356,
+          "full_matches": 0,
+          "last_chunk_rows": [
+            1638,
+            2047
+          ],
+          "matches": 20,
+          "pair_required_bytes": [
+            660602880,
+            943718400
+          ],
+          "replacement_required_bytes": [
+            778567680,
+            1344798720
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 1843251,
+          "retained_bytes_if_admitted": [
+            542638080,
+            825753600
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            542638080,
+            542638080
+          ],
+          "through_replacement_bytes": [
+            778567680,
+            1344798720
+          ],
+          "total_chunks": 134
+        },
+        "balanced_private": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 186488,
+          "changed_lists": 30,
+          "common_admissions": 240,
+          "common_b_forwards": 525,
+          "common_b_private_ids": 488895,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            1027,
+            2046
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            660602880,
+            660602880
+          ],
+          "replacement_required_bytes": [
+            778567680,
+            778567680
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 488895,
+          "retained_bytes_if_admitted": [
+            542638080,
+            542638080
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            542638080,
+            542638080
+          ],
+          "through_replacement_bytes": [
+            778567680,
+            778567680
+          ],
+          "total_chunks": 134
+        },
+        "fixed": {
+          "admissions": 240,
+          "below_32": 6,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 186488,
+          "changed_lists": 30,
+          "common_admissions": 240,
+          "common_b_forwards": 525,
+          "common_b_private_ids": 488895,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            6,
+            2046
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            660602880,
+            660602880
+          ],
+          "replacement_required_bytes": [
+            778567680,
+            778567680
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 488895,
+          "retained_bytes_if_admitted": [
+            542638080,
+            542638080
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            542638080,
+            542638080
+          ],
+          "through_replacement_bytes": [
+            778567680,
+            778567680
+          ],
+          "total_chunks": 134
+        }
+      },
+      "prepared": "91b463697ef85bc692ff3f339d599d97a35ce7851d143233e93277e0b4352dab"
+    },
+    {
+      "base": 32704,
+      "cap": 30660,
+      "chunk_lists": {
+        "30693": [
+          "14x2047+2034",
+          "15x2044+32",
+          "15x2044+32"
+        ],
+        "30694": [
+          "14x2047+2035",
+          "15x2044+33",
+          "15x2044+33"
+        ],
+        "30695": [
+          "14x2047+2036",
+          "15x2044+34",
+          "15x2044+34"
+        ],
+        "30696": [
+          "14x2047+2037",
+          "15x2044+35",
+          "15x2044+35"
+        ],
+        "30698": [
+          "14x2047+2039",
+          "15x2044+37",
+          "15x2044+37"
+        ],
+        "30700": [
+          "14x2047+2041",
+          "15x2044+39",
+          "15x2044+39"
+        ],
+        "30701": [
+          "14x2047+2042",
+          "15x2044+40",
+          "15x2044+40"
+        ],
+        "30708": [
+          "14x2048+2035",
+          "15x2044+47",
+          "15x2044+47"
+        ],
+        "30709": [
+          "14x2048+2036",
+          "15x2044+48",
+          "15x2044+48"
+        ],
+        "30710": [
+          "14x2048+2037",
+          "15x2044+49",
+          "15x2044+49"
+        ],
+        "30716": [
+          "14x2048+2043",
+          "15x2044+55",
+          "15x2044+55"
+        ],
+        "30718": [
+          "14x2048+2045",
+          "15x2044+57",
+          "15x2044+57"
+        ],
+        "30720": [
+          "14x2048+2047",
+          "15x2044+59",
+          "15x2044+59"
+        ],
+        "30728": [
+          "15x1921+1912",
+          "15x2044+67",
+          "15x2044+67"
+        ],
+        "30737": [
+          "16x1921",
+          "15x2044+76",
+          "15x2044+76"
+        ],
+        "30738": [
+          "15x1922+1907",
+          "15x2044+77",
+          "15x2044+77"
+        ]
+      },
+      "layout": "ticket",
+      "policies": {
+        "balanced": {
+          "admissions": 74,
+          "below_32": 0,
+          "canonical_to_free_matches": 0,
+          "changed_current_positions": 0,
+          "changed_lists": 0,
+          "common_admissions": 74,
+          "common_b_forwards": 148,
+          "common_b_private_ids": 3292,
+          "common_b_public_ids_recomputed": 147414,
+          "full_matches": 0,
+          "last_chunk_rows": [
+            1907,
+            2047
+          ],
+          "matches": 74,
+          "pair_required_bytes": [
+            1675100160,
+            3019898880
+          ],
+          "replacement_required_bytes": [
+            1769472000,
+            4459069440
+          ],
+          "replacements": 74,
+          "requested_b_input_ids": 5248989,
+          "retained_bytes_if_admitted": [
+            1557135360,
+            1580728320
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1580728320,
+            1580728320
+          ],
+          "through_replacement_bytes": [
+            1769472000,
+            4459069440
+          ],
+          "total_chunks": 486
+        },
+        "balanced_private": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 918018,
+          "changed_lists": 32,
+          "common_admissions": 74,
+          "common_b_forwards": 148,
+          "common_b_private_ids": 3292,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            32,
+            77
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            1604321280,
+            1604321280
+          ],
+          "replacement_required_bytes": [
+            1627914240,
+            1627914240
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 12015,
+          "retained_bytes_if_admitted": [
+            1486356480,
+            1486356480
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1651507200,
+            1651507200
+          ],
+          "through_replacement_bytes": [
+            1651507200,
+            1651507200
+          ],
+          "total_chunks": 512
+        },
+        "fixed": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 918018,
+          "changed_lists": 32,
+          "common_admissions": 74,
+          "common_b_forwards": 148,
+          "common_b_private_ids": 3292,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            32,
+            77
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            1604321280,
+            1604321280
+          ],
+          "replacement_required_bytes": [
+            1627914240,
+            1627914240
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 12015,
+          "retained_bytes_if_admitted": [
+            1486356480,
+            1486356480
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1651507200,
+            1651507200
+          ],
+          "through_replacement_bytes": [
+            1651507200,
+            1651507200
+          ],
+          "total_chunks": 512
+        }
+      },
+      "prepared": "53be0160249dec4d4d99de03e122ea0cf837828669837b634a48eec6571539fa"
+    },
+    {
+      "base": 32704,
+      "cap": 30660,
+      "chunk_lists": {
+        "32676": [
+          "15x2043+2030",
+          "15x2044+2015",
+          "15x2044+2015"
+        ],
+        "32677": [
+          "15x2043+2031",
+          "15x2044+2016",
+          "15x2044+2016"
+        ],
+        "32678": [
+          "15x2043+2032",
+          "15x2044+2017",
+          "15x2044+2017"
+        ],
+        "32679": [
+          "15x2043+2033",
+          "15x2044+2018",
+          "15x2044+2018"
+        ],
+        "32681": [
+          "15x2043+2035",
+          "15x2044+2020",
+          "15x2044+2020"
+        ],
+        "32683": [
+          "15x2043+2037",
+          "15x2044+2022",
+          "15x2044+2022"
+        ],
+        "32684": [
+          "15x2043+2038",
+          "15x2044+2023",
+          "15x2044+2023"
+        ],
+        "32691": [
+          "15x2044+2030",
+          "15x2044+2030",
+          "15x2044+2030"
+        ],
+        "32692": [
+          "15x2044+2031",
+          "15x2044+2031",
+          "15x2044+2031"
+        ],
+        "32693": [
+          "15x2044+2032",
+          "15x2044+2032",
+          "15x2044+2032"
+        ],
+        "32699": [
+          "15x2044+2038",
+          "15x2044+2038",
+          "15x2044+2038"
+        ],
+        "32701": [
+          "15x2044+2040",
+          "15x2044+2040",
+          "15x2044+2040"
+        ],
+        "32703": [
+          "15x2044+2042",
+          "15x2044+2042",
+          "15x2044+2042"
+        ],
+        "32711": [
+          "15x2045+2035",
+          "16x2044+6",
+          "15x2044+2x1025"
+        ],
+        "32720": [
+          "15x2045+2044",
+          "16x2044+15",
+          "15x2044+1030+1029"
+        ],
+        "32721": [
+          "16x2045",
+          "16x2044+16",
+          "15x2044+2x1030"
+        ]
+      },
+      "layout": "with_notes",
+      "policies": {
+        "balanced": {
+          "admissions": 78,
+          "below_32": 0,
+          "canonical_to_free_matches": 6,
+          "changed_current_positions": 0,
+          "changed_lists": 0,
+          "common_admissions": 78,
+          "common_b_forwards": 162,
+          "common_b_private_ids": 158267,
+          "common_b_public_ids_recomputed": 12810,
+          "full_matches": 30,
+          "last_chunk_rows": [
+            2030,
+            2045
+          ],
+          "matches": 78,
+          "pair_required_bytes": [
+            1793064960,
+            3208642560
+          ],
+          "replacement_required_bytes": [
+            1911029760,
+            4742184960
+          ],
+          "replacements": 78,
+          "requested_b_input_ids": 5467665,
+          "retained_bytes_if_admitted": [
+            1675100160,
+            1769472000
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1675100160,
+            1675100160
+          ],
+          "through_replacement_bytes": [
+            1911029760,
+            4742184960
+          ],
+          "total_chunks": 512
+        },
+        "balanced_private": {
+          "admissions": 240,
+          "below_32": 0,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 612934,
+          "changed_lists": 20,
+          "common_admissions": 78,
+          "common_b_forwards": 162,
+          "common_b_private_ids": 158267,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            1025,
+            2042
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            1793064960,
+            1793064960
+          ],
+          "replacement_required_bytes": [
+            1911029760,
+            1911029760
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 487935,
+          "retained_bytes_if_admitted": [
+            1675100160,
+            1675100160
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1675100160,
+            1675100160
+          ],
+          "through_replacement_bytes": [
+            1911029760,
+            1911029760
+          ],
+          "total_chunks": 518
+        },
+        "fixed": {
+          "admissions": 240,
+          "below_32": 6,
+          "canonical_to_free_matches": 16,
+          "changed_current_positions": 612934,
+          "changed_lists": 20,
+          "common_admissions": 78,
+          "common_b_forwards": 162,
+          "common_b_private_ids": 158267,
+          "common_b_public_ids_recomputed": 0,
+          "full_matches": 240,
+          "last_chunk_rows": [
+            6,
+            2042
+          ],
+          "matches": 240,
+          "pair_required_bytes": [
+            1793064960,
+            1793064960
+          ],
+          "replacement_required_bytes": [
+            1911029760,
+            1911029760
+          ],
+          "replacements": 240,
+          "requested_b_input_ids": 487935,
+          "retained_bytes_if_admitted": [
+            1675100160,
+            1675100160
+          ],
+          "same_question_matches": 16,
+          "seed_required_bytes": [
+            1675100160,
+            1675100160
+          ],
+          "through_replacement_bytes": [
+            1911029760,
+            1911029760
+          ],
+          "total_chunks": 518
+        }
+      },
+      "prepared": "cc5ccbf74fcf8afc1e52330bdd018f744db7f666818e28f62a26f090f9f76045"
+    }
+  ],
+  "native_digest": "deeb1bd5bac538c0295048c145730f8611507c1fd47aa98b6eee8dc4120c7fdf",
+  "per_layout_inputs": 32,
+  "per_layout_pairs": 240,
+  "pilot": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+  "profiles": [
+    "balanced",
+    "fixed",
+    "balanced_private"
+  ],
+  "row_bytes": 46080,
+  "schema": 1,
+  "scope": "Static KV and positions only. No numerical or timing result."
+}

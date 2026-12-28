@@ -1,0 +1,686 @@
+{
+  "attempted": 23,
+  "binary_sha256": "54bf714864e06917c3a813488a47f763c966aa7e7e3f840827fa34b77d3e50d5",
+  "command": [
+    "chat-layer",
+    "agent_a",
+    "agent_b",
+    "arrival-771/layer1/ticket"
+  ],
+  "elapsed_s": 18.788518625000002,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 10291578296,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19087360,
+          "dirty_bytes": 551338944,
+          "reclaimable_bytes": 19906560,
+          "resident_bytes": 590332864,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5825479616
+        },
+        "mapped file": {
+          "clean_bytes": 3653632,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 3653632,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5354389504
+        }
+      },
+      "seconds": 0.781422
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20103168,
+          "dirty_bytes": 726123552,
+          "reclaimable_bytes": 19906560,
+          "resident_bytes": 766133280,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8938718240
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.566076
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20103168,
+          "dirty_bytes": 723125280,
+          "reclaimable_bytes": 22904832,
+          "resident_bytes": 766133280,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8412611616
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 2.349298
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20119552,
+          "dirty_bytes": 1094222928,
+          "reclaimable_bytes": 21086208,
+          "resident_bytes": 1135428688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9126315088
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 3.131849
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20119552,
+          "dirty_bytes": 1220052048,
+          "reclaimable_bytes": 21086208,
+          "resident_bytes": 1261257808,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9252144208
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 3.912515
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20135936,
+          "dirty_bytes": 1070187792,
+          "reclaimable_bytes": 21151744,
+          "resident_bytes": 1111475472,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9219474704
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 4.690982
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20135936,
+          "dirty_bytes": 1103152400,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1144472848,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 6373229840
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5354389504
+        }
+      },
+      "seconds": 5.477771
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 22495232,
+          "dirty_bytes": 1136182544,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1179862288,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9336194320
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 6.261524
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20135936,
+          "dirty_bytes": 1193067792,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1234388240,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9269249296
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 7.048971
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20135936,
+          "dirty_bytes": 1223738640,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1265059088,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 6394725648
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5354389504
+        }
+      },
+      "seconds": 7.836701
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20135936,
+          "dirty_bytes": 1256768784,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1298089232,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9357690128
+        },
+        "mapped file": {
+          "clean_bytes": 4440064,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4440064,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 8.619054
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20185088,
+          "dirty_bytes": 1318503696,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1359873296,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9310766352
+        },
+        "mapped file": {
+          "clean_bytes": 4489216,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4489216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 9.40641
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20185088,
+          "dirty_bytes": 1353893136,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1395262736,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 6441551120
+        },
+        "mapped file": {
+          "clean_bytes": 4489216,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4489216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5354389504
+        }
+      },
+      "seconds": 10.187796
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20185088,
+          "dirty_bytes": 1392231696,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1433601296,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9364997392
+        },
+        "mapped file": {
+          "clean_bytes": 4489216,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4489216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 10.970605
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1182811432,
+          "reclaimable_bytes": 20004864,
+          "resident_bytes": 1223099688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9384461608
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 11.753629
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1181353256,
+          "reclaimable_bytes": 21463040,
+          "resident_bytes": 1223099688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8800208168
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 12.540426
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1180075304,
+          "reclaimable_bytes": 22740992,
+          "resident_bytes": 1223099688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8798930216
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 13.325763
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1870595512,
+          "reclaimable_bytes": 21020672,
+          "resident_bytes": 1911899576,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9593406904
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 14.107637
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1908770232,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1950238136,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 6876104120
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 5354389504
+        }
+      },
+      "seconds": 14.89648
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 22904832,
+          "dirty_bytes": 1944159672,
+          "reclaimable_bytes": 21184512,
+          "resident_bytes": 1988249016,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9832252856
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 15.678591
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1322091960,
+          "reclaimable_bytes": 20004864,
+          "resident_bytes": 1362380216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9405580728
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 16.4626
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1322091960,
+          "reclaimable_bytes": 20004864,
+          "resident_bytes": 1362380216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 9405580728
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 17.248095
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20283392,
+          "dirty_bytes": 1319191992,
+          "reclaimable_bytes": 22904832,
+          "resident_bytes": 1362380216,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8798913976
+        },
+        "mapped file": {
+          "clean_bytes": 4587520,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4587520,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 18.042925
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 18.788581132888794
+}

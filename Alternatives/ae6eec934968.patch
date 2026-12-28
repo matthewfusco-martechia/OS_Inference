@@ -1,0 +1,157 @@
+diff --git a/Research/ProjectSession/ArchiveIO.cpp b/Research/ProjectSession/ArchiveIO.cpp
+index 880802d584457a14e1083a066bc8e483f84b2ce6..70fdf2b8256499d4cc2164094051c04fd2429a65 100644
+--- a/Research/ProjectSession/ArchiveIO.cpp
++++ b/Research/ProjectSession/ArchiveIO.cpp
+@@ -12,14 +12,24 @@
+ #include <cstdint>
+ #include <string>
+ 
++namespace {
++constexpr char pending[] = ".oscilla-prefix-v1.pending";
++}
++
+ struct OSProjectFile {
+     int dir = -1, lock = -1, file = -1;
+     std::string name;
+     bool writing = false;
+     size_t size = 0, position = 0;
++    bool ownsPending(struct stat& live, struct stat& named) const {
++        return writing && !fstat(file, &live) &&
++               !fstatat(dir, pending, &named, AT_SYMLINK_NOFOLLOW) &&
++               live.st_dev == named.st_dev && live.st_ino == named.st_ino;
++    }
+     ~OSProjectFile() {
++        struct stat live{}, named{};
++        if (ownsPending(live, named)) unlinkat(dir, pending, 0);
+         if (file >= 0) close(file);
+-        if (writing) unlinkat(dir, ".oscilla-prefix-v1.pending", 0);
+         if (lock >= 0) close(lock);
+         if (dir >= 0) close(dir);
+     }
+@@ -46,9 +56,9 @@ bool setup(OSProjectFile& f, const char* folder, const char* digest, bool create
+     // Only a dead writer can leave this entry under our lock. A read never
+     // removes files. Reject unexpected links rather than following them.
+     if (!create) return true;
+-    if (fstatat(f.dir, ".oscilla-prefix-v1.pending", &st, AT_SYMLINK_NOFOLLOW))
++    if (fstatat(f.dir, pending, &st, AT_SYMLINK_NOFOLLOW))
+         return errno == ENOENT;
+-    return privateFile(st) && !unlinkat(f.dir, ".oscilla-prefix-v1.pending", 0);
++    return privateFile(st) && !unlinkat(f.dir, pending, 0);
+ }
+ 
+ // Reserve room for the old entry and the entire encrypted replacement. Other
+@@ -82,7 +92,7 @@ OSProjectFile *os_project_open(const char *folder, const char *scope, uint64_t b
+         if (!setup(*f, folder, scope, planned != 0)) return nullptr;
+         if (planned) {
+             if (!room(*f, budget - planned)) return nullptr;
+-            f->file = openat(f->dir, ".oscilla-prefix-v1.pending", safe | O_CREAT | O_EXCL | O_WRONLY, 0600);
++            f->file = openat(f->dir, pending, safe | O_CREAT | O_EXCL | O_WRONLY, 0600);
+             if (f->file < 0) return nullptr;
+             f->writing = true;
+             f->size = size_t(planned);
+@@ -120,7 +130,12 @@ void os_project_simulate_failed_dir_sync() { failNextSync = true; }
+ #endif
+ int os_project_publish(OSProjectFile *f) {
+     if (!f || !f->writing || f->position != f->size || fsync(f->file)) return 0;
+-    if (renameat(f->dir, ".oscilla-prefix-v1.pending", f->dir, f->name.c_str())) return 0;
++    // Under the private directory's writer lease, recheck the entry we
++    // are about to rename. The transfer count alone cannot detect truncation.
++    struct stat live{}, named{};
++    if (!f->ownsPending(live, named) || !privateFile(live) || !privateFile(named) ||
++        uint64_t(live.st_size) != f->size || uint64_t(named.st_size) != f->size) return 0;
++    if (renameat(f->dir, pending, f->dir, f->name.c_str())) return 0;
+     f->writing = false;
+ #ifdef OS_ARCHIVE_TEST
+     if (failNextSync) {
+diff --git a/tests/project/ArchivePublicationTests.cpp b/tests/project/ArchivePublicationTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4658e7aaccaf216d5c556bf6df47b848530d4ce3
+--- /dev/null
++++ b/tests/project/ArchivePublicationTests.cpp
+@@ -0,0 +1,74 @@
++// Test native file publication with four opaque bytes in a new temporary
++// directory. No model, keys or platform archive implementation are required.
++#include "ArchiveIO.h"
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <fcntl.h>
++#include <memory>
++#include <string>
++#include <sys/stat.h>
++#include <unistd.h>
++
++namespace {
++void check(bool ok, int line) {
++    if (ok) return;
++    std::fprintf(stderr, "Archive publication check failed at line %d\n", line);
++    std::exit(1);
++}
++#define CHECK(ok) check((ok), __LINE__)
++using File = std::unique_ptr<OSProjectFile, decltype(&os_project_close)>;
++}
++
++int main(int argc, char** argv) {
++    CHECK(argc == 2);
++    const std::string folder(argv[1]), scope(64, 'a');
++    CHECK(mkdir(folder.c_str(), 0700) == 0);
++    const auto pending = folder + "/.oscilla-prefix-v1.pending";
++    auto prepare = [&](const char* bytes) {
++        File f(os_project_open(folder.c_str(), scope.c_str(), 8, 4), os_project_close);
++        CHECK(f && os_project_write(f.get(), bytes, 4));
++        return f;
++    };
++    auto current = [&](const char* bytes) {
++        File f(os_project_open(folder.c_str(), scope.c_str(), 8, 0), os_project_close);
++        char data[4]{};
++        CHECK(f && os_project_size(f.get()) == 4 && os_project_read(f.get(), data, 4));
++        CHECK(std::memcmp(data, bytes, 4) == 0);
++    };
++
++    CHECK(os_project_publish(prepare("prev").get()) == 1);
++    current("prev");
++    CHECK(!os_project_open(folder.c_str(), scope.c_str(), 7, 4)); // Both generations must fit.
++    for (off_t bad : {2, 5}) {
++        auto f = prepare("next");
++        CHECK(truncate(pending.c_str(), bad) == 0);
++        CHECK(os_project_publish(f.get()) == 0);
++        f.reset();
++        current("prev");
++    }
++    {
++        auto f = prepare("next");
++        CHECK(chmod(pending.c_str(), 0644) == 0);
++        CHECK(os_project_publish(f.get()) == 0);
++    }
++    current("prev");
++    {
++        auto f = prepare("next");
++        // Replacing the name with a different file of identical size must
++        // neither publish that file nor remove it when closing the old one.
++        CHECK(unlink(pending.c_str()) == 0);
++        int other = open(pending.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
++        CHECK(other >= 0 && write(other, "else", 4) == 4 && !close(other));
++        CHECK(os_project_publish(f.get()) == 0);
++        f.reset();
++        current("prev");
++        CHECK(unlink(pending.c_str()) == 0);
++    }
++    CHECK(os_project_publish(prepare("next").get()) == 1);
++    current("next");
++    os_project_simulate_failed_dir_sync();
++    CHECK(os_project_publish(prepare("last").get()) == 2);
++    current("last"); // Visible now. Durability remains unknown.
++    std::puts("PASS native publication identity, length, permissions, quota, rollback and directory sync");
++}
+diff --git a/tests/project/check_safety.sh b/tests/project/check_safety.sh
+index 17c99ec7bd0f80cebd8de78b1fd33353c4c75497..8a61a7d5b414da7a35125a543c00a195f606f836 100644
+--- a/tests/project/check_safety.sh
++++ b/tests/project/check_safety.sh
+@@ -13,3 +13,7 @@ swiftc -swift-version 5 -package-name BaselineBench -parse-as-library -module-ca
+     Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift \
+     tests/project/ProjectSafetyTests.swift "$out/budget.o" -lc++ -o "$out/safety"
+ "$out/safety"
++archive=Research/ProjectSession
++clang++ -std=c++17 -Wall -Wextra -Werror -DOS_ARCHIVE_TEST -I "$archive" \
++    "$archive/ArchiveIO.cpp" tests/project/ArchivePublicationTests.cpp -o "$out/publication"
++"$out/publication" "$out/store"

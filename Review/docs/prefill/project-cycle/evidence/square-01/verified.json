@@ -1,0 +1,88 @@
+{
+  "awake_s": 0.6987690830137581,
+  "by_shape": {
+    "down17408": {
+      "checked_words": 46137344,
+      "median_pair_saved_pct": -0.0017812662183942082,
+      "rect": {
+        "median_gpu_ns": 2328146.0,
+        "median_host_ns": 2537354.0,
+        "range_gpu_ns": [
+          2327125,
+          2414292
+        ],
+        "useful_tops": 31.36162595988396
+      },
+      "saved_pct": 0.029529934978304626,
+      "square": {
+        "median_gpu_ns": 2327458.5,
+        "median_host_ns": 2499791.5,
+        "range_gpu_ns": [
+          2243708,
+          2413000
+        ],
+        "useful_tops": 31.37088976323316
+      },
+      "wins": 4
+    },
+    "proj5120": {
+      "checked_words": 184549376,
+      "median_pair_saved_pct": -0.011045477277456615,
+      "rect": {
+        "median_gpu_ns": 2639375.0,
+        "median_host_ns": 2816895.5,
+        "range_gpu_ns": [
+          2637208,
+          2643333
+        ],
+        "useful_tops": 32.54533589201989
+      },
+      "saved_pct": 0.007103954534690978,
+      "square": {
+        "median_gpu_ns": 2639187.5,
+        "median_host_ns": 2820250.5,
+        "range_gpu_ns": [
+          2637500,
+          2640875
+        ],
+        "useful_tops": 32.54764806214033
+      },
+      "wins": 4
+    }
+  },
+  "checked_words": 230686720,
+  "clock_gap_s": 1.9168946892023087e-06,
+  "eligible_for_release": false,
+  "evidence_sha256": "47d9b1c147f468b376e6d93ee7d49921042ee27e8b21ef72c44c850ba5165fc2",
+  "lengths": {
+    "32704": {
+      "both_medians_faster": true,
+      "fewest_pair_wins": 4,
+      "minimum_tops": 54.49,
+      "proceed_to_operator_test": false,
+      "rate_pass": false,
+      "weighted_tops": {
+        "rect": 32.217208115747795,
+        "square": 32.22150018081081
+      }
+    },
+    "8192": {
+      "both_medians_faster": true,
+      "fewest_pair_wins": 4,
+      "minimum_tops": 44.66,
+      "proceed_to_operator_test": false,
+      "rate_pass": false,
+      "weighted_tops": {
+        "rect": 32.217208115747795,
+        "square": 32.22150018081081
+      }
+    }
+  },
+  "measurements": 32,
+  "power": "AC Power",
+  "registration": "947c025f9d8a583b1e26b6af9632262a2f9c919e053761b888aded02f62d4b3d",
+  "scope": "Single-SIMD-group arithmetic, two repeated BF16 panels, completed GPU commands. No packed loader, prompt, attention, process footprint or hardware peak measurement.",
+  "source": "3c5ff6ae7acb1cba44aaa615ef955e214da155ad2b91759515c46ab72b06c81e",
+  "swapouts": 0,
+  "synthetic": true
+}

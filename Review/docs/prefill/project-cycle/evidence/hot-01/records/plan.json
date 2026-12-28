@@ -1,0 +1,141 @@
+{
+  "binary": "07687f626a928414f75c9af824e56ea66b7a7133e72ee3b10a4a7167f6b33bf4",
+  "decision": {
+    "min_median_duration_saving": 0.03,
+    "min_pair_wins": 6,
+    "scope": "Consider only further real-operand tests on matching shapes. Neither the model nor any production route is exercised."
+  },
+  "device": "Apple M5 Pro",
+  "goals": {
+    "8192": [
+      3.618446175,
+      74.34842251133715
+    ],
+    "32704": [
+      19.5394222,
+      69.77197637713444
+    ]
+  },
+  "manifest": "b5ea652f3f8bf8c82e6d0127898be506aa654950835bbfd37817f1fb50427754",
+  "metal": "5807db036c17b01911eb156185bb3c09fb668949d6771aa531b557916d5945e4",
+  "ram_bytes": 51539607552,
+  "scripts": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "memory_samples.py": "3eef41ad500ac8bc10c208355a12591db6d80dd5069f1b4567897c19cc0f905e",
+    "project_hot.metal": "b03ffee758afb66f8ec96226f54a6a4ff88e1e215ee9546e4e44e965c1a3f443",
+    "project_hot.mm": "10c1d41ab727d7875b47de08a75ca91c9252b78711414ebffa64641e0dfb0b16",
+    "project_hot_run.py": "69afe84d2c1476fc38058ba286d42369d07e3d410d7697b3b31d89770981c13a",
+    "project_hot_stage.py": "039779d64ce8d746cc48c3591125925ca38a9daa70796907d51b21da8f0d8b92",
+    "project_throughput.py": "d27b5599b3df7dc070d0b7552e867111affc5f382a3bb7a8f6114afe40c7a122",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b",
+    "schedule_stage.py": "e5214960c3af109a000e9d1613897236b5ca6e253779b705ce17c9a2bf535bf4"
+  },
+  "settings": {
+    "distinct_seeds": 8,
+    "methods": [
+      "helper",
+      "persistent"
+    ],
+    "order": [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "shapes": [
+      {
+        "accumulator": "fp32",
+        "k": 5120,
+        "lhs": "bf16",
+        "m": 16,
+        "n": 64,
+        "name": "proj5120",
+        "prefix": "proj",
+        "rhs": "bf16",
+        "tiles": 8192,
+        "transpose_rhs": true,
+        "useful_ops_per_dispatch": 85899345920
+      },
+      {
+        "accumulator": "fp32",
+        "k": 17408,
+        "lhs": "bf16",
+        "m": 16,
+        "n": 64,
+        "name": "down17408",
+        "prefix": "proj",
+        "rhs": "bf16",
+        "tiles": 2048,
+        "transpose_rhs": true,
+        "useful_ops_per_dispatch": 73014444032
+      },
+      {
+        "accumulator": "fp32",
+        "k": 128,
+        "lhs": "bf16",
+        "m": 16,
+        "n": 32,
+        "name": "qk128",
+        "prefix": "qk",
+        "rhs": "bf16",
+        "tiles": 8192,
+        "transpose_rhs": true,
+        "useful_ops_per_dispatch": 1073741824
+      },
+      {
+        "accumulator": "fp32",
+        "k": 32,
+        "lhs": "fp32",
+        "m": 16,
+        "n": 128,
+        "name": "pv32",
+        "prefix": "pv",
+        "rhs": "bf16",
+        "tiles": 4096,
+        "transpose_rhs": false,
+        "useful_ops_per_dispatch": 536870912
+      },
+      {
+        "accumulator": "fp32",
+        "k": 4096,
+        "lhs": "bf16",
+        "m": 16,
+        "n": 32,
+        "name": "qk_chain4096",
+        "prefix": "qk",
+        "rhs": "bf16",
+        "tiles": 16384,
+        "transpose_rhs": true,
+        "useful_ops_per_dispatch": 68719476736
+      },
+      {
+        "accumulator": "fp32",
+        "k": 4096,
+        "lhs": "fp32",
+        "m": 16,
+        "n": 128,
+        "name": "pv_chain4096",
+        "prefix": "pv",
+        "rhs": "bf16",
+        "tiles": 4096,
+        "transpose_rhs": false,
+        "useful_ops_per_dispatch": 68719476736
+      }
+    ],
+    "simd_width": 32,
+    "threads": 128
+  },
+  "validation": "Dyadic CPU reference, mixed helper reference, every FP32 word on every call"
+}

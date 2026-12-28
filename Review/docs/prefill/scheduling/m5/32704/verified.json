@@ -1,0 +1,178 @@
+{
+  "status": "verified",
+  "device": "Apple M5 Pro",
+  "plan_sha256": "7b83bfe686458d20e898dcd4b87aa50eed4ad7a6076484ce1abea7d8dc8e1caa",
+  "prior_archive_sha256": "3decef87cc7b7439123254f3acba1a86f3cce006e62420a0c534c51b7c5655c1",
+  "trials": 8,
+  "audits": 4,
+  "lengths": {
+    "32704": {
+      "power": "Battery Power",
+      "battery_only": true,
+      "max_abs_clock_gap_s": 0.0006183304358273745,
+      "memory": {
+        "samples": 291,
+        "max_interval_s": 1.3059999999999974
+      },
+      "current": {
+        "build": "m5attnl",
+        "mean_s": 43.518528188,
+        "peak_gib": 10.957505255937576
+      },
+      "variants": {
+        "matrix": {
+          "current_s": 43.518528188,
+          "candidate_s": 43.7131392295,
+          "saved_pct": -0.4471912300417974,
+          "peak_gib": 10.957047514617443,
+          "under_12_gib": true,
+          "faster_on": 0,
+          "cache_match": true,
+          "fidelity": true,
+          "matched_predictions": 128,
+          "eligible": false,
+          "pairs": {
+            "dictionary": {
+              "current_s": 43.669294959,
+              "candidate_s": 43.965569167,
+              "current_first_text_s": 43.66934775,
+              "candidate_first_text_s": 43.965625667,
+              "current_gib": 10.957505255937576,
+              "candidate_gib": 10.957047514617443,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.2962742079999998
+            },
+            "logbook": {
+              "current_s": 43.367761417,
+              "candidate_s": 43.460709292,
+              "current_first_text_s": 43.367814792,
+              "candidate_first_text_s": 43.4607645,
+              "current_gib": 10.949921727180481,
+              "candidate_gib": 10.94880785793066,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.09294787500000012
+            }
+          },
+          "audit": {
+            "active_bytes": 1507000320,
+            "cache_match": true,
+            "current_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "candidate_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "archived_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "matched_predictions": 64,
+            "archived_matches": 64,
+            "current_archived_matches": 64,
+            "current_vs_timed": 64,
+            "candidate_vs_timed": 64
+          }
+        },
+        "attention": {
+          "current_s": 43.518528188,
+          "candidate_s": 44.3869186245,
+          "saved_pct": -1.995449921349717,
+          "peak_gib": 10.949494391679764,
+          "under_12_gib": true,
+          "faster_on": 0,
+          "cache_match": true,
+          "fidelity": true,
+          "matched_predictions": 128,
+          "eligible": false,
+          "pairs": {
+            "dictionary": {
+              "current_s": 43.669294959,
+              "candidate_s": 44.520371791,
+              "current_first_text_s": 43.66934775,
+              "candidate_first_text_s": 44.520421,
+              "current_gib": 10.957505255937576,
+              "candidate_gib": 10.949494391679764,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.851076832000004
+            },
+            "logbook": {
+              "current_s": 43.367761417,
+              "candidate_s": 44.253465458,
+              "current_first_text_s": 43.367814792,
+              "candidate_first_text_s": 44.253516333,
+              "current_gib": 10.949921727180481,
+              "candidate_gib": 10.949341848492622,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.8857040410000039
+            }
+          },
+          "audit": {
+            "active_bytes": 1507000320,
+            "cache_match": true,
+            "current_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "candidate_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "archived_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "matched_predictions": 64,
+            "archived_matches": 64,
+            "current_archived_matches": 64,
+            "current_vs_timed": 64,
+            "candidate_vs_timed": 64
+          }
+        },
+        "combined": {
+          "current_s": 43.518528188,
+          "candidate_s": 44.461141042,
+          "saved_pct": -2.1660035236667863,
+          "peak_gib": 10.949784308671951,
+          "under_12_gib": true,
+          "faster_on": 0,
+          "cache_match": true,
+          "fidelity": true,
+          "matched_predictions": 128,
+          "eligible": false,
+          "pairs": {
+            "dictionary": {
+              "current_s": 43.669294959,
+              "candidate_s": 44.525714417,
+              "current_first_text_s": 43.66934775,
+              "candidate_first_text_s": 44.525772958,
+              "current_gib": 10.957505255937576,
+              "candidate_gib": 10.949784308671951,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.8564194580000049
+            },
+            "logbook": {
+              "current_s": 43.367761417,
+              "candidate_s": 44.396567667,
+              "current_first_text_s": 43.367814792,
+              "candidate_first_text_s": 44.396619459,
+              "current_gib": 10.949921727180481,
+              "candidate_gib": 10.949433468282223,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -1.0288062500000024
+            }
+          },
+          "audit": {
+            "active_bytes": 1507000320,
+            "cache_match": true,
+            "current_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "candidate_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "archived_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+            "matched_predictions": 64,
+            "archived_matches": 64,
+            "current_archived_matches": 64,
+            "current_vs_timed": 64,
+            "candidate_vs_timed": 64
+          }
+        }
+      },
+      "qualifying": []
+    }
+  },
+  "scope": "Two timed documents per arm, ordered forwards then backwards. Dictionary KV audits are separate. Scores are checked against the pinned controls for matching visible IDs. Timed peaks are recomputed from sampled counters. Power snapshots bracket each attempt. Wall and uptime durations must agree within 0.5 s. No energy or continuous power measurement."
+}

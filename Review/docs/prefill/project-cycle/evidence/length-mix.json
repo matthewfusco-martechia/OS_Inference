@@ -1,0 +1,564 @@
+{
+  "base": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+  "comparisons": 1090,
+  "controls": [
+    {
+      "control": 6144,
+      "ids": 8192,
+      "nearest_lower": 8190,
+      "nearest_upper": 8193,
+      "offsets_within_256": [
+        -2,
+        -1,
+        0,
+        1
+      ],
+      "shareable": 6144,
+      "width": 2048
+    },
+    {
+      "control": 30660,
+      "ids": 32704,
+      "nearest_lower": 32690,
+      "nearest_upper": 32705,
+      "offsets_within_256": [
+        -14,
+        -13,
+        -12,
+        -11,
+        -10,
+        -9,
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1
+      ],
+      "shareable": 30660,
+      "width": 2044
+    }
+  ],
+  "expected_counts_sha256": "deeb1bd5bac538c0295048c145730f8611507c1fd47aa98b6eee8dc4120c7fdf",
+  "harness": "eec7f354311626baf7cfdac73259f7c543d4c36d05aa48885a6dbfec1adc282d",
+  "layouts": [
+    {
+      "base_ids": 8192,
+      "cap": 6144,
+      "fixed_to_free": {
+        "all_authorized": 0,
+        "distribution": {
+          "0": 16
+        },
+        "eligible": 0,
+        "rows": 0,
+        "total": 16
+      },
+      "lengths": [
+        [
+          6180,
+          6177,
+          6192,
+          6193,
+          6185,
+          6194,
+          6200,
+          6179,
+          6202,
+          6178,
+          6204,
+          6182,
+          6212,
+          6184,
+          6222,
+          6221
+        ],
+        [
+          6180,
+          6177,
+          6192,
+          6193,
+          6185,
+          6194,
+          6200,
+          6179,
+          6202,
+          6178,
+          6204,
+          6182,
+          6212,
+          6184,
+          6222,
+          6221
+        ]
+      ],
+      "ordered_distinct": {
+        "all_authorized": 0,
+        "distribution": {
+          "0": 224,
+          "4635": 6,
+          "4638": 6,
+          "4644": 2,
+          "4653": 2
+        },
+        "eligible": 16,
+        "rows": 74232,
+        "total": 240
+      },
+      "pair_admissions": 240,
+      "prepared_sha256": "1e52a020daae8d798199e9cf8769bbd3e5b651b36632c7d21889a1a9f20f9835",
+      "private": "ticket",
+      "replacements": 240,
+      "required_bytes": [
+        566231040,
+        778567680
+      ],
+      "same_question": {
+        "all_authorized": 0,
+        "distribution": {
+          "4632": 1,
+          "4635": 3,
+          "4638": 3,
+          "4644": 2,
+          "4647": 1,
+          "4650": 1,
+          "4653": 2,
+          "4659": 1,
+          "4665": 1,
+          "4668": 1
+        },
+        "eligible": 16,
+        "rows": 74334,
+        "total": 16
+      },
+      "widths": [
+        [
+          1545,
+          1544,
+          1548,
+          1548,
+          1546,
+          1549,
+          1550,
+          1545,
+          1551,
+          1545,
+          1551,
+          1546,
+          1553,
+          1546,
+          1556,
+          1555
+        ],
+        [
+          1545,
+          1544,
+          1548,
+          1548,
+          1546,
+          1549,
+          1550,
+          1545,
+          1551,
+          1545,
+          1551,
+          1546,
+          1553,
+          1546,
+          1556,
+          1555
+        ]
+      ]
+    },
+    {
+      "base_ids": 8192,
+      "cap": 6144,
+      "fixed_to_free": {
+        "all_authorized": 1,
+        "distribution": {
+          "0": 15,
+          "6144": 1
+        },
+        "eligible": 1,
+        "rows": 6144,
+        "total": 16
+      },
+      "lengths": [
+        [
+          8167,
+          8164,
+          8179,
+          8180,
+          8172,
+          8181,
+          8187,
+          8166,
+          8189,
+          8165,
+          8191,
+          8169,
+          8199,
+          8171,
+          8209,
+          8208
+        ],
+        [
+          8167,
+          8164,
+          8179,
+          8180,
+          8172,
+          8181,
+          8187,
+          8166,
+          8189,
+          8165,
+          8191,
+          8169,
+          8199,
+          8171,
+          8209,
+          8208
+        ]
+      ],
+      "ordered_distinct": {
+        "all_authorized": 0,
+        "distribution": {
+          "0": 220,
+          "4926": 2,
+          "6123": 2,
+          "6126": 6,
+          "6129": 2,
+          "6135": 6,
+          "6141": 2
+        },
+        "eligible": 20,
+        "rows": 120204,
+        "total": 240
+      },
+      "pair_admissions": 240,
+      "prepared_sha256": "91b463697ef85bc692ff3f339d599d97a35ce7851d143233e93277e0b4352dab",
+      "private": "with_notes",
+      "replacements": 240,
+      "required_bytes": [
+        660602880,
+        943718400
+      ],
+      "same_question": {
+        "all_authorized": 1,
+        "distribution": {
+          "4920": 1,
+          "4926": 2,
+          "6123": 2,
+          "6126": 3,
+          "6129": 2,
+          "6135": 3,
+          "6141": 2,
+          "6144": 1
+        },
+        "eligible": 16,
+        "rows": 94485,
+        "total": 16
+      },
+      "widths": [
+        [
+          2042,
+          2041,
+          2045,
+          2045,
+          2043,
+          2045,
+          2047,
+          2042,
+          2047,
+          2041,
+          2048,
+          2042,
+          1640,
+          2043,
+          1642,
+          1642
+        ],
+        [
+          2042,
+          2041,
+          2045,
+          2045,
+          2043,
+          2045,
+          2047,
+          2042,
+          2047,
+          2041,
+          2048,
+          2042,
+          1640,
+          2043,
+          1642,
+          1642
+        ]
+      ]
+    },
+    {
+      "base_ids": 32704,
+      "cap": 30660,
+      "fixed_to_free": {
+        "all_authorized": 0,
+        "distribution": {
+          "0": 16
+        },
+        "eligible": 0,
+        "rows": 0,
+        "total": 16
+      },
+      "lengths": [
+        [
+          30696,
+          30693,
+          30708,
+          30709,
+          30701,
+          30710,
+          30716,
+          30695,
+          30718,
+          30694,
+          30720,
+          30698,
+          30728,
+          30700,
+          30738,
+          30737
+        ],
+        [
+          30696,
+          30693,
+          30708,
+          30709,
+          30701,
+          30710,
+          30716,
+          30695,
+          30718,
+          30694,
+          30720,
+          30698,
+          30728,
+          30700,
+          30738,
+          30737
+        ]
+      ],
+      "ordered_distinct": {
+        "all_authorized": 0,
+        "distribution": {
+          "0": 166,
+          "28658": 42,
+          "28672": 30,
+          "28815": 2
+        },
+        "eligible": 74,
+        "rows": 2121426,
+        "total": 240
+      },
+      "pair_admissions": 74,
+      "prepared_sha256": "53be0160249dec4d4d99de03e122ea0cf837828669837b634a48eec6571539fa",
+      "private": "ticket",
+      "replacements": 74,
+      "required_bytes": [
+        1675100160,
+        3019898880
+      ],
+      "same_question": {
+        "all_authorized": 0,
+        "distribution": {
+          "28658": 7,
+          "28672": 6,
+          "28815": 2,
+          "28830": 1
+        },
+        "eligible": 16,
+        "rows": 459098,
+        "total": 16
+      },
+      "widths": [
+        [
+          2047,
+          2047,
+          2048,
+          2048,
+          2047,
+          2048,
+          2048,
+          2047,
+          2048,
+          2047,
+          2048,
+          2047,
+          1921,
+          2047,
+          1922,
+          1921
+        ],
+        [
+          2047,
+          2047,
+          2048,
+          2048,
+          2047,
+          2048,
+          2048,
+          2047,
+          2048,
+          2047,
+          2048,
+          2047,
+          1921,
+          2047,
+          1922,
+          1921
+        ]
+      ]
+    },
+    {
+      "base_ids": 32704,
+      "cap": 30660,
+      "fixed_to_free": {
+        "all_authorized": 6,
+        "distribution": {
+          "0": 10,
+          "30660": 6
+        },
+        "eligible": 6,
+        "rows": 183960,
+        "total": 16
+      },
+      "lengths": [
+        [
+          32679,
+          32676,
+          32691,
+          32692,
+          32684,
+          32693,
+          32699,
+          32678,
+          32701,
+          32677,
+          32703,
+          32681,
+          32711,
+          32683,
+          32721,
+          32720
+        ],
+        [
+          32679,
+          32676,
+          32691,
+          32692,
+          32684,
+          32693,
+          32699,
+          32678,
+          32701,
+          32677,
+          32703,
+          32681,
+          32711,
+          32683,
+          32721,
+          32720
+        ]
+      ],
+      "ordered_distinct": {
+        "all_authorized": 30,
+        "distribution": {
+          "0": 162,
+          "28630": 6,
+          "30645": 42,
+          "30660": 30
+        },
+        "eligible": 78,
+        "rows": 2378670,
+        "total": 240
+      },
+      "pair_admissions": 78,
+      "prepared_sha256": "cc5ccbf74fcf8afc1e52330bdd018f744db7f666818e28f62a26f090f9f76045",
+      "private": "with_notes",
+      "replacements": 78,
+      "required_bytes": [
+        1793064960,
+        3208642560
+      ],
+      "same_question": {
+        "all_authorized": 6,
+        "distribution": {
+          "28630": 3,
+          "30645": 7,
+          "30660": 6
+        },
+        "eligible": 16,
+        "rows": 484365,
+        "total": 16
+      },
+      "widths": [
+        [
+          2043,
+          2043,
+          2044,
+          2044,
+          2043,
+          2044,
+          2044,
+          2043,
+          2044,
+          2043,
+          2044,
+          2043,
+          2045,
+          2043,
+          2045,
+          2045
+        ],
+        [
+          2043,
+          2043,
+          2044,
+          2044,
+          2043,
+          2044,
+          2044,
+          2043,
+          2044,
+          2043,
+          2044,
+          2043,
+          2045,
+          2043,
+          2045,
+          2045
+        ]
+      ]
+    }
+  ],
+  "program": "b2bd17922b5f4b94e14537963a0aa0b0b268b0d621794c015a1b9c8416e90fc8",
+  "questions": "0edbf9be91500b19baf92e8defc42e76fb85ca789b88db025291321e621093c3",
+  "release_qualified": false,
+  "schema": 1,
+  "scope": "Synthetic prepared ID lengths, no model calls or timings. Pairs share questions. These counts are neither independent samples nor estimated product hit rates.",
+  "source": {
+    "Backend.hpp": "e1ad7e0247922c9e592038438853f274e261edb30d210a697981c7dc5b95536c",
+    "Engine.cpp": "855a36323653e9f8be6705763ac4dae2a32e29d4886b0b7c92782ce19b2b0d5d",
+    "ProjectBudget.cpp": "42c726c7640864665ac12709060c558f2cab381c5113d9056406f6ba34ec6012",
+    "ProjectPrefix.cpp": "df2f6ac0c55969d00c2c281f29db6140c87fac309aa163cfbeb8136a72ea923d",
+    "include/OscillaEngine.h": "87152c71ef1f1d44cc7b6f0bbc7234f68f9ef07d094f0d5de5cc9ba07ef27c17",
+    "include/OscillaProjectBudget.h": "d3eee5bdb9e63656338ff5826c29b918a18f376df59bd9508d074ccc09370b98"
+  },
+  "tokenizer": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "workload": "b13f8c72861114dcdb6981be78320d0639d35be4460ed08f3558431a69b90841"
+}

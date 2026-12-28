@@ -1,0 +1,18 @@
+{
+  "cases": 31,
+  "device": "Apple M5 Pro",
+  "exact": true,
+  "reference": "M4 installed Metal headers",
+  "scope": "Seeded BF16 operand checks on the indicated GPU. No model, cache or timing claim.",
+  "sha256": "cc835109797580ae9728712a40a150804aa7e9aa9fc32082c789b02144bb4fa5",
+  "totals": {
+    "attention": {
+      "bf16_values": 209377280,
+      "cases": 26
+    },
+    "matrix": {
+      "bf16_values": 364453120,
+      "cases": 5
+    }
+  }
+}

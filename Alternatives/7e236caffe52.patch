@@ -1,0 +1,274 @@
+diff --git a/Research/ProjectSession/ArchiveChecks.swift b/Research/ProjectSession/ArchiveChecks.swift
+index 9e6488fbad2f70ecd6f65d61d695bfff1f65d4db..bf91166406e516550b9c7daa07605cecd9f4bcc7 100644
+--- a/Research/ProjectSession/ArchiveChecks.swift
++++ b/Research/ProjectSession/ArchiveChecks.swift
+@@ -3,6 +3,41 @@ import Foundation
+ import CryptoKit
+ import Darwin
+ 
++#if OS_PROJECT_HASH_TEST
++// Deterministic mutations on a synthetic fixture. No sleeps or assumptions
++// about which of the three workers finishes first.
++final class HashTestMutation: @unchecked Sendable {
++    enum Action { case replace, truncate, replaceAfterJoin }
++    static let shared = HashTestMutation()
++    private let lock = NSLock()
++    private var next: (URL, Action)?
++
++    func arm(_ url: URL, _ action: Action) { lock.withLock { next = (url, action) } }
++    var fired: Bool { lock.withLock { next == nil } }
++    static func afterRead(_ url: URL) throws { try shared.fire(url) }
++    static func afterJoin() throws { try shared.fire(nil) }
++
++    private func fire(_ file: URL?) throws {
++        try lock.withLock {
++            guard let (target, action) = next else { return }
++            if action == .replaceAfterJoin {
++                guard file == nil else { return }
++            } else {
++                guard file == target else { return }
++            }
++            if action == .truncate {
++                let handle = try FileHandle(forWritingTo: target)
++                defer { try? handle.close() }
++                try handle.truncate(atOffset: 0)
++            } else {
++                try Data(contentsOf: target).write(to: target, options: .atomic)
++            }
++            next = nil
++        }
++    }
++}
++#endif
++
+ private final class TestKeys: ArchiveKeys {
+     var material = SymmetricKey(size: .bits256)
+     var calls = 0, forgets = 0
+@@ -68,8 +103,16 @@ private final class TestKeys: ArchiveKeys {
+         }
+         var hashes = Data()
+         for (index, name) in parts.enumerated() {
+-            let source = name == indexPath.lastPathComponent ? try inventory(CheckpointLease.weights)
+-                : Data(repeating: UInt8(index), count: index < CheckpointLease.metadata.count ? 3 : (4 << 20) + 13)
++            let count = name == "tokenizer.json" ? (256 << 10) + 41 :
++                index < CheckpointLease.metadata.count ? 3 :
++                name == CheckpointLease.weights[0] ? (4 << 20) + 13 : (8 << 20) + 27
++            var source = name == indexPath.lastPathComponent ? try inventory(CheckpointLease.weights)
++                : Data(repeating: UInt8(index), count: count)
++            if count > 3 {
++                for at in stride(from: 0, to: count, by: 8191) {
++                    source[at] = UInt8(truncatingIfNeeded: index + at)
++                }
++            }
+             try source.write(to: scratch.appendingPathComponent(name))
+             hashes.append(contentsOf: [0,0,0,32])
+             hashes.append(contentsOf: SHA256.hash(data: source))
+@@ -80,12 +123,38 @@ private final class TestKeys: ArchiveKeys {
+         }
+         let originalLease = try lease()
+         check("streaming identity preserves all file hashes", try originalLease.fingerprint() == reference)
++        check("repeated hash preserves file and block order", try originalLease.fingerprint() == reference)
++        let expected = try ProjectIdentity(account: "one", project: "orchard", model: reference, execution: "v1")
++        check("archive binding matches independent full-file digest", try originalLease.identity().binding == expected.binding)
+         check("two mapped sources", originalLease.shards.count == 2 && originalLease.shards[0] != originalLease.shards[1])
+         _ = try originalLease.identity()
+         let tokPath = scratch.appendingPathComponent("tokenizer.json")
+         try Data([8,7,5]).write(to: tokPath, options: [.atomic])
+         rejects("replaced input after model load") { _ = try originalLease.identity() }
+         check("changed tokenizer invalidates identity", try lease().fingerprint() != reference)
++        #if OS_PROJECT_HASH_TEST
++        let changed = try lease().fingerprint()
++        func mutation(_ name: String, _ action: HashTestMutation.Action) throws {
++            let path = scratch.appendingPathComponent(name)
++            let bytes = try Data(contentsOf: path)
++            let subject = try lease()
++            HashTestMutation.shared.arm(path, action)
++            do {
++                _ = try subject.identity()
++                fatalError("Accepted mutation during fingerprint")
++            } catch ArchiveError.invalid where action != .truncate {
++            } catch ArchiveError.incomplete where action == .truncate {
++            }
++            check("detected \(action) for \(name)", HashTestMutation.shared.fired)
++            rejects("failed identity stays unavailable") { _ = try subject.identity() }
++            if action == .truncate { try bytes.write(to: path, options: .atomic) }
++            check("new lease verifies original bytes", try lease().fingerprint() == changed)
++        }
++        try mutation(CheckpointLease.weights[0], .replace)
++        try mutation(CheckpointLease.weights[1], .truncate)
++        try mutation("config.json", .replace)
++        try mutation("tokenizer.json", .replaceAfterJoin)
++        #endif
+         try inventory(CheckpointLease.weights + ["third.safetensors"]).write(to: indexPath)
+         rejects("unexpected shard") { _ = try lease() }
+         try inventory([CheckpointLease.weights[0]]).write(to: indexPath)
+diff --git a/Research/ProjectSession/CheckpointLease.swift b/Research/ProjectSession/CheckpointLease.swift
+index ac01d3f82e24b8074a2011ce701a67f984b0880b..3467c76c05420c8b6bd417dd9d7216f308d131cc 100644
+--- a/Research/ProjectSession/CheckpointLease.swift
++++ b/Research/ProjectSession/CheckpointLease.swift
+@@ -1,6 +1,9 @@
+ import Foundation
+ import CryptoKit
+ import Darwin
++#if OS_PROJECT_PARALLEL_HASH
++import Dispatch
++#endif
+ 
+ // The checkpoint must remain immutable while mapped. Pin every input descriptor
+ // before the reader opens and reject a replacement during or after initialization.
+@@ -50,6 +53,9 @@ private final class PinnedInput {
+             guard n > 0 else { throw ArchiveError.incomplete }
+             sink(UnsafeRawBufferPointer(start: storage.baseAddress, count: n))
+             offset += n
++            #if OS_PROJECT_HASH_TEST
++            if offset == n { try HashTestMutation.afterRead(url) }
++            #endif
+         }
+         try verify()
+     }
+@@ -65,6 +71,41 @@ private final class PinnedInput {
+     }
+ }
+ 
++#if OS_PROJECT_PARALLEL_HASH
++// A batch owns one set of immutable descriptor references and one read
++// buffer. Only one worker runs each batch. The owner joins every worker
++// before inspecting results, including when a file has changed or failed.
++private final class FingerprintBatch: @unchecked Sendable {
++    private let files: ArraySlice<PinnedInput>
++    private let bytes: Int
++    private let lock = NSLock()
++    private var result: Result<[Data], Error>?
++
++    init(_ files: ArraySlice<PinnedInput>, bytes: Int) {
++        self.files = files
++        self.bytes = bytes
++    }
++
++    func run() {
++        let completed = Result {
++            let storage = UnsafeMutableRawBufferPointer.allocate(byteCount: bytes, alignment: 64)
++            defer { storage.deallocate() }
++            return try files.map { file in
++                var hash = SHA256()
++                try file.stream(storage) { hash.update(bufferPointer: $0) }
++                return Data(hash.finalize())
++            }
++        }
++        lock.withLock { result = completed }
++    }
++
++    func orderedHashes() throws -> [Data] {
++        guard let completed = lock.withLock({ result }) else { throw ArchiveError.incomplete }
++        return try completed.get()
++    }
++}
++#endif
++
+ // One lease belongs to one reader. All use is serialized by the reader's owner.
+ // A change in the authorized project, execution profile or any input breaks reuse.
+ final class CheckpointLease: ProjectAuthorization {
+@@ -98,15 +139,36 @@ final class CheckpointLease: ProjectAuthorization {
+ 
+     func fingerprint() throws -> Data {
+         try validate()
++        var all = SHA256()
++        #if OS_PROJECT_PARALLEL_HASH
++        let split = Self.metadata.count
++        guard Self.weights.count == 2, files.count == split + 2 else { throw ArchiveError.invalid }
++        let batches = [
++            FingerprintBatch(files[..<split], bytes: 256 << 10),
++            FingerprintBatch(files[split..<(split + 1)], bytes: 4 << 20),
++            FingerprintBatch(files[(split + 1)...], bytes: 4 << 20),
++        ]
++        DispatchQueue.concurrentPerform(iterations: batches.count) { i in batches[i].run() }
++        // Frame hashes in registration order, independent of completion order.
++        for batch in batches {
++            for hash in try batch.orderedHashes() {
++                all.update(data: Data([0,0,0,32]))
++                all.update(data: hash)
++            }
++        }
++        #else
+         let storage = UnsafeMutableRawBufferPointer.allocate(byteCount: 4 << 20, alignment: 64)
+         defer { storage.deallocate() }
+-        var all = SHA256()
+         for file in files {
+             var hash = SHA256()
+             try file.stream(storage) { hash.update(bufferPointer: $0) }
+             all.update(data: Data([0,0,0,32]))
+             all.update(data: Data(hash.finalize()))
+         }
++        #endif
++        #if OS_PROJECT_HASH_TEST
++        try HashTestMutation.afterJoin()
++        #endif
+         try validate()
+         return Data(all.finalize())
+     }
+diff --git a/scripts/project/archive_checks.sh b/scripts/project/archive_checks.sh
+index 8aead529745019f5ee2aba156efa4d58be354c9f..6d77dd985c1498880bb98422e01b63cb146845e0 100644
+--- a/scripts/project/archive_checks.sh
++++ b/scripts/project/archive_checks.sh
+@@ -5,10 +5,16 @@ umask 077
+ ulimit -c 0
+ cd "$(dirname "$0")/../.."
+ out=.build/project
++flags=(-DOS_PROJECT_HASH_TEST)
++case "${1:-serial}" in
++    serial) ;;
++    parallel) flags+=(-DOS_PROJECT_PARALLEL_HASH); out="$out/parallel-hash" ;;
++    *) echo "Usage: bash scripts/project/archive_checks.sh [serial|parallel]" >&2; exit 64 ;;
++esac
+ src=Research/ProjectSession
+ mkdir -p "$out"
+ clang++ -std=c++17 -DOS_ARCHIVE_TEST -Werror -Wall -Wextra -c "$src/ArchiveIO.cpp" -o "$out/ArchiveIO.o"
+-swiftc -Xcc -DOS_ARCHIVE_TEST -swift-version 5 -package-name BaselineBench -parse-as-library -module-cache-path "$out/Modules" \
++swiftc "${flags[@]}" -Xcc -DOS_ARCHIVE_TEST -swift-version 5 -package-name BaselineBench -parse-as-library -module-cache-path "$out/Modules" \
+     Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift "$src/CheckpointLease.swift" \
+     -import-objc-header "$src/ArchiveIO.h" "$src/AppleArchive.swift" "$src/ArchiveChecks.swift" \
+     "$out/ArchiveIO.o" -lc++ -o "$out/archive-checks"
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 50c6e1965131af78b6fb6b591bb1ffb2f773bd2c..8edfdf281f76715a1a0ecac03a21abafd8b7b9dc 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -13,6 +13,13 @@ src="Research/ProjectSession"
+ variant="${2:-bin}"
+ [[ "$variant" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64
+ out="$PWD/.build/project/$variant"
++swiftflags=(-swift-version 5)
++case "${3:-serial}" in
++    serial) ;;
++    parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
++    *) echo "Select serial or parallel checkpoint hashing" >&2; exit 64 ;;
++esac
++if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"
+ test "$(git -C "$dep/mlx-swift-lm" rev-parse HEAD)" = f7184693987515412daf57f0fc2f4e2066a57524
+ for b in "$lib"/*.bundle; do ln -sfn "$b" "$out/$(basename "$b")"; done
+@@ -35,7 +42,7 @@ for name in Cmlx ComplexModule Crypto EventSource Hub HuggingFace InternalCollec
+     objs+=("$lib/$name.o")
+ done
+ cat "$kit/PromptReader.swift" "$src/ActiveAudit.swift" >"$out/PromptReader.swift"
+-swiftc -target arm64-apple-macos14.0 -parse-as-library -swift-version 5 -O -whole-module-optimization \
++swiftc -target arm64-apple-macos14.0 -parse-as-library "${swiftflags[@]}" -O -whole-module-optimization \
+     -package-name BaselineBench -module-name ProjectProbe -module-cache-path "$out/../Modules" \
+     -I "$lib" -I "$out/headers" -Xcc "-I$dep/mlx-swift/Source/Cmlx/include" \
+     -import-objc-header "$src/ArchiveIO.h" \
+diff --git a/scripts/project/check.sh b/scripts/project/check.sh
+index 5367dfa4fb69c008329eeabc9ff05717592f6a44..08a9b6da3dd981eadf9b4072d2f5c5b60d2a1b82 100644
+--- a/scripts/project/check.sh
++++ b/scripts/project/check.sh
+@@ -17,8 +17,10 @@ clang++ "${flags[@]}" "$core/Engine.cpp" "$core/ProjectPrefix.cpp" \
+ clang++ "${flags[@]}" "$core/ProjectBudget.cpp" tests/project/ProjectBudgetTests.cpp -o "$out/budget"
+ "$out/budget" >"$out/simulated.jsonl"
+ echo "PASS allocation tests and $(wc -l < "$out/simulated.jsonl" | tr -d ' ') simulated scenarios"
+-bash scripts/project/archive_checks.sh >"$out/storage.json"
+-"$PYTHON" -I -B -S -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["passed"]==len(x["checks"]) and x["passed"]>=61; print("PASS",x["passed"],"offline storage checks")' "$out/storage.json"
++bash scripts/project/archive_checks.sh serial >"$out/storage.json"
++bash scripts/project/archive_checks.sh parallel >"$out/storage-parallel.json"
++cmp "$out/storage.json" "$out/storage-parallel.json"
++"$PYTHON" -I -B -S -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["passed"]==len(x["checks"]) and x["passed"]>=75; print("PASS",x["passed"],"offline storage checks")' "$out/storage.json"
+ "$PYTHON" -I -B -S tests/project/check_plans.py "$MLX_LM_CHECKOUT"
+ for suite in verify_test report_test chat_test; do
+     "$PYTHON" -I -B "scripts/project/$suite.py" --tokenizer "$TOKENIZER"

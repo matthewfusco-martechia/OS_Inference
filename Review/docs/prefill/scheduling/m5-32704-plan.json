@@ -1,0 +1,92 @@
+{
+  "builds": {
+    "32704": {
+      "attention": {
+        "binary": "03ba11e0e88381f34369d8fa08e9a810d8eec0beb75e8f81888f455a4ed18c59",
+        "build": "m5schedal",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-attention": {
+        "binary": "1d78e69f68351eaa7aacd0c3a23d069916cae3da02f13a562ffbec1304bd873f",
+        "build": "m5schedaldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-combined": {
+        "binary": "5fbfdcac4dec3fb5f1f25bb66374f7f9f753a552ff9a5ee6df37934cd76d4fa5",
+        "build": "m5schedcldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-current": {
+        "binary": "3cf681d3a98791c5777487c6761ef6bcd5a03f902e105dc8e981d03f2843583c",
+        "build": "m5attnldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-matrix": {
+        "binary": "bb3fe670f58a5ca3049a755924e0d2ec0ccad692f2ec5abece28bda5f6a60bf3",
+        "build": "m5schedmldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "combined": {
+        "binary": "bec8d1be8151ff1edd17b40cdd5df9990937abc93118ad32d0a6a446d0ec3397",
+        "build": "m5schedcl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "current": {
+        "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+        "build": "m5attnl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "matrix": {
+        "binary": "6fde7cc1e71eb67b508589b9e98b687a758d37ca3ccecffd86c4eb5e5d0e09a8",
+        "build": "m5schedml",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      }
+    }
+  },
+  "schedule": [
+    "audit-current-32704",
+    "audit-matrix-32704",
+    "audit-attention-32704",
+    "audit-combined-32704",
+    "dictionary-current-32704",
+    "dictionary-matrix-32704",
+    "dictionary-attention-32704",
+    "dictionary-combined-32704",
+    "logbook-combined-32704",
+    "logbook-attention-32704",
+    "logbook-matrix-32704",
+    "logbook-current-32704"
+  ]
+}

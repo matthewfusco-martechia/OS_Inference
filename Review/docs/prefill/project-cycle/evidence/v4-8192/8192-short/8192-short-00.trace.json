@@ -1,0 +1,77 @@
+{
+  "attempted": 3,
+  "binary_sha256": "feb9774cbe6f6311c88e878f3e5ced2e1723751319171ae3bfb5a249a6fbfd8c",
+  "command": [
+    "fresh",
+    "chat_short"
+  ],
+  "elapsed_s": 2.367952459,
+  "missed": [
+    2.366419
+  ],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8942781592,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19496960,
+          "dirty_bytes": 599983256,
+          "reclaimable_bytes": 19152896,
+          "resident_bytes": 638633112,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8817640600
+        },
+        "mapped file": {
+          "clean_bytes": 3768320,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 3768320,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.791835
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19496960,
+          "dirty_bytes": 599983256,
+          "reclaimable_bytes": 19152896,
+          "resident_bytes": 638633112,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8817132696
+        },
+        "mapped file": {
+          "clean_bytes": 3768320,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 3768320,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.578544
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.367954969406128
+}

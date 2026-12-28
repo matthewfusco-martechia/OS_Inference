@@ -1,0 +1,236 @@
+{
+  "synthetic": true,
+  "eligible_for_release": false,
+  "trials": 216,
+  "shapes": [
+    {
+      "m": 2048,
+      "seed": 7091,
+      "gain": 1,
+      "median_ns": {
+        "separate": 34936291.5,
+        "fused": 34445812.5,
+        "fragments": 34441833.0
+      },
+      "max_mlx_growth": {
+        "separate": 163577856,
+        "fused": 92274688,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2047,
+      "seed": 7091,
+      "gain": 1,
+      "median_ns": {
+        "separate": 34947583.5,
+        "fused": 34446146.0,
+        "fragments": 34428916.5
+      },
+      "max_mlx_growth": {
+        "separate": 163512320,
+        "fused": 92241920,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2044,
+      "seed": 7091,
+      "gain": 1,
+      "median_ns": {
+        "separate": 34913729.0,
+        "fused": 34445083.5,
+        "fragments": 34434583.0
+      },
+      "max_mlx_growth": {
+        "separate": 163282944,
+        "fused": 92110848,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2043,
+      "seed": 7091,
+      "gain": 1,
+      "median_ns": {
+        "separate": 34985229.5,
+        "fused": 34474167.0,
+        "fragments": 34437937.5
+      },
+      "max_mlx_growth": {
+        "separate": 163201024,
+        "fused": 92061696,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2048,
+      "seed": 7193,
+      "gain": 0.125,
+      "median_ns": {
+        "separate": 34918895.5,
+        "fused": 34445145.5,
+        "fragments": 34427021.0
+      },
+      "max_mlx_growth": {
+        "separate": 163577856,
+        "fused": 92274688,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2047,
+      "seed": 7193,
+      "gain": 0.125,
+      "median_ns": {
+        "separate": 34974209.0,
+        "fused": 34486833.0,
+        "fragments": 34479645.5
+      },
+      "max_mlx_growth": {
+        "separate": 163512320,
+        "fused": 92241920,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2044,
+      "seed": 7193,
+      "gain": 0.125,
+      "median_ns": {
+        "separate": 34945146.0,
+        "fused": 34468979.0,
+        "fragments": 34488917.0
+      },
+      "max_mlx_growth": {
+        "separate": 163282944,
+        "fused": 92110848,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2043,
+      "seed": 7193,
+      "gain": 0.125,
+      "median_ns": {
+        "separate": 34919416.5,
+        "fused": 34459958.5,
+        "fragments": 34424812.5
+      },
+      "max_mlx_growth": {
+        "separate": 163201024,
+        "fused": 92061696,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2048,
+      "seed": 7211,
+      "gain": 8,
+      "median_ns": {
+        "separate": 34919750.0,
+        "fused": 34439666.5,
+        "fragments": 34414750.0
+      },
+      "max_mlx_growth": {
+        "separate": 163577856,
+        "fused": 92274688,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2047,
+      "seed": 7211,
+      "gain": 8,
+      "median_ns": {
+        "separate": 34946270.5,
+        "fused": 34466437.5,
+        "fragments": 34438521.0
+      },
+      "max_mlx_growth": {
+        "separate": 163512320,
+        "fused": 92241920,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2044,
+      "seed": 7211,
+      "gain": 8,
+      "median_ns": {
+        "separate": 34918625.0,
+        "fused": 34436979.5,
+        "fragments": 34412833.0
+      },
+      "max_mlx_growth": {
+        "separate": 163282944,
+        "fused": 92110848,
+        "fragments": 92274688
+      }
+    },
+    {
+      "m": 2043,
+      "seed": 7211,
+      "gain": 8,
+      "median_ns": {
+        "separate": 34931271.0,
+        "fused": 34456604.0,
+        "fragments": 34445479.5
+      },
+      "max_mlx_growth": {
+        "separate": 163201024,
+        "fused": 92061696,
+        "fragments": 92274688
+      }
+    }
+  ],
+  "checked_bf16": {
+    "activation": 1282412544,
+    "output": 2764861440
+  },
+  "lengths": {
+    "8192": {
+      "weighted_mean_ms": {
+        "separate": 34.9327395,
+        "fused": 34.44927416666667,
+        "fragments": 34.433157916666666
+      },
+      "separate": {
+        "saving": 0.01430124263037924,
+        "shape_wins": 6,
+        "full_row_wins": 3,
+        "signal": true
+      },
+      "fused": {
+        "saving": 0.00046782553159263607,
+        "shape_wins": 6,
+        "full_row_wins": 3,
+        "signal": false
+      },
+      "advance": false
+    },
+    "32704": {
+      "weighted_mean_ms": {
+        "separate": 34.92705035416667,
+        "fused": 34.45117415625,
+        "fragments": 34.44485884375
+      },
+      "separate": {
+        "saving": 0.013805675129366923,
+        "shape_wins": 6,
+        "full_row_wins": 3,
+        "signal": true
+      },
+      "fused": {
+        "saving": 0.00018331196699883368,
+        "shape_wins": 5,
+        "full_row_wins": 2,
+        "signal": false
+      },
+      "advance": false
+    }
+  },
+  "scope": "Device-completed host times for one complete FFN, synthetic inputs and weights. Peak increments are MLX allocations. Production first reads require separate trials.",
+  "evidence_sha256": "804ac9b6b4db8f9e7b613478018f5885fd777f43a4e308b180dfca83ec74c82c",
+  "registration": "73e8cd4f8fd9eff0878105fce71a3d2fc74be412b1a6b86a224c8f15f7e71c52"
+}

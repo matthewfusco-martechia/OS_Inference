@@ -1,0 +1,247 @@
+{
+  "awake_s": 0.9522399590350688,
+  "by_shape": {
+    "down17408": {
+      "checked_words": 41943040,
+      "helper": {
+        "median_gpu_ns": 2332187.5,
+        "median_host_ns": 2488666.5,
+        "range_gpu_ns": [
+          2328500,
+          2333000
+        ],
+        "useful_tops": 31.307278695216404
+      },
+      "local_signal": false,
+      "median_pair_saving": 6.269534716940584e-05,
+      "median_time_saving": 0.0005003885836795119,
+      "persistent": {
+        "median_gpu_ns": 2331020.5,
+        "median_host_ns": 2488166.5,
+        "range_gpu_ns": [
+          2329375,
+          2334083
+        ],
+        "useful_tops": 31.32295234297596
+      },
+      "wins": 4
+    },
+    "proj5120": {
+      "checked_words": 167772160,
+      "helper": {
+        "median_gpu_ns": 3220708.5,
+        "median_host_ns": 3386292.0,
+        "range_gpu_ns": [
+          2646583,
+          4260000
+        ],
+        "useful_tops": 26.670947066460688
+      },
+      "local_signal": false,
+      "median_pair_saving": -0.00033152206759134994,
+      "median_time_saving": 0.02814473896038716,
+      "persistent": {
+        "median_gpu_ns": 3130062.5,
+        "median_host_ns": 3297666.5,
+        "range_gpu_ns": [
+          2709167,
+          3989042
+        ],
+        "useful_tops": 27.443332495756874
+      },
+      "wins": 4
+    },
+    "pv32": {
+      "checked_words": 167772160,
+      "helper": {
+        "median_gpu_ns": 448104.5,
+        "median_host_ns": 619312.5,
+        "range_gpu_ns": [
+          202583,
+          619667
+        ],
+        "useful_tops": 1.1980931055144504
+      },
+      "local_signal": false,
+      "median_pair_saving": -0.004688101178943138,
+      "median_time_saving": -0.3523631206560076,
+      "persistent": {
+        "median_gpu_ns": 606000.0,
+        "median_host_ns": 793812.5,
+        "range_gpu_ns": [
+          199292,
+          623750
+        ],
+        "useful_tops": 0.885925597359736
+      },
+      "wins": 3
+    },
+    "pv_chain4096": {
+      "checked_words": 167772160,
+      "helper": {
+        "median_gpu_ns": 2136916.5,
+        "median_host_ns": 2299333.5,
+        "range_gpu_ns": [
+          2135250,
+          2142042
+        ],
+        "useful_tops": 32.15824143620024
+      },
+      "local_signal": false,
+      "median_pair_saving": -0.002307839157726921,
+      "median_time_saving": -0.0021935812653419706,
+      "persistent": {
+        "median_gpu_ns": 2141604.0,
+        "median_host_ns": 2305937.5,
+        "range_gpu_ns": [
+          2137250,
+          2146875
+        ],
+        "useful_tops": 32.087854120556365
+      },
+      "wins": 1
+    },
+    "qk128": {
+      "checked_words": 83886080,
+      "helper": {
+        "median_gpu_ns": 46791.5,
+        "median_host_ns": 212958.5,
+        "range_gpu_ns": [
+          46458,
+          47208
+        ],
+        "useful_tops": 22.94736915892844
+      },
+      "local_signal": false,
+      "median_pair_saving": -0.0017829308393654264,
+      "median_time_saving": 0.0,
+      "persistent": {
+        "median_gpu_ns": 46791.5,
+        "median_host_ns": 210666.5,
+        "range_gpu_ns": [
+          46458,
+          47000
+        ],
+        "useful_tops": 22.94736915892844
+      },
+      "wins": 3
+    },
+    "qk_chain4096": {
+      "checked_words": 167772160,
+      "helper": {
+        "median_gpu_ns": 2087000.0,
+        "median_host_ns": 2260584.0,
+        "range_gpu_ns": [
+          2086833,
+          2296250
+        ],
+        "useful_tops": 32.92739661523718
+      },
+      "local_signal": false,
+      "median_pair_saving": 0.00010972429641770143,
+      "median_time_saving": 8.001916626731997e-05,
+      "persistent": {
+        "median_gpu_ns": 2086833.0,
+        "median_host_ns": 2268042.0,
+        "range_gpu_ns": [
+          2086625,
+          2142375
+        ],
+        "useful_tops": 32.93003164891489
+      },
+      "wins": 6
+    }
+  },
+  "checked_words": 796917760,
+  "clock_gap_s": 2.8922222554683685e-06,
+  "duration_sensitivity": {
+    "32704": {
+      "short_attention": {
+        "bare_minimum_tops": 64.97977284595856,
+        "helper": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 5.827215955132694
+        },
+        "optimistic_fixed_cost_tops": 69.77197637713444,
+        "persistent": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 4.5338446745575345
+        },
+        "useful_ops": {
+          "down17408": 227353181552640,
+          "proj5120": 615190961848320,
+          "pv32": 213561536348160,
+          "qk128": 213561536348160
+        }
+      },
+      "sustained_proxy": {
+        "bare_minimum_tops": 64.97977284595856,
+        "helper": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 29.218152953140066
+        },
+        "optimistic_fixed_cost_tops": 69.77197637713444,
+        "persistent": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 29.654058084263898
+        },
+        "useful_ops": {
+          "down17408": 227353181552640,
+          "proj5120": 615190961848320,
+          "pv_chain4096": 213561536348160,
+          "qk_chain4096": 213561536348160
+        }
+      }
+    },
+    "8192": {
+      "short_attention": {
+        "bare_minimum_tops": 65.72607198807925,
+        "helper": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 12.282295263555518
+        },
+        "optimistic_fixed_cost_tops": 74.34842251133715,
+        "persistent": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 10.27752496312603
+        },
+        "useful_ops": {
+          "down17408": 56944314286080,
+          "proj5120": 154084615127040,
+          "pv32": 13398662184960,
+          "qk128": 13398662184960
+        }
+      },
+      "sustained_proxy": {
+        "bare_minimum_tops": 65.72607198807925,
+        "helper": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 28.24642787552443
+        },
+        "optimistic_fixed_cost_tops": 74.34842251133715,
+        "persistent": {
+          "reaches_bare_rate": false,
+          "reaches_fixed_cost_rate": false,
+          "weighted_tops": 28.80275814316122
+        },
+        "useful_ops": {
+          "down17408": 56944314286080,
+          "proj5120": 154084615127040,
+          "pv_chain4096": 13398662184960,
+          "qk_chain4096": 13398662184960
+        }
+      }
+    }
+  },
+  "measurements": 96,
+  "power": "AC Power",
+  "scope": "Completed command intervals with synthetic operands. Short cases include output stores and dispatch. Long attention chains omit intermediate softmax and resets. These proxies establish neither a hardware limit nor application latency.",
+  "sha256": "42f81032dd5bf0c02a4748e38061c09214ff152dec67caa94fcc354950c75ce8"
+}

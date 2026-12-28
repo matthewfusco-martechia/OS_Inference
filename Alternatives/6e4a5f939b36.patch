@@ -1,0 +1,923 @@
+diff --git a/scripts/project/kernel_regression.py b/scripts/project/kernel_regression.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e7159889074a5c6b52eab41a1eb73a58f96da6e
+--- /dev/null
++++ b/scripts/project/kernel_regression.py
+@@ -0,0 +1,63 @@
++"""Re-run the macOS kernel bundle against the original 0.6B checkpoint.
++
++Run under the benchmark lock after scripts/check.sh --strict --full.
++The old tests look in a single hardcoded cache location. Only the child sees
++the temporary fixture home. Leave the actual user cache completely untouched.
++"""
++import argparse
++from hashlib import sha256
++import os
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++
++def digest(path):
++    h = sha256()
++    with path.open("rb") as f:
++        while chunk := f.read(4 << 20):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("model", type=Path)
++    ap.add_argument("log", type=Path)
++    ap.add_argument("--diagnostics", action="store_true", help="also exercise four opt-in development checks")
++    args = ap.parse_args()
++    os.umask(0o077)
++    root = Path(__file__).resolve().parents[2]
++    artifacts = root/".build/project"
++    artifacts.mkdir(parents=True, exist_ok=True)
++    bundle = root/".build/debug/OscillaKernelsTests.xctest"
++    if not bundle.is_dir() or os.environ.get("OS_CORE_QUEUE") != "1":
++        ap.error("build the test bundle and acquire the hardware lock first")
++    model = args.model.resolve()
++    for f, pin in (("config.json", "15d3ac26c043ae477273ed5802ee0f0b33bb14f18c9d3dd70910c02d906e3f1f"),
++                   ("model.safetensors", "392e8d466d56100ada00eb82031fb854297fc9e389b7d303eba3af114e87bce2")):
++        if digest(model/f) != pin:
++            ap.error("wrong model artifact " + f)
++    executable = subprocess.check_output(["xcrun", "--find", "xctest"], text=True).strip()
++    with tempfile.TemporaryDirectory(dir=artifacts) as tmp:
++        snaps = Path(tmp)/".cache/huggingface/hub/models--mlx-community--Qwen3-0.6B-4bit/snapshots"
++        snaps.mkdir(parents=True)
++        (snaps/"local").symlink_to(model, target_is_directory=True)
++        env = dict(os.environ, HOME=tmp, CFFIXED_USER_HOME=tmp, HF_HUB_OFFLINE="1")
++        for k in ("OSCILLA_EXP0037_DIAG", "OSCILLA_EXP0041_DIAG"):
++            env[k] = "1" if args.diagnostics else "0"
++        with args.log.open("xb") as file:
++            result = subprocess.run([executable, bundle], cwd=root, env=env, stdout=file, stderr=subprocess.STDOUT)
++    raw = args.log.read_text(errors="replace")
++    totals = re.findall(r"Executed (\d+) tests?, (?:with (\d+) tests? skipped and |with )(\d+) failures?", raw)
++    if not totals:
++        raise SystemExit("incomplete XCTest result")
++    count, skipped, failed = (int(s or 0) for s in totals[-1])
++    print(f"{count} discovered, {skipped} skipped, {failed} failed, diagnostics={args.diagnostics}")
++    if count != 91 or result.returncode or failed or skipped != (0 if args.diagnostics else 4):
++        raise SystemExit("kernel regression incomplete, inspect local output")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/project/milestone.py b/scripts/project/milestone.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9c919e935985944f5c2a4be3f7c8b50a86ebaf76
+--- /dev/null
++++ b/scripts/project/milestone.py
+@@ -0,0 +1,429 @@
++"""Recompute the Mac Milestone 1 measurement gates without running an engine.
++
++    milestone.py replay REPORT.json [--raw STREAMS.jsonl] [--tokenizer TOKENIZER.json]
++    milestone.py capture --output NEW.json --raw NEW.jsonl
++
++Only 'capture' invokes compare.py. Use it in the same inference lock as --measure.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++import json
++import math
++import os
++from pathlib import Path
++import re
++import runpy
++from statistics import median
++import sys
++
++
++CAPTURE = Path(__file__).with_name("milestone_capture.py")
++wrapper = runpy.run_path(str(CAPTURE))
++ROOT, FIXTURES, MODEL, ORDER, fingerprint = (wrapper[k] for k in ("ROOT", "FIXTURES", "MODEL", "ORDER", "fingerprint"))
++REVISION = "f7184693987515412daf57f0fc2f4e2066a57524"
++LAUNCHERS = {"1c879f3b113d652e3e74c1c28624d63dc4ab2f07b19a09f8d497011c2425e011",
++             "4b02b7bc2d9cc851f7975de14629abbe3ca293cb135853fbb9624605a34cd7e3"}
++ARMS = ("mlx", "oscilla")
++PROFILE = dict(model_type="qwen3", hidden=5120, layers=40, measured=True, memory_only=False,
++               mlx_revision=REVISION, memory_definition="peak process physical footprint, excludes clean mapped weights",
++               rss_definition="maximum resident set reported by wait4 for this process in bytes on macOS")
++FOLLOW = [151644,872,198,3838,572,518,10684,30,17841,448,1172,279,25652,829,13,
++          151645,198,151644,77091,198,151667,271,151668,271]
++
++
++def check(ok, reason):
++    if not ok:
++        raise ValueError(reason)
++
++
++def parse(raw):
++    def unique(items):
++        result = dict(items)
++        check(len(items) == len(result), "duplicate JSON key")
++        return result
++
++    def finite(s):
++        x = float(s)
++        check(math.isfinite(x), "nonfinite number")
++        return x
++
++    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite, parse_float=finite)
++
++
++def same(actual, expected, label):
++    check(json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True), label)
++
++
++def fields(record, **wanted):
++    for k, v in wanted.items():
++        same(record[k], v, "changed " + k)
++
++
++def count(x, minimum=0):
++    return type(x) is int and x >= minimum
++
++
++def positive(x):
++    return type(x) in (int, float) and math.isfinite(x) and x > 0
++
++
++def valid_hash(x):
++    return type(x) is str and x != "0"*64 and re.fullmatch("[a-f0-9]{64}", x)
++
++
++def valid_ids(ids):
++    return type(ids) is list and all(count(v) and v < 151936 for v in ids)
++
++
++def fixtures():
++    check(wrapper["digest"](wrapper["DRIVER"]) == wrapper["DRIVER_PIN"], "different compare.py")
++    inputs = {}
++    for case, (n, _, pin) in FIXTURES.items():
++        ids = parse((ROOT/"tests/fixtures"/(case+".qwen3.ids.json")).read_bytes())
++        check(valid_ids(ids) and len(ids) == n and fingerprint(ids) == pin, "changed workload " + case)
++        inputs[case] = ids
++    return inputs
++
++
++def load(values):
++    cpu, gpu = [], []
++    for r in values:
++        check(type(r) is dict, "invalid load sample")
++        if not r:
++            continue
++        idle, busy = r["cpu_idle_pct"], r["gpu_busy_pct"]
++        check(set(r) == {"cpu_idle_pct", "gpu_busy_pct"} and type(idle) is list and len(idle) == 2 and
++              all(count(x) and x <= 100 for x in idle) and (busy is None or count(busy) and busy <= 100),
++              "invalid pre-run percentage")
++        cpu.extend(idle)
++        if busy is not None:
++            gpu.append(busy)
++    return dict(cpu_idle_min_pct=min(cpu, default=None), gpu_busy_max_pct=max(gpu, default=None),
++                missing_cpu=len(values)-len(cpu)//2, missing_gpu=len(values)-len(gpu), before=values)
++
++
++def metrics(arm):
++    check(set(arm) in ({"ttft_s", "decode_tps", "phys_footprint_peak_bytes"},
++                       {"ttft_s", "decode_tps", "phys_footprint_peak_bytes", "peak_rss_bytes"}) and
++          positive(arm["ttft_s"]) and positive(arm["decode_tps"]) and
++          count(arm["phys_footprint_peak_bytes"], 1) and count(arm.get("peak_rss_bytes", 1), 1),
++          "invalid time, speed or memory measurement")
++
++
++def workload(case, saved, failures):
++    n, limit, digest = FIXTURES[case]
++    fields(saved, prompt_tokens=n, prompt_sha256=digest)
++    pairs = saved["pairs"]
++    check(type(pairs) is list and len(pairs) <= 5, "invalid pair count")
++    for pair in pairs:
++        fields(pair, identical=limit)
++        check(valid_hash(pair["tokens_sha256"]), "missing token digest")
++        check(set(pair["before"]) == set(ARMS), "missing pre-run observations")
++        for arm in ARMS:
++            metrics(pair[arm])
++        if n >= 16384:
++            check(type(pair["recall"]) is bool, "missing cargo recall")
++            if not pair["recall"]:
++                failures.append(case + " retrieval")
++    report = dict(prompt_tokens=n, generated_per_arm=limit, prompt_sha256=digest, pairs=len(pairs),
++                  claimed_identical_ids=len(pairs)*limit,
++                  pair_output_sha256=[pair["tokens_sha256"] for pair in pairs],
++                  distinct_output_digests=len({pair["tokens_sha256"] for pair in pairs}),
++                  claimed_recall=[pair["recall"] for pair in pairs] if n >= 16384 else None,
++                  pre_run={arm: load([p["before"][arm] for p in pairs]) for arm in ARMS})
++    if len(pairs) < 5:
++        check("summary" not in saved, "summary for incomplete workload")
++        return report
++    summary = {}
++    for arm in ARMS:
++        rows = [p[arm] for p in pairs]
++        data = {key: median(r[key] for r in rows) for key in ("ttft_s", "decode_tps")}
++        data["peak_bytes"] = max(r["phys_footprint_peak_bytes"] for r in rows)
++        if all("peak_rss_bytes" in r for r in rows):
++            data["peak_rss_bytes"] = max(r["peak_rss_bytes"] for r in rows)
++        summary[arm] = data
++    speed = summary["oscilla"]["decode_tps"]/summary["mlx"]["decode_tps"]
++    ratio = summary["oscilla"]["peak_bytes"]/summary["mlx"]["peak_bytes"]
++    summary.update(speed_ratio=speed, footprint_ratio=ratio)
++    if "summary" in saved:
++        same(saved["summary"], summary, "changed workload summary " + case)
++    if n < 32768 and speed < .97:
++        failures.append(case + " speed")
++    if n == 16384 and ratio > .5:
++        failures.append(case + " footprint")
++    return dict(**report, **summary, speed_pass=speed >= .97 if n < 32768 else None,
++                footprint_pass=ratio <= .5 if n == 16384 else None)
++
++
++def stock(data):
++    fields(data, **PROFILE)
++    check(count(data["created_unix"], 1) and type(data["passed"]) is bool, "invalid report header")
++    saved = data["cases"]
++    check(type(saved) is dict and set(saved) == set(list(FIXTURES)[:len(saved)]), "unexpected workload set")
++    failures, reports = [], {}
++    for i, case in enumerate(FIXTURES):
++        if case not in saved:
++            break
++        if i:
++            check("summary" in saved[list(FIXTURES)[i-1]], "missing prior summary")
++        reports[case] = workload(case, saved[case], failures)
++    follow = data.get("follow_up")
++    if follow is not None:
++        check(count(follow["reused"], 16384) and follow["reused"] < 16384+64 and
++              count(follow["identical"], 1) and follow["identical"] <= 64 and
++              positive(follow["first_text_s"]) and type(follow["recall"]) is bool, "invalid follow-up")
++        fields(follow, latency_pass=follow["first_text_s"] < .300)
++        if not follow["latency_pass"]:
++            failures.append("follow-up latency")
++        if not follow["recall"]:
++            failures.append("follow-up answer")
++    complete = all("summary" in saved.get(k, {}) for k in FIXTURES) and follow is not None and "running" not in data
++    if saved:
++        fields(data, streaming=True)
++    if complete:
++        fields(data, passed=not failures)
++        if failures:
++            fields(data, error="Failed: " + ", ".join(failures))
++        else:
++            check("error" not in data, "success report has an error")
++    else:
++        check(not data["passed"], "incomplete success report")
++    return dict(status=("incomplete" if not complete else "failed" if failures else "stock_gates_met"),
++                completed=complete, streaming_claim=data.get("streaming"), stock_passed=data["passed"],
++                failures=failures, error=data.get("error"), interrupted_at=data.get("running"),
++                workloads=reports, follow_up=follow,
++                claimed_pair_ids=sum(x["claimed_identical_ids"] for x in reports.values()))
++
++
++def verify_output(row, arm, n, limit, prompt_pin, warm=False, stop=False):
++    ids = row["token_ids"]
++    check(valid_ids(ids) and (len(ids) <= limit if stop else len(ids) == limit), "wrong generated ID count")
++    if stop:
++        check(not set(ids).intersection((151643,151645)), "unexpected stop ID in visible-only generation")
++    fields(row, tokens_sha256=fingerprint(ids), prefill_step=2048)
++    check(positive(row["ttft_s"]) or (not ids and row["ttft_s"] is None), "invalid first-token time")
++    check(positive(row["decode_tps"]) if len(ids) > 1 else row["decode_tps"] == 0, "invalid output rate")
++    check(count(row["phys_footprint_peak_bytes"], 1) and (warm or count(row["peak_rss_bytes"], 1)), "missing peak")
++    if arm == "mlx":
++        fields(row, runtime="mlx-swift-lm", api="iterator", loop="upstream", stream="default",
++               mlx_swift_lm_commit=REVISION, mlx_swift_version="0.33.0",
++               mlx_swift_revision="7ede4fd6d05f63305c1c0ebf4f8c1909a637c574", cache_eval="on",
++               prefill_chunking="balanced", prompt_len=n, gen_len=limit,
++               eos_ignored=True, warm_requests=0, sampler="ArgMaxSampler", wired_limit_bytes=None)
++        stamps = row["token_times_ms"]
++        check(type(stamps) is list and len(stamps) == limit and all(positive(t) for t in stamps) and
++              all(b>a for a,b in zip(stamps, stamps[1:])), "invalid MLX token times")
++        check(math.isclose(row["ttft_s"], stamps[0]/1000, rel_tol=1e-9) and
++              math.isclose(row["decode_tps"], 1000*(limit-1)/(stamps[-1]-stamps[0]), rel_tol=1e-9),
++              "MLX token clocks disagree")
++    else:
++        fields(row, prompt_tokens=n, prompt_sha256=prompt_pin, engine="oscilla-cpp-metal", prefill="mlx",
++               dense_prefill=False, split_prefill=False, grouped_prefill=False,
++               split_projections=0, overlapped_attention=0, kv_bits=16)
++        check(valid_hash(row["text_sha256"]) and count(row["kv_allocated_bytes"], 1), "invalid native evidence")
++        if not warm:
++            fields(row, reused_tokens=0)
++    return ids
++
++
++def recall(tok, result, follow=False):
++    # Reproduce the incremental native decoder, then separately check the first answer before EOS.
++    ids = result["token_ids"]
++    pieces, pending = [], []
++    for token in ids:
++        pending.append(token)
++        piece = tok.decode(pending, skip_special_tokens=True)
++        if not piece.endswith("\ufffd"):
++            pieces.append(piece)
++            pending.clear()
++    text = "".join(pieces)+tok.decode(pending, skip_special_tokens=True)
++    first = text.splitlines()[0] if text and not follow else text
++    end = next((i for i,v in enumerate(ids) if v in (151643,151645)), len(ids))
++    before = tok.decode(ids[:end], skip_special_tokens=True)
++    expected = ["amber"] if follow else ["cobalt", "amber", "jade"]
++    words = re.findall("[a-z]+", before.lower())
++    return dict(original_rule=re.findall("[a-z]+", first.lower()) == expected, before_stop=words == expected,
++                streamed_text_hash_matches=sha256(text.encode()).hexdigest()==result["text_sha256"],
++                positions_before_stop=[i<len(words) and words[i] == word for i,word in enumerate(expected)])
++
++
++def compare_ids(x, y):
++    return dict(left=len(x), right=len(y), matching_positions=sum(a==b for a,b in zip(x,y)),
++                first_difference=next((i for i,(a,b) in enumerate(zip(x,y)) if a!=b),
++                                      min(len(x),len(y)) if len(x)!=len(y) else None))
++
++
++def sidecar(raw, report_pin, source, out, inputs, tok):
++    records = [parse(line) for line in raw.splitlines()]
++    header = records.pop(0)
++    fields(header, type="capture", schema=1, compare_sha256=wrapper["DRIVER_PIN"],
++           wrapper_sha256=wrapper["digest"](CAPTURE), fixtures={k:v[2] for k,v in FIXTURES.items()}, profile=MODEL)
++    files = header["executables"]
++    check(set(files) == {"mlx","oscilla","launcher"} and files["launcher"] in LAUNCHERS
++          and all(valid_hash(d) for d in files.values())
++          and files["mlx"] != files["oscilla"] and count(header["ram_bytes"], 1), "invalid provenance")
++    footer = records.pop() if records and records[-1]["type"] == "end" else None
++    if footer is not None:
++        fields(footer, normal_return=out["stock_passed"], report_sha256=report_pin, assets_stable=True)
++    check(len(records) <= len(ORDER), "unexpected extra processes")
++    if out["completed"]:
++        check(footer is not None and len(records) == len(ORDER), "incomplete sidecar")
++    pairs, clocks, unreported = {}, [], []
++    first, parent, conversation, warm, fresh = None, None, None, None, None
++    for i, item in enumerate(records):
++        case, pair, arm = ORDER[i]
++        fields(item, type="process", index=i, case=case, pair=pair, arm=arm)
++        for boundary in ("start","end"):
++            clock = item[boundary]
++            check(count(clock["monotonic_ns"], 1) and count(clock["unix_ns"], 1)
++                  and (not clocks or clocks[-1]["monotonic_ns"] < clock["monotonic_ns"])
++                  and clock["power"] in ("AC Power","Battery Power",None)
++                  and (clock["swapouts_pages"] is None or count(clock["swapouts_pages"])), "invalid boundary")
++            clocks.append(clock)
++        if item["completed"] is not True:
++            check(item["completed"] is False and not out["completed"] and i == len(records)-1,
++                  "failed process in complete run")
++            break
++        if case == "stream":
++            check(out["streaming_claim"] is True and "result" not in item, "stream evidence disagrees")
++            continue
++        result = item["result"]
++        # Outer timestamps surround a complete child and its initialization.
++        # Both native turns run serially in the follow-up process.
++        lower_bound = 0
++        for turn in (result, result.get("warm")):
++            if turn and turn["token_ids"]:
++                lower_bound += turn["ttft_s"]
++                if len(turn["token_ids"]) > 1:
++                    check(positive(turn["decode_tps"]), "invalid token rate")
++                    lower_bound += (len(turn["token_ids"])-1)/turn["decode_tps"]
++        check(lower_bound <= (clocks[-1]["monotonic_ns"]-clocks[-2]["monotonic_ns"])/1e9,
++              "reported generation longer than process")
++        if case in FIXTURES:
++            n, limit, digest = FIXTURES[case]
++            fields(item, input_tokens=n, input_sha256=digest, limit=limit, stop_at_eos=False)
++            ids = verify_output(result, arm, n, limit, digest)
++            saved = source["cases"][case]["pairs"]
++            if pair <= len(saved):
++                row = saved[pair-1]
++                same(row["before"][arm], item["before"], "changed pre-run load")
++                fields(result, **row[arm], tokens_sha256=row["tokens_sha256"])
++            else:
++                check(not out["completed"], "missing pair")
++                unreported.append(i)
++            if arm == "mlx":
++                fields(item, requested_source=True)
++                first = ids
++                continue
++            diagnostic = compare_ids(first, ids)
++            if pair <= len(saved):
++                check(first == ids, "claimed equality disagrees with IDs")
++            if tok is not None and case != "coding_prompt":
++                diagnostic["recall"] = recall(tok, result)
++                if pair <= len(saved):
++                    same(row["recall"], diagnostic["recall"]["original_rule"], "changed recall")
++            pairs.setdefault(case, []).append(diagnostic)
++        else:
++            check(item["before"] is None, "unexpected follow-up load sample")
++            if case == "follow_up":
++                n, limit, digest = FIXTURES["context_16k"]
++                fields(item, input_tokens=n, input_sha256=digest, limit=limit, stop_at_eos=True)
++                parent = verify_output(result, arm, n, limit, digest, stop=True)
++                warm = result["warm"]
++                tail = warm["continuation_ids"]
++                same(tail, parent + [151645,198] + FOLLOW, "changed follow-up prompt")
++                conversation = inputs["context_16k"] + tail
++                verify_output(warm, arm, len(conversation), limit, fingerprint(conversation), warm=True, stop=True)
++                if out["completed"]:
++                    check(count(warm["reused_tokens"], n) and warm["reused_tokens"] <= n+len(parent),
++                          "incorrect reused prefix")
++                    fields(out["follow_up"], reused=warm["reused_tokens"], identical=len(warm["token_ids"]),
++                           first_text_s=warm["first_text_s"])
++            else:
++                fields(item, input_tokens=len(conversation), input_sha256=fingerprint(conversation),
++                       limit=64, stop_at_eos=True)
++                fields(result, continuation_ids=warm["continuation_ids"])
++                fresh = verify_output(result, arm, len(conversation), 64, fingerprint(conversation), stop=True)
++
++    for name, report in out["workloads"].items():
++        rows = pairs.get(name, [])
++        check(len(rows) >= report["pairs"], "missing measured prediction streams")
++        report["raw_comparisons"] = rows
++    follow = None
++    if fresh is not None:
++        follow = compare_ids(warm["token_ids"], fresh)
++        if out["completed"]:
++            check(follow["first_difference"] is None, "claimed follow-up equality disagrees with IDs")
++        if tok is not None:
++            follow["recall"] = recall(tok, warm, follow=True)
++            if out["completed"]:
++                same(out["follow_up"]["recall"], follow["recall"]["original_rule"], "changed follow-up recall")
++
++    swaps = [b["swapouts_pages"] for b in clocks]
++    powers = [b["power"] for b in clocks]
++    total_swapouts = None
++    if swaps and None not in swaps:
++        check(all(x<=y for x,y in zip(swaps,swaps[1:])), "regressing system swap counter")
++        total_swapouts = swaps[-1]-swaps[0]
++    gaps = [abs((b["unix_ns"]-a["unix_ns"])-(b["monotonic_ns"]-a["monotonic_ns"]))/1e9
++            for a,b in zip(clocks,clocks[1:])]
++    return dict(raw_sha256=sha256(raw).hexdigest(), process_count=len(records),
++                order="MLX then Oscilla in every pair", recorded_footer=footer is not None,
++                provenance=dict(executables=files, cpu=header["cpu"], macos=header["macos"],
++                                ram_bytes=header["ram_bytes"], model=MODEL),
++                compared_pair_ids=sum(r["matching_positions"] for group in pairs.values() for r in group),
++                unreported_process_indices=unreported, follow_up=follow,
++                system_swapouts_pages=total_swapouts, max_abs_clock_gap_s=max(gaps, default=None),
++                power_modes=sorted(set(powers)-{None}), missing_power_samples=powers.count(None),
++                constant_power=bool(powers) and None not in powers and len(set(powers)) == 1)
++
++
++def replay(report, raw=None, tokenizer=None):
++    inputs = fixtures()
++    data = Path(report).read_bytes()
++    original = parse(data)
++    result = stock(original)
++    pin = sha256(data).hexdigest()
++    tok = None
++    if tokenizer:
++        check(raw is not None, "supply raw streams for token decoding")
++        from tokenizers import Tokenizer, __version__
++        binary = Path(tokenizer).read_bytes()
++        check(__version__ == "0.22.2" and sha256(binary).hexdigest() == MODEL["tokenizer.json"],
++              "expected the pinned 14B tokenizer and tokenizers 0.22.2")
++        tok = Tokenizer.from_str(binary.decode("utf-8"))
++    evidence = sidecar(Path(raw).read_bytes(), pin, original, result, inputs, tok) if raw else None
++    result.update(report_sha256=pin, streams=evidence, parity_evidence="raw_ids" if raw else "runner_claim_only",
++                  recall_evidence="decoded_ids" if tok else "runner_claim_only",
++                  scope="Stock Milestone 1 comparison only. The summary alone stores one digest per pair and "
++                        "a follow-up count. Its pre-run percentages cannot establish continuous idle conditions. "
++                        "The wrapper records power and system swapouts only between processes and may warm files. "
++                        "Streaming is a runner claim. The 16K memory gate uses peak physical footprint, excluding "
++                        "clean mapped pages. RSS overlaps. 32,768 + 64 has no speed or memory threshold and "
++                        "tests three cargo records, without determining a maximum context. Build, wrapper, "
++                        "phone compilation and regression checks remain separate.")
++    return result
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    sub = parser.add_subparsers(dest="mode", required=True)
++    start = sub.add_parser("capture")
++    start.add_argument("--output", type=Path, required=True)
++    start.add_argument("--raw", type=Path, required=True)
++    read = sub.add_parser("replay")
++    read.add_argument("report", type=Path)
++    read.add_argument("--raw", type=Path)
++    read.add_argument("--tokenizer", type=Path)
++    args = parser.parse_args()
++    if args.mode == "capture":
++        os.umask(0o077)
++        wrapper["capture"](args.output, args.raw)
++    else:
++        try:
++            result = replay(args.report, args.raw, args.tokenizer)
++        except (ValueError, TypeError, KeyError, IndexError, ArithmeticError, OSError, ImportError) as exc:
++            sys.exit("INVALID  " + str(exc))
++        print(json.dumps(result, indent=2, allow_nan=False))
++        if result["status"] != "stock_gates_met":
++            sys.exit(1)
+diff --git a/scripts/project/milestone_capture.py b/scripts/project/milestone_capture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c841dcbd9763d64c6ffcf92626047ec3028804b
+--- /dev/null
++++ b/scripts/project/milestone_capture.py
+@@ -0,0 +1,197 @@
++"""Optional sidecar for the unmodified Mac compare.py --measure command.
++
++Run under the inference lock. Only the pinned synthetic workloads are accepted.
++The runner retains its own prompts, child launch, wait4, timing and pass criteria.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++import importlib.util
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++import time
++
++
++ROOT = Path(__file__).resolve().parents[2]
++DRIVER = ROOT/"scripts/compare.py"
++DRIVER_PIN = "dbb6a2e72cdf40174600d372c1b3785efcde3228e586e655cd2d212b280a9e59"
++FIXTURES = {
++    "coding_prompt": (42, 450, "771244ad483670e3198f5e62c72a49f2f5c36ed9a8f700b806fa438199c93b5e"),
++    "context_16k": (16384, 64, "d86d78e69fdef49968691034e39c1b0c3f1231d1e8dba0f060b4b368b905c21e"),
++    "context_32k": (32768, 64, "1f80674b8561a88e0fec6233cb0c3becc0dad50d7b74601eb6b3e1f00a3d3e45"),
++}
++MODEL = {
++    "config.json": "a54ec18ffe24f3c909e9556471dc156ed9b3b61b872008831c7cba9d4768b4a5",
++    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
++    "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0",
++    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
++    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
++    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
++}
++ORDER = [("stream", 0, "oscilla")] + [
++    (case, i, arm) for case in FIXTURES for i in range(1, 6) for arm in ("mlx", "oscilla")
++] + [("follow_up", 0, "oscilla"), ("fresh_full", 0, "oscilla")]
++COMMON = "token_ids ttft_s decode_tps prefill_step phys_footprint_peak_bytes peak_rss_bytes".split()
++MLX = ("api runtime stream loop cache_eval prefill_chunking sampler eos_ignored warm_requests wired_limit_bytes "
++       "mlx_swift_lm_commit mlx_swift_version mlx_swift_revision prompt_len gen_len token_times_ms").split()
++NATIVE = ("engine prefill dense_prefill split_prefill grouped_prefill split_projections overlapped_attention "
++          "kv_bits kv_allocated_bytes reused_tokens first_text_s").split()
++
++
++def fingerprint(ids):
++    return sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
++
++
++def digest(path):
++    h = sha256()
++    with path.open("rb") as f:
++        while b := f.read(4 << 20):
++            h.update(b)
++    return h.hexdigest()
++
++
++def command(*args):
++    try:
++        return subprocess.check_output(args, stderr=subprocess.DEVNULL, text=True, timeout=6).strip()
++    except (OSError, subprocess.SubprocessError):
++        return ""
++
++
++def boundary():
++    power = re.search(r"'(AC Power|Battery Power)'", command("/usr/bin/pmset", "-g", "batt"))
++    swaps = re.search(r"^Swapouts:\s+(\d+)", command("/usr/bin/vm_stat"), re.M)
++    return dict(power=power[1] if power else None, swapouts_pages=int(swaps[1]) if swaps else None,
++                unix_ns=time.time_ns(), monotonic_ns=time.monotonic_ns())
++
++
++def select(result, mlx, full=False):
++    """Only allow synthetic IDs, typed engine counters and digests into the sidecar."""
++    keys = COMMON + (MLX if mlx else NATIVE)
++    row = {k: result[k] for k in keys if k in result}
++    if "token_ids" in row:
++        row["tokens_sha256"] = fingerprint(row["token_ids"])
++    if not mlx:
++        ids = result["prompt_ids"]
++        row.update(prompt_tokens=len(ids), prompt_sha256=fingerprint(ids),
++                   text_sha256=sha256(result["text"].encode()).hexdigest())
++        if full:
++            row["continuation_ids"] = ids[16384:]
++        if "follow_up" in result:
++            row["warm"] = select(result["follow_up"], False, True)
++    return row
++
++
++def input_record(args, driver, arm):
++    mlx = arm == "mlx"
++    if args[0] != (driver.BENCH if mlx else driver.CLI):
++        raise ValueError("unexpected benchmark command")
++    path = Path(args[args.index("--prompt-ids-file")+1] if mlx else args[2])
++    ids = json.loads(path.read_bytes())
++    return dict(input_tokens=len(ids), input_sha256=fingerprint(ids),
++                limit=int(args[args.index("--gen-len" if mlx else "--max-tokens")+1]),
++                stop_at_eos="--stop-at-eos" in args)
++
++
++def observed_main(driver, output, write):
++    original_run, stream, load = driver.run, driver.check_stream, driver.pre_run_load
++    argv, sequence, before = sys.argv, 0, None
++
++    def observed_load():
++        nonlocal before
++        before = load()
++        return before
++
++    def record(operation, args=None):
++        nonlocal sequence, before
++        case, pair, arm = ORDER[sequence]
++        item = dict(type="process", index=sequence, case=case, pair=pair, arm=arm,
++                    before=before, completed=False)
++        before = None
++        if args is not None:
++            item.update(input_record(args, driver, arm))
++        item["start"] = boundary()
++        try:
++            result = operation()
++            item["end"] = boundary()
++            if args is not None:
++                item["result"] = select(result, arm == "mlx", case == "fresh_full")
++                if arm == "mlx":
++                    item["requested_source"] = result.get("prompt_source") == str(args[args.index("--prompt-ids-file")+1])
++            item["completed"] = True
++            return result
++        finally:
++            if "end" not in item:
++                item["end"] = boundary()
++            write(item)
++            sequence += 1
++
++    # Only observe the boundaries around complete child invocations. Sampling
++    # during generation and post-processing of the original objects are avoided.
++    driver.pre_run_load = observed_load
++    driver.check_stream = lambda: record(stream)
++    driver.run = lambda args, **kw: record(lambda: original_run(args, **kw), args)
++    try:
++        sys.argv = [str(DRIVER), "--measure", "--output", str(output)]
++        driver.main()
++    finally:
++        sys.argv = argv
++        driver.run, driver.check_stream, driver.pre_run_load = original_run, stream, load
++
++
++def capture(output, raw):
++    if sys.platform != "darwin" or digest(DRIVER) != DRIVER_PIN:
++        raise ValueError("expected the approved Mac comparison")
++    if output.exists() or output.is_symlink() or output.resolve() == raw.resolve():
++        raise ValueError("choose two distinct new output files")
++    spec = importlib.util.spec_from_file_location("stock_compare", DRIVER)
++    driver = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(driver)
++    model = Path(os.environ["OSCILLA_MODEL_DIR"])
++    inputs = {}
++    for name, (length, limit, pin) in FIXTURES.items():
++        ids = json.loads((driver.FIXTURES/(name+".qwen3.ids.json")).read_bytes())
++        if len(ids) != length or fingerprint(ids) != pin:
++            raise ValueError("changed fixture " + name)
++        inputs[name] = pin
++    executables = dict(launcher=driver.CLI, mlx=driver.BENCH, oscilla=driver.BENCH.parent/"oscilla")
++    hashes = lambda: {k: digest(path) for k, path in executables.items()}
++    stamps = lambda: {k: (p.stat().st_size, p.stat().st_mtime_ns, p.stat().st_ino)
++                      for k in MODEL for p in [model/k]}
++    initial = stamps()
++    # Before any trial, read immutable assets once. This may warm the file cache.
++    if {name: digest(model/name) for name in MODEL} != MODEL:
++        raise ValueError("expected the original aligned 14B checkpoint")
++    binaries = hashes()
++    raw.parent.mkdir(parents=True, exist_ok=True)
++    with raw.open("xb") as stream:
++        def write(event):
++            stream.write((json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)+"\n").encode())
++            stream.flush()
++
++        write(dict(type="capture", schema=1, compare_sha256=DRIVER_PIN, wrapper_sha256=digest(Path(__file__)),
++                   fixtures=inputs, profile=MODEL, executables=binaries,
++                   cpu=command("/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"),
++                   ram_bytes=int(command("/usr/sbin/sysctl", "-n", "hw.memsize")),
++                   macos=command("/usr/bin/sw_vers", "-productVersion")))
++        normal_return = False
++        try:
++            observed_main(driver, output, write)
++            normal_return = True
++        finally:
++            write(dict(type="end", normal_return=normal_return, assets_stable=stamps()==initial and hashes()==binaries,
++                       report_sha256=digest(output) if output.is_file() else None))
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("--output", required=True, type=Path)
++    parser.add_argument("--raw", required=True, type=Path)
++    args = parser.parse_args()
++    os.umask(0o077)
++    try:
++        capture(args.output, args.raw)
++    except (OSError, RuntimeError, ValueError, KeyError, IndexError) as exc:
++        sys.exit("Capture failed. Inspect the stock report and any completed sidecar rows. " + type(exc).__name__)
+diff --git a/scripts/project/milestone_test.py b/scripts/project/milestone_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..20830b4562ee351f6e908eed979b285b801aea66
+--- /dev/null
++++ b/scripts/project/milestone_test.py
+@@ -0,0 +1,210 @@
++"""Ephemeral test doubles for the Mac measurement. Never launches either engine."""
++from argparse import ArgumentParser
++from contextlib import redirect_stdout
++from copy import deepcopy
++import importlib.util
++import io
++import json
++import os
++from pathlib import Path
++import runpy
++import tempfile
++import unittest
++from unittest.mock import patch
++
++
++HERE = Path(__file__).resolve().parent
++api = runpy.run_path(str(HERE/"milestone.py"))
++capture = api["wrapper"]
++CARGO = [85556,3145,67605,85015]
++TOKENIZER = None
++
++
++def stub(args, fail, **ignored):
++    mlx = args[0].name == "BaselineBench"
++    path = Path(args[args.index("--prompt-ids-file")+1] if mlx else args[2])
++    prompt = json.loads(path.read_bytes())
++    n = len(prompt)
++    limit = int(args[args.index("--gen-len" if mlx else "--max-tokens")+1])
++    ids = [1]*450 if n == 42 else CARGO+[151645]*(64-len(CARGO))
++    output = dict(token_ids=ids, ttft_s=.25, decode_tps=100., prefill_step=2048,
++                  phys_footprint_peak_bytes=2000, peak_rss_bytes=888)
++    if mlx:
++        return dict(output, prompt_source=str(path), runtime="mlx-swift-lm", api="iterator", loop="upstream",
++                    stream="default", cache_eval="on", prefill_chunking="balanced", prompt_len=n, gen_len=limit,
++                    eos_ignored=True, warm_requests=0, sampler="ArgMaxSampler", wired_limit_bytes=None,
++                    mlx_swift_lm_commit=api["REVISION"], mlx_swift_version="0.33.0",
++                    mlx_swift_revision="7ede4fd6d05f63305c1c0ebf4f8c1909a637c574",
++                    token_times_ms=[250.+10*i for i in range(limit)], model_dir="DO_NOT_RETAIN")
++    output.update(engine="oscilla-cpp-metal", prefill="mlx", dense_prefill=False, split_prefill=False,
++                  grouped_prefill=False, split_projections=0, overlapped_attention=0, kv_bits=16,
++                  kv_allocated_bytes=888, first_text_s=.255, prompt_ids=prompt, reused_tokens=0,
++                  text="coding test" if n == 42 else "cobalt amber jade",
++                  decode_tps=77. if n == 32768 else 97.,
++                  phys_footprint_peak_bytes=1000 if n == 16384 else 2000)
++    if fail == "gates" and n == 16384:
++        output.update(decode_tps=96., phys_footprint_peak_bytes=1001)
++    if fail == "mismatch" and n == 42:
++        output["token_ids"][-1] = 2
++    if "--follow-up" in args:
++        output["token_ids"] = CARGO
++        full = prompt + CARGO + [151645,198] + api["FOLLOW"]
++        output["follow_up"] = dict(output, token_ids=[15221], text="amber", prompt_ids=full,
++                                   reused_tokens=n+4, first_text_s=.3 if fail == "gates" else .25, decode_tps=0.)
++    elif "--stop-at-eos" in args:
++        output.update(token_ids=[15221], text="amber", decode_tps=0.)
++    return output
++
++
++def mocked_measurement(temp, fail=None):
++    # Exercise the real stock aggregation and optional observer together.
++    # Substitute stdout objects and system readings before invoking main().
++    path = capture["DRIVER"]
++    spec = importlib.util.spec_from_file_location("test_stock", path)
++    stock = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(stock)
++    stock.run = lambda args, **kwargs: stub(args, fail, **kwargs)
++    stock.check_stream = lambda: None
++    stock.pre_run_load = lambda: dict(cpu_idle_pct=[98,97], gpu_busy_pct=2)
++    (temp/"config.json").write_text('{"model_type":"qwen3","hidden_size":5120,"num_hidden_layers":40}')
++    output = temp/"stock.json"
++    records = [dict(type="capture", schema=1, compare_sha256=capture["DRIVER_PIN"],
++                    wrapper_sha256=capture["digest"](api["CAPTURE"]), profile=capture["MODEL"],
++                    fixtures={k:v[2] for k,v in api["FIXTURES"].items()},
++                    executables=dict(mlx="e"*64, oscilla="d"*64, launcher=capture["digest"](stock.CLI)),
++                    cpu="test", macos="test", ram_bytes=48 << 30)]
++    stamps = iter(range(100,1000))
++    def boundary():
++        t = next(stamps)*10**10
++        return dict(monotonic_ns=t, unix_ns=t+100, swapouts_pages=1, power="AC Power")
++    normal = False
++    observer = capture["observed_main"]
++    with patch.dict(observer.__globals__, {"boundary":boundary}), patch.dict(os.environ, OSCILLA_MODEL_DIR=str(temp)), \
++            redirect_stdout(io.StringIO()):
++        try:
++            observer(stock, output, records.append)
++            normal = True
++        except RuntimeError:
++            if fail is None:
++                raise
++    records.append(dict(type="end", normal_return=normal, assets_stable=True, report_sha256=capture["digest"](output)))
++    return output, records
++
++
++def raw_file(folder, rows):
++    path = folder/"raw.jsonl"
++    path.write_text("".join(json.dumps(r)+"\n" for r in rows))
++    return path
++
++
++class MacReplay(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        self.folder = Path(temp.name)
++
++    def test_stock_and_streams(self):
++        path, events = mocked_measurement(self.folder)
++        basic = api["replay"](path)
++        self.assertEqual(basic["parity_evidence"], "runner_claim_only")
++        self.assertIsNone(basic["streams"])
++        raw = raw_file(self.folder, events)
++        self.assertNotIn("DO_NOT_RETAIN", raw.read_text())
++        self.assertNotIn(str(self.folder), raw.read_text())
++        full = api["replay"](path, raw, TOKENIZER)
++        self.assertEqual(full["status"], "stock_gates_met")
++        self.assertEqual(full["claimed_pair_ids"], 2890)
++        self.assertEqual(full["streams"]["compared_pair_ids"], 2890)
++        self.assertEqual(full["streams"]["follow_up"]["matching_positions"], 1)
++        self.assertTrue(full["streams"]["constant_power"])
++        self.assertEqual(full["streams"]["system_swapouts_pages"], 0)
++        self.assertEqual(full["workloads"]["context_16k"]["speed_ratio"], .97)
++        self.assertEqual(full["workloads"]["context_16k"]["footprint_ratio"], .5)
++        self.assertIsNone(full["workloads"]["context_32k"]["speed_pass"])
++        self.assertIsNone(full["workloads"]["context_32k"]["footprint_pass"])
++        if TOKENIZER:
++            self.assertTrue(full["streams"]["follow_up"]["recall"]["before_stop"])
++            for r in full["workloads"]["context_32k"]["raw_comparisons"]:
++                self.assertEqual(r["recall"]["positions_before_stop"], [True]*3)
++
++    def test_negative_stock_gates(self):
++        path, events = mocked_measurement(self.folder, "gates")
++        result = api["replay"](path, raw_file(self.folder, events))
++        self.assertEqual(result["status"], "failed")
++        self.assertEqual(result["failures"], ["context_16k speed", "context_16k footprint", "follow-up latency"])
++        self.assertIn("follow-up latency", result["error"])
++
++    def test_32k_retrieval_fails_without_a_speed_threshold(self):
++        path, _ = mocked_measurement(self.folder)
++        original = json.loads(path.read_bytes())
++        probe = original["cases"]["context_32k"]
++        self.assertLess(probe["summary"]["speed_ratio"], .97)
++        self.assertGreater(probe["summary"]["footprint_ratio"], .5)
++        probe["pairs"][2]["recall"] = False
++        original.update(passed=False, error="Failed: context_32k retrieval")
++        result = api["stock"](original)
++        self.assertEqual(result["failures"], ["context_32k retrieval"])
++        self.assertEqual(result["workloads"]["context_32k"]["claimed_recall"], [True, True, False, True, True])
++
++    def test_decoding_separates_stop_boundary_and_stock_rule(self):
++        if not TOKENIZER:
++            self.skipTest("requires the optional frozen tokenizer")
++        from tokenizers import Tokenizer
++        tok = Tokenizer.from_file(str(TOKENIZER))
++        data = dict(token_ids=CARGO[:2]+[151645]+CARGO[2:], text_sha256=capture["sha256"](b"cobalt amber jade").hexdigest())
++        result = api["recall"](tok, data)
++        self.assertTrue(result["original_rule"])
++        self.assertFalse(result["before_stop"])
++        self.assertEqual(result["positions_before_stop"], [True, False, False])
++
++    def test_early_stop_retains_mismatch(self):
++        path, events = mocked_measurement(self.folder, "mismatch")
++        result = api["replay"](path, raw_file(self.folder, events))
++        self.assertEqual(result["status"], "incomplete")
++        self.assertIn("mismatch at 449", result["error"])
++        self.assertEqual(result["workloads"]["coding_prompt"]["raw_comparisons"][0]["first_difference"], 449)
++        self.assertEqual(result["claimed_pair_ids"], 0)
++
++    def test_wrong_hash_count_medians_followup(self):
++        path, _ = mocked_measurement(self.folder)
++        data = json.loads(path.read_bytes())
++        for field, value in (("prompt_tokens", 32704), ("prompt_sha256", "0"*64), ("pairs", [])):
++            other = deepcopy(data)
++            other["cases"]["context_32k"][field] = value
++            with self.subTest(field=field), self.assertRaises(ValueError):
++                api["stock"](other)
++        for nested, value in (("speed_ratio", .98), ("footprint_ratio", .1)):
++            other = deepcopy(data)
++            other["cases"]["context_16k"]["summary"][nested] = value
++            with self.assertRaises(ValueError):
++                api["stock"](other)
++        data["follow_up"]["first_text_s"] = .3
++        with self.assertRaises(ValueError):
++            api["stock"](data)
++
++    def test_raw_tampering(self):
++        path, records = mocked_measurement(self.folder)
++        for i, field, value in ((0,"profile",{}), (2,"arm","oscilla"), (2,"requested_source",False),
++                                (3,"pair",5), (3,"input_sha256","0"*64), (4,"before",{}),
++                                (-1,"assets_stable",False), (-1,"report_sha256","0"*64)):
++            rows = deepcopy(records)
++            rows[i][field] = value
++            with self.subTest(field=field), self.assertRaises(ValueError):
++                api["replay"](path, raw_file(self.folder, rows))
++        for i, field, value in ((2,"token_times_ms",[]), (3,"token_ids",[1]*449+[2]),
++                                (-2,"continuation_ids",[]), (18,"ttft_s",.2)):
++            rows = deepcopy(records)
++            rows[i]["result"][field] = value
++            with self.subTest(field=field), self.assertRaises(ValueError):
++                api["replay"](path, raw_file(self.folder, rows))
++        changed = deepcopy(records)
++        changed[10]["end"]["power"] = "Battery Power"
++        warning = api["replay"](path, raw_file(self.folder, changed))
++        self.assertFalse(warning["streams"]["constant_power"])
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("--tokenizer", type=Path)
++    TOKENIZER = parser.parse_args().tokenizer
++    unittest.main(argv=[__file__])

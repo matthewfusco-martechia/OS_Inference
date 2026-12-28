@@ -1,0 +1,150 @@
+{
+  "checkpoint": {
+    "binary_sha256": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+    "checkpoint_sha256": "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754",
+    "driver_sha256": "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e",
+    "execution": "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1",
+    "inputs_sha256": {
+      "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+      "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+      "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+      "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+      "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    "manifest_sha256": "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7",
+    "order": [
+      "config.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "special_tokens_map.json",
+      "added_tokens.json",
+      "merges.txt",
+      "vocab.json",
+      "model.safetensors.index.json",
+      "model-00001-of-00002.safetensors",
+      "model-00002-of-00002.safetensors"
+    ],
+    "schema": 1
+  },
+  "gates": {
+    "all_predictions": 64,
+    "exact_audit": true,
+    "first_read_reuse": 0,
+    "lower_wait_pct": [
+      30,
+      60
+    ],
+    "max_sample_gib_exclusive": 12,
+    "swapouts": 0
+  },
+  "host": "Apple M5 Pro",
+  "parent_files": {
+    "compare.py": "dbb6a2e72cdf40174600d372c1b3785efcde3228e586e655cd2d212b280a9e59",
+    "context_capacity.py": "6df7765e45d072b37ec7910f9cde8e01ceaed385d15f70bd3ba0d83e528161ef",
+    "long_context.py": "e4e83ff8fca7316e485ee8a4aabc7b63792a5bed5e3f88950effffa0ec306234",
+    "resident_memory.py": "a6774886d647e15e930ff9ed9b3c97272a9bac0419922733ff3bcc29a102a382",
+    "weight_residency.py": "2c24c24ab29bf2abe7c78f83be84035cd802b7a731ebf06c87f8117205745dd4"
+  },
+  "power": "AC Power",
+  "schedule": [
+    "audit-original-8192-0",
+    "audit-current-8192-0",
+    "dictionary-original-8192-1",
+    "dictionary-current-8192-1",
+    "logbook-current-8192-1",
+    "logbook-original-8192-1",
+    "dictionary-current-8192-2",
+    "dictionary-original-8192-2",
+    "logbook-original-8192-2",
+    "logbook-current-8192-2",
+    "audit-original-32704-0",
+    "audit-current-32704-0",
+    "dictionary-original-32704-1",
+    "dictionary-current-32704-1",
+    "logbook-current-32704-1",
+    "logbook-original-32704-1",
+    "dictionary-current-32704-2",
+    "dictionary-original-32704-2",
+    "logbook-original-32704-2",
+    "logbook-current-32704-2"
+  ],
+  "schema": 1,
+  "scripts": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "low_run.py": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921",
+    "memory_samples.py": "3eef41ad500ac8bc10c208355a12591db6d80dd5069f1b4567897c19cc0f905e",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b",
+    "schedule_stage.py": "e5214960c3af109a000e9d1613897236b5ca6e253779b705ce17c9a2bf535bf4",
+    "schedule_verify.py": "4e8bdddd30837b4cf1671dca4a2754893b6f521456f04dcfa2317cd2037ec91f"
+  },
+  "variants": {
+    "32704": {
+      "audit-current": {
+        "binary": "3cf681d3a98791c5777487c6761ef6bcd5a03f902e105dc8e981d03f2843583c",
+        "build": "m5attnldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "m5refdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "current": {
+        "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+        "build": "m5attnl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      }
+    },
+    "8192": {
+      "audit-current": {
+        "binary": "cac75b5687db8802829927c7c7e76be07939b073d99ecae4277805b7e7acbf01",
+        "build": "m5extendeddiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "m5refdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "current": {
+        "binary": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+        "build": "m5extended",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      }
+    }
+  },
+  "verifier": "130d6985beb253dc0df650fcaaf2aba73ffd5457708241744e223c3c87997050"
+}

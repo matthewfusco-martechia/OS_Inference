@@ -1,0 +1,84 @@
+{
+  "builds": {
+    "32704": {
+      "audit-core": {
+        "binary": "23fc17ce1a6d34985ba822ed39045f3bf936caa11134ab1fef6873d324af6f97",
+        "build": "m5lowldiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "m5refdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "core": {
+        "binary": "2b4fc64245578c4e030916743e1ec1b77e3c216df6d48d522b68a6b2d888d384",
+        "build": "m5lowl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      },
+      "reference": {
+        "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+        "build": "m5attnl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      }
+    },
+    "8192": {
+      "audit-core": {
+        "binary": "61f82e51ed5be9957224bb1fae770320a3c752e65e369f186b3c69d6dfd2ce7a",
+        "build": "m5lowsdiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "m5refdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "core": {
+        "binary": "901e546d9fe24f19d31cb715d5e68c44f14778237a9a6f47894524be049e00e7",
+        "build": "m5lows",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      },
+      "reference": {
+        "binary": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+        "build": "m5extended",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      }
+    }
+  },
+  "host": "m5"
+}

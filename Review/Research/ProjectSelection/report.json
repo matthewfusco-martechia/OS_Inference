@@ -1,0 +1,439 @@
+{
+  "archived_controls": {
+    "Apple M4": {
+      "32704": {
+        "comparisons": {
+          "low_precision": {
+            "build": "m4lowl",
+            "candidate_s": "270.0619224995",
+            "control_s": "271.175365854",
+            "decision": "research only, require unseen pairs",
+            "max_control_prelaunch_gpu_pct": 18,
+            "reverse_same_documents": {
+              "candidate_s": "270.1572485625",
+              "control_s": "270.927947479",
+              "saved_pct": "0.284466",
+              "saved_s": {
+                "dictionary": "0.304808333",
+                "logbook": "1.2365895"
+              },
+              "wins": 2
+            },
+            "saved_pct": "0.410599",
+            "saved_s": {
+              "dictionary": "0.798760792",
+              "logbook": "1.428125917"
+            },
+            "wins": 2
+          }
+        },
+        "fields_of_16": 5,
+        "profile": {
+          "build_sha256": "e405c9f74da547774df4a7acb3d9e590320bc9832494fe27a307d0d4a88d112b",
+          "checkpoint": "Qwen3-14B affine4",
+          "current": "BF16",
+          "device": "Apple M4",
+          "greedy_ids": 64,
+          "grouped_prefill": true,
+          "kv_bits": 4,
+          "kv_format": "affine",
+          "kv_group": 64,
+          "model_sha256": "e469bde287b00f5c63bcec65974efbccd536c3ea0316e5691dbfadc85cde25d6",
+          "original_positions": 32768,
+          "power": "prior AWS M4, power unrecorded",
+          "ram_gib": 24,
+          "reused_tokens": 0,
+          "rope_type": "yarn",
+          "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+          "tokens": 32704,
+          "width": 2044,
+          "workload": "dictionary + logbook at f00d709",
+          "yarn_factor": 4
+        },
+        "research_control": "dayarchlb",
+        "sampled_peak_gib": "11.189485900104046",
+        "scope": "Prior AWS study. Original versus candidate dictionary KV audited. No direct current KV audit here.",
+        "waits": {
+          "30": {
+            "gap_s": "3.31284247275",
+            "max_s": "267.86252338125",
+            "met": false
+          },
+          "60": {
+            "gap_s": "118.111066779",
+            "max_s": "153.064299075",
+            "met": false
+          },
+          "current_s": "271.175365854",
+          "original_s": "382.6607476875",
+          "saved_pct": "29.134261"
+        }
+      },
+      "8192": {
+        "comparisons": {
+          "low_precision": {
+            "build": "m4lows",
+            "candidate_s": "50.5332898335",
+            "control_s": "50.5676162915",
+            "decision": "retire",
+            "max_control_prelaunch_gpu_pct": 0,
+            "saved_pct": "0.067882",
+            "saved_s": {
+              "dictionary": "-0.117676042",
+              "logbook": "0.186328958"
+            },
+            "wins": 1
+          }
+        },
+        "fields_of_16": 14,
+        "profile": {
+          "build_sha256": "6d89031d06b2879f21e2a7fea9ac8fca576ada515d4fdb608bf23a7bbd415eb0",
+          "checkpoint": "Qwen3-14B affine4",
+          "current": "BF16",
+          "device": "Apple M4",
+          "greedy_ids": 64,
+          "grouped_prefill": true,
+          "kv_bits": 4,
+          "kv_format": "affine",
+          "kv_group": 64,
+          "model_sha256": "e469bde287b00f5c63bcec65974efbccd536c3ea0316e5691dbfadc85cde25d6",
+          "original_positions": 32768,
+          "power": "prior AWS M4, power unrecorded",
+          "ram_gib": 24,
+          "reused_tokens": 0,
+          "rope_type": "yarn",
+          "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+          "tokens": 8192,
+          "width": 2048,
+          "workload": "dictionary + logbook at f00d709",
+          "yarn_factor": 4
+        },
+        "research_control": "daysyncsb",
+        "sampled_peak_gib": "8.9018569663167",
+        "scope": "Prior AWS study. Original versus candidate dictionary KV audited. No direct current KV audit here.",
+        "waits": {
+          "30": {
+            "gap_s": "0.3271540062",
+            "max_s": "50.2404622853",
+            "met": false
+          },
+          "60": {
+            "gap_s": "21.8587806999",
+            "max_s": "28.7088355916",
+            "met": false
+          },
+          "current_s": "50.5676162915",
+          "original_s": "71.772088979",
+          "saved_pct": "29.544177"
+        }
+      }
+    },
+    "Apple M5 Pro": {
+      "32704": {
+        "comparisons": {
+          "attention": {
+            "candidate_s": "44.3869186245",
+            "control_s": "43.518528188",
+            "decision": "retire",
+            "saved_pct": "-1.99545",
+            "saved_s": {
+              "dictionary": "-0.851076832",
+              "logbook": "-0.885704041"
+            },
+            "wins": 0
+          },
+          "combined": {
+            "candidate_s": "44.461141042",
+            "control_s": "43.518528188",
+            "decision": "retire",
+            "saved_pct": "-2.166004",
+            "saved_s": {
+              "dictionary": "-0.856419458",
+              "logbook": "-1.02880625"
+            },
+            "wins": 0
+          },
+          "matrix": {
+            "candidate_s": "43.7131392295",
+            "control_s": "43.518528188",
+            "decision": "retire",
+            "saved_pct": "-0.447191",
+            "saved_s": {
+              "dictionary": "-0.296274208",
+              "logbook": "-0.092947875"
+            },
+            "wins": 0
+          }
+        },
+        "fields_of_16": 4,
+        "profile": {
+          "build_sha256": "da547cf7ff3dcb4a6412e174cc23c6f99a51b4290439ef54c3b90a38c0868116",
+          "checkpoint": "Qwen3-14B affine4",
+          "current": "BF16",
+          "device": "Apple M5 Pro",
+          "greedy_ids": 64,
+          "grouped_prefill": false,
+          "kv_bits": 4,
+          "kv_format": "affine",
+          "kv_group": 64,
+          "model_sha256": "e469bde287b00f5c63bcec65974efbccd536c3ea0316e5691dbfadc85cde25d6",
+          "original_positions": 32768,
+          "power": "Battery Power",
+          "ram_gib": 48,
+          "reused_tokens": 0,
+          "rope_type": "yarn",
+          "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+          "tokens": 32704,
+          "width": 2044,
+          "workload": "dictionary + logbook at f00d709",
+          "yarn_factor": 4
+        },
+        "research_control": "m5attnl",
+        "sampled_peak_gib": "10.957505255937576",
+        "scope": "Earlier battery study. Original ran separately after the paired screen.",
+        "waits": {
+          "30": {
+            "gap_s": "9.324539338",
+            "max_s": "34.19398885",
+            "met": false
+          },
+          "60": {
+            "gap_s": "23.979105988",
+            "max_s": "19.5394222",
+            "met": false
+          },
+          "current_s": "43.518528188",
+          "original_s": "48.8485555",
+          "saved_pct": "10.91133"
+        }
+      },
+      "8192": {
+        "comparisons": {
+          "matrix": {
+            "candidate_s": "8.125976583",
+            "control_s": "8.030479771",
+            "decision": "retire",
+            "saved_pct": "-1.189179",
+            "saved_s": {
+              "dictionary": "-0.176263166",
+              "logbook": "-0.014730458"
+            },
+            "wins": 0
+          }
+        },
+        "fields_of_16": 15,
+        "profile": {
+          "build_sha256": "f6b70758586cb390029e2f691dac02c21737267c9a6aaa3a90f26d0544544ce7",
+          "checkpoint": "Qwen3-14B affine4",
+          "current": "BF16",
+          "device": "Apple M5 Pro",
+          "greedy_ids": 64,
+          "grouped_prefill": false,
+          "kv_bits": 4,
+          "kv_format": "affine",
+          "kv_group": 64,
+          "model_sha256": "e469bde287b00f5c63bcec65974efbccd536c3ea0316e5691dbfadc85cde25d6",
+          "original_positions": 32768,
+          "power": "Battery Power",
+          "ram_gib": 48,
+          "reused_tokens": 0,
+          "rope_type": "yarn",
+          "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+          "tokens": 8192,
+          "width": 2048,
+          "workload": "dictionary + logbook at f00d709",
+          "yarn_factor": 4
+        },
+        "research_control": "m5extended",
+        "sampled_peak_gib": "9.529679484665394",
+        "scope": "Earlier battery study. Original ran separately after the paired screen.",
+        "waits": {
+          "30": {
+            "gap_s": "1.69819896475",
+            "max_s": "6.33228080625",
+            "met": false
+          },
+          "60": {
+            "gap_s": "4.412033596",
+            "max_s": "3.618446175",
+            "met": false
+          },
+          "current_s": "8.030479771",
+          "original_s": "9.0461154375",
+          "saved_pct": "11.227313"
+        }
+      }
+    }
+  },
+  "cautions": [
+    "Keep each power source and old host separate. M4 missed one of its sampling attempts.",
+    "The five-file checkpoint is a required comparison profile. Older results lack per-run file attestation.",
+    "Trust the pinned prior replays for the fresh, no-swap and numerical checks they perform.",
+    "Summed synthetic medians include conversion and synchronization. They do not measure prompt waits."
+  ],
+  "clock": "Prepared input after load to first greedy ID, zero reuse. Seconds are decimal strings.",
+  "eligible_for_release": false,
+  "inputs_sha256": "e4be312953bed9cd79838c2fa1bb79358e4751273cf81b13ed735db59bdca7e2",
+  "m4_schedule": {
+    "arms": [
+      "current",
+      "matrix",
+      "attention",
+      "combined"
+    ],
+    "audits": 8,
+    "decision": "pending",
+    "observed_here": 0,
+    "registered": 24,
+    "scope": "Registration only. Expected results are prior controls.",
+    "timings": 16,
+    "waits": null
+  },
+  "m5_ac_documents": {
+    "epilogue-32704": {
+      "cache_and_fallback": true,
+      "candidate_peak_gib": "11.024018362164497",
+      "candidate_s": "43.926273271",
+      "control": "m5attnl",
+      "decision": "retire",
+      "matched": "current",
+      "n": 32704,
+      "vs_current": {
+        "candidate_s": "43.926273271",
+        "control_s": "43.9517528545",
+        "saved_pct": "0.057972",
+        "saved_s": {
+          "dictionary": "0.55556375",
+          "logbook": "-0.504604583"
+        },
+        "wins": 1
+      },
+      "waits": {
+        "30": {
+          "gap_s": "9.69591601515",
+          "max_s": "34.25583683935",
+          "met": false
+        },
+        "60": {
+          "gap_s": "24.3769889463",
+          "max_s": "19.5747639082",
+          "met": false
+        },
+        "current_s": "43.9517528545",
+        "original_s": "48.9369097705",
+        "saved_pct": "10.186906"
+      }
+    },
+    "epilogue-8192": {
+      "cache_and_fallback": true,
+      "candidate_peak_gib": "9.65821934491396",
+      "candidate_s": "8.456666125",
+      "control": "m5extended",
+      "decision": "retire",
+      "matched": "bridge",
+      "n": 8192,
+      "vs_bridge": {
+        "candidate_s": "8.456666125",
+        "control_s": "8.2678951045",
+        "saved_pct": "-2.283181",
+        "saved_s": {
+          "dictionary": "0.114287917",
+          "logbook": "-0.491829958"
+        },
+        "wins": 1
+      },
+      "vs_current": {
+        "candidate_s": "8.456666125",
+        "control_s": "9.218427479",
+        "saved_pct": "8.263463",
+        "saved_s": {
+          "dictionary": "-0.084327875",
+          "logbook": "1.607850583"
+        },
+        "wins": 1
+      },
+      "waits": {
+        "30": {
+          "gap_s": "2.1245528709",
+          "max_s": "7.0938746081",
+          "met": false
+        },
+        "60": {
+          "gap_s": "5.1647848458",
+          "max_s": "4.0536426332",
+          "met": false
+        },
+        "current_s": "9.218427479",
+        "original_s": "10.134106583",
+        "saved_pct": "9.035617"
+      }
+    },
+    "panels": {
+      "cache_and_fallback": true,
+      "candidate_peak_gib": "10.949448682367802",
+      "candidate_s": "43.686703292",
+      "control": "m5attnl",
+      "decision": "retire",
+      "matched": "current",
+      "n": 32704,
+      "vs_current": {
+        "candidate_s": "43.686703292",
+        "control_s": "43.8543166255",
+        "saved_pct": "0.382205",
+        "saved_s": {
+          "dictionary": "-0.022563667",
+          "logbook": "0.357790334"
+        },
+        "wins": 1
+      },
+      "waits": {
+        "30": {
+          "gap_s": "9.3696240461",
+          "max_s": "34.4846925794",
+          "met": false
+        },
+        "60": {
+          "gap_s": "24.1487780087",
+          "max_s": "19.7055386168",
+          "met": false
+        },
+        "current_s": "43.8543166255",
+        "original_s": "49.263846542",
+        "saved_pct": "10.98073"
+      }
+    }
+  },
+  "m5_synthetic_only_32704": {
+    "adjacent-01": {
+      "decision": "retire and pause, no whole-document evidence",
+      "saved_pct": "-49.321997",
+      "sum_candidate_ms": "599.8227285",
+      "sum_control_ms": "401.6975005",
+      "wins_of_120": 0
+    },
+    "layout-01": {
+      "decision": "whole-document comparison supersedes this probe",
+      "saved_pct": "2.270356",
+      "sum_candidate_ms": "391.0877915",
+      "sum_control_ms": "400.1731475",
+      "wins_of_120": 119
+    },
+    "lookahead-01": {
+      "decision": "retire and pause, no whole-document evidence",
+      "saved_pct": "-73.553449",
+      "sum_candidate_ms": "696.037374",
+      "sum_control_ms": "401.050729",
+      "wins_of_120": 0
+    }
+  },
+  "mandatory": [
+    "Match device, RAM, weights, tokenizer, position and KV settings, width, builds, headers and power.",
+    "Use clean processes, identical prepared IDs, no reused rows, no competing load and no inherited tuning.",
+    "Match all 64 predictions per document, original field scorer and active cache bytes and digest.",
+    "Verify fallback, completed runs, clocks, sampled process peak below 12 GiB and zero new swap-outs.",
+    "Win both documents against current and matched controls, then confirm on unseen inputs in reverse order.",
+    "Repeat packaged Mac checks, including aligned 14B coding and 16K ratios >=0.97 versus MLX, 16K footprint <=50%, correct live follow-up <300 ms, 32768+64 case and separate 4B regression."
+  ],
+  "prior_revision": "f00d709deaa8706401529fdce26e18aec89fdb4e",
+  "release_route": "unmodified_reference"
+}

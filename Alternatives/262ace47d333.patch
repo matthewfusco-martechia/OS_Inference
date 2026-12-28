@@ -1,0 +1,19 @@
+diff --git a/scripts/project/check.sh b/scripts/project/check.sh
+index 08a9b6da3dd981eadf9b4072d2f5c5b60d2a1b82..411208ed777938870922107b257cb6ebeca22d4d 100644
+--- a/scripts/project/check.sh
++++ b/scripts/project/check.sh
+@@ -17,6 +17,8 @@ clang++ "${flags[@]}" "$core/Engine.cpp" "$core/ProjectPrefix.cpp" \
+ clang++ "${flags[@]}" "$core/ProjectBudget.cpp" tests/project/ProjectBudgetTests.cpp -o "$out/budget"
+ "$out/budget" >"$out/simulated.jsonl"
+ echo "PASS allocation tests and $(wc -l < "$out/simulated.jsonl" | tr -d ' ') simulated scenarios"
++bash tests/project/check_safety.sh
++"$PYTHON" -I -B -S scripts/project/registration_test.py
+ bash scripts/project/archive_checks.sh serial >"$out/storage.json"
+ bash scripts/project/archive_checks.sh parallel >"$out/storage-parallel.json"
+ cmp "$out/storage.json" "$out/storage-parallel.json"
+@@ -25,4 +27,5 @@ cmp "$out/storage.json" "$out/storage-parallel.json"
+ for suite in verify_test report_test chat_test; do
+     "$PYTHON" -I -B "scripts/project/$suite.py" --tokenizer "$TOKENIZER"
+ done
++"$PYTHON" -I -B scripts/project/milestone_test.py --tokenizer "$TOKENIZER"
+ echo "PASS offline project checks. Hardware, identity entitlements and the Mac milestone remain separate."

@@ -1,0 +1,3165 @@
+{
+  "controls": {
+    "aws": {
+      "device": "AWS M4",
+      "new_rentals": 0,
+      "plan_sha256": "4b8d5de4bebc0d5d381176bf3764f733f90a164fa0622e3eff0f0b98dfaa01ed",
+      "scheduled_conditions": 24,
+      "status": "pending"
+    },
+    "device": {
+      "device": "Apple M5 Pro",
+      "os": "27.2",
+      "ram": 51539607552
+    },
+    "earlier_scope": "Original engine measured after the paired schedule screen on the same power source. Two documents per arm. Use paired results to evaluate the schedule change. All tests used fresh tokenized prompts. Field accuracy uses the frozen 6-digit scorer. One dictionary cache audit per route and length.",
+    "measurements": {
+      "32704": {
+        "max_abs_clock_gap_s": 0.0006183304358273745,
+        "memory": {
+          "max_interval_s": 1.3059999999999974,
+          "samples": 291
+        },
+        "original_peak_gib": 10.69130039960146,
+        "original_s": 48.8485555,
+        "power": "Battery Power",
+        "qualifying": [],
+        "routes": {
+          "attention": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 0,
+            "fields_correct": 4,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 44.386968666499996,
+            "mean_s": 44.3869186245,
+            "peak_gib": 10.949494391679764,
+            "saved_pct": 9.133610666337933,
+            "saved_vs_current_pct": -1.995449921349717,
+            "wins": 0
+          },
+          "combined": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 0,
+            "fields_correct": 4,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 44.4611962085,
+            "mean_s": 44.461141042,
+            "peak_gib": 10.949784308671951,
+            "saved_pct": 8.981666731168747,
+            "saved_vs_current_pct": -2.1660035236667863,
+            "wins": 0
+          },
+          "current": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 0,
+            "fields_correct": 4,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 43.518581271,
+            "mean_s": 43.518528188,
+            "peak_gib": 10.957505255937576,
+            "saved_pct": 10.911330452750041,
+            "saved_vs_current_pct": 0,
+            "wins": null
+          },
+          "matrix": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 0,
+            "fields_correct": 4,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 43.7131950835,
+            "mean_s": 43.7131392295,
+            "peak_gib": 10.957047514617443,
+            "saved_pct": 10.512933735573823,
+            "saved_vs_current_pct": -0.4471912300417974,
+            "wins": 0
+          }
+        },
+        "target_s": 19.539422200000004
+      },
+      "8192": {
+        "max_abs_clock_gap_s": 7.52834603190422e-05,
+        "memory": {
+          "max_interval_s": 1.2940000000000005,
+          "samples": 32
+        },
+        "original_peak_gib": 9.500123165547848,
+        "original_s": 9.0461154375,
+        "power": "Battery Power",
+        "qualifying": [],
+        "routes": {
+          "current": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 1,
+            "fields_correct": 15,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 8.030532167,
+            "mean_s": 8.030479771,
+            "peak_gib": 9.529679484665394,
+            "saved_pct": 11.227312690370471,
+            "saved_vs_current_pct": 0,
+            "wins": null
+          },
+          "matrix": {
+            "active_cache_matches": true,
+            "eligible_for_confirmation": false,
+            "exact_documents": 1,
+            "fields_correct": 15,
+            "latency_target_met": false,
+            "matched_ids": 128,
+            "mean_first_text_s": 8.12602675,
+            "mean_s": 8.125976583,
+            "peak_gib": 9.530182980000973,
+            "saved_pct": 10.17164617074896,
+            "saved_vs_current_pct": -1.1891794104863125,
+            "wins": 0
+          }
+        },
+        "target_s": 3.618446175
+      }
+    },
+    "previous_scheduling_revision": "f00d709",
+    "profile_sha256": {
+      "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+      "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+      "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+      "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    "stock_mac": "docs/M1-acceptance.md",
+    "token_manifest_sha256": "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7"
+  },
+  "experiments": {
+    "adjacent-01": {
+      "control": "Resident attention, 15 long shapes, three short fallbacks, eight pairs each",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/adjacent-01",
+      "inventory_sha256": "ecf468925a23e65d6f1b7655cef2c94e1432ec730ffc76554eb638326fff3050",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Can neighboring query blocks share a BF16 tile without changing the arithmetic?",
+      "rationale": "All shapes reproduced exact output. No adjacent pair beat the matched control.",
+      "record_count": 4,
+      "recorded_s": 12.406,
+      "source": "3a64f7b",
+      "study": "Query block sharing"
+    },
+    "admission-check.json": {
+      "control": "Tight 225 MiB budget, 8K private replacements, 625f871 stream control and four archived digests",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/admission-check.json",
+      "inventory_sha256": "11295920010b2932b3c18f4e3e1e215b36d0d02dc73b3563173b1019c7654d17",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can chat use its reservation and does cancellation preserve all committed histories?",
+      "rationale": "The two admission routes agree. A cancelled partial restore could be retried. Cancelled prefill and decode left all three slots unchanged. Signed host checks remain open.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "9cc8e663f5892e425babdfc1cde0001aa1d7c45b",
+      "study": "Foreground reserve and cancellation"
+    },
+    "anchor-32704": {
+      "control": "Original fresh, new fresh and two loaded orders with matching final state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/anchor-32704",
+      "inventory_sha256": "e71a381a4b5eaf21194e8d64a66b74b260ab00d222492e493eef701ba8dc8c63",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step versus a fixed public boundary and balanced private suffix",
+      "question": "Can a stable public boundary retain the old math while admitting a longer question?",
+      "rationale": "A new chunk plan changed original IDs or active KV. Ineligible for the exact path.",
+      "record_count": 13,
+      "recorded_s": 502.718,
+      "source": "750bd6dbc71e3d26e3e38ed661273488d3b94786",
+      "study": "Private suffix"
+    },
+    "anchor-8192": {
+      "control": "Original fresh, new fresh and two loaded orders with matching final state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/anchor-8192",
+      "inventory_sha256": "f6994a7b4790125f5b8197b1287f62a35a3c54895921b5d9079e74f2e73f2068",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step versus a fixed public boundary and balanced private suffix",
+      "question": "Can a stable public boundary retain the old math while admitting a longer question?",
+      "rationale": "A new chunk plan changed original IDs or active KV. Ineligible for the exact path.",
+      "record_count": 13,
+      "recorded_s": 154.515,
+      "source": "750bd6dbc71e3d26e3e38ed661273488d3b94786",
+      "study": "Private suffix"
+    },
+    "arrivals-one": {
+      "control": "Chat alone at identical model settings",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/arrivals-one",
+      "inventory_sha256": "cf470776fa64fdad7bdcac755fcc290e1e112be004b993fda8f29b6d62081cda",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can interruption preserve interactive latency?",
+      "rationale": "The prespecified loaded p95 and parity rule passed. Repeat on another workload.",
+      "record_count": 238,
+      "recorded_s": 2170.098,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "arrivals"
+    },
+    "arrivals-screen": {
+      "control": "Chat alone at identical model settings",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/arrivals-screen",
+      "inventory_sha256": "c435a21a620459d09bd4d47d90ca525048d2b76b1b2aaa7308ffd463099f6104",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can interruption preserve interactive latency?",
+      "rationale": "Confirm the selected one-layer interval on matched arrivals.",
+      "record_count": 50,
+      "recorded_s": 420.68,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "arrivals"
+    },
+    "backend-budget.json": {
+      "control": "Clean AC dictionary runs and battery targets",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/backend-budget.json",
+      "inventory_sha256": "252647826d18b8d9714b4aa66e4879789abaced75fded0df27d68ed2b12f7c8d",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "How fast would a backend spanning projections and attention have to be?",
+      "rationale": "The weighted synthetic rates are below the modeled 30% threshold at both lengths.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "d89bd4c",
+      "study": "Backend targets"
+    },
+    "boundary-16384": {
+      "control": "Fresh replay, live conversation and width-change fallback",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/boundary-16384",
+      "inventory_sha256": "b76d448d83a551d8f08c0d9a0f4aeff2d90b3933c8175c6802c974d879d81675",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does one uncached token after a full prefix preserve the short-turn path?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 15,
+      "recorded_s": 235.915,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "boundary"
+    },
+    "boundary-32768": {
+      "control": "Fresh replay, live conversation and width-change fallback",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/boundary-32768",
+      "inventory_sha256": "786f6ce292551aa2ca54c6c65e5c4e04f8f011bc32052665be1041b959d4bb76",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does one uncached token after a full prefix preserve the short-turn path?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 15,
+      "recorded_s": 490.702,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "boundary"
+    },
+    "boundary-8192": {
+      "control": "Fresh replay, live conversation and width-change fallback",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/boundary-8192",
+      "inventory_sha256": "1e7eba02530aa10b54e7d148768a9f26fda921cfc40a9e2d41da775c01ecbcd2",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does one uncached token after a full prefix preserve the short-turn path?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 15,
+      "recorded_s": 129.978,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "boundary"
+    },
+    "bounded": {
+      "control": "Independent fresh and live readers, exact IDs and active KV",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/bounded",
+      "inventory_sha256": "3f5338b1ef334c068f03b2d5ff5878be08a2650168c990f467c06234bde389b0",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can public KV survive a restart and agent changes?",
+      "rationale": "A bounded fingerprint removed the large spike. Stronger lease and admission checks followed.",
+      "record_count": 30,
+      "recorded_s": 230.959,
+      "source": "5b7c7f41500bb8ef55db4f960bca2d78036e0e20",
+      "study": "Early project pilot"
+    },
+    "capacity.json": {
+      "control": "Two lengths, four branch counts and two chat sizes",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/capacity.json",
+      "inventory_sha256": "ecb25cc65e0bfb6a553154c7558ad28bd645e4c712f2196bba78e955e07d9eb0",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step in the 2.5 GiB KV planner. No inference.",
+      "question": "Can the planner retain a private slot until its replacement commits and reserve room for chat?",
+      "rationale": "Static CPU allocation plans, 16 KiB pages. Four and eight branches are projections. Only two agent slots are wired.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "c9e0d0d",
+      "study": "Branch capacity"
+    },
+    "ceiling-32704": {
+      "control": "Fresh reads, a one-token edit boundary, explicit chat release and full reset",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/ceiling-32704",
+      "inventory_sha256": "66835e1f9566c20f02fd16c300c7fa5b406df66118ed41b6c27f9dbc348f13ee",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can an ordinary 2.5 GiB reader safely replace a live history?",
+      "rationale": "Deferrals preserved prior branches. A separate process memory check is required.",
+      "record_count": 18,
+      "recorded_s": 851.367,
+      "source": "6a139168ccec838f8b80764e91d7fc831c51ee1b",
+      "study": "ceiling"
+    },
+    "ceiling-8192": {
+      "control": "Fresh reads, a one-token edit boundary, explicit chat release and full reset",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ceiling-8192",
+      "inventory_sha256": "41bdde027e93d1e505a27976bb717f417e3959c3c3be4161bf1c505c67b8b1aa",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can an ordinary 2.5 GiB reader safely replace a live history?",
+      "rationale": "All requests fit the normal KV budget under the given synthetic mix.",
+      "record_count": 18,
+      "recorded_s": 232.786,
+      "source": "6a139168ccec838f8b80764e91d7fc831c51ee1b",
+      "study": "ceiling"
+    },
+    "ceiling.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ceiling.registration.json",
+      "inventory_sha256": "390a2fd899479a58ef311dda95c57b635774a518abf33102c2a3c0d555b4c6e4",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "46ce0b8f8d9dfcd2ac282e17e395c39c0f41263675e5ceb371dbd103ddc98d13",
+      "study": "Model registration"
+    },
+    "collective-01": {
+      "control": "Six synthetic shapes, matched helper and eight reversed timing pairs",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/collective-01",
+      "inventory_sha256": "8e9b0761f4e57a22b5d4148dee22b78c075eb918b132ea312737bfaa22379990",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Can four SIMD groups reach the combined arithmetic threshold?",
+      "rationale": "All FP32 words matched. The candidate missed the rate and paired-win gates at both lengths.",
+      "record_count": 4,
+      "recorded_s": 1.139,
+      "source": "5c1f13f",
+      "study": "Cooperative tensor backend"
+    },
+    "eight-01": {
+      "control": "16 matched turns, no reuse and one live reader, both arm orders",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/eight-01",
+      "inventory_sha256": "f84736cab042adf5caa654e547c91b4700fde7cc03dca1fba67878f190cad07f",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "What did eight private histories add over ordinary single-session prefix reuse?",
+      "rationale": "Keep the candidate experimental. Inspect the failed checks before expanding.",
+      "record_count": 15,
+      "recorded_s": 706.031,
+      "source": "a8ba022e59b4e9aa1a7fe97229ed50b8a8174f48",
+      "study": "Eight histories"
+    },
+    "eight-02": {
+      "control": "16 matched turns, no reuse and one live reader, both arm orders",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/eight-02",
+      "inventory_sha256": "78111b535ec6f64a8f17e15df131f5e86a0060fd53e562ca9f6d7b7c681e08dc",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "What did eight private histories add over ordinary single-session prefix reuse?",
+      "rationale": "Keep the candidate experimental. Inspect the failed checks before expanding.",
+      "record_count": 15,
+      "recorded_s": 702.997,
+      "source": "a8ba022e59b4e9aa1a7fe97229ed50b8a8174f48",
+      "study": "Eight histories"
+    },
+    "epilogue-32704": {
+      "control": "current and installed settings",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/epilogue-32704",
+      "inventory_sha256": "a38a908f760f8e3815ea92c065523cff27ce480788c2390da320d6f34ffb42eb",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does removing one intermediate write reduce the complete request?",
+      "rationale": "Screen only. Both timed documents must beat the matched and installed controls.",
+      "record_count": 21,
+      "recorded_s": 461.93,
+      "source": "55402c9",
+      "study": "Residual write"
+    },
+    "epilogue-8192": {
+      "control": "bridge and installed settings",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/epilogue-8192",
+      "inventory_sha256": "d9af0610472b3d052a1c484a1e3b4741bba1c26871b88cff0efd5ceb55a1520c",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does removing one intermediate write reduce the complete request?",
+      "rationale": "Screen only. Both timed documents must beat the matched and installed controls.",
+      "record_count": 27,
+      "recorded_s": 167.925,
+      "source": "55402c9",
+      "study": "Residual write"
+    },
+    "ffn-budget.json": {
+      "control": "Matched feed-forward command intervals and synthetic arithmetic probe",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ffn-budget.json",
+      "inventory_sha256": "96b8bae810e068447ef13867469f889445a67b1376da76ba3ec61caf4b49b5ab",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "How much useful time is spent in down projection?",
+      "rationale": "The hottest isolated rate gives a scenario only. Full prompts have different working sets.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "5bff29f",
+      "study": "Feed-forward estimate"
+    },
+    "frag-02": {
+      "control": "Matched fused control at both lengths and separate 8K products",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/frag-02",
+      "inventory_sha256": "a27e85f54867d9648081cb019dc7937f873c6199b9d617127d6ed38bbbd791f1",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Does storing activations in the next kernel\u2019s layout shorten the combined computation?",
+      "rationale": "No length passed all synthetic timing checks.",
+      "record_count": 4,
+      "recorded_s": 12.442,
+      "source": "2d72748",
+      "study": "Activation handoff"
+    },
+    "group-01": {
+      "control": "Separate grid rows with identical storage and a contiguous one-query oracle",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/group-01",
+      "inventory_sha256": "358d8bdbf4c59738b5d4433a007608090a577c8cf70895b77ee12f45c2d91da6",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Do overlapping users benefit from a single shared attention read?",
+      "rationale": "Screen of a single layer under synthetic load. Timing excludes CPU staging.",
+      "record_count": 4,
+      "recorded_s": 2.988,
+      "source": "a81641f",
+      "study": "Grouped decode"
+    },
+    "groups-calibration": {
+      "control": "Change cache groups only. Keep lengths fixed. Compare rebuilt 64-channel groups to archived outputs.",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/groups-calibration",
+      "inventory_sha256": "07fba604b8b9dd7af229557e4420eaaabde7611b4fbf12f6a63a5711e5689d81",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step with group 64 versus group 32",
+      "question": "Can a 4-bit cache retain more answers below 12 GiB with twice the metadata?",
+      "rationale": "One short pair and eight long pairs, using seen prompts. Each prediction arm is a new process.",
+      "record_count": 5,
+      "recorded_s": null,
+      "source": "69dfd79",
+      "study": "Group size comparison registration"
+    },
+    "groups-comparison": {
+      "control": "One 8K and eight 32K pairs, all fresh. Rebuild G64 and check 64 predictions per prompt.",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/groups-comparison",
+      "inventory_sha256": "63402d2668664075e26d75207cc0393155a0a811b288f4bd36e123a269ad21d1",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step with group 64 versus group 32",
+      "question": "Does a smaller quantization group improve extraction without losing any correct fields?",
+      "rationale": "The paired screen did not clear all quality and memory gates. Retain the control.",
+      "record_count": 56,
+      "recorded_s": 864.356,
+      "source": "69dfd79",
+      "study": "Use 32-channel affine4 KV"
+    },
+    "groups-native": {
+      "control": "Synthetic BF16 inputs, scalar checks, guards, independent and grouped attention first passes",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/groups-native",
+      "inventory_sha256": "48218f5db9808b59e4d6a725fff6b4a1832722af2696cec85c0e0c32fc798f75",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Can the native decoder preserve all declared numeric and storage invariants at half-width groups?",
+      "rationale": "This exercises the new cache layout only. The checkpoint and project storage are separate checks.",
+      "record_count": 3,
+      "recorded_s": null,
+      "source": "91d2595",
+      "study": "Group-32 cache arithmetic"
+    },
+    "guard-offline": {
+      "control": "Synthetic key providers, same 96 checks for each fingerprint implementation",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/guard-offline",
+      "inventory_sha256": "ac60bb9f9bf2600762e744b471c4ae591da35941932465f8b670e5db98135651",
+      "owner": "Memory",
+      "profile": "Synthetic storage and simulated KV only",
+      "question": "Do interrupted reads, revoked writes and failed deletion retries leave a safe state?",
+      "rationale": "The signed application still needs key access, owner lifecycle and pending deletion recovery.",
+      "record_count": 3,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Storage checks"
+    },
+    "hash-32704": {
+      "control": "Serial hashing of every input",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/hash-32704",
+      "inventory_sha256": "c954e7b2b9d5ec0c4cdbbf778b900eed1b9f50aac9d96bac801451e2b51d5198",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can verification costs fall without changing the stored state?",
+      "rationale": "At least one control or replay answer is wrong. Preserve the timing data only.",
+      "record_count": 25,
+      "recorded_s": 649.314,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "restart"
+    },
+    "hash-8192": {
+      "control": "Serial hashing of every input",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/hash-8192",
+      "inventory_sha256": "bb6a4a3ec5f7e35ba06256152704b07a606e58d145b09a9ce8fd2b5ca1b4ab20",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can verification costs fall without changing the stored state?",
+      "rationale": "All six same-archive pairs cleared the screen. Require a separate cold-start trial.",
+      "record_count": 25,
+      "recorded_s": 197.176,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "restart"
+    },
+    "hot-01": {
+      "control": "Eight paired repetitions per synthetic shape",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/hot-01",
+      "inventory_sha256": "9f98ca160f09964f9df00f3bd5380d497a757a56e331f37c0918c8af53a018ad",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Does persistent FP32 accumulation beat the installed cooperative helper?",
+      "rationale": "No shape crossed the predeclared three percent and six-of-eight test.",
+      "record_count": 4,
+      "recorded_s": 0.952,
+      "source": "48c954c",
+      "study": "Six shapes"
+    },
+    "interrupt-01": {
+      "control": "Matched prearranged token positions, serial, interrupted and cancelled",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/interrupt-01",
+      "inventory_sha256": "ff688fed83e0e003db3608477b41cf09fa0594a2ef044bef7658f59735683b97",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can an agent resume exactly after serving chat during generation?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 13,
+      "recorded_s": 127.474,
+      "source": "221e4248a14cfec4c1a8069cb9d9228674d683bd",
+      "study": "interruption"
+    },
+    "ios-v7.json": {
+      "control": "Generic Release target, signing disabled",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ios-v7.json",
+      "inventory_sha256": "abaca338ab35ea08818bff238287efa6c9d60c1b905626751f544077641e1d36",
+      "owner": "Verification",
+      "profile": "Arm64 iOS, no model execution",
+      "question": "Do the C++ engine and Swift library compile for arm64 iOS?",
+      "rationale": "Compile only. SDK and compiler warnings are in the build record. No installation or phone run.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Generic iOS build"
+    },
+    "ios-v9.json": {
+      "control": "Generic Release target, signing disabled",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ios-v9.json",
+      "inventory_sha256": "2428059b6ec68465ee9cb3e5bbe2c0314afac0955bb8c94e6ac3860e77b19ace",
+      "owner": "Verification",
+      "profile": "Arm64 iOS, no model execution",
+      "question": "Does the public-base patch compile on arm64 iOS?",
+      "rationale": "Unsigned compile for the standard library only. Project sessions use their isolated host.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+      "study": "Generic iOS build"
+    },
+    "labels-01": {
+      "control": "Stock CLI and 64 forced IDs, four unseen 32K logbooks and two 8K anchors",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/labels-01",
+      "inventory_sha256": "0d343ae46e5bb967d5866737d716dac46292602084ee5b86d1d4e4cdbb388699",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does changing one station name affect retrieval or an unchanged neighbor?",
+      "rationale": "Paired observations isolate a label edit within each document. The panel is too small for a general claim.",
+      "record_count": 43,
+      "recorded_s": 873.35,
+      "source": "eb1f79c",
+      "study": "Matched labels"
+    },
+    "layers": {
+      "control": "First complete chunk and chat alone",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/layers",
+      "inventory_sha256": "3978f7e255c0456f3113b00cbc683cabbae9369656b000ce3af8b86f348d1bbd",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can the first prefill yield sooner?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 20,
+      "recorded_s": 138.595,
+      "source": "dca28a51c20090af3dc79327483e0779ddb2c2c1",
+      "study": "layers"
+    },
+    "layout-01": {
+      "control": "Resident layout and MLX causal reference",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/layout-01",
+      "inventory_sha256": "c302f9bdc78f1cce73adbd11b1834b2f86d5ab5e6930b358ff63b9eae1ebc8f2",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Can panel-major expansion reduce historical attention time?",
+      "rationale": "All shapes were exact. Only a whole-document comparison can qualify this layout.",
+      "record_count": 2,
+      "recorded_s": null,
+      "source": "980f437",
+      "study": "Attention layout"
+    },
+    "length-mix.json": {
+      "control": "The 16 same-question pairs in each of four variants, compared with all ordered distinct pairs",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/length-mix.json",
+      "inventory_sha256": "d4794a0ee6785b9c0d9610c00bd78cf4781e1b5670b04554e58ef2e58b03a90c",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step on CPU. Full matcher and budget sources from 888664c.",
+      "question": "Can two independently worded questions share the same authorized project and fit?",
+      "rationale": "CPU geometry only. The number of eligible pairs depends on the prepared lengths and authorization.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "98ebe68",
+      "study": "Variable private questions"
+    },
+    "lookahead-01": {
+      "control": "Installed resident kernel, same conversion, BF16 oracle, 18 synchronized shapes",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/lookahead-01",
+      "inventory_sha256": "af948919f7b18b71111cd943f31fd72f38180ae2934608a884f36fa9ebef3074",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Does interleaving computation of the next attention scores reduce 32K duration?",
+      "rationale": "The candidate lost every 32K pair. It failed the 10% synthetic gate.",
+      "record_count": 4,
+      "recorded_s": null,
+      "source": "8c1e08f",
+      "study": "Attention lookahead"
+    },
+    "m1-v7": {
+      "control": "Pinned MLX, five pairs per prompt, separate 32,768 input and a live follow-up",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/m1-v7",
+      "inventory_sha256": "6866671828f3fc890d0c78367cce943a9aa56045d0cd456ca8339aec787798c9",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Did the unmodified aligned comparison meet the approved Mac thresholds?",
+      "rationale": "Apply only to these ordinary CLI binaries. Compressed project paths have different acceptance tests.",
+      "record_count": 4,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "aligned"
+    },
+    "m1-v9": {
+      "control": "Pinned MLX, five pairs per prompt, separate 32,768 input and a live follow-up",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/m1-v9",
+      "inventory_sha256": "2148bb87c7412f1408fe7d5bff39334c8114effc767c13d80ba6360a0a4d6e67",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Did the unmodified aligned comparison meet the approved Mac thresholds?",
+      "rationale": "Apply only to these ordinary CLI binaries. Compressed project paths have different acceptance tests.",
+      "record_count": 4,
+      "recorded_s": null,
+      "source": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+      "study": "aligned"
+    },
+    "panels": {
+      "control": "Resident-fused on both documents",
+      "decision": "keep control",
+      "device": "M5 Pro",
+      "evidence": "evidence/panels",
+      "inventory_sha256": "943f233db8f89e1b1772ef7789cad031eb49a994d5898db61ceb3ea6e7d4c372",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does the attention-layout result survive a full 32K request?",
+      "rationale": "The full-request outcome takes precedence over microseconds.",
+      "record_count": 22,
+      "recorded_s": 471.245,
+      "source": "980f437",
+      "study": "Full panel comparison"
+    },
+    "pool-32704": {
+      "control": "Same probe and current 2.5 GiB KV budget, no manual pool clearing",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/pool-32704",
+      "inventory_sha256": "2de1f9d40f2a0a56513b09a0b649256fbf2b6fb29dac141a985ae9a972440e8f",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can returning unused MLX buffers reduce the peak during a protected edit?",
+      "rationale": "A cache clear did not qualify on the two long pairs. Keep the existing allocator route.",
+      "record_count": 31,
+      "recorded_s": 1540.745,
+      "source": "efa1dcd4d00c8af2f9ccfa1b50b32c076615f8b4",
+      "study": "Allocator probe"
+    },
+    "pool-8192": {
+      "control": "Same probe and current 2.5 GiB KV budget, no manual pool clearing",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/pool-8192",
+      "inventory_sha256": "ca2ea4ab2a136ac5fd0ef932044dc242f73a1bd5663aa4b90f984d645ba04211",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can returning unused MLX buffers reduce the peak during a protected edit?",
+      "rationale": "One pair checks the instrumentation. This does not show repeatability.",
+      "record_count": 25,
+      "recorded_s": 324.904,
+      "source": "efa1dcd4d00c8af2f9ccfa1b50b32c076615f8b4",
+      "study": "Allocator probe"
+    },
+    "pool-fence-32704": {
+      "control": "Same probe and current 2.5 GiB KV budget, no manual pool clearing",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/pool-fence-32704",
+      "inventory_sha256": "5e305212707b990f094bbcd12464150b7ba479757ffa8d6bc29f6627c38483c7",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can returning unused MLX buffers reduce the peak during a protected edit?",
+      "rationale": "Both measured peaks decreased twice. Verify unseen edits, peak residency and costs separately. Both arms waited for GPU completion at the two measurement points.",
+      "record_count": 31,
+      "recorded_s": 1545.709,
+      "source": "fe72e80f8cc729ff461f8a19e8a30a7f4d37631f",
+      "study": "Allocator probe"
+    },
+    "positions": {
+      "control": "First dictionary and logbook, three labels moved, held codes, Oak unchanged",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/positions",
+      "inventory_sha256": "992e5067328c9dd2061561cebd34ded6c638da7d0d7a7c548effb4e62a9ff0f4",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does the Elm error persist after changing the names in the source document?",
+      "rationale": "Two layouts per document. Physical position, local context and code remain confounded.",
+      "record_count": 10,
+      "recorded_s": 362.552,
+      "source": "2e609a9",
+      "study": "Station name rotation"
+    },
+    "positions-incomplete": {
+      "control": "Two completed processes before an incomplete attempt at index 2",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/positions-incomplete",
+      "inventory_sha256": "cffdae22ed81cc658d75c2b1c28b5f3636764fa738f948fd69b23b49300fdf71",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Did all four registrations run under continuous external power?",
+      "rationale": "Power source changed during the third trial. Exclude the entire attempt from scoring. Only the first two completed processes have recorded durations.",
+      "record_count": 6,
+      "recorded_s": 173.611,
+      "source": "2e609a9",
+      "study": "Interrupted station study"
+    },
+    "precision": {
+      "control": "Eight stock CLI prompts, two precisions, counterbalanced order",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/precision",
+      "inventory_sha256": "8ba86f13b2bcf8220d17eea2f7f176ea40e24afd8737854484232e98dfdaec33",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step versus BF16 KV, both including decode",
+      "question": "How much does KV arithmetic change 32K extraction?",
+      "rationale": "Full BF16 improved several answers, lost two previously correct fields and exceeded the memory goal. A different precision profile requires its own quality gate.",
+      "record_count": 35,
+      "recorded_s": 837.14,
+      "source": "7422eda4abd877b684343e7163098de424920fa3",
+      "study": "precision"
+    },
+    "precision-rejected.json": {
+      "control": "Fixed station and project pairs, alternating 4-bit and BF16 caches",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/precision-rejected.json",
+      "inventory_sha256": "200c000aa616fe4dce2d712cdef28f2c3fc92f3d27197acf14910afd55857ff8",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step versus BF16 KV",
+      "question": "Can every request be audited under the original poll timing?",
+      "rationale": "Four complete traces. Missing process exit confirmation at index 4. All results excluded. Recorded time covers completed traces only. The failed attempt has no accepted timing.",
+      "record_count": 1,
+      "recorded_s": 208.1342,
+      "source": "b948fc5",
+      "study": "Cache precision capture"
+    },
+    "prototype": {
+      "control": "Independent fresh and live readers, exact IDs and active KV",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/prototype",
+      "inventory_sha256": "dbe9c932f82d47b4a4446bcbbe0b665d5c2b58c20dd6e0c94774b4b78f67cc76",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can public KV survive a restart and agent changes?",
+      "rationale": "A full checkpoint read exceeded the single-reader memory ceiling. Power sources also changed.",
+      "record_count": 23,
+      "recorded_s": 277.449,
+      "source": "225a9214f476550942d308e9009c54e0e202a848",
+      "study": "Early project pilot"
+    },
+    "quick-v7.json": {
+      "control": "Unchanged check.sh, same 4B / 14B summaries and direct IDs as the expanded suite",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/quick-v7.json",
+      "inventory_sha256": "e572cab6bd2402d8af4bfe3e4c47d6943407178daf01ffdb89e7f361c8c63923",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Does the default strict command finish inside 10 minutes on a built checkout?",
+      "rationale": "Incremental build only. Slow and model-dependent checks are accounted for separately.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Warm command"
+    },
+    "quick-v9.json": {
+      "control": "Unchanged check.sh, same 4B / 14B summaries and direct IDs as the expanded suite",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/quick-v9.json",
+      "inventory_sha256": "f11e5eaadbda7408e8cc50c7cf8a1122abf31061a83677a4081f4909bef064b6",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Does the default strict command finish inside 10 minutes on a built checkout?",
+      "rationale": "Incremental build only. Slow and model-dependent checks are accounted for separately.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+      "study": "Warm command"
+    },
+    "ready-32704": {
+      "control": "Same two requests in strict arrival order and explicit releases",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/ready-32704",
+      "inventory_sha256": "00bb2552f1fa99e799c2ff9058ff02e4dce9924b4bd92ec76001c527dde6386a",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can one authorized replacement proceed while a larger request waits for memory?",
+      "rationale": "Both pairs used less active service. Verify under live load with equal final states and a wait bound.",
+      "record_count": 11,
+      "recorded_s": 743.432,
+      "source": "e296c49ab4b8d55c87c5c725425e11ce916327bd",
+      "study": "Service order"
+    },
+    "ready-8192": {
+      "control": "Same two requests in strict arrival order and explicit releases",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/ready-8192",
+      "inventory_sha256": "5020d414f820630e29dcc808a1f3fba56da2401b627327e7e336893bd48aa916",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can one authorized replacement proceed while a larger request waits for memory?",
+      "rationale": "Control case. Both requests fit. Preserve arrival order.",
+      "record_count": 11,
+      "recorded_s": 184.599,
+      "source": "e296c49ab4b8d55c87c5c725425e11ce916327bd",
+      "study": "Service order"
+    },
+    "recall": {
+      "control": "Fresh eight-code list, eight individual questions, then the list again",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/recall",
+      "inventory_sha256": "b205dbe9dffc1f06c3ece34b9772f7f1ae52d7749e89314a9dfdccf0900e4787",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Where can this engine retrieve an individual code on the four earlier documents?",
+      "rationale": "The shorter answer changes the task. It cannot replace the original score.",
+      "record_count": 10,
+      "recorded_s": 457.803,
+      "source": "2a00e24",
+      "study": "Single-station diagnostic"
+    },
+    "recall-fresh": {
+      "control": "Four predetermined station questions replayed from a clean process",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/recall-fresh",
+      "inventory_sha256": "34f535e5870f0391079e538e2fb4d58f16c96d93105a13971ad09008b9fc06ec",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can we replay one isolated question per document without reuse?",
+      "rationale": "The shorter answer changes the task. It cannot replace the original score.",
+      "record_count": 10,
+      "recorded_s": 211.684,
+      "source": "2a00e24",
+      "study": "Single-station diagnostic"
+    },
+    "rejected-profile": {
+      "control": "Clean dictionary reads",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/rejected-profile",
+      "inventory_sha256": "7274f90dff6afd0279b64f9da331c0f89c216106c628bbcd726ff977468da5e6",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can the original synchronized trace support a timing claim?",
+      "rationale": "The 8K monitor ended with an all-zero sample and the 32K diagnostic exceeded the memory budget.",
+      "record_count": 17,
+      "recorded_s": 132.851,
+      "source": "80ffa66",
+      "study": "GPU diagnostics"
+    },
+    "scale-first": {
+      "control": "Serial release and retained independent sessions",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/scale-first",
+      "inventory_sha256": "4f8e93f650ad67632f154ecb8258807502a1ea62319a436ebb598f7753f29253",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "How many independent branches can one prefix support?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 29,
+      "recorded_s": 518.112,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "scaling"
+    },
+    "scale-replace": {
+      "control": "Serial release and retained independent sessions",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/scale-replace",
+      "inventory_sha256": "895e295cd88d357922a719a805ddd7d85e098bdeff482b5d7db3d0b9d19c55d5",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "How many independent branches can one prefix support?",
+      "rationale": "Research scope only. Review timings, admission and task scores.",
+      "record_count": 27,
+      "recorded_s": 863.11,
+      "source": "a0098c2c276f643a6349b78feee8c539caf2c2b1",
+      "study": "scaling"
+    },
+    "short-v7": {
+      "control": "Six frozen 96-ID streams including one reasoning question with two templates",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/short-v7",
+      "inventory_sha256": "bec2b3e532b143d913df8bf03cdce3a619fe11366b449fa1a4613e49c492161a",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does a separately built default CLI preserve short answers?",
+      "rationale": "Behavior of the default CLI only. This does not exercise a restored project.",
+      "record_count": 4,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "heldout"
+    },
+    "square-01": {
+      "control": "Shared K16 panels with identical cooperative loads and 8 timing pairs per shape",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/square-01",
+      "inventory_sha256": "3c635d40cd1fb9d701dc6d69e43fe54166f26c22d0524622ed8f02ca000653c6",
+      "owner": "Performance",
+      "profile": "Synthetic Metal arithmetic or attention, no model loaded",
+      "question": "Does changing each group from a strip to a square improve projection rates enough?",
+      "rationale": "Four paired wins out of eight on each shape. The measured rates miss both thresholds.",
+      "record_count": 4,
+      "recorded_s": 0.699,
+      "source": "26faafd",
+      "study": "One-group square tile"
+    },
+    "stock-suite.json": {
+      "control": "Strict build and separate full kernel repeat",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/stock-suite.json",
+      "inventory_sha256": "f4d6278c0c0bf18df0d6b467876225e103e2ac4bc3aa0323ee9f1c1b898e7974",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Did every test run, including skipped model-dependent checks?",
+      "rationale": "Mixed-precision development layouts had differences. Keep them excluded.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "d6c41f70be2a48710fd28fd96dbdaaebe731f10f",
+      "study": "Stock suite"
+    },
+    "stock-v7.json": {
+      "control": "Strict build and separate full kernel repeat",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/stock-v7.json",
+      "inventory_sha256": "f788092b00d76b83d87e01636739c533d09ea9c83e48f5792840c4cce29a0ccf",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Did every test run, including skipped model-dependent checks?",
+      "rationale": "Mixed-precision development layouts had differences. Keep them excluded.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Stock suite"
+    },
+    "stock-v9.json": {
+      "control": "Strict build and separate full kernel repeat",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/stock-v9.json",
+      "inventory_sha256": "fdc619eff9756081728827b5c4b982a022ba394c63e926bc45a4958c23dc9782",
+      "owner": "Verification",
+      "profile": "Aligned Qwen3 models, standard Mac acceptance profile",
+      "question": "Did every test run, including skipped model-dependent checks?",
+      "rationale": "Mixed-precision development layouts had differences. Keep them excluded.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+      "study": "Stock suite"
+    },
+    "stop-32704": {
+      "control": "Same requests at 250 ms, FIFO versus first complete chunk, both orders",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/stop-32704",
+      "inventory_sha256": "35fa6fb27698bed07fe3d5361fb93f7b00cd37b99ececc34cb4c92087d05a859",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step with natural stop at first end marker or 64 IDs",
+      "question": "Does one private chat benefit from a prefill interruption when both agents stop normally?",
+      "rationale": "Both pairs improved chat within the completion and sampling budget. Widen the arrival study.",
+      "record_count": 13,
+      "recorded_s": 470.805,
+      "source": "0700549861b886b6cb0f85d0af74236e4a22a896",
+      "study": "Chat with natural stops"
+    },
+    "stop-8192": {
+      "control": "Same requests at 250 ms, FIFO versus first complete chunk, both orders",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/stop-8192",
+      "inventory_sha256": "51c95378a3eeb48aaf6e2b8355133b0cf06836c64d3aceae042d972cc874606c",
+      "owner": "Scheduling",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step with natural stop at first end marker or 64 IDs",
+      "question": "Does one private chat benefit from a prefill interruption when both agents stop normally?",
+      "rationale": "Both pairs improved chat within the completion and sampling budget. Widen the arrival study.",
+      "record_count": 13,
+      "recorded_s": 135.774,
+      "source": "0700549861b886b6cb0f85d0af74236e4a22a896",
+      "study": "Chat with natural stops"
+    },
+    "stream-check.json": {
+      "control": "Short direct controls and two agent interruptions",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/stream-check.json",
+      "inventory_sha256": "6aaaf641b1d1857fe8473df60f825c87409a3c0cfd6adb2f1231803fcb809c63",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can the host distinguish an intentional stop from cancelled private output?",
+      "rationale": "Six post-turn active cache checks passed in the probe. Offline replay verifies the saved receipt.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "625f87118665f65e4315b0594b01ecfc8264515f",
+      "study": "Project-only integration"
+    },
+    "tail-32704": {
+      "control": "Same dictionary, clean engine",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/tail-32704",
+      "inventory_sha256": "282118b6b8bc0a09846293b679862c85f57358dd8254fdcc5aa0a364ff3c91b5",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Where does the first read spend command time?",
+      "rationale": "One clean pair. Attribute work by command group and keep timing separate.",
+      "record_count": 12,
+      "recorded_s": 103.022,
+      "source": "059b1ef",
+      "study": "GPU commands"
+    },
+    "tail-8192": {
+      "control": "Same dictionary, clean engine",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/tail-8192",
+      "inventory_sha256": "d958b5d236e9e8105622b6d2de0b5c2d05b2b51ccc892b9e54ed78985b5931a5",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Where does the first read spend command time?",
+      "rationale": "One clean pair. Attribute work by command group and keep timing separate.",
+      "record_count": 11,
+      "recorded_s": 27.089,
+      "source": "059b1ef",
+      "study": "GPU commands"
+    },
+    "throughput.json": {
+      "control": "Bounded 39-layer profiles",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/throughput.json",
+      "inventory_sha256": "dcf2fc447951b91198e8fd4802f56cc8321dcbb7ca8ef7085f9750f8e98eeaaf",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Can one operation account for the gap?",
+      "rationale": "Even doubling projection and attention speed together falls short in the fixed-cost model.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "2fd6d14",
+      "study": "Operation count"
+    },
+    "v4-8192": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v4-8192",
+      "inventory_sha256": "48e1d40fb53ac0ae2b9c031a61f873d5fc963af6d2f45d099a63177e9a514ac8",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 40,
+      "recorded_s": 429.342,
+      "source": "d6c41f70be2a48710fd28fd96dbdaaebe731f10f",
+      "study": "Project session"
+    },
+    "v6-32704": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v6-32704",
+      "inventory_sha256": "4c3b611403d423407ede0076a207f5970525ef443bc3a74bcb8d327a93f0f846",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 20,
+      "recorded_s": 746.377,
+      "source": "f695179f547486f1b19a33ef092d4a17502773d3",
+      "study": "Project session"
+    },
+    "v6.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v6.registration.json",
+      "inventory_sha256": "a91205d5373059af508a89e83932acbaf4c5b4cd53fbb202f07c64c1f39f5ed3",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "8e7ce15e796e5d3ddd39f34b5c1df45f926b13f7c470c8ac49072e0950697488",
+      "study": "Model registration"
+    },
+    "v6.verified.json": {
+      "control": "Initial ten-file registration",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v6.verified.json",
+      "inventory_sha256": "b747c66e63f4100301e2685df7f8277c0c4858d31c9f5932305d604f5a2c48aa",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Did the live check repeat the registered input identities?",
+      "rationale": "3 phase plans. The receipt records an earlier live check. Offline review compares its counters and digests.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "8e7ce15e796e5d3ddd39f34b5c1df45f926b13f7c470c8ac49072e0950697488",
+      "study": "Post-run input check"
+    },
+    "v7-32704": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7-32704",
+      "inventory_sha256": "0759da4c31e597fa4651f6eeb3d68686f500ccaf2a16cee53f1d9d30670e0e14",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 73,
+      "recorded_s": 2725.84,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Project session"
+    },
+    "v7-8192": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7-8192",
+      "inventory_sha256": "88d119300078ee61257f94ed8718e22d08d9c36be78bc25db4dccb670edafccb",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 73,
+      "recorded_s": 754.132,
+      "source": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+      "study": "Project session"
+    },
+    "v7.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7.registration.json",
+      "inventory_sha256": "89cc2ffdd29644be2ff37584ddce4039d73ccec949cd65a5142efe360c6dc75a",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "5179c89b0c90068560e369575da3fd3976d90cc291a6e1da99779ff4f79e2616",
+      "study": "Model registration"
+    },
+    "v7.verified.json": {
+      "control": "Initial ten-file registration",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7.verified.json",
+      "inventory_sha256": "738229a3bbcb14056f94e3882ab00291af11083f1334c779006227981ff275b2",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Did the live check repeat the registered input identities?",
+      "rationale": "24 phase plans. The receipt records an earlier live check. Offline review compares its counters and digests.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "5179c89b0c90068560e369575da3fd3976d90cc291a6e1da99779ff4f79e2616",
+      "study": "Post-run input check"
+    },
+    "v7par.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7par.registration.json",
+      "inventory_sha256": "89060370bba35931a511f32700192368398a44b3147ebb709ce4a28fbee7d58b",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "01ce87ed1c5040ca00577d044c73a02644a412e3a5f361ec42255c38e8840923",
+      "study": "Model registration"
+    },
+    "v7par.verified.json": {
+      "control": "Initial ten-file registration",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v7par.verified.json",
+      "inventory_sha256": "6203df13190b504eab987bb55ed44f2c1883acd53b1231840fc0171e158cbdb5",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Did the live check repeat the registered input identities?",
+      "rationale": "0 phase plans. The receipt records an earlier live check. Offline review compares its counters and digests.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "01ce87ed1c5040ca00577d044c73a02644a412e3a5f361ec42255c38e8840923",
+      "study": "Post-run input check"
+    },
+    "v8.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v8.registration.json",
+      "inventory_sha256": "5aed5293fe8b265c8cc19d366e3076d773949b5dc04f016e6f20fe41cd49d4b0",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "f5bd06a2ed919783886fa2577ae93d8617f4cd5c9e18c575c8313f3571827ea7",
+      "study": "Model registration"
+    },
+    "v9-32704": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v9-32704",
+      "inventory_sha256": "2b61c90df0059a9b6f4cf013e7fd3671069714593889cbf5f6237aeb25df6e43",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 23,
+      "recorded_s": 846.765,
+      "source": "9cc8e663f5892e425babdfc1cde0001aa1d7c45b",
+      "study": "Project session"
+    },
+    "v9-8192": {
+      "control": "Same binary and input with no retained state",
+      "decision": "revise",
+      "device": "M5 Pro",
+      "evidence": "evidence/v9-8192",
+      "inventory_sha256": "a0234664c25cae08516bff7b63ddc86549b13bb1d23511a294669d1998f0abb9",
+      "owner": "Memory",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Do edit-safe reuse and separate private branches preserve fresh output?",
+      "rationale": "Inspect task failures independently. Synthetic controls cannot qualify a signed app.",
+      "record_count": 23,
+      "recorded_s": 247.882,
+      "source": "9cc8e663f5892e425babdfc1cde0001aa1d7c45b",
+      "study": "Project session"
+    },
+    "v9.registration.json": {
+      "control": "Frozen configuration and shards",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v9.registration.json",
+      "inventory_sha256": "ae9e87688e05ed291cffb6c6796fbd52e291bcb873256604369feb35b5f6cecb",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Are the ten checkpoint inputs bound to this probe?",
+      "rationale": "Registration documents input identity. Timed paths carry the executable digest.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "908e9788f6bcfe56c90278793e335b456c3271980d89766300fe8daaed732325",
+      "study": "Model registration"
+    },
+    "v9.verified.json": {
+      "control": "Initial ten-file registration",
+      "decision": "reference",
+      "device": "M5 Pro",
+      "evidence": "evidence/v9.verified.json",
+      "inventory_sha256": "3913d65140896de0613bce064bf0ea6bd311ad763f718110f5858afa187a1d5a",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Did the live check repeat the registered input identities?",
+      "rationale": "8 phase plans. The receipt records an earlier live check. Offline review compares its counters and digests.",
+      "record_count": 1,
+      "recorded_s": null,
+      "source": "908e9788f6bcfe56c90278793e335b456c3271980d89766300fe8daaed732325",
+      "study": "Post-run input check"
+    },
+    "vectors-32704": {
+      "control": "One layer with four sequential captures including slot replacement, two grids and native oracles",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/vectors-32704",
+      "inventory_sha256": "a2dbd31fd1f644aa595aec78c6ead3678c356aafa43802d624aee01d0af806c1",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does grouping improve a first decode step on captured model activations?",
+      "rationale": "GPU time excludes packing and execution of the rest of the model. Test scheduling separately.",
+      "record_count": 4,
+      "recorded_s": 74.974,
+      "source": "ffac8b6",
+      "study": "Captured attention"
+    },
+    "vectors-8192": {
+      "control": "One layer with four sequential captures including slot replacement, two grids and native oracles",
+      "decision": "continue",
+      "device": "M5 Pro",
+      "evidence": "evidence/vectors-8192",
+      "inventory_sha256": "4f37bbd8f27551f99e596e34910b14b3e44bd5eb5b62500ead9c7d4e0cb17edf",
+      "owner": "Performance",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does grouping improve a first decode step on captured model activations?",
+      "rationale": "GPU time excludes packing and execution of the rest of the model. Test scheduling separately.",
+      "record_count": 4,
+      "recorded_s": 26.82,
+      "source": "ffac8b6",
+      "study": "Captured attention"
+    },
+    "wording": {
+      "control": "Same length, positions and records in two archived and two unseen reads",
+      "decision": "retire",
+      "device": "M5 Pro",
+      "evidence": "evidence/wording",
+      "inventory_sha256": "f7db0c1abe015a1f78a1a7457067f1c4ea73631b40a3e397727ee22a8d6ff649",
+      "owner": "Verification",
+      "profile": "Qwen3-14B 4-bit 128K, 4-bit KV, 2,048 balanced step",
+      "question": "Does changing only the output instruction rescue long retrieval?",
+      "rationale": "Revised wording failed the held-out rule. Retain the original question and its scores.",
+      "record_count": 28,
+      "recorded_s": 433.267,
+      "source": "26cb413140d119b70871f3aba73aa5eedc656d2d",
+      "study": "wording"
+    }
+  },
+  "independent_checks": {
+    "battery_schedule": {
+      "8192": {
+        "archived_fields_correct": 15,
+        "candidate_pairs": 2,
+        "candidate_wins": 0,
+        "fields": 16,
+        "matched_candidate_audits": 1,
+        "matched_candidate_ids": 128,
+        "routes": {
+          "current": {
+            "mean_first_id_s": 8.030479771,
+            "peak_gib": 9.529679484665394,
+            "saved_vs_original_pct": 11.227312690370471
+          },
+          "matrix": {
+            "mean_first_id_s": 8.125976583,
+            "peak_gib": 9.530182980000973,
+            "saved_vs_original_pct": 10.17164617074896
+          },
+          "original": {
+            "mean_first_id_s": 9.0461154375,
+            "peak_gib": 9.500123165547848,
+            "saved_vs_original_pct": 0.0
+          }
+        },
+        "sixty_pct_target_s": 3.618446175,
+        "thirty_pct_target_s": 6.332280806249999
+      },
+      "32704": {
+        "archived_fields_correct": 4,
+        "candidate_pairs": 6,
+        "candidate_wins": 0,
+        "fields": 16,
+        "matched_candidate_audits": 3,
+        "matched_candidate_ids": 384,
+        "routes": {
+          "attention": {
+            "mean_first_id_s": 44.3869186245,
+            "peak_gib": 10.949494391679764,
+            "saved_vs_original_pct": 9.133610666337933
+          },
+          "combined": {
+            "mean_first_id_s": 44.461141042,
+            "peak_gib": 10.949784308671951,
+            "saved_vs_original_pct": 8.981666731168747
+          },
+          "current": {
+            "mean_first_id_s": 43.518528188,
+            "peak_gib": 10.957505255937576,
+            "saved_vs_original_pct": 10.911330452750045
+          },
+          "matrix": {
+            "mean_first_id_s": 43.7131392295,
+            "peak_gib": 10.957047514617443,
+            "saved_vs_original_pct": 10.512933735573826
+          },
+          "original": {
+            "mean_first_id_s": 48.8485555,
+            "peak_gib": 10.69130039960146,
+            "saved_vs_original_pct": 0.0
+          }
+        },
+        "sixty_pct_target_s": 19.539422200000004,
+        "thirty_pct_target_s": 34.19398885
+      }
+    },
+    "classic": {
+      "bounded": {
+        "comparisons": 4,
+        "evidence_sha256": "036a2df5fcd145adfb2ffe982b7dee2a6de56cd51b590fb2a1f044fe41109923",
+        "matched_ids": 256,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.880405792000001,
+              "fingerprint_s": 2.826485291,
+              "fresh_elapsed_s": 13.978922833,
+              "fresh_launch_visible_s": 11.523086000000001,
+              "launch_visible_s": 9.607397834,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-restart-00-0",
+              "same_power": true,
+              "saved_pct": 16.624784072599997,
+              "transfer_s": 0.056714459
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 8.069703833,
+              "fingerprint_s": 2.808560125,
+              "fresh_elapsed_s": 13.978922833,
+              "fresh_launch_visible_s": 11.523086000000001,
+              "launch_visible_s": 5.659066542000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-01-0",
+              "same_power": true,
+              "saved_pct": 50.889314355546766,
+              "transfer_s": 0.057831917000000004,
+              "two_visits_saved_pct": 19.459394479459192
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 8.070510708,
+              "fingerprint_s": 2.8098395000000003,
+              "fresh_elapsed_s": 11.935579625,
+              "fresh_launch_visible_s": 9.512793167,
+              "launch_visible_s": 5.662646167000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-02-0",
+              "same_power": true,
+              "saved_pct": 40.47335974208088,
+              "transfer_s": 0.057606166,
+              "two_visits_saved_pct": 12.551931246742454
+            },
+            {
+              "archive_bytes": 188746152,
+              "case": "edit_at",
+              "elapsed_s": 10.416834375,
+              "fingerprint_s": 2.809224833,
+              "fresh_elapsed_s": 12.289717375,
+              "fresh_launch_visible_s": 9.848343333,
+              "launch_visible_s": 7.997140875,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-restart-04-0",
+              "reused": 4096,
+              "route": "restored",
+              "run": "8192-restart-03-0",
+              "same_power": true,
+              "saved_pct": 18.797095058586745,
+              "transfer_s": 0.039798958,
+              "two_visits_saved_pct": 3.9858517229105828
+            }
+          ]
+        }
+      },
+      "prototype": {
+        "comparisons": 24,
+        "evidence_sha256": "b3fc87ff1b7a88ac2d5d2163cba48ac8bacd9b700e229a811d82eee8c830609c",
+        "matched_ids": 1536,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 17.543491250000002,
+              "fingerprint_s": 3.7773158330000003,
+              "fresh_elapsed_s": 11.585621708000001,
+              "fresh_launch_visible_s": 9.221413125,
+              "launch_visible_s": 10.545962166,
+              "operation": "save",
+              "power": "Battery Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-restart-00-0",
+              "same_power": true,
+              "saved_pct": -14.36384015166874,
+              "transfer_s": 0.152968125
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 9.8815445,
+              "fingerprint_s": 3.6509887500000002,
+              "fresh_elapsed_s": 11.585621708000001,
+              "fresh_launch_visible_s": 9.221413125,
+              "launch_visible_s": 6.688604334,
+              "operation": "restored",
+              "power": "Battery Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-01-0",
+              "same_power": true,
+              "saved_pct": 27.4666014488967,
+              "transfer_s": 0.07471504100000001,
+              "two_visits_saved_pct": -16.461070875739804
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 9.638917000000001,
+              "fingerprint_s": 3.699700292,
+              "fresh_elapsed_s": 11.730965042000001,
+              "fresh_launch_visible_s": 9.388100209000001,
+              "launch_visible_s": 6.731530708,
+              "operation": "restored",
+              "power": "Battery Power",
+              "reason": "",
+              "reference": "8192-controls-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-02-0",
+              "same_power": true,
+              "saved_pct": 28.29720009223221,
+              "transfer_s": 0.089067875,
+              "two_visits_saved_pct": -15.740172650635609
+            },
+            {
+              "archive_bytes": 188746152,
+              "case": "edit_at",
+              "elapsed_s": 12.275412291,
+              "fingerprint_s": 3.6921385000000004,
+              "fresh_elapsed_s": 13.506816791,
+              "fresh_launch_visible_s": 10.570520916,
+              "launch_visible_s": 9.219509458,
+              "operation": "restored",
+              "power": "Battery Power",
+              "reason": "",
+              "reference": "8192-restart-04-0",
+              "reused": 4096,
+              "route": "restored",
+              "run": "8192-restart-03-0",
+              "same_power": true,
+              "saved_pct": 12.780935478355193,
+              "transfer_s": 0.066271625,
+              "two_visits_saved_pct": -20.79269014548477
+            }
+          ]
+        }
+      },
+      "v4-8192": {
+        "comparisons": 35,
+        "evidence_sha256": "f701896a035a9a015f2ccf987e91838a2e1f5622230d7f50a7d7ee07543008f6",
+        "history": {
+          "cancellations": [
+            {
+              "peer": "8192-cancel-00-5",
+              "retry": "8192-cancel-00-6",
+              "returned": 0,
+              "stage": "prefill"
+            },
+            {
+              "peer": "8192-cancel-00-8",
+              "retry": "8192-cancel-00-9",
+              "returned": 4,
+              "stage": "decode"
+            }
+          ],
+          "default_limit_exceeded_at_recorded_state": [],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "agent_b": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "baseline": {
+              "common": 8192,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "changed_width": {
+              "common": 8136,
+              "eligible_end": 0,
+              "step": 1645
+            },
+            "chat": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 4097,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_at": {
+              "common": 4096,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_before": {
+              "common": 4095,
+              "eligible_end": 2048,
+              "step": 2048
+            },
+            "foreign_scope": {
+              "common": 8192,
+              "eligible_end": 0,
+              "step": 2048
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2048
+            }
+          },
+          "max_planned_kv_mib": 1260.0,
+          "measured_phases": [
+            "agents",
+            "cancel",
+            "controls",
+            "edits",
+            "isolation",
+            "restart",
+            "short"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 1
+        },
+        "matched_ids": 2240,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.443938417,
+              "fingerprint_s": 2.800800708,
+              "fresh_elapsed_s": 12.405174,
+              "fresh_launch_visible_s": 9.936581041,
+              "launch_visible_s": 9.23750475,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-restart-00-0",
+              "same_power": true,
+              "saved_pct": 7.035380561135618,
+              "transfer_s": 0.057383542
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 7.892837916,
+              "fingerprint_s": 2.7642252920000003,
+              "fresh_elapsed_s": 12.405174,
+              "fresh_launch_visible_s": 9.936581041,
+              "launch_visible_s": 5.520037666,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-01-0",
+              "same_power": true,
+              "saved_pct": 44.44731398834871,
+              "transfer_s": 0.061137125,
+              "two_visits_saved_pct": 10.642758161283528
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 7.906800041,
+              "fingerprint_s": 2.7738222500000003,
+              "fresh_elapsed_s": 12.003249667,
+              "fresh_launch_visible_s": 9.544010958000001,
+              "launch_visible_s": 5.531473500000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-02-0",
+              "same_power": true,
+              "saved_pct": 42.04246490975163,
+              "transfer_s": 0.06175725000000001,
+              "two_visits_saved_pct": 8.992466211282268
+            },
+            {
+              "archive_bytes": 188746152,
+              "case": "edit_at",
+              "elapsed_s": 10.151494167000001,
+              "fingerprint_s": 2.76424575,
+              "fresh_elapsed_s": 11.570471959,
+              "fresh_launch_visible_s": 9.191781917,
+              "launch_visible_s": 7.781794083,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-restart-04-0",
+              "reused": 4096,
+              "route": "restored",
+              "run": "8192-restart-03-0",
+              "same_power": true,
+              "saved_pct": 15.339657171285337,
+              "transfer_s": 0.042407,
+              "two_visits_saved_pct": -2.9114130038347508
+            }
+          ]
+        }
+      },
+      "v6-32704": {
+        "comparisons": 16,
+        "evidence_sha256": "16ef96739ee90d27ba54d45807afb24f991ae1107df6802007f6f7fa547a8aaf",
+        "history": {
+          "cancellations": [],
+          "default_limit_exceeded_at_recorded_state": [
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-1"
+            },
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-2"
+            },
+            {
+              "required_mib": 4432.5,
+              "run": "32704-agents-00-3"
+            }
+          ],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "agent_b": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "baseline": {
+              "common": 32704,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "changed_width": {
+              "common": 32648,
+              "eligible_end": 0,
+              "step": 2046
+            },
+            "chat": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 16353,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_at": {
+              "common": 16352,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_before": {
+              "common": 16351,
+              "eligible_end": 14308,
+              "step": 2044
+            },
+            "foreign_scope": {
+              "common": 32704,
+              "eligible_end": 0,
+              "step": 2044
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2044
+            }
+          },
+          "max_planned_kv_mib": 4432.5,
+          "measured_phases": [
+            "agents",
+            "controls",
+            "restart"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 0
+        },
+        "matched_ids": 1024,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 58.38167970800001,
+              "fingerprint_s": 3.328669208,
+              "fresh_elapsed_s": 52.624104083000006,
+              "fresh_launch_visible_s": 49.3009225,
+              "launch_visible_s": 50.717925333000004,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "32704-restart-00-0",
+              "same_power": true,
+              "saved_pct": -2.8741913155884813,
+              "transfer_s": 0.43731400000000004
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 12.298715792000001,
+              "fingerprint_s": 3.3401243750000003,
+              "fresh_elapsed_s": 52.624104083000006,
+              "fresh_launch_visible_s": 49.3009225,
+              "launch_visible_s": 8.460480084,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-01-0",
+              "same_power": true,
+              "saved_pct": 82.83910390520583,
+              "transfer_s": 0.44733262500000004,
+              "two_visits_saved_pct": 34.420267491842324
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "agent_a",
+              "elapsed_s": 12.401509542000001,
+              "fingerprint_s": 3.318271166,
+              "fresh_elapsed_s": 52.424818958,
+              "fresh_launch_visible_s": 49.03799120800001,
+              "launch_visible_s": 8.424411209,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-01-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-02-0",
+              "same_power": true,
+              "saved_pct": 82.82064374687181,
+              "transfer_s": 0.43740887500000003,
+              "two_visits_saved_pct": 34.28613612008227
+            },
+            {
+              "archive_bytes": 753509712,
+              "case": "edit_at",
+              "elapsed_s": 41.211393375,
+              "fingerprint_s": 3.2584431250000003,
+              "fresh_elapsed_s": 54.240978333,
+              "fresh_launch_visible_s": 50.82996145800001,
+              "launch_visible_s": 37.293866291,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-restart-04-0",
+              "reused": 16352,
+              "route": "restored",
+              "run": "32704-restart-03-0",
+              "same_power": true,
+              "saved_pct": 26.630150365517522,
+              "transfer_s": 0.206773334,
+              "two_visits_saved_pct": 7.518814752540859
+            }
+          ]
+        }
+      },
+      "v7-32704": {
+        "comparisons": 54,
+        "evidence_sha256": "57c93cb309479c778932a752f3029b86e02de36910e4a940b708dd1ae17d1f9f",
+        "history": {
+          "cancellations": [
+            {
+              "peer": "32704-cancel-00-5",
+              "retry": "32704-cancel-00-6",
+              "returned": 0,
+              "stage": "prefill"
+            },
+            {
+              "peer": "32704-cancel-00-8",
+              "retry": "32704-cancel-00-9",
+              "returned": 4,
+              "stage": "decode"
+            }
+          ],
+          "default_limit_exceeded_at_recorded_state": [
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-1"
+            },
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-2"
+            },
+            {
+              "required_mib": 4432.5,
+              "run": "32704-agents-00-3"
+            },
+            {
+              "required_mib": 3037.5,
+              "run": "32704-edits-04-2"
+            },
+            {
+              "required_mib": 2947.5,
+              "run": "32704-edits-04-3"
+            },
+            {
+              "required_mib": 3667.5,
+              "run": "32704-edits-04-4"
+            },
+            {
+              "required_mib": 2992.5,
+              "run": "32704-isolation-03-3"
+            },
+            {
+              "required_mib": 2992.5,
+              "run": "32704-reverse-02-1"
+            },
+            {
+              "required_mib": 4432.5,
+              "run": "32704-reverse-02-2"
+            },
+            {
+              "required_mib": 4432.5,
+              "run": "32704-reverse-02-3"
+            }
+          ],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "agent_b": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "baseline": {
+              "common": 32704,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "changed_width": {
+              "common": 32648,
+              "eligible_end": 0,
+              "step": 2046
+            },
+            "chat": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 16353,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_at": {
+              "common": 16352,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_before": {
+              "common": 16351,
+              "eligible_end": 14308,
+              "step": 2044
+            },
+            "foreign_scope": {
+              "common": 32704,
+              "eligible_end": 0,
+              "step": 2044
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2044
+            }
+          },
+          "max_planned_kv_mib": 4432.5,
+          "measured_phases": [
+            "agents",
+            "cancel",
+            "controls",
+            "edits",
+            "isolation",
+            "miss",
+            "repeat",
+            "restart",
+            "reverse",
+            "short"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 1
+        },
+        "matched_ids": 3456,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "miss": [
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 55.514485500000006,
+              "fingerprint_s": 2.7911018750000003,
+              "fresh_elapsed_s": 60.459601625000005,
+              "fresh_launch_visible_s": 57.073674625,
+              "launch_visible_s": 49.138661250000006,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "32704-miss-00-0",
+              "same_power": true,
+              "saved_pct": 13.9031058139092,
+              "transfer_s": 0.270395417
+            },
+            {
+              "archive_bytes": 52,
+              "case": "changed_width",
+              "elapsed_s": 55.319750750000004,
+              "fingerprint_s": 2.734811,
+              "fresh_elapsed_s": 52.170707583,
+              "fresh_launch_visible_s": 48.81951316600001,
+              "launch_visible_s": 51.973026375,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "no compatible prefix",
+              "reference": "32704-edits-03-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "32704-miss-01-0",
+              "same_power": true,
+              "saved_pct": -6.45953432242794,
+              "transfer_s": 0.000294875,
+              "two_visits_saved_pct": 1.6394742210590785
+            },
+            {
+              "archive_bytes": null,
+              "case": "agent_a",
+              "elapsed_s": 55.506558500000004,
+              "fingerprint_s": 2.7868360830000003,
+              "fresh_elapsed_s": 61.947147542,
+              "fresh_launch_visible_s": 58.468665292000004,
+              "launch_visible_s": 52.159683542,
+              "operation": "damaged",
+              "power": "AC Power",
+              "reason": "archive unavailable or rejected",
+              "reference": "32704-controls-01-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "32704-miss-02-0",
+              "same_power": true,
+              "saved_pct": 10.790363895758759,
+              "transfer_s": 0.297242125,
+              "two_visits_saved_pct": 9.46292934955002
+            },
+            {
+              "archive_bytes": null,
+              "case": "agent_a",
+              "elapsed_s": 55.224804583,
+              "fingerprint_s": 2.778850458,
+              "fresh_elapsed_s": 61.947147542,
+              "fresh_launch_visible_s": 58.468665292000004,
+              "launch_visible_s": 51.824766041000004,
+              "operation": "absent",
+              "power": "AC Power",
+              "reason": "archive unavailable or rejected",
+              "reference": "32704-controls-01-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "32704-miss-03-0",
+              "same_power": true,
+              "saved_pct": 11.363179265029421,
+              "transfer_s": 0.000128125,
+              "two_visits_saved_pct": 9.744542383761434
+            }
+          ],
+          "repeat": [
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 55.983641083,
+              "fingerprint_s": 2.796357458,
+              "fresh_elapsed_s": 60.459601625000005,
+              "fresh_launch_visible_s": 57.073674625,
+              "launch_visible_s": 49.572955916000005,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "32704-repeat-00-0",
+              "same_power": true,
+              "saved_pct": 13.142168886589356,
+              "transfer_s": 0.273369167
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "agent_a",
+              "elapsed_s": 10.806450750000002,
+              "fingerprint_s": 2.782045833,
+              "fresh_elapsed_s": 52.495980667000005,
+              "fresh_launch_visible_s": 49.196028084000005,
+              "launch_visible_s": 7.4405501670000005,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-repeat-01-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-repeat-02-0",
+              "same_power": true,
+              "saved_pct": 84.87570957091171,
+              "transfer_s": 0.293337834,
+              "two_visits_saved_pct": 42.16056994217923
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "agent_b",
+              "elapsed_s": 10.755788667000001,
+              "fingerprint_s": 2.7490409170000003,
+              "fresh_elapsed_s": 52.19798475,
+              "fresh_launch_visible_s": 48.882244417,
+              "launch_visible_s": 7.401607875000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-repeat-04-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-repeat-03-0",
+              "same_power": true,
+              "saved_pct": 84.85828962381706,
+              "transfer_s": 0.2937725,
+              "two_visits_saved_pct": 42.03020046538022
+            }
+          ],
+          "restart": [
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 55.62642675,
+              "fingerprint_s": 2.8022058750000003,
+              "fresh_elapsed_s": 60.459601625000005,
+              "fresh_launch_visible_s": 57.073674625,
+              "launch_visible_s": 49.15760875,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "32704-restart-00-0",
+              "same_power": true,
+              "saved_pct": 13.869907495902712,
+              "transfer_s": 0.31849391600000004
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 10.741616708,
+              "fingerprint_s": 2.7420461250000003,
+              "fresh_elapsed_s": 60.459601625000005,
+              "fresh_launch_visible_s": 57.073674625,
+              "launch_visible_s": 7.410871291,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-01-0",
+              "same_power": true,
+              "saved_pct": 87.01525468669611,
+              "transfer_s": 0.303256208,
+              "two_visits_saved_pct": 46.36642485238303
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "agent_a",
+              "elapsed_s": 11.19835375,
+              "fingerprint_s": 2.88405375,
+              "fresh_elapsed_s": 61.947147542,
+              "fresh_launch_visible_s": 58.468665292000004,
+              "launch_visible_s": 7.643746000000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-01-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-02-0",
+              "same_power": true,
+              "saved_pct": 86.92676502563184,
+              "transfer_s": 0.36055312500000003,
+              "two_visits_saved_pct": 46.79971852767666
+            },
+            {
+              "archive_bytes": 753509712,
+              "case": "edit_at",
+              "elapsed_s": 35.165096125000005,
+              "fingerprint_s": 2.733531375,
+              "fresh_elapsed_s": 52.126240083000006,
+              "fresh_launch_visible_s": 48.77281725,
+              "launch_visible_s": 31.730864208,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-restart-04-0",
+              "reused": 16352,
+              "route": "restored",
+              "run": "32704-restart-03-0",
+              "same_power": true,
+              "saved_pct": 34.94149816002273,
+              "transfer_s": 0.16367129200000002,
+              "two_visits_saved_pct": 20.026223114250353
+            }
+          ]
+        }
+      },
+      "v7-8192": {
+        "comparisons": 54,
+        "evidence_sha256": "64afa3289c490647ce07b990a2009eee556ced35cbb0ba485b0073bfd94d9e71",
+        "history": {
+          "cancellations": [
+            {
+              "peer": "8192-cancel-00-5",
+              "retry": "8192-cancel-00-6",
+              "returned": 0,
+              "stage": "prefill"
+            },
+            {
+              "peer": "8192-cancel-00-8",
+              "retry": "8192-cancel-00-9",
+              "returned": 4,
+              "stage": "decode"
+            }
+          ],
+          "default_limit_exceeded_at_recorded_state": [],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "agent_b": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "baseline": {
+              "common": 8192,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "changed_width": {
+              "common": 8136,
+              "eligible_end": 0,
+              "step": 1645
+            },
+            "chat": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 4097,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_at": {
+              "common": 4096,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_before": {
+              "common": 4095,
+              "eligible_end": 2048,
+              "step": 2048
+            },
+            "foreign_scope": {
+              "common": 8192,
+              "eligible_end": 0,
+              "step": 2048
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2048
+            }
+          },
+          "max_planned_kv_mib": 1260.0,
+          "measured_phases": [
+            "agents",
+            "cancel",
+            "controls",
+            "edits",
+            "isolation",
+            "miss",
+            "repeat",
+            "restart",
+            "reverse",
+            "short"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 1
+        },
+        "matched_ids": 3456,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "miss": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.251866542,
+              "fingerprint_s": 2.634340834,
+              "fresh_elapsed_s": 13.265589625,
+              "fresh_launch_visible_s": 10.93738575,
+              "launch_visible_s": 9.230984833,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-miss-00-0",
+              "same_power": true,
+              "saved_pct": 15.601542781829746,
+              "transfer_s": 0.056760542000000004
+            },
+            {
+              "archive_bytes": 52,
+              "case": "changed_width",
+              "elapsed_s": 14.451411583,
+              "fingerprint_s": 2.619349041,
+              "fresh_elapsed_s": 12.118994292,
+              "fresh_launch_visible_s": 9.70686925,
+              "launch_visible_s": 12.050828667000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "no compatible prefix",
+              "reference": "8192-edits-03-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "8192-miss-01-0",
+              "same_power": true,
+              "saved_pct": -24.147429584466696,
+              "transfer_s": 0.00030612500000000003,
+              "two_visits_saved_pct": -14.496647277162666
+            },
+            {
+              "archive_bytes": null,
+              "case": "agent_a",
+              "elapsed_s": 14.365140250000001,
+              "fingerprint_s": 2.711528125,
+              "fresh_elapsed_s": 11.514317708,
+              "fresh_launch_visible_s": 9.186771291000001,
+              "launch_visible_s": 12.006402875000001,
+              "operation": "damaged",
+              "power": "AC Power",
+              "reason": "archive unavailable or rejected",
+              "reference": "8192-controls-01-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "8192-miss-02-0",
+              "same_power": true,
+              "saved_pct": -30.692301949024326,
+              "transfer_s": 0.06265316700000001,
+              "two_visits_saved_pct": -16.951039203578055
+            },
+            {
+              "archive_bytes": null,
+              "case": "agent_a",
+              "elapsed_s": 14.402166041000001,
+              "fingerprint_s": 2.762117666,
+              "fresh_elapsed_s": 11.514317708,
+              "fresh_launch_visible_s": 9.186771291000001,
+              "launch_visible_s": 12.019691583,
+              "operation": "absent",
+              "power": "AC Power",
+              "reason": "archive unavailable or rejected",
+              "reference": "8192-controls-01-0",
+              "reused": 0,
+              "route": "fallback",
+              "run": "8192-miss-03-0",
+              "same_power": true,
+              "saved_pct": -30.836952420654296,
+              "transfer_s": 0.000138791,
+              "two_visits_saved_pct": -17.010225442609727
+            }
+          ],
+          "repeat": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.393214875000002,
+              "fingerprint_s": 2.764588917,
+              "fresh_elapsed_s": 13.265589625,
+              "fresh_launch_visible_s": 10.93738575,
+              "launch_visible_s": 9.229345875000002,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-repeat-00-0",
+              "same_power": true,
+              "saved_pct": 15.616527697215021,
+              "transfer_s": 0.059162458
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 7.844654333,
+              "fingerprint_s": 2.742591542,
+              "fresh_elapsed_s": 11.575973708000001,
+              "fresh_launch_visible_s": 9.183422499999999,
+              "launch_visible_s": 5.5014822500000005,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-repeat-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-repeat-02-0",
+              "same_power": true,
+              "saved_pct": 40.09333393949803,
+              "transfer_s": 0.060787709,
+              "two_visits_saved_pct": 11.378295783249303
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_b",
+              "elapsed_s": 7.818900667,
+              "fingerprint_s": 2.711265166,
+              "fresh_elapsed_s": 11.52898625,
+              "fresh_launch_visible_s": 9.187624708,
+              "launch_visible_s": 5.461223625000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-repeat-04-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-repeat-03-0",
+              "same_power": true,
+              "saved_pct": 40.558917037123706,
+              "transfer_s": 0.060450708000000006,
+              "two_visits_saved_pct": 11.574181738338096
+            }
+          ],
+          "restart": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.477007708,
+              "fingerprint_s": 2.8020720420000003,
+              "fresh_elapsed_s": 13.265589625,
+              "fresh_launch_visible_s": 10.93738575,
+              "launch_visible_s": 9.275422208,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-restart-00-0",
+              "same_power": true,
+              "saved_pct": 15.195253966424293,
+              "transfer_s": 0.056341792
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 7.908595042000001,
+              "fingerprint_s": 2.7825272500000002,
+              "fresh_elapsed_s": 13.265589625,
+              "fresh_launch_visible_s": 10.93738575,
+              "launch_visible_s": 5.535617834,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-01-0",
+              "same_power": true,
+              "saved_pct": 49.38810826892524,
+              "transfer_s": 0.059220458000000004,
+              "two_visits_saved_pct": 17.31336651000497
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 7.955985958,
+              "fingerprint_s": 2.81414475,
+              "fresh_elapsed_s": 11.514317708,
+              "fresh_launch_visible_s": 9.186771291000001,
+              "launch_visible_s": 5.575004042,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-02-0",
+              "same_power": true,
+              "saved_pct": 39.31487063946329,
+              "transfer_s": 0.058261667,
+              "two_visits_saved_pct": 10.690854182240894
+            },
+            {
+              "archive_bytes": 188746152,
+              "case": "edit_at",
+              "elapsed_s": 10.160548292000001,
+              "fingerprint_s": 2.7730011660000002,
+              "fresh_elapsed_s": 11.953059334,
+              "fresh_launch_visible_s": 9.551964417,
+              "launch_visible_s": 7.795589250000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-restart-04-0",
+              "reused": 4096,
+              "route": "restored",
+              "run": "8192-restart-03-0",
+              "same_power": true,
+              "saved_pct": 18.38758071453984,
+              "transfer_s": 0.040612541,
+              "two_visits_saved_pct": 2.3883238448648036
+            }
+          ]
+        }
+      },
+      "v9-32704": {
+        "comparisons": 24,
+        "evidence_sha256": "0cc811ba3445112fb1530367d60ae6fa1646c06063d5375fc1e90a772ad2bf68",
+        "history": {
+          "cancellations": [
+            {
+              "peer": "32704-cancel-00-5",
+              "retry": "32704-cancel-00-6",
+              "returned": 0,
+              "stage": "prefill"
+            },
+            {
+              "peer": "32704-cancel-00-8",
+              "retry": "32704-cancel-00-9",
+              "returned": 4,
+              "stage": "decode"
+            }
+          ],
+          "default_limit_exceeded_at_recorded_state": [
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-1"
+            },
+            {
+              "required_mib": 2992.5,
+              "run": "32704-agents-00-2"
+            },
+            {
+              "required_mib": 4432.5,
+              "run": "32704-agents-00-3"
+            }
+          ],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "agent_b": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "baseline": {
+              "common": 32704,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "changed_width": {
+              "common": 32648,
+              "eligible_end": 0,
+              "step": 2046
+            },
+            "chat": {
+              "common": 30660,
+              "eligible_end": 30660,
+              "step": 2044
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 16353,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_at": {
+              "common": 16352,
+              "eligible_end": 16352,
+              "step": 2044
+            },
+            "edit_before": {
+              "common": 16351,
+              "eligible_end": 14308,
+              "step": 2044
+            },
+            "foreign_scope": {
+              "common": 32704,
+              "eligible_end": 0,
+              "step": 2044
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2044
+            }
+          },
+          "max_planned_kv_mib": 4432.5,
+          "measured_phases": [
+            "agents",
+            "cancel",
+            "controls",
+            "restart"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 0
+        },
+        "matched_ids": 1536,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 56.239890416,
+              "fingerprint_s": 2.801709208,
+              "fresh_elapsed_s": 53.226213042000005,
+              "fresh_launch_visible_s": 49.914646375000004,
+              "launch_visible_s": 49.79214470800001,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "32704-restart-00-0",
+              "same_power": true,
+              "saved_pct": 0.24542228763810847,
+              "transfer_s": 0.315577875
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "baseline",
+              "elapsed_s": 10.761045709000001,
+              "fingerprint_s": 2.7671154170000003,
+              "fresh_elapsed_s": 53.226213042000005,
+              "fresh_launch_visible_s": 49.914646375000004,
+              "launch_visible_s": 7.417106042,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-00-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-01-0",
+              "same_power": true,
+              "saved_pct": 85.14042153824634,
+              "transfer_s": 0.28904425,
+              "two_visits_saved_pct": 38.28149501776611
+            },
+            {
+              "archive_bytes": 1412830552,
+              "case": "agent_a",
+              "elapsed_s": 10.767957334,
+              "fingerprint_s": 2.760572458,
+              "fresh_elapsed_s": 52.0636425,
+              "fresh_launch_visible_s": 48.71765325,
+              "launch_visible_s": 7.405674084000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-controls-01-0",
+              "reused": 30660,
+              "route": "restored",
+              "run": "32704-restart-02-0",
+              "same_power": true,
+              "saved_pct": 84.79878731843472,
+              "transfer_s": 0.28927562500000004,
+              "two_visits_saved_pct": 37.568029529409195
+            },
+            {
+              "archive_bytes": 753509712,
+              "case": "edit_at",
+              "elapsed_s": 35.012799167000004,
+              "fingerprint_s": 2.747676625,
+              "fresh_elapsed_s": 52.022793792,
+              "fresh_launch_visible_s": 48.674900917,
+              "launch_visible_s": 31.657661084,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "32704-restart-04-0",
+              "reused": 16352,
+              "route": "restored",
+              "run": "32704-restart-03-0",
+              "same_power": true,
+              "saved_pct": 34.96101586733098,
+              "transfer_s": 0.15555058300000002,
+              "two_visits_saved_pct": 13.742305569529256
+            }
+          ]
+        }
+      },
+      "v9-8192": {
+        "comparisons": 24,
+        "evidence_sha256": "7f30aa3c43da282e3fbbbd0644cc2c67cd634ceba4c16dc07bcf3a1d1d5ef8f7",
+        "history": {
+          "cancellations": [
+            {
+              "peer": "8192-cancel-00-5",
+              "retry": "8192-cancel-00-6",
+              "returned": 0,
+              "stage": "prefill"
+            },
+            {
+              "peer": "8192-cancel-00-8",
+              "retry": "8192-cancel-00-9",
+              "returned": 4,
+              "stage": "decode"
+            }
+          ],
+          "default_limit_exceeded_at_recorded_state": [],
+          "fixture_intervals": {
+            "agent_a": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "agent_b": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "baseline": {
+              "common": 8192,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "changed_width": {
+              "common": 8136,
+              "eligible_end": 0,
+              "step": 1645
+            },
+            "chat": {
+              "common": 6144,
+              "eligible_end": 6144,
+              "step": 2048
+            },
+            "chat_short": {
+              "common": 3,
+              "eligible_end": 0,
+              "step": 0
+            },
+            "edit_after": {
+              "common": 4097,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_at": {
+              "common": 4096,
+              "eligible_end": 4096,
+              "step": 2048
+            },
+            "edit_before": {
+              "common": 4095,
+              "eligible_end": 2048,
+              "step": 2048
+            },
+            "foreign_scope": {
+              "common": 8192,
+              "eligible_end": 0,
+              "step": 2048
+            },
+            "unrelated": {
+              "common": 5,
+              "eligible_end": 0,
+              "step": 2048
+            }
+          },
+          "max_planned_kv_mib": 1260.0,
+          "measured_phases": [
+            "agents",
+            "cancel",
+            "controls",
+            "restart"
+          ],
+          "scope": "Intervals against baseline include unmeasured cases. Only decisions reflect completed non-fresh turns. Denial and preservation flags come from the probe. Private KV contents and storage side effects are unavailable. KV admission assumes a 16 KiB page and 2,560 reserved chat rows at each recorded state.",
+          "scope_rejections": 0
+        },
+        "matched_ids": 1536,
+        "private_present": {
+          "agent_a": true,
+          "agent_b": true,
+          "baseline": true,
+          "chat": true
+        },
+        "restart_visits": {
+          "restart": [
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 14.399486959,
+              "fingerprint_s": 2.7814363330000003,
+              "fresh_elapsed_s": 11.564934125,
+              "fresh_launch_visible_s": 9.189052250000001,
+              "launch_visible_s": 9.22663925,
+              "operation": "save",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 0,
+              "route": "shared",
+              "run": "8192-restart-00-0",
+              "same_power": true,
+              "saved_pct": -0.4090410956146151,
+              "transfer_s": 0.058061208
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "baseline",
+              "elapsed_s": 7.8669516250000004,
+              "fingerprint_s": 2.7617553750000003,
+              "fresh_elapsed_s": 11.564934125,
+              "fresh_launch_visible_s": 9.189052250000001,
+              "launch_visible_s": 5.514456458000001,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-00-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-01-0",
+              "same_power": true,
+              "saved_pct": 39.98884424669584,
+              "transfer_s": 0.061123542,
+              "two_visits_saved_pct": 4.047622190847666
+            },
+            {
+              "archive_bytes": 283119112,
+              "case": "agent_a",
+              "elapsed_s": 7.828742167000001,
+              "fingerprint_s": 2.729570083,
+              "fresh_elapsed_s": 11.637704750000001,
+              "fresh_launch_visible_s": 9.237369708,
+              "launch_visible_s": 5.483516625,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-controls-01-0",
+              "reused": 6144,
+              "route": "restored",
+              "run": "8192-restart-02-0",
+              "same_power": true,
+              "saved_pct": 40.637683687695045,
+              "transfer_s": 0.06134070900000001,
+              "two_visits_saved_pct": 4.419223257097393
+            },
+            {
+              "archive_bytes": 188746152,
+              "case": "edit_at",
+              "elapsed_s": 10.145530292,
+              "fingerprint_s": 2.7383789170000004,
+              "fresh_elapsed_s": 11.577534375,
+              "fresh_launch_visible_s": 9.189583708,
+              "launch_visible_s": 7.752849375,
+              "operation": "restored",
+              "power": "AC Power",
+              "reason": "",
+              "reference": "8192-restart-04-0",
+              "reused": 4096,
+              "route": "restored",
+              "run": "8192-restart-03-0",
+              "same_power": true,
+              "saved_pct": 15.634378864727571,
+              "transfer_s": 0.041516917,
+              "two_visits_saved_pct": -6.735008311190183
+            }
+          ]
+        }
+      }
+    },
+    "prior_backends": {
+      "documents": 8,
+      "plan_sha256": "6e0f908177b19f3bf200540ab47a1242db817ffb34b14c1ffc56f863581dd505",
+      "predictions": 2048,
+      "totals": {
+        "llama": {
+          "exact": 4,
+          "fastest": 0,
+          "legacy": 37,
+          "long_s": 85.83294731225,
+          "positional": 37,
+          "short_s": 13.97334209375
+        },
+        "mlx": {
+          "exact": 0,
+          "fastest": 0,
+          "legacy": 24,
+          "long_s": 76.72569860375,
+          "positional": 27,
+          "short_s": 11.90541134375
+        },
+        "original": {
+          "exact": 2,
+          "fastest": 8,
+          "legacy": 23,
+          "long_s": 49.135890291500004,
+          "positional": 28,
+          "short_s": 9.1363547605
+        },
+        "os": {
+          "exact": 2,
+          "fastest": 0,
+          "legacy": 28,
+          "long_s": 222.260244781,
+          "positional": 28,
+          "short_s": 39.669159844
+        }
+      },
+      "trial_count": 32
+    }
+  },
+  "inventory_files": 1398,
+  "observed_seconds": 26167.604,
+  "release_qualified": false,
+  "schema": 1,
+  "timing_scope": "Recorded process or trial durations, deduplicated by raw trace. Excludes queue waits, builds, regression suite, unclocked synthetic studies, model provisioning and outside work. Not billing time."
+}

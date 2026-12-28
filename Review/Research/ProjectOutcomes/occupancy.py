@@ -1,0 +1,77 @@
+"""Account for recorded M5 processes, without counting waits or attributing GPU busy time."""
+from collections import defaultdict
+from math import isfinite
+import re
+
+
+def need(test,reason):
+    if not test:
+        raise ValueError(reason)
+
+
+def summarize(kind,files,read):
+    windows=[]
+    unattributed=[]
+    def record(start,end,elapsed):
+        need(all(type(v) is int for v in (start,end,elapsed)) and 0<start<end and elapsed>0,"invalid clock")
+        windows.append((start,end,elapsed))
+    for path in sorted(files):
+        if kind=="follow-up" and path=="rows.jsonl":
+            rows=read(path)
+            need(len(rows)==3,"incomplete follow-up clock")
+            for row in rows:
+                a,b=row["start"],row["end"]
+                record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
+        elif path=="records/clock.json":
+            d=read(path)
+            elapsed=d["elapsed_ns"]
+            need(type(elapsed) is int and elapsed>0,"invalid block time")
+            unattributed.append(elapsed)
+        elif kind=="ac" and path.startswith("records/") and path!="records/plan.json":
+            c=read(path)["clock"]
+            record(round(c["start_unix"]*1e9),round(c["end_unix"]*1e9),
+                   round((c["end_uptime_s"]-c["start_uptime_s"])*1e9))
+        elif path=="trace.json" or re.fullmatch(r"[0-9]{2,3}\.json",path):
+            r=read(path)
+            record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
+        elif path.endswith(".trace.json"):
+            r=read(path)
+            # An attempted launch may have failed before the sampler returned.
+            if "failed_phase" in r:
+                continue
+            need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
+            record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
+    need(len(unattributed)<=1 and not (unattributed and windows),"mixed process clocks")
+    if kind in ("device","lookup","overlap","producers","merge","shuffle"):
+        need(len(unattributed)==1,"missing block time")
+    return dict(windows=windows,undated_ns=unattributed)
+
+
+def combine(bank):
+    dated=[]
+    undated=[]
+    groups=defaultdict(lambda:[0,0])
+    for name,(kind,s,_) in bank.items():
+        if "occupancy" not in s:
+            continue
+        sample=s["occupancy"]
+        category=("Standard decode probes" if kind in ("merge","shuffle") else
+                  "Standard follow-up probes" if kind=="follow-up" else
+                  "Matrix probes" if kind in ("device","lookup","overlap","producers") else
+                  "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check") else
+                  "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
+                    "fast-k32","matched-history","native-width","positions","panel","query","intervention")
+                  else "Chat and agent tests")
+        for start,end,ns in sample["windows"]:
+            dated.append((start,end,name,ns))
+            groups[category][0]+=1
+            groups[category][1]+=ns
+        for ns in sample["undated_ns"]:
+            undated.append(ns)
+            groups[category][0]+=1
+            groups[category][1]+=ns
+    dated.sort()
+    for a,b in zip(dated,dated[1:]):
+        need(b[0]>=a[1],"overlapping measured processes "+a[2]+" and "+b[2])
+    total=sum(t[3] for t in dated)+sum(undated)
+    return dict(groups=dict(sorted(groups.items())),dated=len(dated),undated=len(undated),total_ns=total)

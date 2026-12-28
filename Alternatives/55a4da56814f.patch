@@ -1,0 +1,1103 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 52de5a5083399950e7a519504616b17db3d37fd5..a20acd5b16e4419167cfe366f8d088e777027f73 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -253,6 +253,9 @@ package final class ProjectReader {
+     private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+     private var project: ProjectMapping?
+     private var branches: [Int: ProjectBranch] = [:]
++    #if OS_PROJECT_BOUNDARIES
++    private(set) var promptGates: PromptGates?
++    #endif
+     #if OS_PROJECT_LIVE
+     private var liveInbox: LiveInbox?
+     private var liveBudget: ((OscProjectBudgetInput, OscProjectBudget, Bool) -> Void)?
+@@ -278,6 +281,12 @@ package final class ProjectReader {
+         tokenizer = try await AutoTokenizer.from(modelFolder: directory)
+         model = try await native.promptModel(directory)
+         guard model is Qwen3Model else { throw EngineError("Expected extended Qwen3-14B") }
++        #if OS_PROJECT_BOUNDARIES
++        if try PromptArm.selection.get() == .fine {
++            guard authorization != nil else { throw LiveError.unbound }
++            promptGates = try PromptGates(model: model, native: native)
++        }
++        #endif
+         if let authorization {
+             try authorization.validate()
+             let pinned = authorization.shards
+@@ -629,17 +638,51 @@ package final class ProjectReader {
+         var lastService = matched
+ 
+         #if OS_PROJECT_LIVE
++        #if OS_PROJECT_BOUNDARIES
++        var firstChunk: FirstPromptChunk?
++        // The nested private turn must never release its parent's graph.
++        defer { if firstChunk != nil { promptGates?.abandon(slot: agent) } }
++        func liveGraph(_ part: ProjectTail, _ range: Range<Int>) throws {
++            func forward() {
++                withPreparedCache(part.layers, lengths: input.text.sequenceLengths) {
++                    _ = self.model(input.text[.newAxis, range], cache: part.layers, state: nil)
++                }
++            }
++            guard let firstChunk, range.lowerBound == firstChunk.start, let promptGates else {
++                forward()
++                return
++            }
++            guard range.upperBound == firstChunk.end, part.layers.count == 40,
++                  part.layers.allSatisfy({ $0.offset == firstChunk.start }) else { throw LiveError.boundary }
++            try promptGates.build(firstChunk, forward)
++        }
++        #endif
+         if case .live(let pass, let job) = serviceChat, agent != 2 {
+             guard spec.authorized == job.shareable, creating || matched == job.shareable,
+                   pass.inbox.open(job, matched: matched, step: spec.width, reserved: reserved)
+             else { throw CancellationError() }
+             #if OS_PROJECT_DYNAMIC
+             if pass.dynamicTrace != nil { try pass.inbox.requirePromptPoll(job) }
++            #if OS_PROJECT_BOUNDARIES
++            if promptGates != nil {
++                let chunk = try FirstPromptChunk(slot: agent, n: prompt.count, matched: matched,
++                                                 width: spec.width, cap: spec.authorized)
++                try pass.inbox.beginBoundaries(job, chunk: chunk)
++                firstChunk = chunk
++            }
++            #endif
+             #endif
+         }
+         func liveOpportunity(_ pass: LivePass, _ job: LiveJob, end: Int, layer: Int) throws {
+             try checkpoint()
++            #if OS_PROJECT_BOUNDARIES
++            let fine = promptGates?.applies(slot: agent, end: end) == true
++            if fine { try promptGates?.evaluated(layer) }
++            #endif
+             let (event, ticket) = try pass.inbox.poll(job, rows: end, layer: layer)
++            #if OS_PROJECT_BOUNDARIES
++            if fine, let ticket { try promptGates?.take(ticket, at: layer) }
++            #endif
+             pass.polls.append(event)
+             try pass.observe(job, .polled(event))
+             if let ticket {
+@@ -652,11 +695,33 @@ package final class ProjectReader {
+         }
+         func liveLayers(_ part: ProjectTail, end: Int, pass: LivePass, job: LiveJob) throws {
+             guard part.layers.count == 40 else { throw LiveError.boundary }
++            #if OS_PROJECT_BOUNDARIES
++            let fine = promptGates?.applies(slot: agent, end: end) == true
++            if fine {
++                try checkpoint()
++                let zero = part.layers[0], state = zero.innerState()
++                guard state.count == 6, zero.offset == end else { throw LiveError.boundary }
++                eval(state)
++                MLX.Stream.gpu.synchronize()
++                try liveOpportunity(pass, job, end: end, layer: 41)
++            }
++            #endif
+             for layer in 1...39 {
+                 if !pass.inbox.polling(job) { break }
+                 try checkpoint()
+                 var planes = [MLXArray]()
+-                for cache in part.layers[(layer == 1 ? 0 : layer)...layer] {
++                #if OS_PROJECT_BOUNDARIES
++                if fine, let promptGates {
++                    try promptGates.evaluateGate(layer - 1)
++                    try liveOpportunity(pass, job, end: end, layer: 41 + layer)
++                    if !pass.inbox.polling(job) { break }
++                    try checkpoint()
++                }
++                let start = layer == 1 && !fine ? 0 : layer
++                #else
++                let start = layer == 1 ? 0 : layer
++                #endif
++                for cache in part.layers[start...layer] {
+                     let state = cache.innerState()
+                     guard state.count == 6, cache.offset == end else { throw LiveError.boundary }
+                     planes.append(contentsOf: state)
+@@ -782,9 +847,13 @@ package final class ProjectReader {
+                 try checkpoint()
+                 try autoreleasepool {
+                     let part = try ProjectTail(project: shared == 0 ? nil : p, shared: shared, rows: range.count)
++                    #if OS_PROJECT_BOUNDARIES
++                    try liveGraph(part, range)
++                    #else
+                     withPreparedCache(part.layers, lengths: input.text.sequenceLengths) {
+                         _ = model(input.text[.newAxis, range], cache: part.layers, state: nil)
+                     }
++                    #endif
+                     #if OS_PROJECT_COMBINED
+                     if range.lowerBound == 0, case .combined(let job) = serviceChat, job.ordinal == 0 {
+                         try pollLayers(part, job: job)
+@@ -801,6 +870,11 @@ package final class ProjectReader {
+                         osc_project_append(p.value, scope, buffers, buffers.count, UInt32(part.capacity))
+                     }
+                     guard ok else { throw EngineError() }
++                    #if OS_PROJECT_BOUNDARIES
++                    if firstChunk?.end == range.upperBound {
++                        try promptGates?.complete(slot: agent, end: range.upperBound, layers: part.layers)
++                    }
++                    #endif
+                 }
+                 Memory.clearCache()
+                 shared = range.upperBound
+@@ -826,11 +900,20 @@ package final class ProjectReader {
+                 #if OS_PROJECT_LIVE
+                 if case .live(let pass, let job) = serviceChat, pass.inbox.polling(job) {
+                     try autoreleasepool {
++                        #if OS_PROJECT_BOUNDARIES
++                        try liveGraph(tail, range)
++                        #else
+                         withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
+                             _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
+                         }
++                        #endif
+                         try liveLayers(tail, end: range.upperBound, pass: pass, job: job)
+                         eval(tail.layers)
++                        #if OS_PROJECT_BOUNDARIES
++                        if firstChunk?.end == range.upperBound {
++                            try promptGates?.complete(slot: agent, end: range.upperBound, layers: tail.layers)
++                        }
++                        #endif
+                     }
+                     Memory.clearCache()
+                     continue
+diff --git a/Research/ProjectSession/InteractiveContract.swift b/Research/ProjectSession/InteractiveContract.swift
+index a69b14368ede8ae84b481c9eaa5b3d8528ddf9d2..71b25ff3702a6dcc3908c4086668175c5b10b06e 100644
+--- a/Research/ProjectSession/InteractiveContract.swift
++++ b/Research/ProjectSession/InteractiveContract.swift
+@@ -185,6 +185,9 @@ private final class InteractiveRun {
+         guard let original = inbox.identify(answer.receipt), let state = inbox.snapshot(original),
+               let outcome = state.finished, let served = jobs[2],
+               (original === served) == (state.status == .served) else { throw LiveError.boundary }
++        #if OS_PROJECT_BOUNDARIES
++        try reader.promptGates?.verify(original)
++        #endif
+         let final = try reader.auditLive(scope: scope, inbox: inbox)
+         guard final.count == (single ? 1 : 3) else { throw LiveError.boundary }
+         let chat = try jobEvidence(2, final: final)
+diff --git a/Research/ProjectSession/LiveInbox.swift b/Research/ProjectSession/LiveInbox.swift
+index 743cc54211e46adb5147562facb89c4c79499669..3bfabee5e8f0a272b261981accdd30c7c457d108 100644
+--- a/Research/ProjectSession/LiveInbox.swift
++++ b/Research/ProjectSession/LiveInbox.swift
+@@ -92,6 +92,9 @@ final class LiveInbox: @unchecked Sendable {
+     private var outer, waiting, child: LiveJob?
+     private var accepting = false, opened = false
+     private var nextLayer = 1, nextEnd = 0, width = 0
++    #if OS_PROJECT_BOUNDARIES
++    private var firstEnd = 0
++    #endif
+     #if OS_PROJECT_DYNAMIC
+     private var awaitingPrompt = false
+     #endif
+@@ -275,6 +278,9 @@ final class LiveInbox: @unchecked Sendable {
+             width = step
+             nextEnd = n == matched || step == 0 ? 0 : min(n, matched + step)
+             nextLayer = 1
++            #if OS_PROJECT_BOUNDARIES
++            firstEnd = 0
++            #endif
+             opened = true
+             accepting = true
+             #if OS_PROJECT_INTERACTIVE
+@@ -286,6 +292,20 @@ final class LiveInbox: @unchecked Sendable {
+ 
+     func polling(_ job: LiveJob) -> Bool { lock.withLock { outer === job && accepting } }
+ 
++    #if OS_PROJECT_BOUNDARIES
++    func beginBoundaries(_ job: LiveJob, chunk: FirstPromptChunk) throws {
++        try lock.withLock {
++            guard outer === job, active(job), opened, accepting, awaitingPrompt,
++                  firstEnd == 0, nextLayer == 1, nextEnd == chunk.end,
++                  chunk.slot == job.slot, chunk.start == (job.slot == 0 ? 0 : job.shareable),
++                  chunk.count == width - job.slot, job.shareable == job.prompt.count - width,
++                  job.ids.isEmpty else { throw LiveError.boundary }
++            firstEnd = nextEnd
++            nextLayer = 41
++        }
++    }
++    #endif
++
+     #if OS_PROJECT_DYNAMIC
+     func requirePromptPoll(_ job: LiveJob) throws {
+         try lock.withLock {
+@@ -330,7 +350,13 @@ final class LiveInbox: @unchecked Sendable {
+                     let n = job.prompt.count - 1
+                     nextLayer = 1
+                     nextEnd = rows == n ? 0 : min(n, rows + width)
+-                } else { nextLayer += 1 }
++                } else {
++                    #if OS_PROJECT_BOUNDARIES
++                    nextLayer = try rows == firstEnd ? FirstPromptChunk.successor(layer) : layer + 1
++                    #else
++                    nextLayer += 1
++                    #endif
++                }
+             }
+             let time = DispatchTime.now().uptimeNanoseconds
+             let event = LivePoll(rows: rows, layer: layer, time: time)
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index e102c65faaff48865a8231af9f27d8c451189b1a..a6d05d1f7876098a52c50ebe351b3a700c36915e 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -97,6 +97,9 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         #if OS_PROJECT_INTERACTIVE
+         #if OS_PROJECT_WARM
+         _ = try WarmMode.selection.get()
++        #if OS_PROJECT_BOUNDARIES
++        _ = try PromptArm.selection.get()
++        #endif
+         #endif
+         #if OS_PROJECT_RELIABLE
+         if CommandLine.arguments.dropFirst(3).first == "reliable" {
+diff --git a/Research/ProjectSession/PromptBoundary.swift b/Research/ProjectSession/PromptBoundary.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a93cb72c307a90681505636d8e40c3e19dc7532
+--- /dev/null
++++ b/Research/ProjectSession/PromptBoundary.swift
+@@ -0,0 +1,93 @@
++#if OS_PROJECT_BOUNDARIES
++import Foundation
++
++// Poll labels 0 and 40 remain the native drain and completed prompt.
++// In the first unresolved chunk only, add KV0 and each gate projection.
++enum PromptArm: String, Sendable {
++    case base, fine
++
++    static let selection = Result {
++        try select(ProcessInfo.processInfo.environment, command: CommandLine.arguments.dropFirst(3).first)
++    }
++
++    static func select(_ env: [String: String], command: String?) throws -> PromptArm {
++        guard command == "interactive", env["OS_PROJECT_WARM"] == "1",
++              env["OS_PROJECT_WARM_RING"] == "two", env["OS_PROJECT_COMBINED_ACK"] == "1",
++              let choice = env["OS_PROJECT_BOUNDARIES"], let arm = PromptArm(rawValue: choice)
++        else { throw LiveError.boundary }
++        return arm
++    }
++}
++
++struct FirstPromptChunk {
++    let slot, start, end: Int
++    var count: Int { end - start }
++
++    init(slot: Int, n: Int, matched: Int, width: Int, cap: Int) throws {
++        guard slot == 0 || slot == 1, n == 8192 || n == 32704,
++              width == (n == 8192 ? 2048 : 2044), cap == n - width,
++              matched == (slot == 0 ? 0 : cap) else { throw LiveError.boundary }
++        self.slot = slot
++        start = matched
++        end = min(n - 1, matched + width)
++    }
++
++    static func successor(_ code: Int) throws -> Int {
++        switch code {
++        case 41: return 42
++        case 42...80: return code - 41
++        case 1...38: return 42 + code
++        default: throw LiveError.boundary
++        }
++    }
++}
++
++// One reader-owned window, never armed during evaluation or foreground
++// service. No shape probes or copies on the unarmed projection path.
++final class PromptWindow<Value> {
++    private(set) var rows = 0
++    private(set) var captured = 0
++    private(set) var consumed = 0
++    private var invalid = false
++    private var gates = [Value?]()
++    var empty: Bool { gates.isEmpty && rows == 0 }
++
++    func capture(rows: Int, _ build: () throws -> Void) throws {
++        guard empty, [2048, 2047, 2044, 2043].contains(rows) else { throw LiveError.boundary }
++        self.rows = rows
++        captured = 0
++        consumed = 0
++        invalid = false
++        do {
++            try build()
++            guard !invalid, captured == 39 else { throw LiveError.boundary }
++            self.rows = 0
++        } catch {
++            discard()
++            throw error
++        }
++    }
++
++    func record(_ value: Value, at layer: Int, valid: Bool) {
++        guard rows != 0, valid, layer == captured, captured < 39 else {
++            invalid = true
++            return
++        }
++        gates.append(value)
++        captured += 1
++    }
++
++    func take(_ index: Int) throws -> Value {
++        guard rows == 0, index == consumed, gates.indices.contains(index), let value = gates[index]
++        else { throw LiveError.boundary }
++        gates[index] = nil
++        consumed += 1
++        return value
++    }
++
++    func discard() {
++        rows = 0
++        gates.removeAll()
++    }
++}
++#endif
+diff --git a/Research/ProjectSession/PromptGates.swift b/Research/ProjectSession/PromptGates.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d96055d2d6ff0639815dc5ebf3bdaf37e25b1c4
+--- /dev/null
++++ b/Research/ProjectSession/PromptGates.swift
+@@ -0,0 +1,132 @@
++#if OS_PROJECT_BOUNDARIES
++import Foundation
++import MLX
++import MLXLLM
++import MLXLMCommon
++import MLXNN
++import OscillaEngine
++
++// Same tensors, quantization and call as the original leaf. Only borrow
++// a lazy output when the authorized first multi-row graph is being built.
++private final class ObservedGate: QuantizedLinear {
++    private var window: PromptWindow<MLXArray>?
++    private var layer = 0
++
++    override func callAsFunction(_ x: MLXArray) -> MLXArray {
++        let y = super.callAsFunction(x)
++        if let window, window.rows != 0 {
++            let m = window.rows
++            window.record(y, at: layer, valid: x.dtype == .bfloat16 && y.dtype == .bfloat16 &&
++                          x.shape == [1, m, 5120] && y.shape == [1, m, 17408])
++        }
++        return y
++    }
++
++    static func install(_ window: PromptWindow<MLXArray>, in model: any LanguageModel,
++                        native: NativeHandle) throws {
++        let c = native.config
++        guard model is Qwen3Model, c.layers == 40, c.hidden == 5120, c.intermediate == 17408,
++              c.heads == 40, c.kv_heads == 8, c.yarn_factor == 4,
++              MLX.Device.defaultDevice().deviceType == .gpu else { throw LiveError.boundary }
++        let leaves = Dictionary(uniqueKeysWithValues: model.leafModules().flattened())
++        var changes = [(String, Module)]()
++        // Layer 39's MLP is outside the prefill cache dependency graph.
++        for i in 0..<39 {
++            let key = "model.layers.\(i).mlp.gate_proj"
++            guard let original = leaves[key] as? QuantizedLinear,
++                  type(of: original) == QuantizedLinear.self,
++                  original.bits == 4, original.groupSize == 64, original.mode == .affine,
++                  original.bias == nil, original.globalScale == nil,
++                  original.weight.dtype == .uint32, original.weight.shape == [17408, 640],
++                  original.scales.dtype == .bfloat16, original.scales.shape == [17408, 80],
++                  let b = original.biases, b.dtype == .bfloat16, b.shape == original.scales.shape
++            else { throw LiveError.boundary }
++            let gate = ObservedGate(weight: original.weight, scales: original.scales, biases: b,
++                                    groupSize: 64, bits: 4)
++            gate.window = window
++            gate.layer = i
++            changes.append((key, gate))
++        }
++        try model.update(modules: ModuleChildren.unflattened(changes), verify: [.noUnusedKeys])
++    }
++}
++
++final class PromptGates {
++    private let window = PromptWindow<MLXArray>()
++    private var active: FirstPromptChunk?
++    private var stages = [Int]()
++    private var pickup: Int?
++    private weak var original: LiveJob?
++    private var records = [Evidence]()
++    private var claimed = false
++    private var verified = false
++
++    init(model: any LanguageModel, native: NativeHandle) throws {
++        try ObservedGate.install(window, in: model, native: native)
++    }
++
++    func build(_ chunk: FirstPromptChunk, _ body: () -> Void) throws {
++        guard active == nil, records.count == chunk.slot else { throw LiveError.boundary }
++        try window.capture(rows: chunk.count, body)
++        active = chunk
++        stages = []
++        pickup = nil
++    }
++
++    func applies(slot: Int, end: Int) -> Bool { active?.slot == slot && active?.end == end }
++
++    func evaluateGate(_ layer: Int) throws {
++        try autoreleasepool {
++            let value = try window.take(layer)
++            eval(value)
++            MLX.Stream.gpu.synchronize()
++        }
++    }
++
++    func evaluated(_ layer: Int) throws {
++        let expected = try stages.last.map(FirstPromptChunk.successor) ?? 41
++        guard active != nil, pickup == nil, layer == expected else { throw LiveError.boundary }
++        stages.append(layer)
++    }
++
++    func take(_ ticket: LiveJob, at layer: Int) throws {
++        guard !claimed, pickup == nil, stages.last == layer, ticket.slot == 2,
++              ticket.shareable == 0 else { throw LiveError.boundary }
++        window.discard()
++        pickup = layer
++        original = ticket
++        claimed = true
++    }
++
++    func complete(slot: Int, end: Int, layers: [BaseKVCache]) throws {
++        guard let chunk = active, applies(slot: slot, end: end), window.captured == 39,
++              pickup != nil || (stages.last == 39 && window.consumed == 39),
++              layers.count == 40, layers.allSatisfy({ $0.offset == end && $0.innerState().count == 6 })
++        else { throw LiveError.boundary }
++        window.discard()
++        records.append(["slot": slot, "start": chunk.start, "end": end, "captured": window.captured,
++                        "evaluated": window.consumed, "stages": stages, "pickup": pickup as Any,
++                        "completed_ns": now()])
++        active = nil
++    }
++
++    func abandon(slot: Int) {
++        guard active?.slot == slot else { return }
++        window.discard()
++        active = nil
++    }
++
++    // The host resolves the producer's original receipt before this check.
++    // A different direct job cannot stand in for a claimed job.
++    func verify(_ delivered: LiveJob?) throws {
++        guard let delivered, active == nil, window.empty,
++              !claimed || original === delivered else { throw LiveError.boundary }
++        verified = true
++    }
++
++    func evidence(agents: Int) throws -> [Evidence] {
++        guard verified, records.count == agents else { throw LiveError.boundary }
++        return records
++    }
++}
++#endif
+diff --git a/Research/ProjectSession/WarmControl.swift b/Research/ProjectSession/WarmControl.swift
+index 02b562aee38744390065beb281ad050a493827e3..1b9e9c80300ccfabdaa117ed73643e2af212a89d 100644
+--- a/Research/ProjectSession/WarmControl.swift
++++ b/Research/ProjectSession/WarmControl.swift
+@@ -28,12 +28,18 @@ private func watermarks() throws -> Evidence {
+ struct WarmControl {
+     let mode: WarmMode
+     let preload: Evidence
++    #if OS_PROJECT_BOUNDARIES
++    private let gates: PromptGates?
++    #endif
+ 
+     init(_ mode: WarmMode, reader: ProjectReader, lease: CheckpointLease,
+          chat: Fixture, n: Int) throws {
+         guard chat.slot == 2, chat.cap == 0, chat.width == 0,
+               chat.prompt.count == (n == 8192 ? 128 : 160) else { throw LiveError.boundary }
+         self.mode = mode
++        #if OS_PROJECT_BOUNDARIES
++        gates = reader.promptGates
++        #endif
+         let reference = n == 8192
+             ? "5f6875deef01d0505096d45bfa116dcb4c61be904fd5dbad380696526f7b526a"
+             : "049039a092fcd537f86216f54b6f00ed57cb2a644f33a7dc1b1ae784f85549da"
+@@ -80,8 +86,18 @@ struct WarmControl {
+             "ring": mode.rawValue, "preload": proof, "before": before, "after": after,
+             "decoders": decoders,
+         ]
++        #if OS_PROJECT_BOUNDARIES
++        let selection = try PromptArm.selection.get()
++        guard (gates != nil) == (selection == .fine), mode == .two else { throw LiveError.boundary }
++        var augmented = report
++        augmented["arm"] = selection.rawValue
++        augmented["boundaries"] = try gates?.evidence(agents: decoders.count) ?? []
++        var line = Data("PROJECT_BOUNDARIES ".utf8)
++        line.append(try JSONSerialization.data(withJSONObject: augmented, options: [.sortedKeys]))
++        #else
+         var line = Data("PROJECT_WARM ".utf8)
+         line.append(try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]))
++        #endif
+         line.append(10)
+         return line
+     }
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 712de8ffc6b6513ffc17b3a56e232aca169754d3..28821db703ac5ad3433f9ca4b7e6fbf1af307e1b 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -18,7 +18,7 @@ case "${3:-serial}" in
+     serial) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+     stop) swiftflags+=(-DOS_PROJECT_STOP "$src/StopContract.swift") ;;
+-    combined|live|dynamic|interactive|reliable|warm)
++    combined|live|dynamic|interactive|reliable|warm|boundaries)
+         swiftflags+=(-DOS_PROJECT_COMBINED -Xcc -DOS_PROJECT_COMBINED -Xcc "-I$PWD/$core/include"
+                     "$src/StopContract.swift" "$src/CombinedPlan.swift" "$src/CombinedContract.swift")
+         if [[ "$3" != combined ]]; then
+@@ -28,17 +28,20 @@ case "${3:-serial}" in
+             swiftflags+=(-DOS_PROJECT_DYNAMIC -Xcc -DOS_PROJECT_DYNAMIC
+                         "$src/DynamicDecode.swift" "$src/DynamicContract.swift")
+         fi
+-        if [[ "$3" == interactive || "$3" == reliable || "$3" == warm ]]; then
++        if [[ "$3" == interactive || "$3" == reliable || "$3" == warm || "$3" == boundaries ]]; then
+             swiftflags+=(-DOS_PROJECT_INTERACTIVE "$src/InteractiveProducer.swift" "$src/InteractiveContract.swift")
+         fi
+         if [[ "$3" == reliable ]]; then
+             swiftflags+=(-DOS_PROJECT_RELIABLE "$src/ReliableContract.swift")
+         fi
+-        if [[ "$3" == warm ]]; then
++        if [[ "$3" == warm || "$3" == boundaries ]]; then
+             swiftflags+=(-DOS_PROJECT_WARM -Xcc -DOS_PROJECT_WARM
+                         "$src/WarmTrace.swift" "$src/WarmControl.swift")
++        fi
++        if [[ "$3" == boundaries ]]; then
++            swiftflags+=(-DOS_PROJECT_BOUNDARIES "$src/PromptBoundary.swift" "$src/PromptGates.swift")
+         fi ;;
+-    *) echo "Select serial, parallel, stop, combined, live, dynamic, interactive, reliable or warm" >&2; exit 64 ;;
++    *) echo "Select serial, parallel, stop, combined, live, dynamic, interactive, reliable, warm or boundaries" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"
+@@ -51,9 +54,9 @@ objs=()
+ for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
+     obj="$out/$(basename "$f").o"
+     opts=(-fvisibility=hidden)
+-    if [[ "${3:-serial}" =~ ^(combined|live|dynamic|interactive|reliable|warm)$ ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
+-    if [[ "${3:-serial}" =~ ^(dynamic|interactive|reliable|warm)$ ]]; then opts+=(-DOS_PROJECT_DYNAMIC); fi
+-    if [[ "${3:-serial}" == warm ]]; then opts+=(-DOS_PROJECT_WARM -I"$src"); fi
++    if [[ "${3:-serial}" =~ ^(combined|live|dynamic|interactive|reliable|warm|boundaries)$ ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
++    if [[ "${3:-serial}" =~ ^(dynamic|interactive|reliable|warm|boundaries)$ ]]; then opts+=(-DOS_PROJECT_DYNAMIC); fi
++    if [[ "${3:-serial}" == warm || "${3:-serial}" == boundaries ]]; then opts+=(-DOS_PROJECT_WARM -I"$src"); fi
+     if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
+     clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
+         "${opts[@]}" -c "$f" -o "$obj"
+diff --git a/tests/project/PromptBoundaries.md b/tests/project/PromptBoundaries.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2f7bc85736bfa74b16e017f53016d59bb8294f6
+--- /dev/null
++++ b/tests/project/PromptBoundaries.md
+@@ -0,0 +1,102 @@
++# Earlier private chat pickup during prompt evaluation
++
++This isolated research build uses the existing warmed interactive contract.
++It tests whether synchronizing smaller portions of the first unresolved
++chunk reduces chat waits. Each trial retains the natural stops, 64-ID cap,
++depth-two native feedback ring, private preload, 2,560 MiB KV ceiling,
++chat reservation, and fixed A, B and chat_short permissions from [Warm.md](Warm.md).
++The model and evaluation schedule still use one serial reader. No archive
++or additional model is involved.
++
++## Offline checks
++
++From the worktree root, run the following in Bash. These checks need only
++the Swift interpreter, Foundation and Python's standard library.
++
++    set -euo pipefail
++    mkdir -p .build/prompt-logic/modules
++    cat Research/ProjectSession/{LiveInbox,PromptBoundary}.swift tests/project/PromptBoundaryTests.swift |
++      swift -swift-version 6 -module-cache-path "$PWD/.build/prompt-logic/modules" \
++        -DOS_PROJECT_LIVE -DOS_PROJECT_DYNAMIC -DOS_PROJECT_BOUNDARIES -
++    python3 -I -B -S tests/project/check_boundaries_test.py \
++      --evidence ../project-session/docs/prefill/project-cycle/evidence
++
++The Swift test claims an actual inbox receipt at each of 79 possible
++positions for both agents and sizes. It also tests empty schedules, invalid
++transitions and reference release. Python uses synthetic clocks and byte
++counts with the pinned stop-8192 and stop-32704 controls. Omit --evidence
++for entirely synthetic data. These tests exercise no model or GPU.
++
++## Supervised collection
++
++Build once with the pinned Release dependencies. Only this build defines
++OS_PROJECT_BOUNDARIES. Both arms require all warm settings and the ACK.
++The collector runs each invocation in a fresh process under its device lock.
++
++    bash scripts/project/build.sh "$XCODE" boundaries boundaries
++    exe=.build/project/boundaries/project-probe
++    export OS_CORE_QUEUE=1 OS_LOCAL_M5_QUEUE=1 OSCILLA_MODEL_DIR="$MODEL"
++    export OS_PROJECT_COMBINED_ACK=1 OS_PROJECT_WARM=1 OS_PROJECT_WARM_RING=two
++    OS_PROJECT_BOUNDARIES=base "$exe" "$FIXTURES" 32704 interactive base01 deadline 50
++    OS_PROJECT_BOUNDARIES=fine "$exe" "$FIXTURES" 32704 interactive fine01 deadline 50
++
++Other valid requests include 8192, alone 0 and decode 8. Deadline values
++are integer milliseconds relative to opening A. Use paired schedules set
++in advance and retain all missed, deferred and late outcomes. Require one
++stdout event and the ready line. Sample before acknowledging with x or EOF
++within five seconds. Require a zero exit and exactly one PROJECT_BOUNDARIES
++line on stderr after revocation. Verify the output and receipt together.
++
++    python3 -I -B -S tests/project/check_boundaries.py stdout.jsonl \
++      --stderr stderr.txt --run fine01 --arm fine \
++      --refs ../project-session/docs/prefill/project-cycle/evidence/stop-32704
++
++Portable replay uses verify(event, refs, label, marker, arm). Keep
++check_warm.py and check_interactive.py adjacent and unchanged. The input
++marker is the parsed object returned by parse(stderr_bytes). Supply the
++registered [A, B, chat_short] natural references and independent arm label.
++Matching the known 32K A miss proves parity only.
++
++## Interpreting polls
++
++Base uses the original layer boundaries. Fine adds these opportunities on
++the first unresolved chunk per agent. The row end still excludes the last
++ID reserved for logits.
++
++| Input | A first interval | B first interval after reuse |
++| --- | --- | --- |
++| 8,192 | [0, 2,048) | [6,144, 8,191) |
++| 32,704 | [0, 2,044) | [30,660, 32,703) |
++
++First comes code 41 after synchronously evaluating layer zero's six KV
++planes. Each layer i from 0 through 38 then contributes code 42+i after
++its original quantized gate projection and code 1+i after the next
++layer's KV update. The layer 39 MLP lies beyond the prefill cache graph.
++Thus the first sequence is 41, 42, 1, 43, 2, …, 80, 39. Later chunks
++use 1 through 39. Codes 40 and 0 keep their ordinary prompt-ready and
++post-drain meanings. A pickup closes that agent's window. The background
++continues with the remaining graph after private service. A second
++agent's window still follows its full schedule.
++
++Both markers retain all warm fields and add arm and boundaries. The latter
++is empty for base or alone. Loaded fine trials carry two entries in slot
++order. Each records start, end, captured, evaluated, stages, pickup and
++completed_ns. Captured counts observed lazy gate outputs. Evaluated counts
++explicit gate synchronizations before closure. Pickup is null unless the
++original foreground job was claimed within this first interval. The host
++checks object identity. Replay checks the first eligible poll, receipt and
++service clocks, completion after resume, continued delivery and final
++active digests. The completion clock follows evaluation of all 40 layers'
++cache planes and, for A, the append. It precedes later prompt work.
++All *_ns fields are absolute monotonic nanoseconds.
++
++Fine borrows lazy outputs without making dense copies. The observer releases
++each gate as it is evaluated and drops remaining extra references before
++chat. The graph itself must retain required intermediates until consumed.
++One BF16 gate at 2,048 rows is 68 MiB, so changed allocation lifetimes are
++material even with an unchanged KV reservation. Compare the measured MLX
++peak, process lifetime watermarks and independent samples separately.
++The first wait still includes graph construction and initial cache work.
++B can still encounter long attention over its shared prefix. Additional
++barriers can slow background completion. The speed and memory effects
++require separate device measurements.
+diff --git a/tests/project/PromptBoundaryTests.swift b/tests/project/PromptBoundaryTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2645d575cca8334de5c71d84aca0ca0ff080b71
+--- /dev/null
++++ b/tests/project/PromptBoundaryTests.swift
+@@ -0,0 +1,127 @@
++// Interpret after LiveInbox.swift and PromptBoundary.swift. No MLX or engine.
++func mustFail(_ work: () throws -> Void) {
++    do { try work(); fatalError("invalid transition succeeded") } catch {}
++}
++
++func testArmAndWindow() throws {
++    let env = ["OS_PROJECT_WARM": "1", "OS_PROJECT_WARM_RING": "two",
++               "OS_PROJECT_COMBINED_ACK": "1", "OS_PROJECT_BOUNDARIES": "fine"]
++    let arm = try PromptArm.select(env, command: "interactive")
++    precondition(arm == .fine)
++    for key in env.keys {
++        var wrong = env
++        wrong.removeValue(forKey: key)
++        mustFail { _ = try PromptArm.select(wrong, command: "interactive") }
++        wrong[key] = key == "OS_PROJECT_WARM_RING" ? "one" : "other"
++        mustFail { _ = try PromptArm.select(wrong, command: "interactive") }
++    }
++    mustFail { _ = try PromptArm.select(env, command: "live") }
++    final class Token {}
++    let window = PromptWindow<Token>()
++    for rows in [2043, 2044, 2047, 2048] {
++        weak var first, last: Token?
++        try window.capture(rows: rows) {
++            for i in 0..<39 {
++                let gate = Token()
++                if i == 0 { first = gate }
++                if i == 38 { last = gate }
++                window.record(gate, at: i, valid: true)
++            }
++        }
++        precondition(first != nil && last != nil)
++        mustFail { _ = try window.take(1) }
++        _ = try window.take(0)
++        precondition(first == nil && last != nil)
++        mustFail { _ = try window.take(0) }
++        mustFail { try window.capture(rows: rows) {} }
++        window.discard()
++        precondition(last == nil && window.empty)
++    }
++    for i in 0..<5 {
++        mustFail {
++            try window.capture(rows: i == 0 ? 2045 : 2044) {
++                for j in 0..<(i == 1 ? 38 : 39) {
++                    window.record(Token(), at: i == 2 ? j + 1 : j, valid: i != 3)
++                }
++                if i == 4 { throw CancellationError() }
++            }
++        }
++        precondition(window.empty)
++    }
++}
++
++// Build the expected order independently of FirstPromptChunk.successor.
++func testPolls(_ n: Int, _ slot: Int, _ pickup: Int?, fine: Bool) throws {
++    let width = n == 8192 ? 2048 : 2044
++    let cap = n - width, start = slot == 0 ? 0 : cap
++    let names = ["a", "b", "t"]
++    let inbox = LiveInbox(scope: "s", principals: names, publicIDs: Array(repeating: 1, count: cap),
++                          vocab: 100, context: 131072)!
++    let agent = inbox.issue(scope: "s", principal: names[slot], slot: slot)!
++    let grant = inbox.issue(scope: "s", principal: "t", slot: 2)!
++    let sender = inbox.sender(grant)!
++    let outer = inbox.prepare(agent, Array(repeating: 1, count: n), limit: 1, share: true)
++    let chunk = try FirstPromptChunk(slot: slot, n: n, matched: start, width: width, cap: cap)
++    precondition(inbox.begin(outer))
++    precondition(inbox.open(outer, matched: start, step: width, reserved: 1))
++    mustFail { try inbox.beginBoundaries(outer, chunk: chunk) }
++    try inbox.requirePromptPoll(outer)
++    if fine {
++        try inbox.beginBoundaries(outer, chunk: chunk)
++        mustFail { try inbox.beginBoundaries(outer, chunk: chunk) }
++        mustFail { _ = try inbox.poll(outer, rows: chunk.end, layer: 1) }
++    }
++    mustFail { _ = try FirstPromptChunk(slot: slot, n: n, matched: cap - start, width: width, cap: cap) }
++    mustFail { _ = try inbox.poll(outer, rows: n, layer: 0) }
++    mustFail { _ = try inbox.poll(outer, rows: chunk.end - 1, layer: fine ? 41 : 1) }
++
++    var plan = [(Int, Int)]()
++    for end in stride(from: start, to: n - 1, by: width).map({ min($0 + width, n - 1) }) {
++        let extra = fine && end == chunk.end
++        if extra { plan.append((end, 41)) }
++        for layer in 1...39 {
++            if extra { plan.append((end, 41 + layer)) }
++            plan.append((end, layer))
++        }
++    }
++    plan += [(n, 40), (n, 0)]
++    var claimed = false
++    for (index, pair) in plan.enumerated() {
++        let (rows, code) = pair
++        let receipt = pickup == index ? sender.submit([5], limit: 1) : nil
++        let (event, ticket) = try inbox.poll(outer, rows: rows, layer: code)
++        precondition(event.rows == rows && event.layer == code)
++        if let receipt {
++            guard let ticket else { fatalError("missed eligible ticket") }
++            precondition(receipt.status == .running && inbox.identify(receipt) === ticket)
++            precondition(inbox.snapshot(ticket)?.begin == event.time && ticket.shareable == 0)
++            precondition(sender.submit([6], limit: 1).status == .deferred)
++            mustFail { _ = try inbox.poll(outer, rows: rows, layer: code) }
++            precondition(inbox.deliver(ticket, 7) == 1)
++            try inbox.publish(ticket) {}
++            inbox.release(ticket, fallback: .failed)
++            precondition(receipt.delivered == [7] && receipt.status == .served)
++            claimed = true
++            break
++        } else {
++            precondition(ticket == nil)
++            if code == 39 { mustFail { _ = try inbox.poll(outer, rows: rows, layer: 41) } }
++        }
++    }
++    precondition(claimed == (pickup != nil) && !inbox.polling(outer))
++    precondition(inbox.deliver(outer, 8) == 1)
++    try inbox.publish(outer) {}
++    inbox.release(outer, fallback: .failed)
++    precondition(inbox.snapshot(outer)?.ids == [8])
++    precondition(inbox.snapshot(outer)?.status == .served)
++}
++
++try testArmAndWindow()
++for n in [8192, 32704] {
++    for slot in 0...1 {
++        try testPolls(n, slot, nil, fine: false)
++        try testPolls(n, slot, nil, fine: true)
++        for i in 0..<79 { try testPolls(n, slot, i, fine: true) }
++        print("PASS \(n) slot \(slot) stock, fine, 79 single-receipt pickups")
++    }
++}
+diff --git a/tests/project/check_boundaries.py b/tests/project/check_boundaries.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a53786392df3f989bcc1c4cc5badcf1c9c7a647
+--- /dev/null
++++ b/tests/project/check_boundaries.py
+@@ -0,0 +1,150 @@
++"""Offline replay of equal-warm, first-chunk prompt scheduling trials."""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++from types import FunctionType
++
++
++COMMON = Path(__file__).with_name("check_warm.py")
++if sha256(COMMON.read_bytes()).hexdigest() != "39112c576a3025dea325015d400de665ce0ebf75e93d152d199924d7a4d14411":
++    raise ValueError("changed warm checker")
++W = runpy.run_path(str(COMMON))
++I = W["I"]  # check_warm.py also pins check_interactive.py.
++references, unique, demand, keys, exact, timeline = (
++    W[k] for k in ("references", "unique", "demand", "keys", "exact", "timeline"))
++PREFIX = b"PROJECT_BOUNDARIES "
++FIRST = [41] + [code for i in range(39) for code in (42 + i, i + 1)]
++
++
++def parse(raw):
++    if isinstance(raw, str):
++        raw = raw.encode()
++    demand(type(raw) is bytes and raw.startswith(PREFIX) and raw.endswith(b"\n")
++           and raw.count(b"\n") == 1, "expected exactly one boundary receipt")
++    return json.loads(raw[len(PREFIX):], object_pairs_hook=unique)
++
++
++def check_agent(job, n, cap, width, chat, witness):
++    start = cap if job["slot"] == 1 else 0
++    ends = [min(n - 1, i + width) for i in range(start, n - 1, width)]
++    plan = [(ends[0], code) for code in FIRST]
++    plan.extend((end, layer) for end in ends[1:] for layer in range(1, 40))
++    plan.extend([(n, 40), (n, 0)])
++    polls = job["polls"]
++    demand(type(polls) is list and 1 <= len(polls) <= len(plan), "wrong poll count")
++    for observed, pair in zip(polls, plan):
++        keys(observed, "rows layer at_ns")
++        exact([observed["rows"], observed["layer"]], pair, "missing or reordered opportunity")
++    timeline(job["begin_ns"], job["opened_ns"], *(p["at_ns"] for p in polls), strict=True)
++
++    keys(witness, "slot start end captured evaluated stages pickup completed_ns")
++    stages = FIRST[:len(polls)]
++    early = len(polls) <= len(FIRST)
++    claim = stages[-1] if early and chat is not None else None
++    target = dict(slot=job["slot"], start=start, end=ends[0], stages=stages,
++                  captured=39, evaluated=sum(code >= 42 for code in stages), pickup=claim)
++    exact({k: witness[k] for k in target}, target, "wrong gate counts, range or receipt")
++    completion = witness["completed_ns"]
++    if early:
++        demand(chat is not None, "missing continuation or foreground")
++        timeline(job["resume_ns"], completion, job["first_ns"])
++    else:
++        timeline(polls[len(FIRST) - 1]["at_ns"], completion, polls[len(FIRST)]["at_ns"])
++
++    last = polls[-1]
++    layer = last["layer"]
++    if chat is None:
++        demand(len(polls) == len(plan) and job["resume_ns"] is None, "unaccounted interruption")
++    else:
++        previous = polls[-2]["at_ns"] if len(polls) > 1 else job["opened_ns"]
++        timeline(previous, chat["received_ns"], chat["begin_ns"])
++        exact(last["at_ns"], chat["begin_ns"], "pickup is not the first eligible poll")
++        timeline(chat["return_ns"], job["resume_ns"], job["native_end_ns"])
++        if layer != 0:
++            timeline(job["resume_ns"], job["first_ns"])
++
++    # The depth-two contract still applies to the entire continuation,
++    # including a real terminal stop during drain or a very late pickup.
++    times, calls = job["token_times_ns"], job["callback_times_ns"]
++    k, drain = job["drained_ordinal"], job["drained_ns"]
++    req, detected = job["requested_ordinal"], job["requested_ns"]
++    resumed = job["native_resume_ns"]
++    demand(type(k) is int and 1 <= k <= len(times), "invalid drain")
++    timeline(calls[k-1], drain, job["native_end_ns"], job["gate_ns"])
++    timeline(calls[-1], job["native_end_ns"])
++    if layer == 0:
++        timeline(polls[-2]["at_ns"], times[0])
++        timeline(drain, last["at_ns"], job["native_end_ns"])
++    if req is None:
++        demand(k == len(times) and detected is None and resumed is None, "spurious continuation")
++        if chat is not None and layer == 0:
++            if k > 1:
++                timeline(calls[-2], chat["received_ns"])
++            return "terminal"
++        return "prompt_ready" if layer == 40 else "prefill" if layer else None
++    demand(chat is not None and layer == 0 and type(req) is int and 1 <= req < len(times),
++           "unproved dynamic request")
++    exact(k, 1 if req == 1 else req + 1, "not the ordinary depth-two drain")
++    if req > 1:
++        timeline(calls[req-2], chat["received_ns"])
++    timeline(chat["received_ns"], detected)
++    timeline(calls[req-1], detected, *times[req:k], drain, chat["begin_ns"])
++    if k == len(times):
++        demand(resumed is None, "resume after stop")
++        return "terminal"
++    timeline(job["resume_ns"], resumed, times[k])
++    return "decode"
++
++
++def verify(event, refs, label, marker, arm):
++    """Replay parsed sender_study records using pinned independent natural controls."""
++    demand(arm in ("base", "fine"), "invalid arm")
++    keys(marker, "schema run n mode value ring preload before after decoders arm boundaries")
++    exact([marker["arm"], marker["ring"]], [arm, "two"], "wrong scheduling choice")
++    payload = dict(marker)
++    frames = payload.pop("boundaries")
++    payload.pop("arm")
++    active = arm == "fine" and event["mode"] != "alone"
++    demand(type(frames) is list and len(frames) == (2 if active else 0), "unexpected boundary evidence")
++    validator = W["verify"]
++    checked = []
++    if active:
++        # Preserve every clock, job and output in the original event. Only
++        # the two agent poll schedules differ from the pinned warm checker.
++        def visit(job, n, cap, width, chat):
++            slot = len(checked)
++            demand(slot < 2 and job["slot"] == slot, "duplicate poll schedule")
++            checked.append(slot)
++            return check_agent(job, n, cap, width, chat, frames[slot])
++
++        original = I["verify"]
++        complete = FunctionType(original.__code__, dict(original.__globals__, check_agent=visit))
++        validator = FunctionType(validator.__code__, dict(validator.__globals__, I=dict(I, verify=complete)))
++    report = validator(event, refs, label, payload, "two")
++    demand(len(checked) == len(frames), "unverified prompt event")
++    claimed = [f["pickup"] for f in frames if f["pickup"] is not None]
++    demand(len(claimed) <= 1, "multiple pickups")
++    if claimed:
++        demand(event["disposition"] == "served" and report["phase"] == "prefill", "replaced receipt")
++        exact([event["received_ns"], event["outcome_ns"]],
++              [event["chat"]["received_ns"], event["chat"]["end_ns"]], "lost original request")
++    code = claimed[0] if claimed else None
++    report.update(arm=arm, pickup_layer=code, extra_pickup=code is not None and code >= 41)
++    return report
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser()
++    p.add_argument("trace", type=Path)
++    p.add_argument("--stderr", type=Path, required=True)
++    p.add_argument("--refs", type=Path, required=True)
++    p.add_argument("--run", required=True)
++    p.add_argument("--arm", choices=("base", "fine"), required=True)
++    args = p.parse_args()
++    raw = args.trace.read_bytes().splitlines()
++    demand(len(raw) == 2 and raw[1] == b"ready", "expected one trace and final ACK")
++    event = json.loads(raw[0], object_pairs_hook=unique)
++    result = verify(event, references(args.refs, event["n"]), args.run, parse(args.stderr.read_bytes()), args.arm)
++    print(json.dumps(result, sort_keys=True))
+diff --git a/tests/project/check_boundaries_test.py b/tests/project/check_boundaries_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..40c93833c10bfad53cda5c72564662f7d65758b4
+--- /dev/null
++++ b/tests/project/check_boundaries_test.py
+@@ -0,0 +1,122 @@
++"""Synthetic clocks and allocations. Optional historical parity controls only."""
++import argparse
++from copy import deepcopy
++import json
++from pathlib import Path
++import runpy
++
++HERE = Path(__file__).parent
++C = runpy.run_path(str(HERE / "check_boundaries.py"))
++W = runpy.run_path(str(HERE / "check_warm_test.py"))
++verify, reject = C["verify"], W["reject"]
++
++
++def sample(n, route, phase, trigger, arm, refs, index=1):
++    row, controls, warm = W["fixture"](n, route, phase, trigger, "two", refs)
++    marker = dict(warm, arm=arm, boundaries=[])
++    if arm == "base" or route == "alone":
++        return row, controls, marker
++    for slot, key in enumerate(["agent_a", "agent_b"]):
++        agent = row[key]
++        original = agent["polls"]
++        start = 0 if not slot else n - row["width"]
++        end = min(start + row["width"], n - 1)
++        steps = [dict(at_ns=original[0]["at_ns"] - 50, layer=41, rows=end)]
++        early = key == route and phase == "prefill"
++        if early:
++            for i in range(39):
++                for stage in [42 + i, 1 + i]:
++                    steps.append(dict(at_ns=agent["opened_ns"] + len(steps) + 1, layer=stage, rows=end))
++            steps[0]["at_ns"] = agent["opened_ns"] + 1
++            steps = steps[:index + 1]
++            steps[-1]["at_ns"] = row["chat"]["begin_ns"]
++            agent["polls"] = steps
++            completion = agent["resume_ns"] + 1
++        else:
++            for i, poll in enumerate(original[:39]):
++                steps.extend([dict(poll, layer=42 + i, at_ns=poll["at_ns"] - 20), poll])
++            agent["polls"] = steps + original[39:]
++            completion = steps[-1]["at_ns"] + 1
++        labels = [step["layer"] for step in steps]
++        marker["boundaries"].append(dict(
++            slot=slot, start=start, end=end, stages=labels, captured=39,
++            evaluated=len(labels) // 2, completed_ns=completion,
++            pickup=labels[-1] if early else None))
++    return row, controls, marker
++
++
++def test(n, refs):
++    for arm in ["fine", "base"]:
++        for route, phase, trigger in [
++            ("alone", "alone", "direct"), ("agent_a", "prefill", "deadline"),
++            ("agent_a", "prompt_ready", "deadline"), ("agent_a", "decode", "token"),
++            ("agent_a", "terminal", "token"), ("agent_b", "prefill", "missed"),
++            ("agent_b", "decode", "deadline"), ("agent_b", "terminal", "deadline"),
++            ("before_b", "deferred", "deadline"), ("after_b", "deferred", "missed")
++        ]:
++            row, controls, marker = sample(n, route, phase, trigger, arm, refs)
++            wire = b"PROJECT_BOUNDARIES " + json.dumps(marker).encode() + b"\n"
++            result = verify(row, controls, "p", C["parse"](wire), arm)
++            assert result["phase"] == phase and result["ring"] == "two"
++            assert result["extra_pickup"] == (phase == "prefill" and arm == "fine")
++            assert result["prior_32k_a_miss"] == (n == 32704 and route != "alone")
++    for i in range(79):
++        for route in ("agent_a", "agent_b"):
++            row, controls, marker = sample(n, route, "prefill", "deadline", "fine", refs, i)
++            result = verify(row, controls, "p", marker, "fine")
++            assert result["pickup_layer"] == row[route]["polls"][-1]["layer"]
++            assert result["extra_pickup"] == (i == 0 or i % 2 == 1)
++
++    bad_lines = [b"", b"PROJECT_WARM {}\n", b"PROJECT_BOUNDARIES {}", b"PROJECT_BOUNDARIES {}\n\n",
++                 b'PROJECT_BOUNDARIES {"arm":"base","arm":"fine"}\n']
++    for bad in bad_lines:
++        reject(lambda: C["parse"](bad))
++    event, control, proof = sample(n, "agent_b", "prefill", "deadline", "fine", refs, 3)
++    mutations = [
++        lambda e, m: m.update(arm="base"),
++        lambda e, m: m.update(ring="one"),
++        lambda e, m: m["preload"].update(retained_bytes=1),
++        lambda e, m: m["decoders"][1]["initial"].update(waited=0),
++        lambda e, m: m["boundaries"].pop(),
++        lambda e, m: m["boundaries"].reverse(),
++        lambda e, m: m["boundaries"][1].update(captured=38),
++        lambda e, m: m["boundaries"][1].update(evaluated=1),
++        lambda e, m: m["boundaries"][1].update(pickup=None),
++        lambda e, m: m["boundaries"][1].update(pickup=42),
++        lambda e, m: m["boundaries"][0].update(pickup=39),
++        lambda e, m: m["boundaries"][0].update(start=1),
++        lambda e, m: m["boundaries"][1].update(end=n),
++        lambda e, m: m["boundaries"][0]["stages"].pop(3),
++        lambda e, m: m["boundaries"][0].update(completed_ns=e["agent_a"]["first_ns"]),
++        lambda e, m: m["boundaries"][1].update(completed_ns=e["chat"]["end_ns"]),
++        lambda e, m: e["agent_a"]["polls"].pop(3),
++        lambda e, m: e["agent_a"]["polls"][79].update(layer=41),
++        lambda e, m: e["agent_a"]["polls"][79].update(rows=n),
++        lambda e, m: e["agent_b"]["polls"][1].update(layer=43),
++        lambda e, m: e["agent_b"]["polls"][2].update(at_ns=e["received_ns"] + 1),
++        lambda e, m: e["agent_b"]["polls"][-1].update(at_ns=e["chat"]["begin_ns"] + 1),
++        lambda e, m: e["agent_b"]["polls"].append(dict(e["agent_b"]["polls"][-1])),
++        lambda e, m: e["chat"].update(received_ns=e["received_ns"] + 1),
++        lambda e, m: e.update(outcome_ns=e["reply_ns"]),
++        lambda e, m: e["agent_b"].update(cache_sha256="x"),
++        lambda e, m: e["agent_b"].update(resume_ns=e["chat"]["first_ns"]),
++        lambda e, m: e["agent_b"].update(reused=0),
++        lambda e, m: e["agent_b"]["token_times_ns"].pop(),
++        lambda e, m: e["final"].pop("1"),
++        lambda e, m: e["chat"].update(ids=[1])
++    ]
++    for change in mutations:
++        e, m = deepcopy(event), deepcopy(proof)
++        change(e, m)
++        reject(lambda: verify(e, control, "p", m, "fine"))
++    reject(lambda: verify(event, control, "p", proof, "base"))
++    print(f"PASS {n} two arms × ten routes, 158 pickups, {len(mutations) + len(bad_lines) + 1} rejections")
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser()
++    p.add_argument("--evidence", type=Path, help="parent of both pinned stop-N folders")
++    opts = p.parse_args()
++    for size in (8192, 32704):
++        controls = C["references"](opts.evidence / f"stop-{size}", size) if opts.evidence else None
++        test(size, controls)

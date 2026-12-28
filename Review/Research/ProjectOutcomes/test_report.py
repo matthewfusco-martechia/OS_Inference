@@ -1,0 +1,253 @@
+"""Check report layout, evidence links, denominators and labels using archived measurements."""
+from html.parser import HTMLParser
+from pathlib import Path
+from hashlib import sha256
+import runpy
+import unittest
+
+R = runpy.run_path(str(Path(__file__).resolve().with_name("report.py")))
+ROOT = R["ROOT"]
+
+
+class Parse(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids,self.anchors,self.files,self.stack = [],[],[],[]
+
+    def handle_starttag(self,tag,attrs):
+        take = dict(attrs)
+        if tag not in {"meta","br","input","hr","link","img"}:
+            self.stack.append(tag)
+        if "id" in take:
+            self.ids.append(take["id"])
+        if tag=="a":
+            href = take["href"]
+            if href.startswith("#"):
+                self.anchors.append(href[1:])
+            else:
+                self.files.append(href)
+        if tag in ("img","link","script","iframe","object","form") or any(k.startswith("on") for k in take):
+            raise ValueError("not a standalone local report")
+
+    def handle_endtag(self,tag):
+        if self.stack.pop()!=tag:
+            raise ValueError("unbalanced markup")
+
+
+class Report(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pin = sha256((ROOT/"catalog.json").read_bytes()).hexdigest()
+        cls.bank = R["load"](cls.pin)
+        cls.output = R["render"](cls.bank,cls.pin).decode()
+
+    def test_document(self):
+        p = Parse()
+        p.feed(self.output)
+        p.close()
+        self.assertFalse(p.stack)
+        self.assertEqual(len(p.ids),len(set(p.ids)))
+        self.assertTrue(p.anchors and set(p.anchors)<=set(p.ids))
+        for file in p.files:
+            f = ROOT/file
+            self.assertTrue(f.is_file() and f.resolve().is_relative_to(ROOT))
+        for name in self.bank:
+            self.assertIn(f"evidence/{name}/verified.json",p.files)
+        self.assertLess(len(self.output.encode()),10**6)
+
+    def test_anchors(self):
+        for term in ("20.39 s","205.6 ms","14.57 s","787.5 MiB","517.5 MiB",
+                     "1,062","9.73 GiB","+48.68%","+42.86%","+68.80%","+61.85%","−0.67%","+0.67%"):
+            self.assertIn(term,self.output)
+        self.assertNotIn("/Users/",self.output)
+
+    def test_three_prompts(self):
+        measured=dict(advance=True,b=dict(original_ms=4600,resident_ms=4370,saved_pct=5,wins=6))
+        by={str(j):1.0 for j in range(3)}
+        scaled=dict(saved_pct=1,wins=4,passes=False,by_suffix=by,raw_by_suffix=by)
+        s=dict(screen=measured,scaled=scaled,advance=False,controls=3,audits=3,matched_words=9060000768,
+               timed=12,pair_gaps_s=[2,3,4,5,6,7],peak_gib=11.51)
+        html=R["packed"]({"transfer":("prefix-check",s,{})})
+        for word in ("three new private prompts · Hold","Scaled by A","9,060,000,768",
+                     "2.0–7.0 s","Private input 3","4 / 6","6 / 6"):
+            self.assertIn(word,html)
+
+    def test_latency_guards(self):
+        def both(ratio):
+            entry=dict(pairs=1,control_mean=10,candidate_mean=10*ratio,candidate_over_control=ratio)
+            return {"8192":dict(ttft_s=entry,forced_completion_s=entry)}
+        profile=dict(prior_latency=both(1.06),latency=both(.90),both_orders=both(.98),
+                     forced_ids_checked_against_first=1152,repeat_screen_passed=False)
+        html=R["precision_clocks"](profile)
+        for word in ("Initial","Reverse","Pooled","+6.00%","−10.00%","−2.00%","1,152","did not pass"):
+            self.assertIn(word,html)
+        gap=R["gaps"]({"mock":("warm",dict(pair_gaps_s=[3,50,105]),{})})
+        self.assertIn("50.0 s",gap)
+        self.assertIn("105.0 s",gap)
+        self.assertIn("<td>1</td>",gap)
+
+    def test_private_check_report(self):
+        fixture=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectPathCheck/test_veto.py"))
+        for n in (8192,32704):
+            s=fixture["Veto"].outcome(*fixture["screen"](n))
+            html=R["warmed"]({"sample":("veto",s,{})})
+            for part in ("Since submission","Since signal","Discarded","4 of four",
+                         "Also before submission","Advance","evidence/sample/verified.json"):
+                self.assertIn(part,html)
+            s["advance"]=False
+            self.assertIn("Hold",R["warmed"]({"sample":("veto",s,{})}))
+
+    def test_negative_control(self):
+        self.assertIn("0.014% less wait",self.output)
+        self.assertIn("B full adjustment",self.output)
+        self.assertIn("resident trials",self.output)
+        self.assertEqual(R["sensitivity"](None),"")
+
+    def test_sender_status(self):
+        s=dict(n=8192,contract_verified=True,matched_agent_ids=112,matched_agent_states=6,served_chats=1,
+               cancelled_chats=1,failed_chats=1,sampled_peak_bytes=10*2**30)
+        view=R["safety"]({**self.bank,"example":("sender-device",s,{})})
+        self.assertIn("Can both agents finish",view)
+        self.assertIn("<td>Pass</td><td>112</td><td>6</td><td>1</td><td>1</td><td>1</td><td>10.00 GiB",view)
+        s["contract_verified"]=False
+        self.assertIn("<td>Hold</td>",R["safety"]({"example":("sender-device",s,{})}))
+
+    def test_schema_uses_earlier_answer(self):
+        a=dict(case="archive_logbook",group="k32",unassisted=dict(correct=7))
+        v=dict(case=a["case"],group=a["group"],intervened=True,unassisted_correct=2,
+               structured_correct=8,final_slot="correct",verified=False,recovered_last_field=False)
+        def show(rows):
+            return R["recovery"]("example","schema",
+                  dict(rows=rows,pairs=[v] if len(rows)==2 else [],failures=[{}] if not v["verified"] else []))
+        self.assertIn("Incomplete pair",show([a]))
+        view=show([a,a])
+        self.assertIn("<td>7</td><td>Excluded</td><td>Excluded</td><td>Rejected",view)
+        self.assertNotIn("Recovered",view)
+        v.update(verified=True,unassisted_correct=7)
+        self.assertIn("No recovery",show([a,a]))
+        v.update(recovered_last_field=True)
+        self.assertIn("<td>7</td><td>8</td><td>correct</td><td>Recovered",show([a,a]))
+        with self.assertRaises(ValueError):
+            show([a,dict(a,unassisted=dict(correct=6))])
+
+    def test_gate_is_not_replaced_by_sensitivity(self):
+        sample=dict(ttft_s=.2,decode_tps=20.,peak_bytes=1000)
+        reading=dict(mlx=sample,oscilla=sample,speed_ratio=.968,speed_pass=False,
+                     footprint_ratio=.294,claimed_identical_ids=64)
+        long=dict(reading,speed_pass=None)
+        run=dict(workloads=dict(coding_prompt=reading,context_16k=reading,context_32k=long),
+                 failures=["context_16k speed"],follow_up=dict(first_text_s=.15,reused=16388,identical=1))
+        summary=dict(stock_pass=False,aligned_id_matches=2890,decoded=dict(context_32k=dict(before_stop=5,n=5)))
+        x=dict(prelaunch_gpu_above_15=2,missing_prelaunch_gpu=0,pairs_meeting_floor=2,omissions_meeting_floor=4)
+        view=R["standard"](dict(comparison=run,summary=summary,sensitivity={"context_16k":x}))
+        for text in ("Held","context_16k speed","No floor","2,890","29.4%","4 of five","0.9680×"):
+            self.assertIn(text,view)
+
+    def test_fresh_controls(self):
+        html=R["fresh"](self.bank)
+        for term in ("2.111–2.140×","6.436–7.283×","4 of 4 pairs","1,024 timed predictions",
+                     "4 separate active-history audits","15 of 16","4 of 16","10.95 GiB"):
+            self.assertIn(term,html)
+        self.assertNotIn("pending",html)
+
+    def test_cross_study_evidence(self):
+        for value in ("1.80×","1.83×","29.07 s","29.41 s","585 resident calls",
+                      "5 diverged only after a shared stop","4 differed earlier","726","426"):
+            self.assertIn(value,self.output)
+        with self.assertRaisesRegex(ValueError,"different AC control"):
+            R["resident_cost"](dict(mean_current_s=12))
+
+    def test_foreground_breakdown(self):
+        suite=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectWarmReview/test_review.py"))
+        panel=suite["LinkedPanel"]()
+        panel.setUp()
+        try:
+            detail=panel.panel(8192,"prompt")
+            trial=dict(latency_review=detail,summary=dict(target_met=detail["target_met"]))
+            block=R["warm_breakdown"](trial)
+            for item in ("Chat 100/100","A 100/100","B 100/100","Mean idle","Largest increase"):
+                self.assertIn(item,block)
+            trial["summary"]["target_met"]=not detail["target_met"]
+            with self.assertRaisesRegex(ValueError,"disagreeing"):
+                R["warm_breakdown"](trial)
+        finally:
+            panel.doCleanups()
+
+    def test_actual_follow_up(self):
+        block=R["decode_probe"](self.bank)
+        for value in ("202.3 ms","665.871 ms","199.036 ms","661.093 ms","194.714 ms",
+                      "The original 424 ms miss still counts","follow16-01/verified.json"):
+            self.assertIn(value,block)
+
+    def test_shuffle_cleared_first_gate(self):
+        block=R["decode_probe"](self.bank)
+        for item in ("SIMD shuffle · Eligible to test","484 of 504","117.04 µs","474.42","357.38",
+                     "separate matched decoder comparison","shuffle-01/verified.json"):
+            self.assertIn(item,block)
+
+    def test_held_probes(self):
+        for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",
+                     "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
+            self.assertIn(text,self.output)
+
+    def test_crossed_positions(self):
+        summary=self.bank["panel-01"][1]["by_name"]
+        view=R["by_name"](summary)
+        self.assertIn("G64</th><td>2 / 4</td><td>2 / 4</td><td>4 / 4</td><td>4 / 4",view)
+        # A stopped pairing must restrict both denominators to the same matched cells.
+        mini=dict(receipts={"g64":{},"k32":{}},documents=[
+                  dict(g64=dict(cells={"E0":{"exact":True},"A1":{"exact":True}}),
+                       k32=dict(cells={"E0":{"exact":False}}),matched={"E0":{}})])
+        clipped=R["by_name"](mini)
+        self.assertIn("G64</th><td>1 / 1</td><td>—</td><td>—</td><td>—",clipped)
+        self.assertIn("K32</th><td>0 / 1</td>",clipped)
+
+    def test_conditioned_comparisons(self):
+        part=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectConditionalReview/review.py"))
+        result=part["review"]()
+        with self.assertRaises(ValueError):
+            R["history_changes"](result)
+        for group in result["partition"].values():
+            for row in group.values():
+                row.update(g64_correct=0,k32_correct=0)
+        result.update(matched_checked=True)
+        html=R["history_changes"](result)
+        self.assertIn("G64 only</th><td>149",html)
+        self.assertIn("Both</th><td>7",html)
+        self.assertIn("Neither</th><td>12",html)
+        self.assertNotIn("six greedy digits",html)
+        result.update(continuation=dict(compared=7))
+        self.assertIn("six greedy digits",R["history_changes"](result))
+
+    def test_conditional_counts(self):
+        row=dict(both=3,g64_only=2,k32_only=1,neither=4,different=[0])
+        report=dict(complete=True,failures=[],rows=[dict(prior_ids_required=17)],
+                    pairs=[dict(by_role=dict(first_digit=row),after_first_correction={})])
+        html=R["known_prefix"]("example",report)
+        self.assertIn("17 checked predictions",html)
+        self.assertIn("First digit</td><td>3</td><td>2</td><td>1</td><td>4</td><td>10",html)
+        self.assertNotIn("After the first correction",html)
+        for key in (dict(complete=False),dict(failures=[1])):
+            self.assertIn("stopped",R["known_prefix"]("example",dict(report,**key)))
+
+    def test_confirmation_guard(self):
+        view=R["raw_fields"](self.bank)
+        for text in ("28 / 48","37 / 48","40 / 48","47 / 48","7 / 8","Confirmation blocked",
+                     "446.4 s","The initial 8K pair was slower","Elm was requested last",
+                     "All 19 gains came from 4 replies","For 15 gains","39 distinct requested codes",
+                     "G64 printed 34 and K32 printed 38"):
+            self.assertIn(text,view)
+        self.assertNotIn("Eligible to request independent confirmation",view)
+        self.assertEqual(R["raw_fields"]({}),"")
+
+    def test_rejections(self):
+        with self.assertRaises(ValueError):
+            R["load"]("f"*64)
+        with self.assertRaises(ValueError):
+            R["table"](["a","b"],[["a"]])
+        with self.assertRaises(ValueError):
+            R["bars"]("Latency",[("Before",1),("After",-1)],str)
+
+
+if __name__=="__main__":
+    unittest.main()

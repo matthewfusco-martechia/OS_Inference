@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "profile_sha256": {
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268"
+  },
+  "cache_bits": 4,
+  "row_bytes": 46080,
+  "prefill_step": 2048,
+  "generation_limit": 64,
+  "cases": [
+    {
+      "name": "baseline",
+      "size": 8192,
+      "length": 8193,
+      "path": "8192/baseline.json",
+      "sha256": "5ff0689fe37fc03dfa1be05989144c851aa1d38fc16412caf71bd4ff0310a43b",
+      "width": 2048,
+      "project": "boundary-8192",
+      "session": "owner",
+      "project_tokens": 8192,
+      "common_tokens": 8193,
+      "expected_reuse": 8192,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        512,
+        4093,
+        8064
+      ],
+      "expected": [
+        "264831",
+        "581427",
+        "739165"
+      ]
+    },
+    {
+      "name": "changed_last",
+      "size": 8192,
+      "length": 8193,
+      "path": "8192/changed_last.json",
+      "sha256": "b8966ceb274337a32205ac6550ec428bdd80242b293a9643d83842cfce8e0888",
+      "width": 2048,
+      "project": "boundary-8192",
+      "session": "owner",
+      "project_tokens": 8192,
+      "common_tokens": 8192,
+      "expected_reuse": 8192,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        512,
+        4093,
+        8064
+      ],
+      "expected": [
+        "264831",
+        "581427",
+        "739165"
+      ]
+    },
+    {
+      "name": "changed_width",
+      "size": 8192,
+      "length": 8194,
+      "path": "8192/changed_width.json",
+      "sha256": "d6ded9e17bf82fca51dd278b483bcbb064def4dccaac22d83e9b672f6d5c5885",
+      "width": 1639,
+      "project": "boundary-8192",
+      "session": "owner",
+      "project_tokens": 8192,
+      "common_tokens": 8192,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        512,
+        4093,
+        8064
+      ],
+      "expected": [
+        "264831",
+        "581427",
+        "739165"
+      ]
+    },
+    {
+      "name": "baseline",
+      "size": 16384,
+      "length": 16385,
+      "path": "16384/baseline.json",
+      "sha256": "8dda356a3e7a49535ace46451f110ea947a3482cd75fa7a49f05eeca03738fee",
+      "width": 2048,
+      "project": "boundary-16384",
+      "session": "owner",
+      "project_tokens": 16384,
+      "common_tokens": 16385,
+      "expected_reuse": 16384,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        1024,
+        8189,
+        16256
+      ],
+      "expected": [
+        "815236",
+        "672319",
+        "347582"
+      ]
+    },
+    {
+      "name": "changed_last",
+      "size": 16384,
+      "length": 16385,
+      "path": "16384/changed_last.json",
+      "sha256": "64e1204df4ecb91890c654f120cbc1ae6027a0a1f235de37195b268aeaba7216",
+      "width": 2048,
+      "project": "boundary-16384",
+      "session": "owner",
+      "project_tokens": 16384,
+      "common_tokens": 16384,
+      "expected_reuse": 16384,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        1024,
+        8189,
+        16256
+      ],
+      "expected": [
+        "815236",
+        "672319",
+        "347582"
+      ]
+    },
+    {
+      "name": "changed_width",
+      "size": 16384,
+      "length": 16386,
+      "path": "16384/changed_width.json",
+      "sha256": "2c5cf63226a207355a4d2ad5af6fe6175eedb370bd1b4eac6af0e962bb9cf1f9",
+      "width": 1821,
+      "project": "boundary-16384",
+      "session": "owner",
+      "project_tokens": 16384,
+      "common_tokens": 16384,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        1024,
+        8189,
+        16256
+      ],
+      "expected": [
+        "815236",
+        "672319",
+        "347582"
+      ]
+    },
+    {
+      "name": "baseline",
+      "size": 32768,
+      "length": 32769,
+      "path": "32768/baseline.json",
+      "sha256": "5ac72dc3b964598bb2088ad6102b3df2435ea03540036c3a1a6fbbf24a2b6832",
+      "width": 2048,
+      "project": "boundary-32768",
+      "session": "owner",
+      "project_tokens": 32768,
+      "common_tokens": 32769,
+      "expected_reuse": 32768,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        2048,
+        16381,
+        32640
+      ],
+      "expected": [
+        "453819",
+        "962743",
+        "128657"
+      ]
+    },
+    {
+      "name": "changed_last",
+      "size": 32768,
+      "length": 32769,
+      "path": "32768/changed_last.json",
+      "sha256": "19dea88882dff8991646c3510554dadc1bca2b9a9e82e922f60a452448398155",
+      "width": 2048,
+      "project": "boundary-32768",
+      "session": "owner",
+      "project_tokens": 32768,
+      "common_tokens": 32768,
+      "expected_reuse": 32768,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        2048,
+        16381,
+        32640
+      ],
+      "expected": [
+        "453819",
+        "962743",
+        "128657"
+      ]
+    },
+    {
+      "name": "changed_width",
+      "size": 32768,
+      "length": 32770,
+      "path": "32768/changed_width.json",
+      "sha256": "6d22bd654370286710093b2672133791b0f69be74dc3a9db87336b4037636de7",
+      "width": 1928,
+      "project": "boundary-32768",
+      "session": "owner",
+      "project_tokens": 32768,
+      "common_tokens": 32768,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "end"
+      ],
+      "fact_offsets": [
+        2048,
+        16381,
+        32640
+      ],
+      "expected": [
+        "453819",
+        "962743",
+        "128657"
+      ]
+    }
+  ]
+}

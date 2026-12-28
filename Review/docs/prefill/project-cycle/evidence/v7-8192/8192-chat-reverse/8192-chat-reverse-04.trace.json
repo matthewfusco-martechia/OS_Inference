@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "5179c89b0c90068560e369575da3fd3976d90cc291a6e1da99779ff4f79e2616",
+  "command": [
+    "chat-control",
+    "ticket"
+  ],
+  "elapsed_s": 2.2470751250000003,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8718271520,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19775488,
+          "dirty_bytes": 375637024,
+          "reclaimable_bytes": 19169280,
+          "resident_bytes": 414581792,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8592639008
+        },
+        "mapped file": {
+          "clean_bytes": 4227072,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4227072,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.78607
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19775488,
+          "dirty_bytes": 375637024,
+          "reclaimable_bytes": 19169280,
+          "resident_bytes": 414581792,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8459748384
+        },
+        "mapped file": {
+          "clean_bytes": 4227072,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4227072,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.576582
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.247081995010376
+}

@@ -1,0 +1,75 @@
+{
+  "builds": {
+    "audit-candidate": {
+      "binary": "e06e26a890eb1fa4afda816392f43dc6dabadcf8b667df86358e26cdea8df492",
+      "build": "m5panelsdiag",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "audit-current": {
+      "binary": "3cf681d3a98791c5777487c6761ef6bcd5a03f902e105dc8e981d03f2843583c",
+      "build": "m5attnldiag",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "audit-fallback": {
+      "binary": "e06e26a890eb1fa4afda816392f43dc6dabadcf8b667df86358e26cdea8df492",
+      "build": "m5panelsdiag",
+      "headers": {},
+      "settings": {}
+    },
+    "candidate": {
+      "binary": "810f0c02e0cd56f85470930eb341e1594e15543d04eb3b9c2b39f0f0a41022ed",
+      "build": "m5panels",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "current": {
+      "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+      "build": "m5attnl",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "original": {
+      "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+      "build": "ref",
+      "headers": {},
+      "settings": {}
+    }
+  },
+  "probe_binary": "3533ea798842c323f4d7fbe2e40eae97d2ca4d60656adfb1d4b1799c4dc1ee4f",
+  "probe_sha256": "250d62d2fc2c8aeae008dc7fbd5b2919cc7ba18700a72f979c28d9f9d55e8079",
+  "schedule": [
+    "audit-current-32704",
+    "audit-candidate-32704",
+    "audit-fallback-32704",
+    "dictionary-original-32704",
+    "dictionary-current-32704",
+    "dictionary-candidate-32704",
+    "logbook-candidate-32704",
+    "logbook-current-32704",
+    "logbook-original-32704"
+  ],
+  "scripts": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "low_run.py": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921",
+    "memory_samples.py": "3eef41ad500ac8bc10c208355a12591db6d80dd5069f1b4567897c19cc0f905e",
+    "project_panel_probe.py": "63aaa34d3fdb6d875772ac73eb0750a044e967394163581080a6d89ef96805c1",
+    "project_panel_run.py": "1d059806bc14127e9fa7c2f1f9c8b0a702af732920d214e5673ff65308c9bce1",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b",
+    "schedule_verify.py": "4e8bdddd30837b4cf1671dca4a2754893b6f521456f04dcfa2317cd2037ec91f"
+  },
+  "stage": "16302023e5557933ca10f71bbe4e6c87b9e0a351f933cba8ff3f21a2a512c680"
+}

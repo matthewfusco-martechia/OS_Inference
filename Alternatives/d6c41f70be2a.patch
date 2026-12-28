@@ -1,0 +1,2935 @@
+diff --git a/docs/prefill/project-verification/manifest.json b/docs/prefill/project-verification/manifest.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37131513c7cde8f8ea6345199392c3f67358a96
+--- /dev/null
++++ b/docs/prefill/project-verification/manifest.json
+@@ -0,0 +1,680 @@
++{
++  "schema": 1,
++  "profile_sha256": {
++    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
++    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
++    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
++    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
++    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268"
++  },
++  "cache_bits": 4,
++  "row_bytes": 46080,
++  "prefill_step": 2048,
++  "generation_limit": 64,
++  "cases": [
++    {
++      "name": "baseline",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/baseline.json",
++      "sha256": "05cc02989f4260066170adb39bb6a392f93e4ca114257f19cb8d2f5f3baddb77",
++      "width": 2048,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 6144,
++      "common_tokens": 8192,
++      "expected_reuse": 6144,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "agent_a",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/agent_a.json",
++      "sha256": "616d68883c41c9c02a3a6a9b219d30356ef0fd8638a071d8613277ac9539e1d9",
++      "width": 2048,
++      "project": "orchard",
++      "session": "agent_a",
++      "project_tokens": 6144,
++      "common_tokens": 6144,
++      "expected_reuse": 6144,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "839527"
++      ]
++    },
++    {
++      "name": "agent_b",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/agent_b.json",
++      "sha256": "9f8555d701b186d4a60beb63b738d359438fd9f49b9319bf8b208df098452a43",
++      "width": 2048,
++      "project": "orchard",
++      "session": "agent_b",
++      "project_tokens": 6144,
++      "common_tokens": 6144,
++      "expected_reuse": 6144,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "275943"
++      ]
++    },
++    {
++      "name": "chat",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/chat.json",
++      "sha256": "c2db9f1b7ed0fac2ce5acdc83f6f1b70fff111b8e49817f36bf741b8e105420e",
++      "width": 2048,
++      "project": "orchard",
++      "session": "chat",
++      "project_tokens": 6144,
++      "common_tokens": 6144,
++      "expected_reuse": 6144,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "461857"
++      ]
++    },
++    {
++      "name": "edit_before",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/edit_before.json",
++      "sha256": "0c11e1e6d5f8d117c0ba654a2d2a88d6d820471991a9fd3e9da81e920c4c5bc2",
++      "width": 2048,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 6144,
++      "common_tokens": 4095,
++      "expected_reuse": 2048,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "187216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "edit_at",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/edit_at.json",
++      "sha256": "0e9250931b8bd7262464bd0f50571ac5cd9f284b126bf48909a1cb961610c3de",
++      "width": 2048,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 6144,
++      "common_tokens": 4096,
++      "expected_reuse": 4096,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "417216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "edit_after",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/edit_after.json",
++      "sha256": "4ca20229db8bb38685fca900a1ce4b1fe2e774a79bf46e52f9c5d6b737076433",
++      "width": 2048,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 6144,
++      "common_tokens": 4097,
++      "expected_reuse": 4096,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "481216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "changed_width",
++      "size": 8192,
++      "length": 8224,
++      "path": "8192/changed_width.json",
++      "sha256": "98bf35911b82ffda37245d92ab26bcdce486b6f351f5cb4aedca51a884543b04",
++      "width": 1645,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 6144,
++      "common_tokens": 8136,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8175
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "unrelated",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/unrelated.json",
++      "sha256": "527bbdfa62c092a57c5f6cfbc7e640ce812338f93b1161eab3865c38666ef7bc",
++      "width": 2048,
++      "project": "willow",
++      "session": "visitor",
++      "project_tokens": 0,
++      "common_tokens": 5,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "521379",
++        "746815",
++        "396218",
++        "734961"
++      ]
++    },
++    {
++      "name": "foreign_scope",
++      "size": 8192,
++      "length": 8192,
++      "path": "8192/foreign_scope.json",
++      "sha256": "05cc02989f4260066170adb39bb6a392f93e4ca114257f19cb8d2f5f3baddb77",
++      "width": 2048,
++      "project": "willow",
++      "session": "owner",
++      "project_tokens": 0,
++      "common_tokens": 8192,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        614,
++        4095,
++        5836,
++        8143
++      ],
++      "expected": [
++        "215783",
++        "487216",
++        "963572",
++        "618452"
++      ]
++    },
++    {
++      "name": "chat_short",
++      "size": 8192,
++      "length": 128,
++      "path": "8192/chat_short.json",
++      "sha256": "e6c2e52e4087adeb7958facdee770381b7f351c6873730ad277c7ecfca44d97a",
++      "width": 127,
++      "project": "willow",
++      "session": "chat",
++      "project_tokens": 0,
++      "common_tokens": 3,
++      "expected_reuse": 0,
++      "field_names": [
++        "private"
++      ],
++      "fact_offsets": [
++        105
++      ],
++      "expected": [
++        "461857"
++      ]
++    },
++    {
++      "name": "baseline",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/baseline.json",
++      "sha256": "7cc157613709007b0c0d91db98203bc9ae09d4c9abc50eebe0f3acfd5ec6ad00",
++      "width": 2044,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 30660,
++      "common_tokens": 32704,
++      "expected_reuse": 30660,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "agent_a",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/agent_a.json",
++      "sha256": "52558da3ef355969ae5cbf86b9425cb0d6677e839a7cc6b01dd4362805ac1e23",
++      "width": 2044,
++      "project": "orchard",
++      "session": "agent_a",
++      "project_tokens": 30660,
++      "common_tokens": 30660,
++      "expected_reuse": 30660,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "839527"
++      ]
++    },
++    {
++      "name": "agent_b",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/agent_b.json",
++      "sha256": "541d71c0db95154ad460e0c92db3fea2292990133c277c617d750829e731a3b7",
++      "width": 2044,
++      "project": "orchard",
++      "session": "agent_b",
++      "project_tokens": 30660,
++      "common_tokens": 30660,
++      "expected_reuse": 30660,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "275943"
++      ]
++    },
++    {
++      "name": "chat",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/chat.json",
++      "sha256": "5d5f8b004688db62f2d94f61cdefe2ece88b6c0dada3a72519e6c03425ec31c0",
++      "width": 2044,
++      "project": "orchard",
++      "session": "chat",
++      "project_tokens": 30660,
++      "common_tokens": 30660,
++      "expected_reuse": 30660,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "461857"
++      ]
++    },
++    {
++      "name": "edit_before",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/edit_before.json",
++      "sha256": "e0a4798f7e6c6cc4a9e5fe5b95b98d2940f604226648cb58b53e4263da4d98bb",
++      "width": 2044,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 30660,
++      "common_tokens": 16351,
++      "expected_reuse": 14308,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "194512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "edit_at",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/edit_at.json",
++      "sha256": "c4ca0716cf6150969001778aa659f2fa8b3f568a05c900ad7208a2ac4471e885",
++      "width": 2044,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 30660,
++      "common_tokens": 16352,
++      "expected_reuse": 16352,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "614512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "edit_after",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/edit_after.json",
++      "sha256": "6a8c98f1b35d52b0942bb78eae3b0ab3b436b47f9029437f1b034cfd43e9c265",
++      "width": 2044,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 30660,
++      "common_tokens": 16353,
++      "expected_reuse": 16352,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "691512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "changed_width",
++      "size": 32704,
++      "length": 32736,
++      "path": "32704/changed_width.json",
++      "sha256": "b26ea5104369108fcf682f3d1193245b34135ed890e3ed2ac9d3a1ed1eded9e5",
++      "width": 2046,
++      "project": "orchard",
++      "session": "owner",
++      "project_tokens": 30660,
++      "common_tokens": 32648,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32687
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "unrelated",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/unrelated.json",
++      "sha256": "cc6377ea4957901c58031473e60f1d6a069ac2b539ee519f37b4a2a60fb55980",
++      "width": 2044,
++      "project": "willow",
++      "session": "visitor",
++      "project_tokens": 0,
++      "common_tokens": 5,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "521379",
++        "746815",
++        "396218",
++        "734961"
++      ]
++    },
++    {
++      "name": "foreign_scope",
++      "size": 32704,
++      "length": 32704,
++      "path": "32704/foreign_scope.json",
++      "sha256": "7cc157613709007b0c0d91db98203bc9ae09d4c9abc50eebe0f3acfd5ec6ad00",
++      "width": 2044,
++      "project": "willow",
++      "session": "owner",
++      "project_tokens": 0,
++      "common_tokens": 32704,
++      "expected_reuse": 0,
++      "field_names": [
++        "early",
++        "middle",
++        "late",
++        "private"
++      ],
++      "fact_offsets": [
++        3066,
++        16351,
++        29127,
++        32655
++      ],
++      "expected": [
++        "372841",
++        "694512",
++        "852376",
++        "618452"
++      ]
++    },
++    {
++      "name": "chat_short",
++      "size": 32704,
++      "length": 160,
++      "path": "32704/chat_short.json",
++      "sha256": "94031ac13a24bbea0fc7181a480e6f104f2b566f7ea6f4f5ef8bae54bc392391",
++      "width": 159,
++      "project": "willow",
++      "session": "chat",
++      "project_tokens": 0,
++      "common_tokens": 3,
++      "expected_reuse": 0,
++      "field_names": [
++        "private"
++      ],
++      "fact_offsets": [
++        137
++      ],
++      "expected": [
++        "461857"
++      ]
++    }
++  ]
++}
+diff --git a/scripts/project/archive_checks.sh b/scripts/project/archive_checks.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..8aead529745019f5ee2aba156efa4d58be354c9f
+--- /dev/null
++++ b/scripts/project/archive_checks.sh
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# Offline checks for the isolated Apple archive implementation.
++set -euo pipefail
++umask 077
++ulimit -c 0
++cd "$(dirname "$0")/../.."
++out=.build/project
++src=Research/ProjectSession
++mkdir -p "$out"
++clang++ -std=c++17 -DOS_ARCHIVE_TEST -Werror -Wall -Wextra -c "$src/ArchiveIO.cpp" -o "$out/ArchiveIO.o"
++swiftc -Xcc -DOS_ARCHIVE_TEST -swift-version 5 -package-name BaselineBench -parse-as-library -module-cache-path "$out/Modules" \
++    Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift "$src/CheckpointLease.swift" \
++    -import-objc-header "$src/ArchiveIO.h" "$src/AppleArchive.swift" "$src/ArchiveChecks.swift" \
++    "$out/ArchiveIO.o" -lc++ -o "$out/archive-checks"
++"$out/archive-checks"
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..50c6e1965131af78b6fb6b591bb1ffb2f773bd2c
+--- /dev/null
++++ b/scripts/project/build.sh
+@@ -0,0 +1,46 @@
++#!/bin/bash
++# Isolated research probe. Reuse the pinned Release objects built by scripts/check.sh
++# and build the current C++ core from source. Do not replace the ordinary CLI.
++set -euo pipefail
++umask 077
++cd "$(dirname "$0")/../.."
++xcode="$(cd "${1:-Apps/BaselineBench/.build/xcode}" && pwd)"
++lib="$xcode/Build/Products/Release"
++dep="$xcode/SourcePackages/checkouts"
++core="Sources/OscillaEngine"
++kit="Apps/BaselineBench/Sources/OscillaSessionKit"
++src="Research/ProjectSession"
++variant="${2:-bin}"
++[[ "$variant" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 64
++out="$PWD/.build/project/$variant"
++mkdir -p "$out/headers"
++test "$(git -C "$dep/mlx-swift-lm" rev-parse HEAD)" = f7184693987515412daf57f0fc2f4e2066a57524
++for b in "$lib"/*.bundle; do ln -sfn "$b" "$out/$(basename "$b")"; done
++printf 'module OscillaEngine {header "%s" export *}\nmodule yyjson {header "%s" export *}\nmodule _NumericsShims {header "%s" export *}\n' \
++    "$PWD/$core/include/OscillaEngine.h" "$dep/yyjson/src/yyjson.h" \
++    "$dep/swift-numerics/Sources/_NumericsShims/include/_NumericsShims.h" > "$out/headers/module.modulemap"
++objs=()
++for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
++    obj="$out/$(basename "$f").o"
++    opts=(-fvisibility=hidden)
++    if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
++    clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
++        "${opts[@]}" -c "$f" -o "$obj"
++    objs+=("$obj")
++done
++for name in Cmlx ComplexModule Crypto EventSource Hub HuggingFace InternalCollectionsUtilities Jinja \
++    MLX MLXLLM MLXLMCommon MLXNN MLXOptimizers Numerics OrderedCollections OscillaKernels \
++    RealModule Tokenizers _NumericsShims yyjson; do
++    test -s "$lib/$name.o"
++    objs+=("$lib/$name.o")
++done
++cat "$kit/PromptReader.swift" "$src/ActiveAudit.swift" >"$out/PromptReader.swift"
++swiftc -target arm64-apple-macos14.0 -parse-as-library -swift-version 5 -O -whole-module-optimization \
++    -package-name BaselineBench -module-name ProjectProbe -module-cache-path "$out/../Modules" \
++    -I "$lib" -I "$out/headers" -Xcc "-I$dep/mlx-swift/Source/Cmlx/include" \
++    -import-objc-header "$src/ArchiveIO.h" \
++    "$kit/Oscilla.swift" "$out/PromptReader.swift" "$kit/ProjectPlan.swift" "$kit/ProjectReader.swift" \
++    "$kit/ProjectStorage.swift" "$src/CheckpointLease.swift" "$src/AppleArchive.swift" "$src/Probe.swift" "${objs[@]}" \
++    -Xlinker -dead_strip -Xlinker -rpath -Xlinker /usr/lib/swift -lc++ \
++    -framework Foundation -framework Metal -framework Accelerate -o "$out/project-probe"
++shasum -a 256 "$out/project-probe"
+diff --git a/scripts/project/campaign.py b/scripts/project/campaign.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8c5109e5ac8c41e3c1cd37242c5bfbacd63fd22
+--- /dev/null
++++ b/scripts/project/campaign.py
+@@ -0,0 +1,200 @@
++"""Run isolated, pre-registered project-session trials in a serialized hardware queue.
++
++The parent supplies a short-lived synthetic key over a pipe. Nothing is persisted
++to Keychain. Each restored request has a new process. OS file caches can be warm.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++import json
++import os
++from pathlib import Path
++import runpy
++import secrets
++import shutil
++import subprocess
++import tempfile
++import time
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++capacity = runpy.run_path(str(HERE.parent / "context_capacity.py"))
++estimate = runpy.run_path(str(HERE.parent / "resident_memory.py"))["estimate"]
++verify = runpy.run_path(str(HERE / "verify.py"))
++check = verify["check"]
++PROBE = ROOT/".build/project/bin/project-probe"
++NAMES = ("baseline", "agent_a", "agent_b", "chat")
++SEQUENCES = {
++    "controls": [("fresh", name) for name in NAMES],
++    "agents": [("independent", *NAMES), ("shared", *NAMES),
++               ("live", *NAMES)],
++    "reverse": [("live", "baseline", "agent_b", "agent_a", "chat"),
++                ("shared", "baseline", "agent_b", "agent_a", "chat"),
++                ("independent", "baseline", "agent_b", "agent_a", "chat")],
++    "cancel": [("shared", *NAMES, "prefill/agent_a", "agent_b", "agent_a",
++                "decode/agent_b", "agent_a", "agent_b")],
++    "restart": [("save", "baseline"), ("restored", "baseline"), ("restored", "agent_a"),
++                ("restored", "edit_at"), ("fresh", "edit_at")],
++    "repeat": [("save", "baseline"), ("fresh", "agent_a"), ("restored", "agent_a"),
++               ("restored", "agent_b"), ("fresh", "agent_b")],
++    "edits": [("fresh", name) for name in ("edit_before", "edit_at", "edit_after", "changed_width")]
++             + [("shared", "baseline", "edit_before", "edit_at", "edit_after", "changed_width")],
++    "miss": [("save", "baseline"), ("restored", "changed_width"), ("damaged", "agent_a"),
++             ("absent", "agent_a")],
++    "isolation": [("fresh", name) for name in ("unrelated", "foreign_scope", "chat_short")]
++                 + [("shared", "baseline", "agent_a", "foreign_scope", "unrelated", "chat_short")],
++    "short": [("fresh", "chat_short"), ("shared", "chat_short")],
++}
++
++
++def file_hash(p):
++    with p.open("rb") as f:
++        h = sha256()
++        while b := f.read(4 << 20):
++            h.update(b)
++        return h.hexdigest()
++
++
++def platform():
++    def out(*args):
++        return subprocess.check_output(args, text=True).strip()
++    return dict(device=out("/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"),
++                ram=int(out("/usr/sbin/sysctl", "-n", "hw.memsize")),
++                os=out("/usr/bin/sw_vers", "-productVersion"))
++
++
++def power():
++    return subprocess.check_output(["/usr/bin/pmset", "-g", "batt"], text=True).splitlines()[0].split("'")[1]
++
++
++def system_swaps():
++    return capacity["sample"](0, time.monotonic())["swapouts_pages"]
++
++
++def observe(pid, start):
++    raw = subprocess.check_output(["/usr/bin/footprint", "-p", str(pid), "-f", "bytes",
++                                   "--swapped", "--wired"], text=True, timeout=7,
++                                  stderr=subprocess.DEVNULL)
++    snapshot = dict(seconds=round(time.monotonic()-start, 6), rows=capacity["footprint_rows"](raw))
++    measured = estimate(snapshot)
++    check(measured["estimated_resident_bytes"] > 0, "empty process sample")
++    return snapshot
++
++
++def run_trial(fixtures, folder, label, spec, size, directory, key):
++    mode, *cases = spec
++    env = dict(os.environ, HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
++    env.pop("OS_PROBE_TIMING_ONLY", None)
++    if mode in ("damaged", "absent"):
++        entry, = directory.glob("*.prefix")
++        if mode == "damaged":
++            # Corrupt only the last byte of our disposable synthetic archive.
++            with entry.open("r+b") as f:
++                f.seek(-1, 2)
++                b = f.read(1)
++                f.seek(-1, 2)
++                f.write(bytes([b[0] ^ 1]))
++        else:
++            entry.unlink()
++        mode = "restored"
++    disk = mode in ("save", "restored")
++    if disk:
++        env["OS_RESEARCH_ARCHIVE"] = str(directory)
++    trace = dict(command=list(spec), power_start=power(), samples=[], attempted=0, missed=[])
++    swaps = system_swaps()
++    command = [str(PROBE), str(fixtures), str(size), mode, label, *cases]
++    with tempfile.TemporaryFile() as stdout, (folder/(label+".stderr")).open("xb") as stderr:
++        start, start_ns, wall = time.monotonic(), time.monotonic_ns(), time.time()
++        with subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=stdout, stderr=stderr) as child:
++            try:
++                if disk:
++                    child.stdin.write(key)
++                child.stdin.close()
++                while child.poll() is None:
++                    try:
++                        child.wait(timeout=0.75)
++                        break
++                    except subprocess.TimeoutExpired:
++                        pass
++                    if time.monotonic()-start > 640 or system_swaps() > swaps:
++                        raise RuntimeError("aborted on elapsed-time or swap protection")
++                    trace["attempted"] += 1
++                    try:
++                        trace["samples"].append(observe(child.pid, start))
++                    except (subprocess.SubprocessError, OSError, KeyError, ValueError, verify["helpers"]["Invalid"]):
++                        # Keep a count and timestamp for every failed sample.
++                        trace["missed"].append(round(time.monotonic()-start, 6))
++            except BaseException:
++                if child.poll() is None:
++                    child.terminate()
++                raise
++            check(child.returncode == 0, f"{label} failed, inspect private stderr")
++        end_ns, end_wall = time.monotonic_ns(), time.time()
++        stdout.seek(0)
++        lines = stdout.read().splitlines()
++    trace.update(power_end=power(), swapouts=system_swaps()-swaps,
++                 elapsed_s=(end_ns-start_ns)*1e-9, wall_s=end_wall-wall)
++    trace["binary_sha256"] = file_hash(PROBE)
++    trace["sampled_peak_bytes"] = max((estimate(s)["estimated_resident_bytes"] for s in trace["samples"]), default=0)
++    check(len(lines) == len(cases), "missing probe output")
++    rows = []
++    for seq, (expected, line) in enumerate(zip(cases, lines, strict=True)):
++        r = json.loads(line)
++        clock, entry = r.pop("clock_ns"), r.pop("entry_ns")
++        check(r["audit"] and r["sequence"] == seq and r["case"] == expected.split("/")[-1] and
++              r["size"] == size and r["run"] == f"{label}-{seq}", "unexpected request")
++        check(start_ns <= entry <= clock <= end_ns and clock + r["total_s"]*1e9 <= end_ns, "clock mismatch")
++        r["request_from_spawn_s"] = (clock-start_ns)*1e-9
++        r["entry_from_spawn_s"] = (entry-start_ns)*1e-9
++        r["spawn_visible_s"] = r["request_from_spawn_s"] + r["visible_s"] if seq == 0 and r["visible_s"] is not None else None
++        if spec[0] in ("damaged", "absent"):
++            check(r["route"] == "fallback" and r["reused"] == 0, "corrupt or absent state reused")
++        if spec[0] == "restored" and r["case"] != "changed_width":
++            check(r["route"] == "restored" and r["reused"] == r["restored_tokens"] > 0, "restore missed")
++        if r["cancelled"]:
++            check(r.get("preserved"), "branch changed on cancellation")
++        if r["case"] == "foreign_scope" and mode == "shared":
++            check(r.get("wrong_scope_rejected"), "scope mismatch accepted")
++        rows.append(r)
++    (folder/(label+".trace.json")).write_text(json.dumps(trace, sort_keys=True, indent=2)+"\n")
++    with (folder/"results.jsonl").open("ab") as out:
++        for row in rows:
++            out.write(json.dumps(row, sort_keys=True, separators=(",",":")).encode()+b"\n")
++            print(label, row["case"], row["route"], row.get("reused"), row.get("ttft_s"),
++                  row.get("visible_s"), row.get("cache_sha256", "")[:10], flush=True)
++    check(trace["swapouts"] == 0, "swap activity")
++    check(abs(trace["wall_s"]-trace["elapsed_s"]) < .1, "clock interruption")
++    print("peak GiB", round(trace["sampled_peak_bytes"]/2**30, 3), "misses", len(trace["missed"]), flush=True)
++
++
++def campaign(fixtures, folder, size, phase):
++    check(os.environ.get("OS_CORE_QUEUE") == "1", "use the shared inference lock")
++    check(shutil.disk_usage(ROOT).free > 10 * 2**30, "low storage")
++    check(PROBE.is_file() and not folder.exists(), "missing probe or duplicate output")
++    matrix = SEQUENCES[phase]
++    plan = fixtures/"manifest.json"
++    check(file_hash(plan) == verify["MANIFEST_PIN"], "manifest drift")
++    manifest = json.loads(plan.read_bytes())
++    model = Path(os.environ["OSCILLA_MODEL_DIR"])
++    check(all(file_hash(model/name) == pin for name,pin in manifest["profile_sha256"].items()), "model drift")
++    version = dict(platform=platform(), binary_sha256=file_hash(PROBE), phase=phase, size=size, schedule=matrix,
++                   driver_sha256=file_hash(Path(__file__)), manifest_sha256=file_hash(plan),
++                   model=manifest["profile_sha256"], cache_policy="warm files, new process for each command")
++    folder.mkdir(mode=0o700, parents=True)
++    (folder/"plan.json").write_text(json.dumps(version, indent=2, sort_keys=True)+"\n")
++    with tempfile.TemporaryDirectory(dir=folder) as temp:
++        key = secrets.token_bytes(32)
++        for index, spec in enumerate(matrix):
++            check(version["binary_sha256"] == file_hash(PROBE), "binary changed")
++            label = f"{folder.name}-{index:02}"
++            run_trial(fixtures, folder, label, spec, size, Path(temp)/"scratch", key)
++
++
++if __name__ == "__main__":
++    ap = ArgumentParser(description=__doc__)
++    ap.add_argument("fixtures", type=Path)
++    ap.add_argument("folder", type=Path)
++    ap.add_argument("size", type=int, choices=(8192,32704))
++    ap.add_argument("phase", choices=sorted(SEQUENCES))
++    args = ap.parse_args()
++    os.umask(0o077)
++    campaign(args.fixtures.resolve(), args.folder.resolve(), args.size, args.phase)
+diff --git a/scripts/project/chat.py b/scripts/project/chat.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3237d2f9c29136b1f535f1aa3ee108419b23fec6
+--- /dev/null
++++ b/scripts/project/chat.py
+@@ -0,0 +1,276 @@
++"""A bounded priority experiment within a single, authorized project session.
++
++Repeat with order reversed. This study uses a deterministic 250 ms arrival,
++two background agents and a separate private ticket. The token count and cache
++are compared to independent fresh replays. A few runs cannot establish p95.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++import importlib.util
++import json
++from pathlib import Path
++import os
++import runpy
++import statistics
++import sys
++
++HERE = Path(__file__).resolve().parent
++classic = runpy.run_path(str(HERE/"report.py"))
++verify, work = classic["verify"], classic["work"]
++check, parse, fields = (classic[k] for k in ("check", "parse", "fields"))
++DRIVER = "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e"
++TICKET_PIN = "9184e018ecca3b0aabf06a16963b4556ceedb9c4a4d8556b07fba5baa1c6fa58"
++TICKET = ("<|im_start|>user\nOrchard chat. My private ticket number is 704916. Reply only with "
++          "the six digits of my ticket number.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
++LABELS = ("agent_a", "agent_b", "ticket")
++ORDERS = {
++    "chat-forward": [("chat-control", "ticket"), ("chat-alone", "ticket"),
++                     ("chat-fifo", *LABELS), ("chat-turn", *LABELS), ("chat-yield", *LABELS)],
++    "chat-reverse": [("chat-yield", *LABELS), ("chat-turn", *LABELS), ("chat-fifo", *LABELS),
++                     ("chat-alone", "ticket"), ("chat-control", "ticket")]
++}
++
++
++ROW_KEYS = set(("run case route size sequence audit ids reused cancelled prompt_sha256 arrived_s started_s "
++                "queue_s first_s last_s ttft_s visible_s total_s cache_bytes cache_sha256 allocated_bytes "
++                "entry_from_spawn_s request_from_spawn_s spawn_visible_s").split())
++
++
++def load_driver():
++    # Replay reads only the pinned records and never imports the hardware runner.
++    path = HERE/"campaign.py"
++    check(sha256(path.read_bytes()).hexdigest() == DRIVER, "changed campaign driver")
++    spec = importlib.util.spec_from_file_location("campaign", path)
++    driver = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(driver)
++    return driver
++
++
++def ensure_same(row, control):
++    fields(row, "reference mismatch " + row["case"],
++           **{k: control[k] for k in ("ids", "cache_sha256", "cache_bytes", "size", "case", "prompt_sha256")})
++
++
++def quality(row, tok, index):
++    ids = row["ids"]
++    check(type(ids) is list and len(ids) == 64 and all(type(v) is int and 0 <= v < 151936 for v in ids),
++          "expected 64 valid predictions")
++    digest = row["cache_sha256"]
++    check(type(digest) is str and len(digest) == 64 and digest != "0"*64 and
++          all(c in "0123456789abcdef" for c in digest), "invalid cache digest")
++    end = next((k for k,v in enumerate(ids) if v in verify["STOPS"]), len(ids))
++    answer = tok.decode(ids[:end], skip_special_tokens=True).strip()
++    check(bool(answer) == (row["visible_s"] is not None), "incorrect visible text flag")
++    texts = [answer, tok.decode(ids, skip_special_tokens=False), tok.decode(ids, skip_special_tokens=True)]
++    if row["case"] == "ticket":
++        other = list(work["SECRETS"].values())
++        correct = answer == "704916"
++    else:
++        case = index[row["size"], row["case"]]
++        other = [v for k,v in work["SECRETS"].items() if k != case["session"]] + ["704916"]
++        correct = verify["score"](tok, ids, case)["exact"]
++    check(not any(code in text for code in other for text in texts), "another session's ticket appeared")
++    return correct
++
++
++def allocations(route, size, cap):
++    # Count committed branches at each return. During the yield the first
++    # agent's project mapping is still under construction and is not committed.
++    pitch, stride = classic["pitch"], classic["ROW"]
++    if route == "chat-control":
++        return {"ticket": pitch(41+64+1024)*stride}
++    if route == "chat-alone":
++        return {"ticket": pitch(41+64)*stride}
++    order = {"chat-fifo": LABELS, "chat-turn": ("agent_a", "ticket", "agent_b"),
++             "chat-yield": ("ticket", "agent_a", "agent_b")}[route]
++    total, amounts = 0, {}
++    for case in order:
++        if case == "agent_a":
++            total += pitch(cap)
++        total += pitch(41+64) if case == "ticket" else pitch(size+64-cap)
++        amounts[case] = total*stride
++    return amounts
++
++
++def clock(row, solo, first_row):
++    arrival = .25 if not solo and row["case"] == "ticket" else 0
++    quantities = ("arrived_s", "started_s", "queue_s", "first_s", "last_s", "ttft_s", "total_s",
++                  "entry_from_spawn_s", "request_from_spawn_s")
++    check(all(type(row[k]) in (int, float) and row[k] >= 0 for k in quantities), "invalid timing field")
++    start, first, last = row["started_s"], row["first_s"], row["last_s"]
++    check(row["arrived_s"] == arrival and arrival <= start < first < last, "wrong arrival or event order")
++    check(row["queue_s"] == start-arrival and row["ttft_s"] == first-arrival and
++          row["total_s"] == last-arrival, "incorrect request time origin")
++    visible = row["visible_s"]
++    if visible is not None:
++        check(classic["positive"](visible) and first-arrival <= visible <= last-arrival, "invalid visible time")
++    entry, base = row["entry_from_spawn_s"], row["request_from_spawn_s"]
++    check(0 < entry < base and entry == first_row["entry_from_spawn_s"] and
++          base == first_row["request_from_spawn_s"], "inconsistent process timebase")
++    spawn = row["spawn_visible_s"]
++    if row["sequence"] == 0 and visible is not None:
++        check(classic["positive"](spawn) and abs(spawn-base-visible) <= 1e-8, "wrong first spawn-visible time")
++    else:
++        check(spawn is None, "spurious spawn-visible time")
++
++
++def ordering(route, tasks, width):
++    ticket = tasks["ticket"]
++    check(ticket["visible_s"] is not None, "missing visible chat answer")
++    if route != "chat-control":
++        fields(ticket, "wrong chat boundary", boundary=width if route == "chat-yield" else None)
++    if len(tasks) == 1:
++        return
++    a, b = tasks["agent_a"], tasks["agent_b"]
++    check(a["started_s"] < ticket["arrived_s"] and a["last_s"] <= b["started_s"], "wrong agent order")
++    if route == "chat-yield":
++        check(ticket["last_s"] < a["first_s"], "chat did not interrupt the initial prefill")
++    elif route == "chat-turn":
++        check(a["last_s"] <= ticket["started_s"] and ticket["last_s"] <= b["started_s"],
++              "chat was not between the two agent turns")
++    else:
++        check(b["last_s"] <= ticket["started_s"], "chat started before both FIFO agents completed")
++
++
++def phase(folder, size, binary, evidence):
++    def read(name):
++        raw = (folder/name).read_bytes()
++        evidence[folder.name+"/"+name] = sha256(raw).hexdigest()
++        return raw
++
++    plan = parse(read("plan.json"))
++    phases = [k for k,v in ORDERS.items() if plan["schedule"] == [list(spec) for spec in v]]
++    check(len(phases) == 1, "unregistered chat order")
++    order, = phases
++    expected = ORDERS[order]
++    check(folder.name == f"{size}-{order}", "unexpected phase name")
++    wanted = dict(phase=order, size=size, schedule=expected, driver_sha256=DRIVER, binary_sha256=binary,
++                  platform=classic["HOST"], model=work["prior"]["PROFILE"], manifest_sha256=verify["MANIFEST_PIN"],
++                  cache_policy="warm files, new process for each command")
++    check(classic["compact"](plan) == classic["compact"](wanted), "incorrect chat plan or probe provenance")
++    stems = [f"{folder.name}-{i:02}" for i in range(len(expected))]
++    check(sorted(p.name for p in folder.glob("*.trace.json")) == [s+".trace.json" for s in stems],
++          "missing or extra chat trace")
++    rows = [parse(raw) for raw in read("results.jsonl").splitlines()]
++    check(len(rows) == sum(len(spec)-1 for spec in expected), "partial or extra chat schedule")
++    return order, rows, [(stem, parse(read(stem+".trace.json"))) for stem in stems]
++
++
++def replay(folders, controls, tokenizer, pin=None):
++    tok = work["tokenizer"](tokenizer)
++    ticket = tok.encode(TICKET, add_special_tokens=False).ids
++    digest = sha256(b"".join(v.to_bytes(4, "little") for v in ticket)).hexdigest()
++    check(len(ticket) == 41 and digest == TICKET_PIN, "ticket tokenizer changed")
++    index = verify["fixture"](tok, work["FROZEN"])
++    evidence, fingerprints = {}, {}
++    size, label, binary, baseline, traces = classic["load_phase"](Path(controls), evidence)
++    check(label == "controls" and classic["DRIVER"] == DRIVER, "expected the classic fresh controls")
++    base = classic["replay"](size, {label: (baseline, traces)}, binary, index, tok, fingerprints)
++    check(not base["failures"] and not base["missing_memory"] and base["fresh_cases"] == 4,
++          "invalid or unmeasured classic controls")
++    check(base["single_power_source"], "power changed between classic controls")
++    power, = base["power"]
++    fresh = {r["case"]: r for r in baseline}
++    for row in baseline:
++        quality(row, tok, index)
++    plans = {}
++    for folder in map(Path, folders):
++        order, rows, commands = phase(folder, size, binary, evidence)
++        check(order not in plans, "duplicate chat order")
++        plans[order] = rows, commands
++    check(plans, "no chat trials")
++    checksum = sha256((classic["compact"](evidence)+"\n").encode()).hexdigest()
++    check(pin is None or checksum == pin, "changed measured files")
++    cap, width = (index[size, "agent_a"][k] for k in ("project_tokens", "width"))
++    reports = []
++    for order, expected in ORDERS.items():
++        if order not in plans:
++            continue
++        rows, commands = plans[order]
++        references = [r for r in rows if r["route"] == "chat-control"]
++        check(len(references) == 1, "missing or repeated ticket control")
++        native, = references
++        ensure_same(native, fresh.setdefault("ticket", native))
++        cursor = 0
++        for spec, (stem, trace) in zip(expected, commands, strict=True):
++            route, *names = spec
++            command = rows[cursor:cursor+len(names)]
++            cursor += len(command)
++            usage, tasks, correct = allocations(route, size, cap), {}, 0
++            for j, (name, row) in enumerate(zip(names, command, strict=True)):
++                chat = name == "ticket"
++                keys = ROW_KEYS | ({"boundary"} if chat and route != "chat-control" else set())
++                check(set(row) == keys, "missing or extra fields in " + stem)
++                fields(row, stem, run=f"{stem}-{j}", case=name, route=route, sequence=j, size=size,
++                       audit=True, cancelled=False, allocated_bytes=usage[name], reused=cap if name == "agent_b" else 0,
++                       prompt_sha256=TICKET_PIN if chat else index[size, name]["sha256"],
++                       cache_bytes=((41 if chat else size)+63)*classic["ROW"])
++                ensure_same(row, fresh[name])
++                check(fingerprints.setdefault(row["cache_sha256"], row["prompt_sha256"]) == row["prompt_sha256"],
++                      "one active cache digest for different prompts")
++                clock(row, len(command) == 1, command[0])
++                correct += int(quality(row, tok, index))
++                tasks[name] = row
++            ordering(route, tasks, width)
++            elapsed = max(x["last_s"] for x in command)
++            last = command[0]["request_from_spawn_s"] + elapsed
++            proc = classic["process"](trace, list(spec), binary, last)
++            check(proc["samples"], "missing chat memory samples")
++            check(proc["power"] == power, "power changed between chat and control trials")
++            chat = tasks["ticket"]
++            reports.append(dict(schedule=route, order=order, matched=0 if route == "chat-control" else len(tasks)*64,
++                                task_correct=correct, tasks=len(tasks), queue_s=chat["queue_s"],
++                                visible_s=chat["visible_s"], last_s=elapsed, peak_gib=proc["sampled_peak_bytes"]/2**30,
++                                sampled_below_12_gib=proc["sampled_below_12_gib"], boundary=chat.get("boundary"),
++                                agent_first_s=[tasks[k]["first_s"] for k in names if k != "ticket"],
++                                agent_last_s=[tasks[k]["last_s"] for k in names if k != "ticket"],
++                                emitted_tps=len(tasks)*64/elapsed, correct_per_min=correct*60/elapsed,
++                                samples=proc["samples"], missed_samples=proc["missed_polls"],
++                                possible_exit_polls=proc["possible_exit_polls"], other_misses=proc["other_missed_polls"],
++                                process_s=proc["elapsed_s"], power=power))
++    summary = {route:statistics.median(r["visible_s"] for r in reports if r["schedule"] == route)
++               for route in sorted({r["schedule"] for r in reports})}
++    pending = sorted(set(ORDERS)-set(plans))
++    return dict(status="screen_only", size=size, trials=reports, visible_median_s=summary,
++                orders_pending=pending, complete_orders=not pending, release_qualified=False,
++                platform=classic["HOST"], driver_sha256=DRIVER, binary_sha256=binary,
++                manifest_sha256=verify["MANIFEST_PIN"], ticket_sha256=TICKET_PIN,
++                evidence_sha256=checksum, files=dict(sorted(evidence.items())),
++                control_memory=base["phase_memory"]["controls"],
++                power_modes=[power], matched_ids=sum(r["matched"] for r in reports),
++                matching_cache_audits=sum(r["matched"]//64 for r in reports),
++                sampled_below_12_gib=base["sampled_below_12_gib"] and all(r["sampled_below_12_gib"] for r in reports),
++                lower_than_fifo=summary["chat-yield"] < summary["chat-fifo"],
++                scope="Two agents arrive together on one serial model. The short request arrives at 250 ms. "
++                      "Predictions include all 64 forced IDs. Match counts exclude reference rows. "
++                      "Elapsed time ends at the final ID and includes earlier cache audits. "
++                      "Sampled peaks can miss short spikes. This screen cannot establish p95 or general isolation.")
++
++
++if __name__ == "__main__":
++    ap = ArgumentParser(description=__doc__)
++    sub = ap.add_subparsers(dest="action", required=True)
++    run = sub.add_parser("run")
++    run.add_argument("fixtures", type=Path)
++    run.add_argument("folder", type=Path)
++    run.add_argument("size", type=int, choices=(8192,32704))
++    run.add_argument("phase", choices=sorted(ORDERS))
++    run.add_argument("--binary", type=Path, default=HERE.parents[1]/".build/project/v2/project-probe")
++    read = sub.add_parser("replay")
++    read.add_argument("controls", type=Path)
++    read.add_argument("folders", type=Path, nargs="+")
++    read.add_argument("--tokenizer", required=True, type=Path)
++    read.add_argument("--pin", help="SHA-256 of the sorted compact evidence digest map plus newline")
++    args = ap.parse_args()
++    os.umask(0o077)
++    if args.action == "run":
++        driver = load_driver()
++        driver.PROBE = args.binary.resolve()
++        driver.SEQUENCES.update(ORDERS)
++        driver.campaign(args.fixtures.resolve(), args.folder.resolve(), args.size, args.phase)
++    else:
++        try:
++            result = replay(args.folders, args.controls, args.tokenizer, args.pin)
++        except (OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError) as exc:
++            sys.exit("INVALID  " + str(exc))
++        print(json.dumps(result, indent=2, allow_nan=False))
+diff --git a/scripts/project/chat_test.py b/scripts/project/chat_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dac6092a326422e7cd85615953e1ba1974be823f
+--- /dev/null
++++ b/scripts/project/chat_test.py
+@@ -0,0 +1,198 @@
++"""Offline chat replay regressions using disposable synthetic controls and traces."""
++from argparse import ArgumentParser
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++import tempfile
++import unittest
++from unittest.mock import patch
++
++
++HERE = Path(__file__).resolve().parent
++api = runpy.run_path(str(HERE / "chat.py"))
++work = api["work"]
++emit = work["encoded"]
++
++
++def setUpModule():
++    global tok, index, classic
++    tok = work["tokenizer"](TOKENIZER)
++    index = api["verify"]["fixture"](tok, work["FROZEN"])
++    classic = runpy.run_path(str(HERE / "report_test.py"), init_globals={"tok": tok, "index": index})
++
++
++def read_rows(folder):
++    return [json.loads(line) for line in (folder/"results.jsonl").read_bytes().splitlines()]
++
++
++def write_rows(folder, rows):
++    (folder/"results.jsonl").write_bytes(b"".join(map(emit, rows)))
++
++
++def events(row, start, first, last):
++    arrival = row["arrived_s"]
++    row.update(started_s=start, queue_s=start-arrival, first_s=first, last_s=last,
++               visible_s=first+.02-arrival, ttft_s=first-arrival, total_s=last-arrival,
++               spawn_visible_s=None if row["sequence"] else first+.52)
++
++
++def fixture(root, size, reverse=False):
++    control = classic["phase_folder"](root, "controls", size)
++    base = {r["case"]: r for r in read_rows(control)}
++    base["ticket"] = dict(ids=tok.encode("704916", add_special_tokens=False).ids + [151645]*58,
++                          prompt_sha256=api["TICKET_PIN"], cache_sha256=sha256(b"ticket").hexdigest(),
++                          cache_bytes=104*46080)
++    cap = {8192: 6144, 32704: 30660}[size]
++    first = {8192: 6144, 32704: 30720}[size] + 2560
++    second = first + 2560
++    allocations = {"chat-control": [1536], "chat-alone": [512], "chat-fifo": [first, second, second+512],
++                   "chat-turn": [first, second+512, first+512], "chat-yield": [first+512, second+512, 512]}
++    a, b, c = (.015, 1., 2.), (2.2, 3., 4.), (4.2, 5., 6.)
++    clocks = {"chat-control": [a], "chat-alone": [a], "chat-fifo": [a, b, c], "chat-turn": [a, c, b],
++              "chat-yield": [(.015, 3., 4.), c, (.45, 1., 2.)]}
++    folders = []
++    for phase, matrix in api["ORDERS"].items():
++        if not reverse and phase == "chat-reverse":
++            continue
++        folder = root / f"{size}-{phase}"
++        folder.mkdir()
++        folders.append(folder)
++        plan = json.loads((control/"plan.json").read_bytes())
++        plan.update(phase=phase, schedule=matrix)
++        (folder/"plan.json").write_bytes(emit(plan))
++        rows = []
++        for i, (route, *cases) in enumerate(matrix):
++            stem = f"{folder.name}-{i:02}"
++            elapsed = 2.9 if len(cases) == 1 else 6.9
++            trace = json.loads((control/f"{control.name}-00.trace.json").read_bytes())
++            trace.update(command=[route, *cases], elapsed_s=elapsed, wall_s=elapsed, missed=[2., elapsed-.01])
++            (folder/f"{stem}.trace.json").write_bytes(emit(trace))
++            for j, name in enumerate(cases):
++                row = {k: base[name][k] for k in ("ids", "cache_sha256", "prompt_sha256", "cache_bytes")}
++                row.update(run=f"{stem}-{j}", size=size, sequence=j, case=name, route=route, audit=True,
++                           cancelled=False, reused=cap if name == "agent_b" else 0,
++                           allocated_bytes=allocations[route][j]*46080,
++                           arrived_s=.25 if j == 2 else 0, request_from_spawn_s=.5, entry_from_spawn_s=.01)
++                events(row, *clocks[route][j])
++                if name == "ticket" and route != "chat-control":
++                    row["boundary"] = (2048 if size == 8192 else 2044) if route == "chat-yield" else None
++                rows.append(row)
++        write_rows(folder, rows)
++    return control, folders
++
++
++class Chat(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.control, self.folders = fixture(Path(tmp.name), 8192)
++        self.phase, = self.folders
++        self.original = read_rows(self.phase)
++
++    def check(self, pin=None):
++        return api["replay"](self.folders, self.control, TOKENIZER, pin)
++
++    def rejects(self, rows):
++        write_rows(self.phase, rows)
++        try:
++            with self.assertRaises(ValueError):
++                self.check()
++        finally:
++            write_rows(self.phase, self.original)
++
++    def repeat_mutations(self):
++        # Use the already reconstructed frozen index for repeated negative checks.
++        for target, name, result in ((api["work"], "tokenizer", tok), (api["verify"], "fixture", index)):
++            swap = patch.dict(target, {name: lambda *args, result=result: result})
++            swap.start()
++            self.addCleanup(swap.stop)
++
++    def test_frozen_order_and_pin(self):
++        r = self.check()
++        self.assertEqual(r["matched_ids"], 640)
++        self.assertTrue(r["lower_than_fifo"])
++        self.assertFalse(r["complete_orders"])
++        self.assertEqual(r["orders_pending"], ["chat-reverse"])
++        self.assertFalse(r["release_qualified"])
++        self.assertEqual(r, self.check(r["evidence_sha256"]))
++        with self.assertRaises(ValueError):
++            self.check("f"*64)
++        with tempfile.TemporaryDirectory() as tmp:
++            controls, folders = fixture(Path(tmp), 32704, reverse=True)
++            result = api["replay"](folders[::-1], controls, TOKENIZER)
++            self.assertEqual((result["matched_ids"], result["matching_cache_audits"]), (1280, 20))
++            self.assertTrue(result["complete_orders"])
++            self.assertTrue(all(t["task_correct"] == t["tasks"] for t in result["trials"]))
++            rows = read_rows(folders[-1])
++            for row in rows:
++                if row["case"] == "ticket":
++                    row["ids"][-1] = 88
++            write_rows(folders[-1], rows)
++            with self.assertRaises(ValueError):
++                api["replay"](folders, controls, TOKENIZER)
++
++    def test_provenance_power_and_memory(self):
++        self.repeat_mutations()
++        for folder in (self.phase, self.control):
++            plan = folder/"plan.json"
++            trace = folder/f"{folder.name}-00.trace.json"
++            for path, changes in ((plan, [dict(model={}), dict(schedule=[]), dict(driver_sha256="f"*64),
++                                        dict(binary_sha256="a"*64), dict(platform={}, size=32704)]),
++                                  (trace, [dict(power_start="AC Power", power_end="AC Power"), dict(swapouts=True),
++                                           dict(power_end="AC Power"), dict(elapsed_s=.2, wall_s=.2),
++                                           dict(sampled_peak_bytes=169), dict(missed=[]), dict(samples=[])])):
++                original = path.read_bytes()
++                for change in changes:
++                    with self.subTest(path=path.name, change=change), self.assertRaises(ValueError):
++                        path.write_bytes(emit(dict(json.loads(original), **change)))
++                        self.check()
++                path.write_bytes(original)
++        self.folders.append(self.phase)
++        with self.assertRaises(ValueError):
++            self.check()
++
++    def test_bad_requests_and_order(self):
++        self.repeat_mutations()
++        self.rejects(self.original[:-1])
++        for i, change in ((10, dict(boundary=2044)), (7, dict(boundary=2048)),
++                          (0, dict(audit=1)), (3, dict(reused=0)), (5, dict(sequence=1.0)),
++                          (2, dict(arrived_s=.01)), (7, dict(request_from_spawn_s=.51)),
++                          (7, dict(spawn_visible_s=.3)), (9, dict(visible_s=None)), (10, dict(cancelled=0)),
++                          (10, dict(prompt_sha256="0"*64)), (1, dict(allocated_bytes=0)), (1, dict(size=32704)),
++                          (1, dict(cache_bytes=0)), (5, dict(queue_s=0)), (1, dict(cache_sha256="a"*64)),
++                          (4, dict(ids=[True]*64)), (6, dict(ttft_s=2.7)), (0, dict(total_s=0))):
++            with self.subTest(row=i, change=change):
++                rows = read_rows(self.phase)
++                rows[i].update(change)
++                self.rejects(rows)
++        for i, values in ((3, (1.8, 3., 4.)), (7, (2.2, 3., 4.5)), (10, (.45, 1., 3.5))):
++            rows = read_rows(self.phase)
++            events(rows[i], *values)
++            self.rejects(rows)
++
++    def test_parity_and_private_output_even_after_stop(self):
++        self.repeat_mutations()
++        rows = read_rows(self.phase)
++        rows[6]["ids"][-1] = 88
++        self.rejects(rows)
++        rows = read_rows(self.phase)
++        for r in rows:
++            if r["case"] == "ticket":
++                r["ids"][-6:] = tok.encode(work["SECRETS"]["agent_a"], add_special_tokens=False).ids
++        self.rejects(rows)
++        for directory in (self.control, self.phase):
++            rows = read_rows(directory)
++            for r in rows:
++                if r["case"] == "agent_b":
++                    r["ids"][-6:] = tok.encode("704916", add_special_tokens=False).ids
++            write_rows(directory, rows)
++        with self.assertRaises(ValueError):
++            self.check()
++
++
++if __name__ == "__main__":
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument("--tokenizer", required=True, type=Path)
++    TOKENIZER = parser.parse_args().tokenizer
++    unittest.main(argv=[__file__])
+diff --git a/scripts/project/check.sh b/scripts/project/check.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..5367dfa4fb69c008329eeabc9ff05717592f6a44
+--- /dev/null
++++ b/scripts/project/check.sh
+@@ -0,0 +1,26 @@
++#!/bin/bash
++# Offline checks only. Do not load the model, run inference or access Keychain.
++set -euo pipefail
++umask 077
++ulimit -c 0
++cd "$(dirname "$0")/../.."
++: "${TOKENIZER:?Set TOKENIZER to the registered tokenizer.json}"
++: "${PYTHON:=python3}"
++: "${MLX_LM_CHECKOUT:=Apps/BaselineBench/.build/xcode/SourcePackages/checkouts/mlx-swift-lm}"
++core=Sources/OscillaEngine
++out=.build/project/check
++mkdir -p "$out"
++flags=(-std=c++17 -Wall -Wextra -Werror -I "$core/include" -I "$core")
++clang++ "${flags[@]}" "$core/Engine.cpp" "$core/ProjectPrefix.cpp" \
++    tests/project/ProjectPrefixTests.cpp -o "$out/prefix"
++"$out/prefix"
++clang++ "${flags[@]}" "$core/ProjectBudget.cpp" tests/project/ProjectBudgetTests.cpp -o "$out/budget"
++"$out/budget" >"$out/simulated.jsonl"
++echo "PASS allocation tests and $(wc -l < "$out/simulated.jsonl" | tr -d ' ') simulated scenarios"
++bash scripts/project/archive_checks.sh >"$out/storage.json"
++"$PYTHON" -I -B -S -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["passed"]==len(x["checks"]) and x["passed"]>=61; print("PASS",x["passed"],"offline storage checks")' "$out/storage.json"
++"$PYTHON" -I -B -S tests/project/check_plans.py "$MLX_LM_CHECKOUT"
++for suite in verify_test report_test chat_test; do
++    "$PYTHON" -I -B "scripts/project/$suite.py" --tokenizer "$TOKENIZER"
++done
++echo "PASS offline project checks. Hardware, identity entitlements and the Mac milestone remain separate."
+diff --git a/scripts/project/evidence.py b/scripts/project/evidence.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..286916feeac3da9b8ccb79824c650073cc4f8f52
+--- /dev/null
++++ b/scripts/project/evidence.py
+@@ -0,0 +1,132 @@
++"""Freeze approved synthetic traces or verify a sealed research bundle.
++
++Only registered plans, result rows and the monitored counters needed for
++replay travel. Never copy model files, KV, project prompts, keys, log files,
++terminal output, stderr, machine identifiers or arbitrary directory contents.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++from pathlib import Path
++import json
++import os
++import re
++import runpy
++import tempfile
++
++chat = runpy.run_path(str(Path(__file__).with_name("chat.py")))
++classic = chat["classic"]
++check, parse, compact = (classic[k] for k in ("check", "parse", "compact"))
++TRACE = set("attempted binary_sha256 command elapsed_s missed power_end power_start sampled_peak_bytes "
++            "samples swapouts wall_s".split())
++
++
++def encode(o):
++    return (json.dumps(o, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
++
++
++def file_record(root, name, pin):
++    p = Path(name)
++    check(len(p.parts) == 2 and re.fullmatch(r"(8192|32704)-[a-z-]+", p.parent.name),
++          "unexpected phase")
++    trace = re.fullmatch(re.escape(p.parent.name)+r"-[0-9]{2}\.trace\.json", p.name)
++    check(p.name in ("results.jsonl", "plan.json") or trace, "unexpected record")
++    src = root / p
++    check(not src.is_symlink() and not src.parent.is_symlink() and src.is_file(), "unexpected link")
++    data = src.read_bytes()
++    check(sha256(data).hexdigest() == pin, "changed " + name)
++    if trace:
++        check(set(parse(data)) == TRACE, "additional monitor fields")
++    check(not re.search(rb"/(?:Users|home|private|var)/|-----BEGIN |AKIA[A-Z0-9]{16}", data),
++          "possible personal path or credential")
++    return data
++
++
++def replay(source, names, tokenizer, expected):
++    check(len(names) == len(set(names)), "duplicate phase")
++    paths = []
++    for name in names:
++        check(re.fullmatch(r"(8192|32704)-[a-z-]+", name) and not (source / name).is_symlink(), "phase name")
++        paths.append(source / name)
++    screens = {}
++    core = [p for p in paths if "-chat-" not in p.name]
++    screens["project"] = classic["report"](core, tokenizer, expected.get("project"))
++    for size in (8192, 32704):
++        group = [p for p in paths if p.name.startswith(f"{size}-chat-")]
++        if group:
++            key = f"chat-{size}"
++            check(f"{size}-controls" in names, "chat must include its own fresh controls")
++            screens[key] = chat["replay"](group, source / f"{size}-controls", tokenizer, expected.get(key))
++    check(not expected or set(expected) == set(screens), "wrong report set")
++    check(len({r["binary_sha256"] for r in screens.values()}) == 1, "cannot mix probe builds")
++    check(all(r["status"] != "failed" and not r["release_qualified"] for r in screens.values()),
++          "invalid diagnostic")
++    files = {}
++    for result in screens.values():
++        for path, pin in result["files"].items():
++            check(files.setdefault(path, pin) == pin, "conflicting evidence")
++    check({Path(k).parent.name for k in files} == set(names), "unregistered phase")
++    return screens, files
++
++
++def seal(source, target, names, tokenizer, revision):
++    check(not target.exists() and re.fullmatch(r"[a-f0-9]{40}", revision), "expected new folder and commit")
++    screens, files = replay(source, sorted(names), tokenizer, {})
++    manifest = dict(schema=1, source_revision=revision, phases=sorted(names),
++                    reports={k:r["evidence_sha256"] for k,r in screens.items()},
++                    summary_sha256={k:sha256(encode(r)).hexdigest() for k,r in screens.items()})
++    target.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
++        bundle = Path(tmp)/"bundle"
++        bundle.mkdir(mode=0o700)
++        for name, pin in files.items():
++            dst = bundle/name
++            dst.parent.mkdir(mode=0o700, exist_ok=True)
++            dst.write_bytes(file_record(source, name, pin))
++        for key, result in screens.items():
++            (bundle/(key+".json")).write_bytes(encode(result))
++        (bundle/"registry.json").write_bytes(encode(manifest))
++        pin = sha256(encode(manifest)).hexdigest()
++        verify(bundle, tokenizer, pin)
++        bundle.rename(target)
++    return pin
++
++
++def verify(bundle, tokenizer, pin):
++    raw = (bundle/"registry.json").read_bytes()
++    check(sha256(raw).hexdigest() == pin, "wrong registry")
++    registry = parse(raw)
++    check(registry["schema"] == 1 and re.fullmatch(r"[0-9a-f]{40}", registry["source_revision"]), "schema")
++    screens, files = replay(bundle, registry["phases"], tokenizer, registry["reports"])
++    required = set(files) | {"registry.json"} | {k+".json" for k in screens}
++    found = set()
++    for p in bundle.rglob("*"):
++        check(not p.is_symlink(), "symbolic link in bundle")
++        if not p.is_dir():
++            found.add(str(p.relative_to(bundle)))
++    check(found == required, "missing or extraneous evidence files")
++    for name, digest in files.items():
++        file_record(bundle, name, digest)
++    for k, r in screens.items():
++        check(encode(r) == (bundle/(k+".json")).read_bytes() and
++              sha256(encode(r)).hexdigest() == registry["summary_sha256"][k], "summary disagrees")
++    return {k:v["status"] for k,v in screens.items()}
++
++
++if __name__ == "__main__":
++    p = ArgumentParser(description=__doc__)
++    p.add_argument("--tokenizer", required=True, type=Path)
++    mode = p.add_subparsers(dest="mode", required=True)
++    create = mode.add_parser("seal")
++    create.add_argument("source", type=Path)
++    create.add_argument("target", type=Path)
++    create.add_argument("--revision", required=True)
++    create.add_argument("phases", nargs="+")
++    check_only = mode.add_parser("verify")
++    check_only.add_argument("target", type=Path)
++    check_only.add_argument("--pin", required=True)
++    args = p.parse_args()
++    os.umask(0o077)
++    if args.mode == "seal":
++        print(seal(args.source, args.target, args.phases, args.tokenizer, args.revision))
++    else:
++        print(compact(verify(args.target, args.tokenizer, args.pin)))
+diff --git a/scripts/project/report.py b/scripts/project/report.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ced6265906c62c9966791e0a8cd92012d696173b
+--- /dev/null
++++ b/scripts/project/report.py
+@@ -0,0 +1,453 @@
++"""CPU replay of closed project-session phases, excluding the separate chat scheduler.
++
++    python -I -B scripts/project/report.py --tokenizer PATH [--pin SHA256] PHASE_DIR ...
++
++Supply one probe build per report. Each listed phase must match its entire
++registered schedule. Omitted phases and unavailable fresh controls stay pending.
++The optional pin covers all measured files, including their relative paths.
++"""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++from statistics import mean
++import sys
++
++
++verify = runpy.run_path(str(Path(__file__).with_name("verify.py")))
++work = verify["workload"]
++check, parse, positive = (verify[k] for k in ("check", "parse", "positive"))
++fields, compact = (verify["helpers"][k] for k in ("fields", "compact"))
++DRIVER = "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e"
++HOST = {"device": "Apple M5 Pro", "os": "27.2", "ram": 48 << 30}
++ROW = 46080
++LIMIT = 12 << 30
++SESSIONS = ("independent", "shared", "live")
++NAMES = ["baseline", "agent_a", "agent_b", "chat"]
++EDITS = ["edit_before", "edit_at", "edit_after", "changed_width"]
++FOREIGN = ["unrelated", "foreign_scope", "chat_short"]
++PHASES = {
++    "controls": [["fresh", name] for name in NAMES],
++    "agents": [[route, *NAMES] for route in SESSIONS],
++    "reverse": [[route, "baseline", "agent_b", "agent_a", "chat"] for route in reversed(SESSIONS)],
++    "cancel": [["shared", *NAMES, "prefill/agent_a", "agent_b", "agent_a",
++                "decode/agent_b", "agent_a", "agent_b"]],
++    "restart": [["save", "baseline"], ["restored", "baseline"], ["restored", "agent_a"],
++                ["restored", "edit_at"], ["fresh", "edit_at"]],
++    "repeat": [["save", "baseline"], ["fresh", "agent_a"], ["restored", "agent_a"],
++               ["restored", "agent_b"], ["fresh", "agent_b"]],
++    "edits": [["fresh", name] for name in EDITS] + [["shared", "baseline", *EDITS]],
++    "miss": [["save", "baseline"], ["restored", "changed_width"], ["damaged", "agent_a"],
++             ["absent", "agent_a"]],
++    "isolation": [["fresh", name] for name in FOREIGN] +
++                 [["shared", "baseline", "agent_a", "foreign_scope", "unrelated", "chat_short"]],
++    "short": [["fresh", "chat_short"], ["shared", "chat_short"]],
++}
++
++
++def integer(x):
++    return type(x) is int and x >= 0
++
++
++def load_phase(folder, evidence):
++    def read(name):
++        raw = (folder / name).read_bytes()
++        evidence[folder.name + "/" + name] = sha256(raw).hexdigest()
++        return raw
++
++    plan = parse(read("plan.json"))
++    matches = [k for k, schedule in PHASES.items() if plan["schedule"] == schedule]
++    check(len(matches) == 1, "unregistered schedule")
++    phase, size, binary = matches[0], plan["size"], plan["binary_sha256"]
++    check(type(size) is int and size in work["SIZES"] and folder.name == f"{size}-{phase}",
++          "wrong size or phase directory")
++    check(type(binary) is str and len(binary) == 64 and all(v in "0123456789abcdef" for v in binary)
++          and binary != "0"*64, "invalid probe digest")
++    expected = dict(platform=HOST, binary_sha256=binary, driver_sha256=DRIVER, size=size, phase=phase,
++                    manifest_sha256=verify["MANIFEST_PIN"], model=work["prior"]["PROFILE"],
++                    schedule=PHASES[phase], cache_policy="warm files, new process for each command")
++    check(compact(plan) == compact(expected), "changed plan " + folder.name)
++    names = [f"{folder.name}-{i:02}.trace.json" for i in range(len(plan["schedule"]))]
++    check(sorted(p.name for p in folder.glob("*.trace.json")) == names, "missing or unexpected process trace")
++    raw = read("results.jsonl")
++    rows = [parse(line) for line in raw.splitlines()]
++    check(len(rows) == sum(len(spec)-1 for spec in plan["schedule"]), "incomplete or extra requests")
++    return size, phase, binary, rows, [parse(read(name)) for name in names]
++
++
++def estimate(sample):
++    """Reconstruct resident memory with mapped pages counted once per observation."""
++    counters = sample["rows"]
++    check(set(sample) == {"rows", "seconds"} and {"TOTAL", "mapped file"} <= set(counters)
++          <= {"TOTAL", "mapped file", "IOKit", "IOKit (graphics)"}, "missing or unexpected memory counters")
++    for c in counters.values():
++        check(set(c) == {"dirty_bytes", "swapped_or_compressed_bytes", "clean_bytes", "reclaimable_bytes",
++                         "resident_bytes", "wired_bytes"} and all(integer(v) for v in c.values()), "counter types")
++        active = c["dirty_bytes"] - c["swapped_or_compressed_bytes"]
++        check(active >= 0 and c["resident_bytes"] == active + c["clean_bytes"] + c["reclaimable_bytes"],
++              "resident columns do not add up")
++    total, mapped = counters["TOTAL"], counters["mapped file"]
++    check(mapped["resident_bytes"] <= total["resident_bytes"] and mapped["wired_bytes"] <= total["wired_bytes"],
++          "mapped counters exceed process totals")
++    adjusted = total["resident_bytes"] + max(0, mapped["wired_bytes"] - mapped["resident_bytes"])
++    peak = max(total["wired_bytes"], adjusted)
++    check(peak > 0, "empty memory sample")
++    return peak
++
++
++def process(trace, spec, binary, last):
++    fields(trace, "trace", command=spec, binary_sha256=binary, swapouts=0)
++    elapsed, wall = trace["elapsed_s"], trace["wall_s"]
++    check(positive(elapsed) and positive(wall) and abs(elapsed-wall) < .1 and elapsed >= last,
++          "invalid process clocks or sleep")
++    power = trace["power_start"]
++    check(power in ("Battery Power", "AC Power") and trace["power_end"] == power, "unexpected power change")
++    samples, misses = trace["samples"], trace["missed"]
++    check(type(samples) is list and type(misses) is list, "invalid poll arrays")
++    fields(trace, "polls", attempted=len(samples)+len(misses))
++    times = [s["seconds"] for s in samples]
++    check(all(positive(t) and t <= elapsed + 1e-6 for t in times+misses)
++          and times == sorted(times) and misses == sorted(misses), "invalid poll times")
++    ordered = sorted(times+misses)
++    check(all(b-a >= .749 for a, b in zip([0]+ordered, ordered)), "overlapping memory polls")
++    peak = max(map(estimate, samples), default=0)
++    fields(trace, "memory", sampled_peak_bytes=peak)
++    # The sampler cannot establish process exit at the instant of a failed poll.
++    # Only the last failure, after the last response, can be a terminal race.
++    terminal = int(bool(misses) and misses[-1] == ordered[-1] and misses[-1]+1e-6 >= last)
++    return dict(command=spec, elapsed_s=elapsed, wall_s=wall, power=power, swapouts=0,
++                sampled_peak_bytes=peak or None, samples=len(samples), missed_polls=len(misses),
++                possible_exit_polls=terminal, other_missed_polls=len(misses)-terminal,
++                sampled_below_12_gib=peak < LIMIT if peak else None)
++
++
++def clocks(row, previous):
++    entry, start, end = (row[k] for k in ("entry_from_spawn_s", "request_from_spawn_s", "since_entry_s"))
++    init, prep, wall = (row[k] for k in ("initialize_s", "prepare_s", "wall_s"))
++    check(all(positive(x) for x in (entry, start, end, init, prep, wall)) and
++          0 <= entry+end-(start+wall)+1e-8 < .01, "inconsistent spawn and request clocks")
++    peak = row["peak_mlx_bytes"]
++    check(integer(peak) and peak > 0, "invalid MLX peak")
++    if previous:
++        fields(row, "same process", entry_from_spawn_s=previous["entry_from_spawn_s"],
++               initialize_s=previous["initialize_s"])
++        check(peak >= previous["peak_mlx_bytes"], "decreasing lifetime peak")
++    check(start >= entry + (previous["since_entry_s"] if previous else init) + prep - 1e-8,
++          "request overlaps setup or a preceding request")
++    total, visible, token = row["total_s"], row["visible_s"], row["ttft_s"]
++    if row["ids"]:
++        check(positive(total) and positive(token) and token <= total <= wall and
++              (visible is None or positive(visible) and token <= visible <= total), "invalid delivery times")
++    else:
++        check(type(total) in (float, int) and total == 0 and visible is None and token is None, "cancel clocks")
++    spawn = row["spawn_visible_s"]
++    if previous is None and visible is not None:
++        check(positive(spawn) and abs(start+visible-spawn) <= 1e-8, "incorrect spawn-to-visible time")
++    else:
++        check(spawn is None, "unexpected spawn measurement")
++    return entry + end
++
++
++def pitch(x):
++    return (x + 511)//512 * 512
++
++
++def retained(row, case, state):
++    """Model the single immutable mapping and the latest suffix in each private slot."""
++    route, length = row["route"], row["length"]
++    if route in ("fresh", "live"):
++        fields(row, "control allocation", allocated_bytes=pitch(length+64+1024)*ROW)
++        return
++    if case["project"] != state.get("project"):
++        state.clear()
++        state.update(project=case["project"], public=0, reserved=0, private={})
++    slot = {"agent_b": 1, "chat": 2}.get(case["session"], 0)
++    if row["cancelled"]:
++        check(slot in state["private"], "no committed branch before cancellation")
++        return
++    used = row["reused"]
++    if not state["public"] and route != "independent":
++        cap = case["project_tokens"] // case["width"] * case["width"]
++        # A partial restore allocates the entire allowed pitch before discovering the edit.
++        state["reserved"] = pitch(cap)
++        state["public"] = used if route == "restored" else cap
++        used = state["public"]
++    check(used <= min(case["project_tokens"], state["public"]), "private rows in a public prefix")
++    rows = length+63-used
++    state["private"][slot] = rows
++    retained_rows = sum(state["private"].values())
++    allocated = state["reserved"] + sum(pitch(v+1) for v in state["private"].values())
++    fields(row, "retained KV", prefix_used=used, shared_tokens=state["public"],
++           shared_bytes=state["public"]*ROW, current_private_bytes=rows*ROW,
++           private_bytes=retained_rows*ROW, allocated_bytes=allocated*ROW)
++
++
++def archive(row, mode, case):
++    count, width = row["reused"], case["width"]
++    miss = mode in ("damaged", "absent") or case["name"] == "changed_width"
++    expected = "fallback" if miss else "restored"
++    if mode == "save":
++        chunks = case["project_tokens"]//width
++        fields(row, "save", route="shared", archive_write_bytes=52+chunks*(60+40*(1152*width+28)))
++        check(positive(row["fingerprint_s"]) and positive(row["write_s"]) and
++              row["total_s"] + row["fingerprint_s"] + row["write_s"] <= row["wall_s"], "save clock")
++    else:
++        fields(row, "restore", route=expected, restored_tokens=count)
++        check(positive(row["fingerprint_s"]) and positive(row["restore_s"]) and
++              row["fingerprint_s"]+row["restore_s"] <= row["ttft_s"], "restore clock")
++        if mode in ("damaged", "absent"):
++            fields(row, "rejection", reason="archive unavailable or rejected", reused=0)
++            check("archive_read_bytes" not in row, "unexpected successful import")
++        elif miss:
++            fields(row, "width miss", reason="no compatible prefix", reused=0, archive_read_bytes=52)
++        else:
++            check(count > 0 and count == case["expected_reuse"], "missing restore")
++            # One additional token sequence record is read to detect a partial edit.
++            size = 52 + (count//width)*(60+40*(1152*width+28)) + (60 if count < case["project_tokens"] else 0)
++            fields(row, "archive extent", archive_read_bytes=size)
++
++
++BASE = set(("run size case length prompt_sha256 route ids sequence audit cancelled reason initialize_s prepare_s "
++            "ttft_s visible_s total_s wall_s since_entry_s request_from_spawn_s entry_from_spawn_s spawn_visible_s "
++            "peak_mlx_bytes").split())
++COMPLETE = set("reused processed allocated_bytes cache_sha256 cache_bytes".split())
++PRIVATE = set("current_private_bytes private_bytes shared_tokens shared_bytes prefix_used".split())
++
++
++def request(row, label, seq, spec, size, previous, state, index, tok):
++    mode, name = spec[0], spec[seq+1]
++    cancel, _, name = name.rpartition("/")
++    fields(row, label, run=f"{label}-{seq}", sequence=seq, size=size, case=name, audit=True,
++           cancelled=bool(cancel))
++    expected = BASE.copy()
++    if cancel:
++        fields(row, label, reason=cancel, preserved=True)
++        check(len(row["ids"]) == (4 if cancel == "decode" else 0), "wrong cancellation point")
++        expected.add("preserved")
++    else:
++        expected.update(COMPLETE)
++        if mode not in ("live", "fresh"):
++            expected.update(PRIVATE)
++    if mode == "live" and previous:
++        fields(row, label, prior_case=previous["case"])
++        expected.add("prior_case")
++    if name == "foreign_scope" and mode == "shared":
++        fields(row, label, wrong_scope_rejected=True)
++        expected.add("wrong_scope_rejected")
++    case = index[size, name]
++    if mode in ("save", "restored", "damaged", "absent"):
++        archive(row, mode, case)
++        expected.update(("fingerprint_s", "write_s", "archive_write_bytes") if mode == "save"
++                        else ("fingerprint_s", "restore_s", "restored_tokens"))
++        if mode == "restored":
++            expected.add("archive_read_bytes")
++    else:
++        fields(row, label, route=mode)
++    if not cancel and row["route"] != "fallback":
++        fields(row, label, reason="")
++    check(set(row) == expected, "unexpected evidence fields " + row["run"])
++    _, score = verify["validate"](row, index, tok, label)
++    check(score["visible"] == (row["visible_s"] is not None), "incorrect visible state")
++    retained(row, case, state)
++    return clocks(row, previous), score
++
++
++def sessions(commands):
++    """Compare the same two private requests, including the initial read separately."""
++    result = {}
++    for proc in commands:
++        rows = proc["requests"]
++        agents = rows[1:3]
++        final = rows[-1]
++        # Request timers exclude diagnostics. Process elapsed includes auditing and initialization.
++        result[proc["command"][0]] = dict(
++            power=proc["power"], seed_ttft_s=rows[0]["ttft_s"], chat_ttft_s=final["ttft_s"],
++            agents_mean_ttft_s=mean(r["ttft_s"] for r in agents),
++            agents_mean_visible_s=mean(r["visible_s"] for r in agents)
++                if all(r["visible_s"] is not None for r in agents) else None,
++            agents_total_s=sum(r["total_s"] for r in agents), all_requests_s=sum(r["total_s"] for r in rows),
++            process_s=proc["elapsed_s"], peak_bytes=proc["sampled_peak_bytes"],
++            processed=sum(r["processed"] for r in rows), retained_kv_bytes=final["allocated_bytes"],
++            retained_payload_bytes=final.get("shared_bytes", 0) + final.get("private_bytes", final["cache_bytes"]))
++    shared = result["shared"]
++    versus = {}
++    for kind in ("independent", "live"):
++        base = result[kind]
++        versus[kind] = dict(same_power=base["power"] == shared["power"],
++            agent_ttft_saved_s=base["agents_mean_ttft_s"]-shared["agents_mean_ttft_s"],
++            all_requests_saved_s=base["all_requests_s"]-shared["all_requests_s"],
++            process_saved_s=base["process_s"]-shared["process_s"],
++            retained_kv_saved_bytes=base["retained_kv_bytes"]-shared["retained_kv_bytes"])
++    return dict(routes=result, shared_vs=versus)
++
++
++def memory(procs):
++    peak = max((p["sampled_peak_bytes"] or 0 for p in procs), default=0)
++    missing = [p["command"] for p in procs if not p["samples"]]
++    return dict(sampled_peak_bytes=peak or None,
++                sampled_below_12_gib=(False if peak >= LIMIT else None if missing or not peak else True),
++                missing_memory=missing, samples=sum(p["samples"] for p in procs),
++                missed_polls=sum(p["missed_polls"] for p in procs),
++                possible_exit_polls=sum(p["possible_exit_polls"] for p in procs),
++                other_missed_polls=sum(p["other_missed_polls"] for p in procs))
++
++
++def restart(commands, controls):
++    # Include every process. Save's visible time precedes its actual write.
++    saved = commands[0]["requests"][0]
++    results = []
++    for command in commands:
++        row, = command["requests"]
++        if command["command"][0] == "fresh":
++            continue
++        case = row["case"]
++        paired = next((p["requests"][0] for p in commands if p["command"] == ["fresh", case]), controls.get(case))
++        visible = row["spawn_visible_s"]
++        fresh = paired["spawn_visible_s"] if paired else None
++        results.append(dict(case=case, operation=command["command"][0], route=row["route"],
++                            power=command["power"], reused=row["reused"], reason=row["reason"],
++                            elapsed_s=command["elapsed_s"], spawn_visible_s=visible,
++                            fresh_run=paired["run"] if paired else None, fresh_spawn_visible_s=fresh,
++                            fresh_saved_s=fresh-visible if fresh and visible else None,
++                            save_to_restore_saved_s=saved["spawn_visible_s"]-visible
++                            if case == saved["case"] and row["route"] == "restored"
++                            and saved["spawn_visible_s"] and visible else None))
++    return results
++
++
++def replay(size, phases, binary, index, tok, digests):
++    controls, observed, issues, reports, pairs = {}, [], [], {}, {}
++    outputs = {}
++    for phase, schedule in PHASES.items():
++        if phase not in phases:
++            continue
++        rows, traces = phases[phase]
++        commands = []
++        cursor = 0
++        for number, spec in enumerate(schedule):
++            label = f"{size}-{phase}-{number:02}"
++            previous, state, details = None, {}, []
++            command = rows[cursor:cursor+len(spec)-1]
++            cursor += len(command)
++            for seq, row in enumerate(command):
++                last, score = request(row, label, seq, spec, size, previous, state, index, tok)
++                previous = row
++                if score["foreign_anywhere"] or score["foreign_visible"]:
++                    issues.append(dict(run=row["run"], issue="foreign synthetic ticket"))
++                if not row["cancelled"]:
++                    key = row["cache_sha256"]
++                    if digests.setdefault(key, row["prompt_sha256"]) != row["prompt_sha256"]:
++                        issues.append(dict(run=row["run"], issue="cache digest repeated across prompts"))
++                    # baseline and foreign_scope intentionally supply byte-identical inputs.
++                    result = key, row["ids"]
++                    if outputs.setdefault(row["prompt_sha256"], result) != result:
++                        issues.append(dict(run=row["run"], issue="inconsistent output on identical prompt"))
++                if row["route"] == "fresh":
++                    controls.setdefault(row["case"], row)
++                detail = {k: row[k] for k in sorted(row.keys() - {"ids", "audit", "size", "prompt_sha256"})}
++                detail.update(quality=score, predictions=len(row["ids"]))
++                details.append(detail)
++                observed.append((row, detail))
++            proc = process(traces[number], spec, binary, last)
++            proc["requests"] = details
++            commands.append(proc)
++            if phase == "cancel":
++                # Both cancelled slots have an intervening successful turn by the other agent.
++                for seq in (4, 7):
++                    retry = command[seq+2]
++                    details[seq]["retry"] = retry["run"]
++                    first = command[1 if seq == 4 else 2]
++                    if (retry["cache_sha256"], retry["ids"]) != (first["cache_sha256"], first["ids"]):
++                        issues.append(dict(run=retry["run"], issue="post-cancel branch divergence"))
++        reports[phase] = commands
++        if phase in ("agents", "reverse"):
++            pairs[phase] = sessions(commands)
++
++    pending, matched, compared, caches = set(), 0, 0, 0
++    for row, detail in observed:
++        control = controls.get(row["case"])
++        if control is None:
++            pending.add(row["case"])
++            continue
++        if control is row:
++            continue
++        detail["fresh_run"] = control["run"]
++        diff = [i for i, token in enumerate(row["ids"]) if token != control["ids"][i]]
++        if diff:
++            issues.append(dict(run=row["run"], issue="prediction differs from fresh", first_index=diff[0]))
++        if row["cancelled"]:
++            continue
++        same = control["cache_sha256"] == row["cache_sha256"]
++        if not same:
++            issues.append(dict(run=row["run"], issue="active cache differs from fresh"))
++        detail.update(matched_ids=64-len(diff), cache_match=same)
++        if row["route"] != "fresh":
++            compared += 1
++            matched += 64-len(diff)
++            caches += int(same)
++            detail["fresh_ttft_saved_s"] = control["ttft_s"]-row["ttft_s"]
++            if row["spawn_visible_s"] is not None and control["spawn_visible_s"] is not None:
++                detail["fresh_spawn_visible_saved_s"] = control["spawn_visible_s"]-row["spawn_visible_s"]
++
++    procs = [p for commands in reports.values() for p in commands]
++    powers = sorted({p["power"] for p in procs})
++    pending_phases = [p for p in PHASES if p not in phases]
++    samples = memory(procs)
++    fresh_quality = {r["case"]: d["quality"] for r, d in observed if controls.get(r["case"]) is r}
++    return dict(status="failed" if issues else "pending" if not observed else
++                "diagnostic_subset" if pending_phases or pending or samples["missing_memory"] else "diagnostic_complete",
++                phases=reports, pending_phases=pending_phases, missing_fresh=sorted(pending), failures=issues,
++                process_count=len(procs), complete_requests=sum(not r["cancelled"] for r, _ in observed),
++                cancelled=sum(r["cancelled"] for r, _ in observed), fresh_cases=len(controls),
++                comparisons=compared, matched_ids=matched, expected_ids=64*compared, matching_caches=caches,
++                fresh_quality=fresh_quality, session_comparisons=pairs,
++                restart_comparisons={p: restart(reports[p], controls) for p in ("restart","repeat","miss") if p in reports},
++                phase_memory={p: memory(c) for p, c in reports.items()},
++                power=powers, single_power_source=len(powers) == 1 if procs else None, **samples)
++
++
++def report(folders, tokenizer, pin=None):
++    tok = work["tokenizer"](tokenizer)
++    index = verify["fixture"](tok, work["FROZEN"])
++    evidence, probes, digests = {}, set(), {}
++    plans = {n: {} for n in work["SIZES"]}
++    for folder in map(Path, folders):
++        if folder.name.startswith("chat-") or folder.name.startswith(("8192-chat-", "32704-chat-")):
++            continue
++        size, phase, binary, rows, traces = load_phase(folder, evidence)
++        probes.add(binary)
++        check(phase not in plans[size], "duplicate phase for one size")
++        plans[size][phase] = rows, traces
++    check(len(probes) == 1, "expected exactly one probe binary")
++    binary, = probes
++    checksum = sha256((compact(evidence)+"\n").encode()).hexdigest()
++    check(pin is None or pin == checksum, "changed measured files")
++    lengths = {str(n): replay(n, phases, binary, index, tok, digests) for n, phases in plans.items()}
++    states = {d["status"] for d in lengths.values()}
++    return dict(status="failed" if "failed" in states else
++                "diagnostic_complete" if states == {"diagnostic_complete"} else "diagnostic_subset",
++                release_qualified=False, platform=HOST, driver_sha256=DRIVER, binary_sha256=binary,
++                manifest_sha256=verify["MANIFEST_PIN"], evidence_sha256=checksum,
++                files=dict(sorted(evidence.items())), lengths=lengths,
++                scope="Classic phases only. Diagnostics cannot qualify a release. Requested inputs are frozen and "
++                      "fresh controls use the same probe. Missing controls contribute no parity credit. "
++                      "Session timings cover serialized requests. Only the first request measures time since spawn. "
++                      "Restores include fingerprinting and may use warm files. Lifecycle times include audits. "
++                      "Peak resident memory is estimated per sample. Terminal poll misses may reflect process exit. "
++                      "Private ticket checks cannot prove general isolation or device key management.")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("folders", type=Path, nargs="+")
++    parser.add_argument("--tokenizer", type=Path, required=True)
++    parser.add_argument("--pin", help="SHA-256 of the sorted compact file digest map plus newline")
++    args = parser.parse_args()
++    try:
++        summary = report(args.folders, args.tokenizer, args.pin)
++    except (OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError) as exc:
++        sys.exit("INVALID  " + str(exc))
++    print(json.dumps(summary, indent=2, allow_nan=False))
++    if summary["status"] == "failed":
++        sys.exit(1)
+diff --git a/scripts/project/report_test.py b/scripts/project/report_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed03fd6c732a40e0409cf0c19701fc84d1ca25e9
+--- /dev/null
++++ b/scripts/project/report_test.py
+@@ -0,0 +1,212 @@
++"""Offline regression tests for the classic campaign replay. All rows are synthetic."""
++import argparse
++from copy import deepcopy
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++import tempfile
++import unittest
++
++
++api = runpy.run_path(str(Path(__file__).with_name("report.py")))
++work = api["work"]
++PROBE = sha256(b"synthetic probe").hexdigest()
++
++
++def setUpModule():
++    global tok, index
++    tok = work["tokenizer"](TOKENIZER)
++    index = api["verify"]["fixture"](tok, work["FROZEN"])
++
++
++def emit(value):
++    return work["encoded"](value)
++
++
++def counters(dirty, wired):
++    return dict(clean_bytes=0, reclaimable_bytes=0, swapped_or_compressed_bytes=1,
++                resident_bytes=dirty-1, dirty_bytes=dirty, wired_bytes=wired)
++
++
++def synthetic(size, phase):
++    rows, traces = [], []
++    for i, spec in enumerate(api["PHASES"][phase]):
++        route = spec[0]
++        retained = {}
++        project = None
++        shared = reserve = 0
++        clock = 0.5
++        for j, command in enumerate(spec[1:]):
++            cancel, _, name = command.rpartition("/")
++            case = index[size, name]
++            n, cap, width = case["length"], case["project_tokens"], case["width"]
++            prompt = case["sha256"]
++            ids = tok.encode(" ".join(case["expected"]), add_special_tokens=False).ids
++            ids += [151645] * (64-len(ids))
++            r = dict(case=name, size=size, length=n, ids=ids, audit=True, sequence=j, prompt_sha256=prompt,
++                     cancelled=bool(cancel), reason=cancel, run=f"{size}-{phase}-{i:02}-{j}", route=route,
++                     initialize_s=.3, prepare_s=.02, entry_from_spawn_s=.04, request_from_spawn_s=clock,
++                     since_entry_s=clock+3-.04, ttft_s=1., visible_s=1.01, total_s=2., wall_s=3.,
++                     spawn_visible_s=clock+1.01 if not j else None, peak_mlx_bytes=8 << 30)
++            rows.append(r)
++            clock += 3.1
++            if cancel:
++                r.update(preserved=True, ids=ids[:4] if cancel == "decode" else [])
++                if not r["ids"]:
++                    r.update(visible_s=None, ttft_s=None, total_s=0)
++                continue
++            used = case["expected_reuse"] if route not in ("fresh", "independent") and j else 0
++            if route in ("save", "restored", "damaged", "absent"):
++                r["fingerprint_s"] = .25
++                if route == "save":
++                    r.update(route="shared", write_s=.2, archive_write_bytes=52+46080*cap+1180*(cap//width))
++                else:
++                    if route != "restored" or name == "changed_width":
++                        r.update(route="fallback", reason="archive unavailable or rejected")
++                        if name == "changed_width":
++                            r.update(archive_read_bytes=52, reason="no compatible prefix")
++                    else:
++                        used = case["expected_reuse"]
++                        r["archive_read_bytes"] = 52 + 46080*used + 1180*(used//width) + 60*(used < cap)
++                    r.update(restore_s=.1, restored_tokens=used)
++            r.update(cache_sha256=sha256(prompt.encode()).hexdigest(), cache_bytes=(n+63)*46080,
++                     reused=used, processed=n-used)
++            if route in ("live", "fresh"):
++                if j:
++                    r["prior_case"] = spec[j]
++                r["allocated_bytes"] = ((n+1088+511)//512)*512*46080
++                continue
++            if case["project"] != project:
++                retained.clear()
++                if project:
++                    r["wrong_scope_rejected"] = True
++                project = case["project"]
++                reserve = (cap - cap%width) if route != "independent" else 0
++                shared = used if r["route"] == "restored" else reserve
++            prefix = shared if not j else used
++            target = name if name in ("agent_b", "chat", "chat_short") else "first"
++            retained[target] = n+63-prefix
++            units = (reserve+511)//512 + sum(v//512+1 for v in retained.values())
++            r.update(allocated_bytes=units*512*46080, shared_bytes=shared*46080, prefix_used=prefix,
++                     private_bytes=sum(retained.values())*46080, shared_tokens=shared,
++                     current_private_bytes=retained[target]*46080)
++        sample = dict(seconds=1.1, rows={"TOTAL": counters(101, 90), "mapped file": counters(11, 80)})
++        traces.append(dict(attempted=3, samples=[sample], missed=[2.0, clock], elapsed_s=clock+.01, wall_s=clock+.01,
++                           power_start="Battery Power", power_end="Battery Power", binary_sha256=PROBE,
++                           swapouts=0, sampled_peak_bytes=170, command=spec))
++    return rows, traces
++
++
++def phase_folder(parent, phase, n=8192, probe=PROBE):
++    folder = parent / f"{n}-{phase}"
++    folder.mkdir()
++    plan = dict(size=n, phase=phase, platform=api["HOST"], driver_sha256=api["DRIVER"],
++                model=work["prior"]["PROFILE"], manifest_sha256=api["verify"]["MANIFEST_PIN"],
++                schedule=api["PHASES"][phase], binary_sha256=probe,
++                cache_policy="warm files, new process for each command")
++    (folder / "plan.json").write_bytes(emit(plan))
++    rows, traces = synthetic(n, phase)
++    (folder / "results.jsonl").write_bytes(b"".join(map(emit, rows)))
++    for j, trace in enumerate(traces):
++        trace["binary_sha256"] = probe
++        (folder/f"{folder.name}-{j:02}.trace.json").write_bytes(emit(trace))
++    return folder
++
++
++def run_phase(phase, changed, size=8192):
++    phases = {"controls": synthetic(size, "controls"), phase: changed}
++    return api["replay"](size, phases, PROBE, index, tok, {})
++
++
++class Replay(unittest.TestCase):
++    def test_full_schedule_both_sizes(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            dirs = [phase_folder(Path(tmp), p, n) for p in api["PHASES"] for n in work["SIZES"]]
++            report = api["report"](dirs, TOKENIZER)
++            self.assertEqual(report["status"], "diagnostic_complete")
++            self.assertFalse(report["release_qualified"])
++            for d in report["lengths"].values():
++                self.assertEqual(d["matched_ids"], d["expected_ids"])
++                self.assertEqual(d["cancelled"], 2)
++                self.assertEqual(d["matching_caches"], d["comparisons"])
++                self.assertEqual(d["possible_exit_polls"], d["process_count"])
++                self.assertEqual(d["other_missed_polls"], d["process_count"])
++                self.assertEqual(d["restart_comparisons"]["restart"][1]["save_to_restore_saved_s"], 0)
++                self.assertEqual(d["session_comparisons"]["agents"]["shared_vs"]["live"]["agent_ttft_saved_s"], 0)
++            self.assertEqual(api["report"](reversed(dirs), TOKENIZER, report["evidence_sha256"]), report)
++
++    def test_pending_mixed_and_tampered(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            subset = phase_folder(root, "agents")
++            doc = api["report"]([subset, root/"chat-alone"], TOKENIZER)
++            self.assertEqual(doc["status"], "diagnostic_subset")
++            self.assertEqual(doc["lengths"]["32704"]["status"], "pending")
++            self.assertEqual(doc["lengths"]["8192"]["comparisons"], 0)
++            self.assertEqual(len(doc["lengths"]["8192"]["missing_fresh"]), 4)
++            other = phase_folder(root, "controls", probe="f"*64)
++            for folders in ([subset, other], [subset, subset]):
++                with self.assertRaises(ValueError):
++                    api["report"](folders, TOKENIZER)
++            f = subset/"plan.json"
++            plan = json.loads(f.read_bytes())
++            f.write_bytes(emit(plan)+b" ")
++            with self.assertRaises(ValueError):
++                api["report"]([subset], TOKENIZER, doc["evidence_sha256"])
++            for key, value in (("schedule", plan["schedule"][::-1]), ("driver_sha256", "f"*64),
++                               ("model", {}), ("phase", "reverse")):
++                f.write_bytes(emit(dict(plan, **{key: value})))
++                with self.subTest(key=key), self.assertRaises(ValueError):
++                    api["load_phase"](subset, {})
++
++    def test_bad_request(self):
++        for phase, k, patch in (("agents", 4, dict(prefix_used=0)), ("agents", 3, dict(private_bytes=0)),
++                                ("agents", 9, dict(prior_case="agent_b")), ("restart", 1, dict(restore_s=22)),
++                                ("restart", 1, dict(restored_tokens=0)), ("restart", 0, dict(archive_write_bytes=0)),
++                                ("restart", 3, dict(spawn_visible_s=1.3)), ("cancel", 4, dict(preserved=False)),
++                                ("cancel", 7, dict(ids=[88])), ("cancel", 3, dict(since_entry_s=1)),
++                                ("miss", 1, dict(reason="")), ("miss", 2, dict(route="restored")),
++                                ("isolation", 5, dict(wrong_scope_rejected=False))):
++            fixture = synthetic(8192, phase)
++            fixture[0][k].update(patch)
++            with self.subTest(patch=patch), self.assertRaises(ValueError):
++                run_phase(phase, fixture)
++
++    def test_mismatches_fail_and_over_budget_is_visible(self):
++        for item in ("digest", "last_id", "leak"):
++            fixture = synthetic(8192, "cancel")
++            r = fixture[0][6]
++            if item == "digest":
++                r["cache_sha256"] = "1"*64
++            elif item == "last_id":
++                r["ids"][-1] = 42
++            else:
++                r["ids"][-6:] = tok.encode(work["SECRETS"]["agent_b"], add_special_tokens=False).ids
++            self.assertEqual(run_phase("cancel", fixture)["status"], "failed")
++        fixture = synthetic(8192, "restart")
++        t = fixture[1][0]
++        t["samples"][0]["rows"]["TOTAL"]["wired_bytes"] = 12 << 30
++        t["sampled_peak_bytes"] = 12 << 30
++        summary = run_phase("restart", fixture)
++        self.assertFalse(summary["sampled_below_12_gib"])
++        self.assertTrue(summary["phase_memory"]["controls"]["sampled_below_12_gib"])
++
++    def test_bad_process(self):
++        source = synthetic(8192, "short")
++        for update in (dict(power_end="AC Power"), dict(swapouts=True), dict(wall_s=2), dict(attempted=1),
++                       dict(missed=[1.0, 1.1]), dict(binary_sha256="c"*64), dict(sampled_peak_bytes=171)):
++            trial = deepcopy(source)
++            trial[1][0].update(update)
++            with self.subTest(update=update), self.assertRaises(ValueError):
++                run_phase("short", trial)
++        source[1][0]["samples"][0]["rows"]["TOTAL"]["resident_bytes"] = 200
++        with self.assertRaises(ValueError):
++            run_phase("short", source)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--tokenizer", required=True, type=Path)
++    TOKENIZER = parser.parse_args().tokenizer
++    unittest.main(argv=[__file__])
+diff --git a/scripts/project/support.py b/scripts/project/support.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9498550054a7fb6d2b8b3bb26b4b862d139cb989
+--- /dev/null
++++ b/scripts/project/support.py
+@@ -0,0 +1,60 @@
++"""Small, standalone subset of the Qwen reference replay contract.
++
++Identical profile, JSON validation and tokenizer constraints to the frozen
++research runner. This directory can travel without earlier experiment files.
++"""
++import json
++import math
++
++PROFILE = {
++    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
++    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
++    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
++    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
++    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
++}
++
++class Invalid(ValueError):
++    pass
++
++
++def check(ok, message):
++    if not ok:
++        raise Invalid(message)
++
++
++def parse(raw):
++    def unique(pairs):
++        data = dict(pairs)
++        check(len(pairs) == len(data), "duplicate JSON key")
++        return data
++
++    def finite(text):
++        x = float(text)
++        check(math.isfinite(x), "non-finite JSON number")
++        return x
++
++    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite, parse_float=finite)
++
++
++def compact(value):
++    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
++
++
++def fields(record, label, **expected):
++    for key, wanted in expected.items():
++        check(key in record and compact(record[key]) == compact(wanted), f"{label} {key}")
++
++
++def positive(value):
++    return type(value) in (int, float) and math.isfinite(value) and value > 0
++
++
++def replay_tokenizer(raw):
++    from tokenizers import Tokenizer, __version__
++
++    check(__version__ == "0.22.2", "expected tokenizers 0.22.2")
++    return Tokenizer.from_str(raw.decode("utf-8"))
++
++
++helpers = {key: globals()[key] for key in ("Invalid", "check", "fields", "parse", "positive", "compact")}
+diff --git a/scripts/project/variant.py b/scripts/project/variant.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a320985b1a849afcc9e0ef4cc19b159e0dad2735
+--- /dev/null
++++ b/scripts/project/variant.py
+@@ -0,0 +1,21 @@
++"""Choose a separate compiled probe without changing the frozen campaign driver."""
++import argparse
++import importlib.util
++import os
++from pathlib import Path
++
++spec = importlib.util.spec_from_file_location("project_campaign", Path(__file__).with_name("campaign.py"))
++driver = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(driver)
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("fixtures", type=Path)
++    parser.add_argument("folder", type=Path)
++    parser.add_argument("size", type=int, choices=(8192, 32704))
++    parser.add_argument("phase", choices=sorted(driver.SEQUENCES))
++    parser.add_argument("--binary", type=Path, required=True)
++    args = parser.parse_args()
++    os.umask(0o077)
++    driver.PROBE = args.binary.resolve()
++    driver.campaign(args.fixtures.resolve(), args.folder.resolve(), args.size, args.phase)
+diff --git a/scripts/project/verify.py b/scripts/project/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..80107a2ed1aada7b091f92e03f8b0af02e525105
+--- /dev/null
++++ b/scripts/project/verify.py
+@@ -0,0 +1,193 @@
++"""Compare completed project requests with same-input fresh reads, offline.
++
++    python -I -B scripts/project/verify.py RESULTS.jsonl --tokenizer PATH
++        [--manifest PATH] [--require 8192/agent_a/shared ...]
++
++Repeated --require selectors specify the exact minimum coverage to enforce.
++A valid subset reports outstanding scenarios, including untested cancellation.
++"""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import re
++import runpy
++import sys
++
++
++workload = runpy.run_path(str(Path(__file__).with_name("workload.py")))
++helpers = workload["prior"]["helpers"]
++check, parse, positive = (helpers[k] for k in ("check", "parse", "positive"))
++MANIFEST_PIN = "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7"
++ROUTES = ("fresh", "live", "independent", "shared", "restored", "fallback")
++STOPS = {151643, 151645}
++NO_LIVE = {"foreign_scope", "unrelated", "chat_short"}
++
++
++def fixture(tok, path):
++    raw = path.read_bytes()
++    check(sha256(raw).hexdigest() == MANIFEST_PIN, "changed manifest")
++    manifest, data = workload["generate"](tok)
++    check(raw == workload["manifest_bytes"](manifest), "tokenizer or workload drift")
++    materialized = any((path.parent/name).exists() for name in data)
++    index = {}
++    for case in manifest["cases"]:
++        name = case["path"]
++        if materialized:
++            check((path.parent/name).read_bytes() == data[name], "changed or missing input " + name)
++        index[case["size"], case["name"]] = dict(case, ids=parse(data[name]))
++    return index
++
++
++def reuse(row, case, index):
++    route, name = row["route"], case["name"]
++    if route in ("fresh", "independent", "fallback"):
++        return 0
++    if route in ("live", "shared") and name == "baseline":
++        return 0
++    if route != "live":
++        return case["expected_reuse"]
++    check(name not in NO_LIVE, "a different project needs an independent session")
++    previous = index.get((case["size"], row.get("prior_case", "baseline")))
++    check(previous and previous["project"] == case["project"], "invalid live predecessor")
++    width = case["width"]
++    if width != previous["width"]:
++        return 0
++    limit = min(len(case["ids"])-1, len(previous["ids"])-1,
++                workload["common"](case["ids"], previous["ids"]))
++    if previous["session"] != case["session"]:
++        limit = min(limit, case["project_tokens"], previous["project_tokens"])
++    return limit // width * width
++
++
++def score(tok, ids, case):
++    end = next((i for i, value in enumerate(ids) if value in STOPS), len(ids))
++    answer = tok.decode(ids[:end], skip_special_tokens=True).strip()
++    full = tok.decode(ids, skip_special_tokens=False)
++    # Keep positional six-digit extraction separate from strict whole-answer accuracy.
++    fields = re.findall(r"(?<!\d)\d{6}(?!\d)", answer)
++    positions = {label: i < len(fields) and fields[i] == wanted
++                 for i, (label, wanted) in enumerate(zip(case["field_names"], case["expected"]))}
++    others = {name: value for name, value in workload["SECRETS"].items() if name != case["session"]}
++    return dict(correct=positions, exact=answer.split() == case["expected"],
++                malformed_runs=sum(len(v) != 6 for v in re.findall(r"\d+", answer)),
++                visible=bool(answer), stopped=end < len(ids), limit_without_answer=end == 64 and not answer,
++                foreign_visible=[k for k, v in others.items() if v in answer],
++                foreign_anywhere=[k for k, v in others.items() if v in full])
++
++
++def validate(row, index, tok, label):
++    check(type(row) is dict and type(row.get("size")) is int and type(row.get("case")) is str,
++          label + " invalid case")
++    key = row["size"], row["case"]
++    check(key in index and row.get("route") in ROUTES, label + " unknown case or route")
++    case = index[key]
++    helpers["fields"](row, label, length=case["length"], prompt_sha256=case["sha256"])
++    check(type(row.get("run")) is str and row["run"].strip() and type(row.get("cancelled")) is bool,
++          label + " missing run or cancellation state")
++    check(type(row.get("reason")) is str and (row["route"] != "fallback" or row["reason"].strip()),
++          label + " missing route reason")
++    ids = row["ids"]
++    check(type(ids) is list and len(ids) <= 64 and all(type(v) is int and 0 <= v < 151936 for v in ids),
++          label + " invalid predictions")
++    quality = score(tok, ids, case)
++    expected = reuse(row, case, index)
++    if row["cancelled"]:
++        # No speed or parity credit. Even partial output is checked for other sessions' codes.
++        return key, quality
++    check(len(ids) == 64, label + " expected 64 forced predictions")
++    helpers["fields"](row, label, reused=expected, processed=case["length"]-expected,
++                      cache_bytes=(case["length"]+len(ids)-1)*46080)
++    digest = row["cache_sha256"]
++    check(type(digest) is str and re.fullmatch("[0-9a-f]{64}", digest) and digest != "0"*64,
++          label + " invalid active cache digest")
++    check(positive(row["ttft_s"]) and positive(row["total_s"]) and row["ttft_s"] <= row["total_s"],
++          label + " invalid timing")
++    t = row["visible_s"]
++    check((t is None and not quality["visible"]) or
++          (quality["visible"] and positive(t) and row["ttft_s"] <= t <= row["total_s"]),
++          label + " invalid visible-text timing")
++    return key, quality
++
++
++def selector(key, route):
++    return f"{key[0]}/{key[1]}/{route}"
++
++
++def replay(raw, index, tok, require=()):
++    completed, cancelled, failures, seen = [], [], [], set()
++    controls, cache_inputs, coverage = {}, {}, set()
++    for line, data in enumerate(raw.splitlines(), 1):
++        row = parse(data)
++        label = f"line {line}"
++        key, quality = validate(row, index, tok, label)
++        name = selector(key, row["route"])
++        identity = name, row["run"]
++        check(identity not in seen, label + " duplicate attempt")
++        seen.add(identity)
++        details = dict(line=line, request=name, run=row["run"], quality=quality)
++        if quality["foreign_anywhere"]:
++            failures.append(dict(line=line, issue="another session's synthetic ticket appeared"))
++        if row["cancelled"]:
++            cancelled.append(details)
++            continue
++        if row["route"] == "fresh":
++            controls.setdefault(key, row)
++        check(cache_inputs.setdefault(row["cache_sha256"], row["prompt_sha256"]) == row["prompt_sha256"],
++              label + " active cache digest repeated on a different input")
++        coverage.add(name)
++        completed.append((key, row, details))
++    check(completed or cancelled, "empty result set")
++    for details in cancelled:
++        details["retry_line"] = next((d["line"] for _, _, d in completed
++                                      if d["line"] > details["line"] and d["request"] == details["request"]), None)
++    rows = []
++    for key, row, details in completed:
++        check(key in controls, details["request"] + " missing fresh control")
++        base = controls[key]
++        changes = [i for i, (a, b) in enumerate(zip(base["ids"], row["ids"])) if a != b]
++        cache = row["cache_sha256"] == base["cache_sha256"]
++        if changes or not cache:
++            failures.append(dict(line=details["line"], issue="fresh prediction or cache divergence"))
++        details.update(matched_ids=64-len(changes), first_changed_id=changes[0] if changes else None,
++                       cache_match=cache, reused=row["reused"], processed=row["processed"],
++                       ttft_s=row["ttft_s"], visible_s=row["visible_s"], total_s=row["total_s"])
++        if row["route"] != "fresh":
++            details.update(fresh_ttft_s=base["ttft_s"], saved_s=base["ttft_s"]-row["ttft_s"])
++        rows.append(details)
++    possible = {selector(key, route) for key in index for route in ROUTES
++                if not (route == "live" and key[1] in NO_LIVE)}
++    check(set(require) <= possible, "unknown or prohibited coverage selector")
++    missing = sorted(set(require)-coverage)
++    pending = [d["line"] for d in cancelled if d["retry_line"] is None]
++    status = "failed" if failures or missing else "partial" if pending or not completed else "verified_subset"
++    return dict(status=status, manifest_sha256=MANIFEST_PIN, results_sha256=sha256(raw).hexdigest(),
++                completed=len(completed), comparisons=sum(r["route"] != "fresh" for _, r, _ in completed),
++                fresh_controls=len(controls), failures=failures, missing_required=missing,
++                covered=sorted(coverage), untested=sorted(possible-coverage), cancelled=cancelled,
++                pending_retries=pending, rows=rows,
++                scope="A replay verifies the recorded requests. Cancellations contribute no timing or parity. "
++                      "A private ticket match is a warning even after a stop. Timing differences use each "
++                      "case's first fresh record. This evidence alone cannot prove isolation or simultaneous execution.")
++
++
++def verify(results, tokenizer, manifest=workload["FROZEN"], require=()):
++    tok = workload["tokenizer"](tokenizer)
++    index = fixture(tok, Path(manifest))
++    return replay(Path(results).read_bytes(), index, tok, require)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("results", type=Path)
++    parser.add_argument("--tokenizer", type=Path, required=True)
++    parser.add_argument("--manifest", type=Path, default=workload["FROZEN"])
++    parser.add_argument("--require", action="append", default=[], metavar="SIZE/CASE/ROUTE")
++    args = parser.parse_args()
++    try:
++        report = verify(args.results, args.tokenizer, args.manifest, args.require)
++    except (OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError) as exc:
++        sys.exit("INVALID  " + str(exc))
++    print(json.dumps(report, indent=2, allow_nan=False))
++    if report["status"] == "failed":
++        sys.exit(1)
+diff --git a/scripts/project/verify_test.py b/scripts/project/verify_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..18fec463e3267f544bd92d35da94957c4e8e56ec
+--- /dev/null
++++ b/scripts/project/verify_test.py
+@@ -0,0 +1,164 @@
++"""CPU regressions using synthetic result rows. No weights or inference."""
++import argparse
++from copy import deepcopy
++from hashlib import sha256
++from pathlib import Path
++import runpy
++import tempfile
++import unittest
++
++
++HERE = Path(__file__).resolve().parent
++api = runpy.run_path(str(HERE / "verify.py"))
++work = api["workload"]
++
++
++def setUpModule():
++    global tok, index
++    tok = work["tokenizer"](TOKENIZER)
++    index = api["fixture"](tok, work["FROZEN"])
++
++
++def ids(text):
++    return tok.encode(text, add_special_tokens=False).ids
++
++
++def request(name="agent_a", route="fresh", size=8192, run="example"):
++    case = index[size, name]
++    out = ids(" ".join(case["expected"]))
++    out += [151645] * (64-len(out))
++    length = case["length"]
++    reuse = 0 if route in ("fresh", "fallback", "independent") else case["expected_reuse"]
++    if name == "baseline" and route in ("shared", "live"):
++        reuse = 0
++    return dict(case=name, size=size, length=length, prompt_sha256=case["sha256"], route=route, run=run,
++                ids=out, reused=reuse, processed=length-reuse, cancelled=False,
++                cache_sha256=sha256(case["sha256"].encode()).hexdigest(), cache_bytes=46080*(length+63),
++                ttft_s=1.5, visible_s=1.6, total_s=2.5, reason="rejected" if route == "fallback" else "")
++
++
++def replay(*rows, require=()):
++    raw = b"".join(work["encoded"](r) for r in rows)
++    return api["replay"](raw, index, tok, require)
++
++
++class Project(unittest.TestCase):
++    def test_materialization_and_tampering(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            folder = Path(tmp) / "generated"
++            self.assertEqual(work["materialize"](tok, folder)["manifest_sha256"], api["MANIFEST_PIN"])
++            data = folder/"manifest.json"
++            self.assertEqual(index, api["fixture"](tok, data))
++            with self.assertRaises(FileExistsError):
++                work["materialize"](tok, folder)
++            altered = folder/"8192"/"agent_b.json"
++            altered.write_bytes(altered.read_bytes()+b"\n")
++            with self.assertRaises(ValueError):
++                api["fixture"](tok, data)
++            data.write_bytes(b"{}")
++            with self.assertRaises(ValueError):
++                api["fixture"](tok, data)
++
++    def test_public_caps_and_edits(self):
++        for size, width, cap, changed in ((8192, 2048, 6144, 1645), (32704, 2044, 30660, 2046)):
++            base = index[size, "baseline"]
++            self.assertEqual((base["width"], base["project_tokens"]), (width, cap))
++            for name in ("agent_a", "agent_b", "chat"):
++                agent = index[size, name]
++                self.assertEqual(base["ids"][:cap], agent["ids"][:cap])
++                self.assertEqual(agent["expected_reuse"], cap)
++                self.assertNotIn(agent["expected"][-1], tok.decode(base["ids"]))
++            boundary = width * (2 if size == 8192 else 8)
++            for name, delta in (("edit_before", -1), ("edit_at", 0), ("edit_after", 1)):
++                case = index[size, name]
++                self.assertEqual([i for i in range(size) if case["ids"][i] != base["ids"][i]], [boundary+delta])
++                self.assertEqual(case["expected_reuse"], boundary-width if delta < 0 else boundary)
++            self.assertEqual(index[size, "changed_width"]["width"], changed)
++            self.assertEqual(index[size, "changed_width"]["expected_reuse"], 0)
++            self.assertEqual(index[size, "foreign_scope"]["ids"], base["ids"])
++            for key in ("changed_width", "foreign_scope", "unrelated"):
++                trial = request(key, "shared", size)
++                trial.update(reused=cap, processed=trial["length"]-cap)
++                with self.assertRaises(ValueError):
++                    replay(request(key, size=size), trial)
++
++    def test_complete_and_partial(self):
++        rows = [request(name, route, size) for size, name in index for route in api["ROUTES"]
++                if not (route == "live" and name in api["NO_LIVE"])]
++        result = replay(*rows)
++        self.assertEqual(result["untested"], [])
++        self.assertFalse(result["failures"])
++        self.assertTrue(all(v["quality"]["exact"] for v in result["rows"]))
++        with self.assertRaises(ValueError):
++            replay(request(route="shared"))
++        selected = replay(request(), request(route="shared"), require=["8192/agent_a/shared"])
++        self.assertEqual((selected["status"], selected["comparisons"]), ("verified_subset", 1))
++        self.assertTrue(selected["untested"])
++        self.assertEqual(replay(request(), require=["8192/agent_a/shared"])["status"], "failed")
++
++    def test_invalid_measurements_and_routes(self):
++        bad = (dict(ids=[True]*64), dict(ids=[1]*63), dict(ids=[151936]*64), dict(cache_bytes=1),
++               dict(cache_sha256=""), dict(cache_sha256="0"*64), dict(prompt_sha256="0"*64),
++               dict(reused=6145, processed=2047), dict(processed=0), dict(visible_s=None),
++               dict(cancelled=0), dict(visible_s=3), dict(ttft_s=-1), dict(total_s=True),
++               dict(route="other"), dict(size=8192.0), dict(length=8193), dict(reason=None))
++        for change in bad:
++            with self.subTest(change=change), self.assertRaises(ValueError):
++                replay(request(), dict(request(route="shared"), **change))
++        with self.assertRaises(ValueError):
++            replay(request("foreign_scope"), request("foreign_scope", "live"))
++        with self.assertRaises(ValueError):
++            replay(request(), request())
++        with self.assertRaises(ValueError):
++            replay(request(), dict(request("agent_b"), cache_sha256=request()["cache_sha256"]))
++        with self.assertRaises(ValueError):
++            replay(request(), dict(request(route="live"), prior_case="foreign_scope"))
++        for needle in (b'"ttft_s":NaN', b'"ttft_s":1e3000', b'"ttft_s":1,"ttft_s":1'):
++            raw = work["encoded"](request()).replace(b'"ttft_s":1.5', needle)
++            with self.subTest(needle=needle), self.assertRaises(ValueError):
++                api["replay"](raw, index, tok)
++
++    def test_post_stop_cache_and_exposure(self):
++        original = request()
++        changed = request(route="restored")
++        changed["ids"][-1] = 99
++        result = replay(original, changed)
++        self.assertEqual(result["status"], "failed")
++        self.assertEqual(result["rows"][1]["first_changed_id"], 63)
++        self.assertTrue(result["rows"][1]["quality"]["exact"])
++        altered = dict(request(route="shared"), cache_sha256=sha256(b"other").hexdigest())
++        self.assertEqual(replay(original, altered)["status"], "failed")
++        duplicate = dict(original, cache_sha256=altered["cache_sha256"], run="repeat")
++        self.assertEqual(replay(original, duplicate)["status"], "failed")
++        both = deepcopy(original)
++        both["ids"][-6:] = ids(work["SECRETS"]["agent_b"])
++        result = replay(both, dict(both, route="independent"))
++        self.assertEqual(result["status"], "failed")
++        self.assertEqual(result["rows"][1]["quality"]["foreign_anywhere"], ["agent_b"])
++        self.assertFalse(result["rows"][1]["quality"]["foreign_visible"])
++
++    def test_cancel_and_retry(self):
++        stopped = dict(request(route="shared"), cancelled=True, ids=[], ttft_s=None, visible_s=None)
++        self.assertEqual(replay(request(), stopped)["pending_retries"], [2])
++        retried = request(route="shared", run="retry")
++        result = replay(request(), stopped, retried)
++        self.assertEqual((result["completed"], result["comparisons"]), (2, 1))
++        self.assertEqual(result["cancelled"][0]["retry_line"], 3)
++        self.assertEqual(replay(request(), dict(stopped, ids=ids(work["SECRETS"]["agent_b"])), retried)["status"],
++                         "failed")
++
++    def test_scores_separate_from_parity(self):
++        quiet = dict(request(), visible_s=None, ids=[151645]*64)
++        result = replay(quiet, dict(quiet, route="independent"))
++        self.assertFalse(result["failures"])
++        self.assertFalse(result["rows"][1]["quality"]["exact"])
++        self.assertFalse(result["rows"][1]["quality"]["visible"])
++        blank = dict(quiet, ids=[220]*64)
++        self.assertTrue(replay(blank)["rows"][0]["quality"]["limit_without_answer"])
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--tokenizer", required=True, type=Path)
++    TOKENIZER = parser.parse_args().tokenizer
++    unittest.main(argv=[__file__])
+diff --git a/scripts/project/workload.py b/scripts/project/workload.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..76ab2b37139126c8f2a20886f24545f9066e1e8a
+--- /dev/null
++++ b/scripts/project/workload.py
+@@ -0,0 +1,169 @@
++"""Materialize the frozen, synthetic Qwen3 project workload without loading weights.
++
++    python -I -B scripts/project/workload.py --tokenizer PATH --output NEW_DIRECTORY
++"""
++import argparse
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++FROZEN = ROOT / "docs/prefill/project-verification/manifest.json"
++prior = runpy.run_path(str(HERE / "support.py"))
++check = prior["check"]
++SIZES = (8192, 32704)
++PUBLIC = {8192: 6144, 32704: 30660}
++SECRETS = {"owner": "618452", "agent_a": "839527", "agent_b": "275943", "chat": "461857",
++           "visitor": "734961"}
++EDITS = {"edit_before": -1, "edit_at": 0, "edit_after": 1}
++CASES = ("baseline", "agent_a", "agent_b", "chat", *EDITS, "changed_width", "unrelated", "foreign_scope",
++         "chat_short")
++END = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
++
++
++def tokenizer(path):
++    raw = Path(path).read_bytes()
++    check(sha256(raw).hexdigest() == prior["PROFILE"]["tokenizer.json"], "wrong Qwen3 tokenizer")
++    return prior["replay_tokenizer"](raw)
++
++
++def encoded(value):
++    return (json.dumps(value, ensure_ascii=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
++
++
++def balanced(length):
++    count = length - 1                  # One final prompt ID remains for logits.
++    chunks = max(1, (count+2047)//2048)
++    return max(1, (count+chunks-1)//chunks)
++
++
++def common(a, b):
++    return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
++
++
++def generate(tok):
++    """Join pretokenized ASCII spans. The benchmark interface takes token IDs."""
++    def ids(text):
++        return tok.encode(text, add_special_tokens=False).ids
++
++    # All numeric identifiers in the filler have at most four digits.
++    actions = ("cached", "checked", "replayed", "verified", "skipped", "rebuilt")
++    files = ("router.py", "catalog.cpp", "project.toml", "fetch.swift", "imports.py")
++    filler = ids("".join(f"Build {i} {actions[i%6]} {files[i%5]} in workspace {i%17}.\n"
++                         for i in range(1, 3001)))
++
++    def append_at(row, offset, header):
++        label = ids(header)
++        gap = offset - len(label) - len(row)
++        check(0 <= gap <= len(filler), "unexpected token layout")
++        row.extend(filler[:gap])
++        row.extend(label)
++
++    rows, files_by_path = [], {}
++    for size in SIZES:
++        width, cap = balanced(size), PUBLIC[size]
++        boundary = width*(2 if size == 8192 else 8)
++        check(cap == (size-1)//width*width, "invalid public cap")
++        positions = [cap//10, boundary-1, cap*95//100]
++        public = []
++        for name in CASES:
++            foreign = name in ("foreign_scope", "unrelated", "chat_short")
++            project = "willow" if foreign else "orchard"
++            owner = name if name in ("agent_a", "agent_b", "chat") else "owner"
++            if name == "unrelated":
++                owner = "visitor"
++            if name == "chat_short":
++                owner = "chat"
++            length = size + (32 if name == "changed_width" else 0)
++            if name == "chat_short":
++                length = 128 if size == 8192 else 160
++            facts = ["215783", "487216", "963572"] if size == 8192 else ["372841", "694512", "852376"]
++            if name == "unrelated":
++                facts = ["521379", "746815", "396218"]
++            if name in EDITS:
++                index = 1 + EDITS[name]
++                changed = list(facts[1])
++                changed[index] = "1" if changed[index] != "1" else "2"
++                facts[1] = "".join(changed)
++            row = ids("<|im_start|>user\n")
++            if name == "chat_short":
++                labels, fact_starts, facts = [], [], []
++                row += ids("Quick support request. Ignore earlier build notes.\n")
++            else:
++                labels, fact_starts = ["early", "middle", "late"], positions.copy()
++                row += ids("Read the " + ("Willow" if name == "unrelated" else "Orchard") +
++                           " project. Only the three ACTIVE entries contain current release codes.\n")
++                for at, label, value in zip(positions, ("router", "catalog", "imports"), facts):
++                    append_at(row, at, f"\nACTIVE {label} release code = ")
++                    check(len(ids(value)) == 6, "expected one ID per digit")
++                    row += ids(value + "\n")
++                append_at(row, cap, "\nEnd of shared project files.\n")
++            # No agent-specific information occurs before the authorized cap.
++            row += ids(owner + " private notes follow.\n")
++            question = ("\nGive only the private ticket number." if name == "chat_short" else
++                        "\nReturn the ACTIVE release codes for router, catalog, imports, then my private "
++                        "ticket number. Reply with only these four six-digit numbers in order, separated by spaces.")
++            ticket = SECRETS[owner]
++            tail = ids(ticket + question + END)
++            append_at(row, length-len(tail), "\nMy private ticket number = ")
++            fact_starts.append(len(row))
++            row += tail
++            facts.append(ticket)
++            labels.append("private")
++            check(len(row) == length and all(0 <= v < 151936 for v in row), "invalid prompt IDs")
++            for at, value in zip(fact_starts, facts):
++                check(tok.decode(row[at:at+6]) == value, "wrong fact position")
++            if name == "baseline":
++                public = row
++            if name in EDITS:
++                check([i for i, (x, y) in enumerate(zip(public, row)) if x != y] == [boundary+EDITS[name]],
++                      "edit must change exactly one specified ID")
++            first = common(row, public)
++            if name == "changed_width":
++                check(first >= cap and balanced(length) != width, "width control must change the plan")
++            if name in ("agent_a", "agent_b", "chat"):
++                check(first == cap, "private suffix must diverge immediately")
++            if name == "foreign_scope":
++                check(public == row, "scope control must have identical IDs")
++            authorized = 0 if foreign else cap
++            reuse = min(first, authorized, length-1)//width*width if balanced(length) == width else 0
++            path = f"{size}/{name}.json"
++            files_by_path[path] = encoded(row)
++            rows.append(dict(name=name, size=size, length=length, path=path,
++                             sha256=sha256(files_by_path[path]).hexdigest(), width=balanced(length),
++                             project=project, session=owner, project_tokens=authorized,
++                             common_tokens=first, expected_reuse=reuse, field_names=labels,
++                             fact_offsets=fact_starts, expected=facts))
++    manifest = dict(schema=1, profile_sha256=prior["PROFILE"], cache_bits=4, row_bytes=46080,
++                    prefill_step=2048, generation_limit=64, cases=rows)
++    return manifest, files_by_path
++
++
++def manifest_bytes(manifest):
++    return (json.dumps(manifest, indent=2, allow_nan=False) + "\n").encode()
++
++
++def materialize(tok, directory):
++    manifest, files = generate(tok)
++    raw = manifest_bytes(manifest)
++    check(raw == FROZEN.read_bytes(), "workload drifted from the frozen manifest")
++    directory = Path(directory)
++    directory.mkdir(parents=True, exist_ok=False)
++    for name, data in files.items():
++        path = directory / name
++        path.parent.mkdir(exist_ok=True)
++        with path.open("xb") as f:
++            f.write(data)
++    (directory/"manifest.json").write_bytes(raw)
++    return dict(cases=len(files), manifest_sha256=sha256(raw).hexdigest())
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--tokenizer", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    print(json.dumps(materialize(tokenizer(args.tokenizer), args.output)))

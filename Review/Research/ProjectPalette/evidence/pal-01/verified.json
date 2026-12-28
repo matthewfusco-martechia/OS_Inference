@@ -1,0 +1,646 @@
+{
+  "eligible_for_release": false,
+  "synthetic_inputs": true,
+  "real_checkpoint": true,
+  "lengths": {
+    "8192": {
+      "route": "m5extended",
+      "baseline_s": 8.395052792,
+      "stats": {
+        "producer": {
+          "eligible": true,
+          "weighted_control_ns": 98601840.16666667,
+          "weighted_candidate_ns": 168937104.16666666,
+          "saved_pct": -71.33260787132605,
+          "wins": 0,
+          "full_wins": 0,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            142606336,
+            142606336
+          ]
+        },
+        "down": {
+          "eligible": true,
+          "weighted_control_ns": 48253373.333333336,
+          "weighted_candidate_ns": 79090597.66666667,
+          "saved_pct": -63.90687780584874,
+          "wins": 0,
+          "full_wins": 0,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            20971520,
+            20971520
+          ]
+        },
+        "block": {
+          "eligible": true,
+          "weighted_control_ns": 147432103.66666666,
+          "weighted_candidate_ns": 218720318.33333334,
+          "saved_pct": -48.353250678593156,
+          "wins": 0,
+          "full_wins": 0,
+          "useful_control_tops": 29.710841527864336,
+          "useful_candidate_tops": 20.027091682832605,
+          "estimated_exclusive_wait_saved_pct": -32.36127469657779,
+          "estimated_union_wait_saved_pct": -32.797085485541594,
+          "estimated_exclusive_wait_s": 11.111798886941843,
+          "clears_threshold": false,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            163577856,
+            163577856
+          ]
+        },
+        "all": {
+          "eligible": true,
+          "weighted_control_ns": 145140556.5,
+          "weighted_candidate_ns": 244992458.33333334,
+          "saved_pct": -68.7966921453366,
+          "wins": 0,
+          "full_wins": 0,
+          "useful_control_tops": 30.17993022618733,
+          "useful_candidate_tops": 17.87945595533468,
+          "estimated_exclusive_wait_saved_pct": -46.04341221089355,
+          "estimated_union_wait_saved_pct": -46.663480981062776,
+          "estimated_exclusive_wait_s": 12.260421554342686,
+          "clears_threshold": false,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            163577856,
+            163577856
+          ]
+        }
+      },
+      "minimum_block_saving_pct": 4.482510451021251,
+      "historical_targets": {
+        "30pct": {
+          "required_ffn_speedup": 1.5680340592182849,
+          "required_padded_tops": 45.67970794531318,
+          "ttft_s": 6.332280806249999
+        },
+        "60pct": {
+          "required_ffn_speedup": 6.205608994717649,
+          "required_padded_tops": 180.78077120520572,
+          "ttft_s": 3.618446175
+        }
+      },
+      "passed": false
+    },
+    "32704": {
+      "route": "m5attnl",
+      "baseline_s": 46.975356,
+      "stats": {
+        "producer": {
+          "eligible": true,
+          "weighted_control_ns": 386384268.1666667,
+          "weighted_candidate_ns": 628115262.8333334,
+          "saved_pct": -62.56232838196097,
+          "wins": 0,
+          "full_wins": 0,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            71172096,
+            71172096
+          ]
+        },
+        "down": {
+          "eligible": true,
+          "weighted_control_ns": 192282924.5,
+          "weighted_candidate_ns": 315708966.0,
+          "saved_pct": -64.18980875236272,
+          "wins": 0,
+          "full_wins": 0,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            20938752,
+            20938752
+          ]
+        },
+        "block": {
+          "eligible": true,
+          "weighted_control_ns": 576837138.6666666,
+          "weighted_candidate_ns": 809189548.6666666,
+          "saved_pct": -40.28041789006031,
+          "wins": 0,
+          "full_wins": 0,
+          "useful_control_tops": 30.318273739628424,
+          "useful_candidate_tops": 21.612620061760346,
+          "estimated_exclusive_wait_saved_pct": -19.549108847341707,
+          "estimated_union_wait_saved_pct": -20.041904304007566,
+          "estimated_exclusive_wait_s": 56.15861947586626,
+          "clears_threshold": false,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            92110848,
+            92110848
+          ]
+        },
+        "all": {
+          "eligible": true,
+          "weighted_control_ns": 578521337.6666666,
+          "weighted_candidate_ns": 936343244.5,
+          "saved_pct": -61.85111655112429,
+          "wins": 0,
+          "full_wins": 0,
+          "useful_control_tops": 30.230010778542226,
+          "useful_candidate_tops": 18.677665883752738,
+          "estimated_exclusive_wait_saved_pct": -30.017916226383434,
+          "estimated_union_wait_saved_pct": -30.774610193891306,
+          "estimated_exclusive_wait_s": 61.07637901112538,
+          "clears_threshold": false,
+          "pairs_won": 0,
+          "measured_growth_max_bytes": [
+            92110848,
+            92110848
+          ]
+        }
+      },
+      "minimum_block_saving_pct": 6.181420064404263,
+      "historical_targets": {
+        "30pct": {
+          "required_ffn_speedup": 2.2067396559885553,
+          "required_padded_tops": 67.40891284879628,
+          "ttft_s": 34.193988850000004
+        },
+        "60pct": {
+          "required_ffn_speedup": null,
+          "required_padded_tops": null,
+          "ttft_s": 19.539422200000004
+        }
+      },
+      "passed": false
+    }
+  },
+  "per_case": [
+    {
+      "layer": 0,
+      "m": 2048,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          71229167,
+          121238125
+        ],
+        "block": [
+          71870957,
+          109508875
+        ],
+        "down": [
+          23220291,
+          38330833
+        ],
+        "producer": [
+          48888625,
+          83888417
+        ]
+      }
+    },
+    {
+      "layer": 0,
+      "m": 2047,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          72863084,
+          123428042
+        ],
+        "block": [
+          71458375,
+          107807375
+        ],
+        "down": [
+          23945083,
+          39671624
+        ],
+        "producer": [
+          48298041,
+          83142666
+        ]
+      }
+    },
+    {
+      "layer": 0,
+      "m": 2044,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          69171584,
+          114052501
+        ],
+        "block": [
+          69160083,
+          99098833
+        ],
+        "down": [
+          23272625,
+          38361083
+        ],
+        "producer": [
+          46975542,
+          76777332
+        ]
+      }
+    },
+    {
+      "layer": 0,
+      "m": 2043,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          69416917,
+          114245291
+        ],
+        "block": [
+          70053958,
+          100670625
+        ],
+        "down": [
+          23430250,
+          38337917
+        ],
+        "producer": [
+          46922833,
+          77231958
+        ]
+      }
+    },
+    {
+      "layer": 19,
+      "m": 2048,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          72717084,
+          123641375
+        ],
+        "block": [
+          75880124,
+          112317708
+        ],
+        "down": [
+          25122457,
+          40901375
+        ],
+        "producer": [
+          50880708,
+          86553917
+        ]
+      }
+    },
+    {
+      "layer": 19,
+      "m": 2047,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          73010625,
+          122444792
+        ],
+        "block": [
+          74526917,
+          109077999
+        ],
+        "down": [
+          23871667,
+          38948251
+        ],
+        "producer": [
+          48747458,
+          83850499
+        ]
+      }
+    },
+    {
+      "layer": 19,
+      "m": 2044,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          71850251,
+          116305041
+        ],
+        "block": [
+          72182333,
+          101352083
+        ],
+        "down": [
+          23774250,
+          39171084
+        ],
+        "producer": [
+          47692208,
+          77529959
+        ]
+      }
+    },
+    {
+      "layer": 19,
+      "m": 2043,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          72151417,
+          116383416
+        ],
+        "block": [
+          72364083,
+          101599042
+        ],
+        "down": [
+          24023875,
+          39203708
+        ],
+        "producer": [
+          47476250,
+          78396374
+        ]
+      }
+    },
+    {
+      "layer": 38,
+      "m": 2048,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          73475959,
+          122595125
+        ],
+        "block": [
+          73372251,
+          107444707
+        ],
+        "down": [
+          24025249,
+          39326418
+        ],
+        "producer": [
+          48783292,
+          83774375
+        ]
+      }
+    },
+    {
+      "layer": 38,
+      "m": 2047,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          72703000,
+          121658041
+        ],
+        "block": [
+          75237334,
+          107622666
+        ],
+        "down": [
+          24599499,
+          40247833
+        ],
+        "producer": [
+          48907667,
+          83979333
+        ]
+      }
+    },
+    {
+      "layer": 38,
+      "m": 2044,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          76059125,
+          120933417
+        ],
+        "block": [
+          74898334,
+          102846959
+        ],
+        "down": [
+          25091542,
+          40935750
+        ],
+        "producer": [
+          50333749,
+          81386042
+        ]
+      }
+    },
+    {
+      "layer": 38,
+      "m": 2043,
+      "expansion": [
+        0,
+        0,
+        0
+      ],
+      "producer": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "down": [
+        0,
+        0,
+        0
+      ],
+      "twice_median_ns": {
+        "all": [
+          73345292,
+          118066375
+        ],
+        "block": [
+          74993541,
+          103399500
+        ],
+        "down": [
+          24167167,
+          39693416
+        ],
+        "producer": [
+          48884041,
+          77663250
+        ]
+      }
+    }
+  ],
+  "checked_warm_and_measured_outputs": 480,
+  "primary_exact": true,
+  "all_exact": true,
+  "advance_primary": false,
+  "elapsed_s": 23.816194916,
+  "peak_mlx_increment_bytes": 163577856,
+  "swapouts": 0,
+  "power": "AC Power",
+  "scope": "Packed NAX, staged decoder only. Synchronized host ns. MLX growth excludes process footprint. Prior AC profile provides an extrapolation, not whole-request timing.",
+  "primary": "all",
+  "exploratory": "block",
+  "registration": "7c3769063a741a5bc95080cbf000bfe9a84d810c394975519adb232fce086c28",
+  "evidence_sha256": "2e028abffc5af9a8377c9233e18f700bd038eebb56fdfe027474bfa3b0727fa9"
+}

@@ -1,0 +1,441 @@
+diff --git a/Research/ProjectSession/AppleArchive.swift b/Research/ProjectSession/AppleArchive.swift
+index 94a12d79b0862b3c3cce2ccee8281baf91122cb8..a5c5d852c80a64d41e4eaeb1acbebbdb7e4d41f3 100644
+--- a/Research/ProjectSession/AppleArchive.swift
++++ b/Research/ProjectSession/AppleArchive.swift
+@@ -99,6 +99,7 @@ final class ProjectArchive: ProjectRecords {
+          save: (width: Int, chunks: Int)? = nil) throws {
+         guard policy == .optedIn else { throw ArchiveError.disabled }
+         guard budget > 0 else { throw ArchiveError.overBudget }
++        try Task.checkCancellation()
+         self.identity = identity
+         writer = save != nil
+         let planned = try save.map { try Self.length(width: $0.width, chunks: $0.chunks) } ?? 0
+@@ -106,7 +107,9 @@ final class ProjectArchive: ProjectRecords {
+         guard let opened = os_project_open(folder.path, identity.scope, UInt64(budget), UInt64(planned))
+         else { throw ArchiveError.unavailable }
+         do {
++            try Task.checkCancellation()
+             let material = try keys.key(for: identity.scope, create: writer)
++            try Task.checkCancellation()
+             guard material.bitCount == 256 else { throw ArchiveError.keyUnavailable }
+             key = material
+         } catch {
+@@ -136,13 +139,24 @@ final class ProjectArchive: ProjectRecords {
+         try keys.forget(identity.scope)
+     }
+ 
++    // A cancelled transfer must not expose data or be resumed by another
++    // task. Closing the handle rolls back any unpublished replacement.
++    private func checkpoint() throws {
++        if Task.isCancelled {
++            stopped = true
++            throw CancellationError()
++        }
++    }
++
+     private func seal(_ data: Data, index: Int) throws {
+         let aad = identity.binding + generation + number(index)
+         let box = try AES.GCM.seal(data, using: key, authenticating: aad)
++        try checkpoint()
+         guard let payload = box.combined, payload.count == data.count + Self.tagBytes,
+               payload.withUnsafeBytes({ os_project_write(file, $0.baseAddress, $0.count) })
+         else { throw ArchiveError.incomplete }
+         transferred += payload.count
++        try checkpoint()
+     }
+     private func open(_ count: Int, index: Int) throws -> Data {
+         let aad = identity.binding + generation + number(index)
+@@ -150,7 +164,10 @@ final class ProjectArchive: ProjectRecords {
+         guard payload.withUnsafeMutableBytes({ os_project_read(file, $0.baseAddress, $0.count) })
+         else { throw ArchiveError.incomplete }
+         transferred += payload.count
+-        return try AES.GCM.open(AES.GCM.SealedBox(combined: payload), using: key, authenticating: aad)
++        try checkpoint()
++        let data = try AES.GCM.open(AES.GCM.SealedBox(combined: payload), using: key, authenticating: aad)
++        try checkpoint()
++        return data
+     }
+     private func tokens(_ ids: [UInt32]) -> Data {
+         // Hash the complete preceding sequence. IDs are never written to disk.
+@@ -158,6 +175,7 @@ final class ProjectArchive: ProjectRecords {
+         return Data(cumulative.finalize())
+     }
+     private func validate(chunk: Int, layer: Int) throws {
++        try checkpoint()
+         guard !stopped, chunk == next / Self.layers, layer == next % Self.layers else {
+             throw ArchiveError.invalid
+         }
+@@ -177,12 +195,16 @@ final class ProjectArchive: ProjectRecords {
+         try seal(data, index: next + chunk + 2)
+         next += 1
+     }
+-    func commit() throws {
++    func commit(revalidate: () throws -> Void = {}) throws {
+         guard writer, !stopped, next == Self.layers * chunks, transferred == size else {
+             throw ArchiveError.incomplete
+         }
+         stopped = true
+         try Task.checkCancellation()
++        guard os_project_flush_pending(file) else { throw ArchiveError.incomplete }
++        try Task.checkCancellation()
++        try revalidate()
++        try Task.checkCancellation()
+         switch os_project_publish(file) {
+         case 1: return
+         case 2: throw ArchiveError.durabilityUnknown
+diff --git a/Research/ProjectSession/ArchiveChecks.swift b/Research/ProjectSession/ArchiveChecks.swift
+index bf91166406e516550b9c7daa07605cecd9f4bcc7..55bbbf81eea8fef6432c14d4896fe83366bc8751 100644
+--- a/Research/ProjectSession/ArchiveChecks.swift
++++ b/Research/ProjectSession/ArchiveChecks.swift
+@@ -11,14 +11,23 @@ final class HashTestMutation: @unchecked Sendable {
+     static let shared = HashTestMutation()
+     private let lock = NSLock()
+     private var next: (URL, Action)?
++    private var interrupt: (URL, () -> Void)?
+ 
+     func arm(_ url: URL, _ action: Action) { lock.withLock { next = (url, action) } }
++    func onFirstRead(_ url: URL, cancel: @escaping () -> Void) {
++        lock.withLock { interrupt = (url, cancel) }
++    }
+     var fired: Bool { lock.withLock { next == nil } }
+     static func afterRead(_ url: URL) throws { try shared.fire(url) }
+     static func afterJoin() throws { try shared.fire(nil) }
+ 
+     private func fire(_ file: URL?) throws {
+         try lock.withLock {
++            if let (target, cancel) = interrupt, file == target {
++                interrupt = nil
++                cancel()
++                return
++            }
+             guard let (target, action) = next else { return }
+             if action == .replaceAfterJoin {
+                 guard file == nil else { return }
+@@ -41,15 +50,21 @@ final class HashTestMutation: @unchecked Sendable {
+ private final class TestKeys: ArchiveKeys {
+     var material = SymmetricKey(size: .bits256)
+     var calls = 0, forgets = 0
++    var onAccess: (() -> Void)?
++    var denyErase = false
+     func key(for scope: String, create: Bool) throws -> SymmetricKey {
+         calls += 1
++        onAccess?()
+         return material
+     }
+-    func forget(_ scope: String) throws { forgets += 1 }
++    func forget(_ scope: String) throws {
++        forgets += 1
++        if denyErase { throw ArchiveError.keyUnavailable }
++    }
+ }
+ 
+ @main struct ArchiveChecks {
+-    static func main() throws {
++    @MainActor static func main() async throws {
+         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+@@ -74,16 +89,28 @@ private final class TestKeys: ArchiveKeys {
+             do { try test() } catch { passed.append(name); return }
+             fatalError("Accepted " + name)
+         }
++        func cancelled(_ name: String, before: Bool = true, _ test: @escaping () throws -> Void) async throws {
++            try await Task { @MainActor in
++                if before { withUnsafeCurrentTask { $0?.cancel() } }
++                do { try test() }
++                catch is CancellationError { return }
++                fatalError("Ignored cancellation: " + name)
++            }.value
++            passed.append(name)
++        }
+         func connect(_ storing: Bool, _ who: ProjectIdentity = owner, _ bytes: Int = budget,
+                      policy: ArchivePolicy = .optedIn) throws -> ProjectArchive {
+             try ProjectArchive(folder: project, policy: policy, identity: who, budget: bytes,
+                                keys: keys, save: storing ? (2,2) : nil)
+         }
+-        func store() throws {
+-            let file = try connect(true)
++        func fill(_ file: ProjectArchive) throws {
+             for index in 0..<2 {
+                 for layer in 0..<40 { try file.write(index, prompts[index], layer, data) }
+             }
++        }
++        func store() throws {
++            let file = try connect(true)
++            try fill(file)
+             try file.commit()
+         }
+         func restore() throws -> Int {
+@@ -122,10 +149,24 @@ private final class TestKeys: ArchiveKeys {
+             try CheckpointLease(directory: scratch, account: account, project: "orchard", execution: revision)
+         }
+         let originalLease = try lease()
++        try await cancelled("cancelled before identity") { _ = try originalLease.identity() }
+         check("streaming identity preserves all file hashes", try originalLease.fingerprint() == reference)
+         check("repeated hash preserves file and block order", try originalLease.fingerprint() == reference)
+         let expected = try ProjectIdentity(account: "one", project: "orchard", model: reference, execution: "v1")
+         check("archive binding matches independent full-file digest", try originalLease.identity().binding == expected.binding)
++        try await cancelled("cancelled cached identity") { _ = try originalLease.identity() }
++        #if OS_PROJECT_HASH_TEST
++        let stopped = try lease()
++        // The parent arms the hook on the same actor before the child runs.
++        // The caller can be cancelled by either a serial or a dispatch read.
++        let hashing = Task { @MainActor in try stopped.identity() }
++        HashTestMutation.shared.onFirstRead(scratch.appendingPathComponent(CheckpointLease.weights[1])) {
++            hashing.cancel()
++        }
++        do { _ = try await hashing.value; fatalError("Accepted cancelled shard hash") }
++        catch is CancellationError { passed.append("cancelled during shard read") }
++        check("new task after cancelled hash", try stopped.identity().binding == expected.binding)
++        #endif
+         check("two mapped sources", originalLease.shards.count == 2 && originalLease.shards[0] != originalLease.shards[1])
+         _ = try originalLease.identity()
+         let tokPath = scratch.appendingPathComponent("tokenizer.json")
+@@ -171,7 +212,13 @@ private final class TestKeys: ArchiveKeys {
+         rejects("private write") { _ = try connect(true, policy: .privateSession) }
+         rejects("private read") { _ = try connect(false, policy: .privateSession) }
+         rejects("disabled") { _ = try connect(true, policy: .disabled) }
++        try await cancelled("cancelled before key access") { _ = try connect(true) }
+         check("no private key or file access", keys.calls == 0 && !FileManager.default.fileExists(atPath: project.path))
++        keys.onAccess = { withUnsafeCurrentTask { $0?.cancel() } }
++        try await cancelled("cancelled during key access", before: false) { _ = try connect(true) }
++        keys.onAccess = nil
++        check("aborted open removed pending file", !FileManager.default.fileExists(
++            atPath: project.appendingPathComponent(".oscilla-prefix-v1.pending").path))
+         rejects("insufficient quota") { _ = try connect(true, owner, 32) }
+         rejects("missing") { _ = try connect(false) }
+         do {
+@@ -187,10 +234,44 @@ private final class TestKeys: ArchiveKeys {
+             rejects("lease revoked") { try pinned.authorize(writer, owner: revision.scope) }
+             check("denials sent no cache data", writer.transferred == 52)
+         }
++        do {
++            let writer = try connect(true, revision)
++            let valid = try lease()
++            try valid.authorize(writer, owner: revision.scope)
++            try fill(writer)
++            do {
++                try writer.commit {
++                    valid.revoke()
++                    try valid.authorize(writer, owner: revision.scope)
++                }
++                fatalError("Published after revocation")
++            } catch ProjectAccessError.revoked {
++                check("reauthorize after flush", !FileManager.default.fileExists(atPath: entry.path))
++            }
++            rejects("cannot retry a revoked publication") { try writer.commit() }
++        }
+         try Data().write(to: scratch.appendingPathComponent(CheckpointLease.weights[1]))
+         rejects("empty model shard") { _ = try lease() }
+         try store()
+         let original = try Data(contentsOf: entry)
++        do {
++            let file = try connect(false)
++            try await cancelled("cancelled before read") { _ = try file.read(0, prompts[0], 0) }
++            check("no cancelled record read", file.transferred == 52)
++            rejects("cannot resume a cancelled read") { _ = try file.read(0, prompts[0], 0) }
++        }
++        do {
++            let file = try connect(true)
++            try await cancelled("cancelled before write") { try file.write(0, prompts[0], 0, data) }
++            check("no cancelled record write", file.transferred == 52)
++            rejects("cannot resume a cancelled write") { try file.write(0, prompts[0], 0, data) }
++        }
++        try await cancelled("cancelled after flush", before: false) {
++            let writer = try connect(true)
++            try fill(writer)
++            try writer.commit { withUnsafeCurrentTask { $0?.cancel() } }
++        }
++        check("cancelled publication preserved old entry", try Data(contentsOf: entry) == original)
+         check("round trip and length", try restore() == original.count)
+         check("no raw cache rows", original.range(of: data) == nil)
+         let permissions = try FileManager.default.attributesOfItem(atPath: entry.path)[.posixPermissions] as? NSNumber
+@@ -275,6 +356,32 @@ private final class TestKeys: ArchiveKeys {
+         let absent = scratch.appendingPathComponent("absent")
+         try ProjectArchive.delete(folder: absent, identity: owner, keys: keys)
+         check("missing archive revokes key", keys.forgets == 2)
++        // The host retains the deletion identity for retries. It does not
++        // reactivate a revoked reader or mint a replacement key.
++        let retry = TestKeys()
++        try original.write(to: entry)
++        retry.denyErase = true
++        do {
++            try ProjectArchive.delete(folder: project, identity: owner, keys: retry)
++            fatalError("Ignored key deletion failure")
++        } catch ArchiveError.keyUnavailable {
++            check("file removed before key retry", !FileManager.default.fileExists(atPath: entry.path))
++        }
++        retry.denyErase = false
++        try ProjectArchive.delete(folder: project, identity: owner, keys: retry)
++        check("direct host delete retry without key lookup", retry.forgets == 2 && retry.calls == 0)
++        let missingParent = scratch.appendingPathComponent("removed")
++        let nested = missingParent.appendingPathComponent("project")
++        do {
++            try ProjectArchive.delete(folder: nested, identity: owner, keys: retry)
++            fatalError("Claimed deletion without the directory lease")
++        } catch ArchiveError.unavailable {
++            check("no key change without exclusive lease", retry.forgets == 2)
++        }
++        try FileManager.default.createDirectory(at: missingParent, withIntermediateDirectories: false,
++                                                attributes: [.posixPermissions: 0o700])
++        try ProjectArchive.delete(folder: nested, identity: owner, keys: retry)
++        check("retry after directory recovery", retry.forgets == 3 && retry.calls == 0)
+         do {
+             let writer = try connect(true)
+             withExtendedLifetime(writer) {
+diff --git a/Research/ProjectSession/ArchiveIO.cpp b/Research/ProjectSession/ArchiveIO.cpp
+index 70fdf2b8256499d4cc2164094051c04fd2429a65..d11227a7f5644885459fc937e837c2ccaa180581 100644
+--- a/Research/ProjectSession/ArchiveIO.cpp
++++ b/Research/ProjectSession/ArchiveIO.cpp
+@@ -19,7 +19,7 @@ constexpr char pending[] = ".oscilla-prefix-v1.pending";
+ struct OSProjectFile {
+     int dir = -1, lock = -1, file = -1;
+     std::string name;
+-    bool writing = false;
++    bool writing = false, flushed = false;
+     size_t size = 0, position = 0;
+     bool ownsPending(struct stat& live, struct stat& named) const {
+         return writing && !fstat(file, &live) &&
+@@ -128,8 +128,16 @@ bool os_project_write(OSProjectFile *f, const void *src, size_t n) {
+ static bool failNextSync = false;
+ void os_project_simulate_failed_dir_sync() { failNextSync = true; }
+ #endif
++bool os_project_flush_pending(OSProjectFile *f) {
++    if (!f || !f->writing || f->position != f->size) return false;
++    // No transfer is legal once the planned byte count has been reached.
++    f->flushed = fsync(f->file) == 0;
++    return f->flushed;
++}
+ int os_project_publish(OSProjectFile *f) {
+-    if (!f || !f->writing || f->position != f->size || fsync(f->file)) return 0;
++    if (!f || !f->writing || f->position != f->size ||
++        (!f->flushed && !os_project_flush_pending(f))) return 0;
++    f->flushed = false;
+     // Under the private directory's writer lease, recheck the entry we
+     // are about to rename. The transfer count alone cannot detect truncation.
+     struct stat live{}, named{};
+diff --git a/Research/ProjectSession/ArchiveIO.h b/Research/ProjectSession/ArchiveIO.h
+index a1787511b3e1f41fabda274334066c552530a929..329a14b4185ba02be171e69a049680482f6dd8ec 100644
+--- a/Research/ProjectSession/ArchiveIO.h
++++ b/Research/ProjectSession/ArchiveIO.h
+@@ -13,6 +13,9 @@ OSProjectFile *os_project_open(const char *folder, const char *scope_hex,
+ size_t os_project_size(OSProjectFile *);
+ bool os_project_read(OSProjectFile *, void *, size_t);
+ bool os_project_write(OSProjectFile *, const void *, size_t);
++// Optional preflight for a host that must reauthorize after a blocking
++// flush. Still holds the writer lease and never changes the visible entry.
++bool os_project_flush_pending(OSProjectFile *);
+ // 0 failed before rename, 1 committed, 2 visible but durable sync unconfirmed.
+ int os_project_publish(OSProjectFile *);
+ #ifdef OS_ARCHIVE_TEST
+diff --git a/Research/ProjectSession/CheckpointLease.swift b/Research/ProjectSession/CheckpointLease.swift
+index 3467c76c05420c8b6bd417dd9d7216f308d131cc..1fdbb15f595f9a059fb3eefaddae4efba343253d 100644
+--- a/Research/ProjectSession/CheckpointLease.swift
++++ b/Research/ProjectSession/CheckpointLease.swift
+@@ -43,14 +43,17 @@ private final class PinnedInput {
+               original(live), original(named) else { throw ArchiveError.invalid }
+     }
+     func stream(_ storage: UnsafeMutableRawBufferPointer,
++                checkpoint: () throws -> Void = { try Task.checkCancellation() },
+                 _ sink: (UnsafeRawBufferPointer) -> Void) throws {
+         try verify()
+         var offset = 0
+         while offset < stamp.st_size {
++            try checkpoint()
+             let size = min(storage.count, Int(stamp.st_size) - offset)
+             let n = Darwin.pread(fd, storage.baseAddress, size, off_t(offset))
+             if n < 0 && errno == EINTR { continue }
+             guard n > 0 else { throw ArchiveError.incomplete }
++            try checkpoint()
+             sink(UnsafeRawBufferPointer(start: storage.baseAddress, count: n))
+             offset += n
+             #if OS_PROJECT_HASH_TEST
+@@ -80,19 +83,25 @@ private final class FingerprintBatch: @unchecked Sendable {
+     private let bytes: Int
+     private let lock = NSLock()
+     private var result: Result<[Data], Error>?
++    private var cancelled = false
+ 
+     init(_ files: ArraySlice<PinnedInput>, bytes: Int) {
+         self.files = files
+         self.bytes = bytes
+     }
+ 
++    func cancel() { lock.withLock { cancelled = true } }
++    private func checkpoint() throws {
++        if lock.withLock({ cancelled }) { throw CancellationError() }
++    }
++
+     func run() {
+         let completed = Result {
+             let storage = UnsafeMutableRawBufferPointer.allocate(byteCount: bytes, alignment: 64)
+             defer { storage.deallocate() }
+             return try files.map { file in
+                 var hash = SHA256()
+-                try file.stream(storage) { hash.update(bufferPointer: $0) }
++                try file.stream(storage, checkpoint: checkpoint) { hash.update(bufferPointer: $0) }
+                 return Data(hash.finalize())
+             }
+         }
+@@ -120,6 +129,7 @@ final class CheckpointLease: ProjectAuthorization {
+     var shards: [ProjectSource] { files.suffix(Self.weights.count).map(\.source) }
+ 
+     init(directory: URL, account: String, project: String, execution: String) throws {
++        try Task.checkCancellation()
+         self.directory = directory.standardizedFileURL
+         self.account = account
+         self.project = project
+@@ -133,8 +143,10 @@ final class CheckpointLease: ProjectAuthorization {
+     }
+ 
+     func validate() throws {
++        try Task.checkCancellation()
+         guard active else { throw ProjectAccessError.revoked }
+         for item in files { try item.verify() }
++        try Task.checkCancellation()
+     }
+ 
+     func fingerprint() throws -> Data {
+@@ -148,7 +160,20 @@ final class CheckpointLease: ProjectAuthorization {
+             FingerprintBatch(files[split..<(split + 1)], bytes: 4 << 20),
+             FingerprintBatch(files[(split + 1)...], bytes: 4 << 20),
+         ]
+-        DispatchQueue.concurrentPerform(iterations: batches.count) { i in batches[i].run() }
++        // Dispatch workers do not inherit the caller's Swift task. Relay
++        // cancellation while waiting and drain the bounded set before exit.
++        let workers = DispatchGroup()
++        for batch in batches {
++            DispatchQueue.global().async(group: workers) { batch.run() }
++        }
++        while workers.wait(timeout: .now() + .milliseconds(20)) == .timedOut {
++            if Task.isCancelled {
++                batches.forEach { $0.cancel() }
++                workers.wait()
++                throw CancellationError()
++            }
++        }
++        try Task.checkCancellation()
+         // Frame hashes in registration order, independent of completion order.
+         for batch in batches {
+             for hash in try batch.orderedHashes() {
+@@ -177,6 +202,7 @@ final class CheckpointLease: ProjectAuthorization {
+         try validate()
+         if let pinned { return pinned }
+         let result = try ProjectIdentity(account: account, project: project, model: fingerprint(), execution: execution)
++        try Task.checkCancellation()
+         pinned = result
+         return result
+     }
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 4b36d0f4fe5c90da4b9b8a442aeee6ad7e4623ae..8506a17b5ca43a8380e529a38be15b3c388745d4 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -291,7 +291,7 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+                                                          save: (used.width, used.sharedTokens / used.width))
+                         try runner.exportPrefix(scope: scope, to: archive)
+                         try lease.authorize(archive, owner: scope)
+-                        try archive.commit()
++                        try archive.commit { try lease.authorize(archive, owner: scope) }
+                         result["archive_write_bytes"] = archive.transferred
+                         result["write_s"] = write.seconds
+                     }

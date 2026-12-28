@@ -1,0 +1,78 @@
+{
+  "status": "verified",
+  "device": "Apple M5 Pro",
+  "plan_sha256": "11ac414655aafca426b0070bcf7a105d4c29674e4dae45dbac637651567332c9",
+  "prior_archive_sha256": "3decef87cc7b7439123254f3acba1a86f3cce006e62420a0c534c51b7c5655c1",
+  "trials": 4,
+  "audits": 2,
+  "lengths": {
+    "8192": {
+      "power": "Battery Power",
+      "battery_only": true,
+      "max_abs_clock_gap_s": 7.52834603190422e-05,
+      "memory": {
+        "samples": 32,
+        "max_interval_s": 1.2940000000000005
+      },
+      "current": {
+        "build": "m5extended",
+        "mean_s": 8.030479771,
+        "peak_gib": 9.529679484665394
+      },
+      "variants": {
+        "matrix": {
+          "current_s": 8.030479771,
+          "candidate_s": 8.125976583,
+          "saved_pct": -1.1891794104863125,
+          "peak_gib": 9.530182980000973,
+          "under_12_gib": true,
+          "faster_on": 0,
+          "cache_match": true,
+          "fidelity": true,
+          "matched_predictions": 128,
+          "eligible": false,
+          "pairs": {
+            "dictionary": {
+              "current_s": 8.032612625,
+              "candidate_s": 8.208875791,
+              "current_first_text_s": 8.03266275,
+              "candidate_first_text_s": 8.208924708,
+              "current_gib": 9.521271869540215,
+              "candidate_gib": 9.521851725876331,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.17626316600000003
+            },
+            "logbook": {
+              "current_s": 8.028346917,
+              "candidate_s": 8.043077375,
+              "current_first_text_s": 8.028401584,
+              "candidate_first_text_s": 8.043128792,
+              "current_gib": 9.529679484665394,
+              "candidate_gib": 9.530182980000973,
+              "matched_predictions": 64,
+              "archived_matches": 64,
+              "current_archived_matches": 64,
+              "saved_s": -0.014730457999998947
+            }
+          },
+          "audit": {
+            "active_bytes": 377487360,
+            "cache_match": true,
+            "current_sha256": "366485b0c8880e81ea016f7ca8e96eea5ca3c87bec557071af15b860318113ac",
+            "candidate_sha256": "366485b0c8880e81ea016f7ca8e96eea5ca3c87bec557071af15b860318113ac",
+            "archived_sha256": "366485b0c8880e81ea016f7ca8e96eea5ca3c87bec557071af15b860318113ac",
+            "matched_predictions": 64,
+            "archived_matches": 64,
+            "current_archived_matches": 64,
+            "current_vs_timed": 64,
+            "candidate_vs_timed": 64
+          }
+        }
+      },
+      "qualifying": []
+    }
+  },
+  "scope": "Two timed documents per arm, ordered forwards then backwards. Dictionary KV audits are separate. Scores are checked against the pinned controls for matching visible IDs. Timed peaks are recomputed from sampled counters. Power snapshots bracket each attempt. Wall and uptime durations must agree within 0.5 s. No energy or continuous power measurement."
+}

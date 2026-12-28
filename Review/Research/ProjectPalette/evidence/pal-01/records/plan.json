@@ -1,0 +1,149 @@
+{
+  "advance": "Both lengths, all branches exact, all-three palette projections, >=3% exclusive wait proxy, >=4/6 shape wins including >=2/3 full. No exploratory promotion.",
+  "cases": [
+    [
+      0,
+      2048
+    ],
+    [
+      0,
+      2047
+    ],
+    [
+      0,
+      2044
+    ],
+    [
+      0,
+      2043
+    ],
+    [
+      19,
+      2048
+    ],
+    [
+      19,
+      2047
+    ],
+    [
+      19,
+      2044
+    ],
+    [
+      19,
+      2043
+    ],
+    [
+      38,
+      2048
+    ],
+    [
+      38,
+      2047
+    ],
+    [
+      38,
+      2044
+    ],
+    [
+      38,
+      2043
+    ]
+  ],
+  "clock": "Host completion ns including packed weights, register palette, staging and all synchronization",
+  "device": "Apple M5 Pro",
+  "executable": "8e74f74b1c6a3867fa2ef6f4c6892750f0ae1620a567a8e00fea46bdf593b95f",
+  "exploratory": "block",
+  "objects": {
+    "Cmlx.o": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "ComplexModule.o": "330960ac9001d5a89ac99d034ac0666f8fda0f4f00a117aa78ff5d4630e8ec60",
+    "Crypto.o": "8d42d3f0b0c35589e93a3c553455aa2564db708dc284d140e727ffc43575b560",
+    "EventSource.o": "334c9b27eab4c0bab0fbc1b8e500165f9aef05e795a26a10f8bdf0ea489a309e",
+    "Hub.o": "f788155460513e3474af9871f84bd3cec6597b1c4e390b810c42b5eb78ffc10e",
+    "HuggingFace.o": "3d20d01d3c2b78666b582f921e54d9bb6b51cca84d6e545f3ea524897f5d3ed3",
+    "InternalCollectionsUtilities.o": "92ef7c06fe96ae86adf69e20f0407f6e6e16855253a13a2f760efc9831ce2cb6",
+    "Jinja.o": "74fda6c73a2d94b004d0710eee3c408b0a7ecdd866417994da3eeecaefe0dfa9",
+    "MLX.o": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLLM.o": "660b7781266ed32d3fd20e9c510995c1a31450fd961673ca1cb5288c550b1474",
+    "MLXLMCommon.o": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d",
+    "MLXNN.o": "00a13cbf02f6684cb1b659c388c8018c3b42f581b4b06b492b499e1bab45e823",
+    "MLXOptimizers.o": "09c5c996f372d665bb227cf340609f3a42dc09286378d9599d49ea359333daee",
+    "Numerics.o": "a93592e803de718bc497303224cc44635745b69e0cca30f301317d2652fb7b91",
+    "OrderedCollections.o": "5209dc841bcaafb4227d24502304c4314cd2cffab4b09cc9b9a8f68af608ffa6",
+    "OscillaCore.o": "8b7eb60995783a5ccab8eb1c256620840b16f05151b23e1763aaa95001ae84ae",
+    "OscillaEngine.o": "c54a0966f6bc1d2076eafce9d4fd27b1312e64321cfe07cbf58df1d5b86b00bd",
+    "OscillaKernels.o": "628727d61527fa5d4558d49d4b9cd0bd3584acfdfad3a7d7e4a567415eb2794a",
+    "RealModule.o": "86adcdd8f7e8110fbd14e3582e184d9a3e0d09e8dbfb04356d82d42428cb6a53",
+    "Tokenizers.o": "4db8e93373570227fa503d4ebe72bfd607f129fc9a9294129c9cdd967fb70935",
+    "_NumericsShims.o": "8669d9c8feffea0fda1138421db4a638eff1e6ecdad80b2192caee7ebc7fea8a",
+    "yyjson.o": "8445c05b65963e5af81cd7b748bebf8b4d850e1ee454b8a992ede966aab38836"
+  },
+  "oracle": "MLX dequantized BF16, packed FP32, fused accumulator audit, all prior mtx-02 MLX hashes",
+  "order": [
+    0,
+    1,
+    0,
+    1,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1
+  ],
+  "power": "AC Power",
+  "primary": "all",
+  "ram_bytes": 51539607552,
+  "roles": [
+    "producer",
+    "down",
+    "block",
+    "all"
+  ],
+  "schema": 1,
+  "stage": {
+    "controls": {
+      "32704": "m5attnl",
+      "8192": "m5extended"
+    },
+    "frozen_driver": {
+      "Bench.swift": "a626e6d190455ab1dc087302be932bef9c018292b29c8d81f49c8f10843be321",
+      "DeviceMatrix.swift": "a42b374c9c2784d95f8715ce710e0fcb2ca5e8265d96d0091387b055d207e661",
+      "device.metal": "0b7951ca1675bb41bc767d380bcdc448c3eb1b00e0d76256d944e96970437f89",
+      "evidence/mtx-02/records/samples.jsonl": "30e04af176712977ab7e7341ccd07682cf813927f34c9ac9fc21835e7b11ca9c",
+      "probe.py": "8d3bb437b03b56b943034ffeefc602645aedf76e47449dc7bc95c90500cc0176"
+    },
+    "inputs": {
+      "Research/ProjectAdjacent/sources.py": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b",
+      "Research/ProjectBlockBudget/report.json": "9ceb6b9f157db1d019760cbd2321d499742683f890d350b6e9bbf4ad16404964",
+      "docs/prefill/metal-core/kernels/matrix.jsonl": "e38fbe456b539c5dc10227cdd7c8058b896aff958b7d749ff84c7ae1e0819c50",
+      "scripts/first_read/M5UnifiedPairBench.swift": "130b7c02f91d27cc46d4684faba7320585711dc743c57a805ec7c4d587e8643d"
+    },
+    "local": {
+      "Palette.swift": "f0f0cb7d81263a3dba49831876c0c0715919511ea2cf4dae6c8ee9b9a5688f64",
+      "loader.metal": "1f8cd681b666820e88640fd21e0b128304a3075506289cefc104406afe9b2bc7",
+      "probe.py": "8ebb83a5e3e328beffa9fa475c4cf86c0ce6a38087aa29e1e4668e411a70acc4"
+    },
+    "sdk": {
+      "MPPTensorOpsMatMul2d.h": "2f572492dbdd7328799522fb4dd00094f8d6c59537ed4b7a5734b6725303f1b0",
+      "__impl/MPPTensorOpsMatMul2dImpl.h": "7b344600caeca7391f15b113654d77faf99832f445ac23cb764f28d92910bdbb",
+      "metal_cooperative_tensor": "6741f8a5e601cd6d2d1ab9e9f25937f924765f9ffdcdbac54d964601e83e46a6",
+      "metal_tensor": "f0e1bc0520109700013181f507da9355049c3068ec782f74c235ab508857e3c8"
+    },
+    "staged": {
+      "Bench.swift": "7136b9b81b07e0894cd15ff86c30b3302eea13a20ce85c7d786f3b8dad3a801c",
+      "M5Packed.swift": "2e55b64c0f896d4508e151156c7d6341d876995b0e3d1bfdcccb9839b12e6f5f",
+      "M5PackedSource.swift": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+      "M5UnifiedFusion.swift": "6b6a2b71847372e1de26ead9663ea51384586cc916ec928307e0a5d46de56b5b",
+      "M5UnifiedFusionSource.swift": "8f8e2ef7837d9520a2540598f55def929783859cdfe077a687c4c1ea9dfc5c29",
+      "M5UnifiedPair.swift": "ab1da695761c200df518a209a77cb827380d7ce0104c44953dce062310d04a6e",
+      "Palette.swift": "f0f0cb7d81263a3dba49831876c0c0715919511ea2cf4dae6c8ee9b9a5688f64",
+      "PaletteSource.swift": "b73d46aa88532711f3c1ae7f28e938d7e411c7ccfd9f82dd75969a32964843e3",
+      "build.sh": "cb200406e2d2452f22de881592dcd1a2e4d5eaa725bf1b7aaed5df22184f690d"
+    }
+  },
+  "study": "affine4 SIMD palette",
+  "swapouts": 0,
+  "timeout_s": 360,
+  "warmup_pairs": 1
+}

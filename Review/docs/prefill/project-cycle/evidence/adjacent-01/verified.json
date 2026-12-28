@@ -1,0 +1,439 @@
+{
+  "synthetic": true,
+  "eligible_for_release": false,
+  "methods": [
+    "resident",
+    "adjacent"
+  ],
+  "source": "c08a3289ee4edb9aacfdf0ef18e23a26a5fcea2d936610934fd9e52ce3522203",
+  "shapes": 18,
+  "trials": 288,
+  "pairs": 144,
+  "unsupported_checks": 234,
+  "short_fallbacks": 3,
+  "short_fallback_words": 31452160,
+  "kv_words": 602869760,
+  "attention_words_per_pass": 188426240,
+  "exact": true,
+  "failures": [],
+  "lengths": {
+    "8192": {
+      "shapes": 3,
+      "rounds": 24,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "median_us": {
+        "resident": 8018.0,
+        "adjacent": 11643.479
+      },
+      "sum_median_ms": {
+        "resident": 24.0056465,
+        "adjacent": 34.8804165
+      },
+      "max_growth_bytes": {
+        "resident": 54525964,
+        "adjacent": 54525964
+      },
+      "max_excess_over_output_bytes": {
+        "resident": 33564684,
+        "adjacent": 33564684
+      },
+      "vs_resident": {
+        "adjacent": {
+          "saved_pct": -45.30088369001018,
+          "median_saved_pct": -45.21674981292093,
+          "worst_saved_pct": -46.868390479647225,
+          "faster_shapes": 0,
+          "faster_rounds": 0
+        }
+      }
+    },
+    "32704": {
+      "shapes": 15,
+      "rounds": 120,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "median_us": {
+        "resident": 26639.875,
+        "adjacent": 39841.6665
+      },
+      "sum_median_ms": {
+        "resident": 401.6975005,
+        "adjacent": 599.8227285
+      },
+      "max_growth_bytes": {
+        "resident": 154877964,
+        "adjacent": 154877964
+      },
+      "max_excess_over_output_bytes": {
+        "resident": 133957644,
+        "adjacent": 133957644
+      },
+      "vs_resident": {
+        "adjacent": {
+          "saved_pct": -49.321996714789115,
+          "median_saved_pct": -49.219161136074014,
+          "worst_saved_pct": -50.47922255248261,
+          "faster_shapes": 0,
+          "faster_rounds": 0
+        }
+      }
+    }
+  },
+  "minimum_long_saving_pct": 10,
+  "advance_to_first_reads": false,
+  "by_shape": [
+    {
+      "n": 8192,
+      "start": 2048,
+      "m": 2048,
+      "values": 10485760,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 4903729.5,
+        "adjacent": 6958167.0
+      },
+      "peak_growth_bytes": {
+        "resident": 37748748,
+        "adjacent": 37748748
+      }
+    },
+    {
+      "n": 8192,
+      "start": 4096,
+      "m": 2048,
+      "values": 10485760,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 8018000.0,
+        "adjacent": 11643479.0
+      },
+      "peak_growth_bytes": {
+        "resident": 46137356,
+        "adjacent": 46137356
+      }
+    },
+    {
+      "n": 8192,
+      "start": 6144,
+      "m": 2047,
+      "values": 10480640,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 11083917.0,
+        "adjacent": 16278770.5
+      },
+      "peak_growth_bytes": {
+        "resident": 54525964,
+        "adjacent": 54525964
+      }
+    },
+    {
+      "n": 32704,
+      "start": 2044,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 4917521.0,
+        "adjacent": 6942396.0
+      },
+      "peak_growth_bytes": {
+        "resident": 37683212,
+        "adjacent": 37683212
+      }
+    },
+    {
+      "n": 32704,
+      "start": 4088,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 8006895.5,
+        "adjacent": 11606854.0
+      },
+      "peak_growth_bytes": {
+        "resident": 46071820,
+        "adjacent": 46071820
+      }
+    },
+    {
+      "n": 32704,
+      "start": 6132,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 11126437.5,
+        "adjacent": 16346375.5
+      },
+      "peak_growth_bytes": {
+        "resident": 54427660,
+        "adjacent": 54427660
+      }
+    },
+    {
+      "n": 32704,
+      "start": 8176,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 14238666.5,
+        "adjacent": 21039749.5
+      },
+      "peak_growth_bytes": {
+        "resident": 62816268,
+        "adjacent": 62816268
+      }
+    },
+    {
+      "n": 32704,
+      "start": 10220,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 17351020.5,
+        "adjacent": 25920604.0
+      },
+      "peak_growth_bytes": {
+        "resident": 71172108,
+        "adjacent": 71172108
+      }
+    },
+    {
+      "n": 32704,
+      "start": 12264,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 20453020.5,
+        "adjacent": 30456437.5
+      },
+      "peak_growth_bytes": {
+        "resident": 79560716,
+        "adjacent": 79560716
+      }
+    },
+    {
+      "n": 32704,
+      "start": 14308,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 23558958.0,
+        "adjacent": 35154479.5
+      },
+      "peak_growth_bytes": {
+        "resident": 87916556,
+        "adjacent": 87916556
+      }
+    },
+    {
+      "n": 32704,
+      "start": 16352,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 26639875.0,
+        "adjacent": 39841666.5
+      },
+      "peak_growth_bytes": {
+        "resident": 96305164,
+        "adjacent": 96305164
+      }
+    },
+    {
+      "n": 32704,
+      "start": 18396,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 29748917.0,
+        "adjacent": 44543583.5
+      },
+      "peak_growth_bytes": {
+        "resident": 104661004,
+        "adjacent": 104661004
+      }
+    },
+    {
+      "n": 32704,
+      "start": 20440,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 32980354.0,
+        "adjacent": 49212812.5
+      },
+      "peak_growth_bytes": {
+        "resident": 113049612,
+        "adjacent": 113049612
+      }
+    },
+    {
+      "n": 32704,
+      "start": 22484,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 35937000.0,
+        "adjacent": 54011583.0
+      },
+      "peak_growth_bytes": {
+        "resident": 121405452,
+        "adjacent": 121405452
+      }
+    },
+    {
+      "n": 32704,
+      "start": 24528,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 39025084.0,
+        "adjacent": 58719645.5
+      },
+      "peak_growth_bytes": {
+        "resident": 129794060,
+        "adjacent": 129794060
+      }
+    },
+    {
+      "n": 32704,
+      "start": 26572,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 42647042.0,
+        "adjacent": 63664000.0
+      },
+      "peak_growth_bytes": {
+        "resident": 138149900,
+        "adjacent": 138149900
+      }
+    },
+    {
+      "n": 32704,
+      "start": 28616,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 45950750.5,
+        "adjacent": 68453229.0
+      },
+      "peak_growth_bytes": {
+        "resident": 146538508,
+        "adjacent": 146538508
+      }
+    },
+    {
+      "n": 32704,
+      "start": 30660,
+      "m": 2043,
+      "values": 10460160,
+      "exact_by_method": {
+        "resident": true,
+        "adjacent": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 49115958.5,
+        "adjacent": 73909312.5
+      },
+      "peak_growth_bytes": {
+        "resident": 154877964,
+        "adjacent": 154877964
+      }
+    }
+  ],
+  "elapsed_s": 12.405519208,
+  "swapouts": 0,
+  "power": "AC Power",
+  "scope": "Synthetic, synchronized host ns including KV expansion. MLX allocation increments exclude process footprint. Short shapes validate the selector and kernel only.",
+  "registration": "c263ddc0ce79364ff1a1093662eae11ce246482264f2a34cb89c9cc607b570d5",
+  "evidence_sha256": "4b99120bf088a1ff25fd03d8a0d76113411c52222e5c3186332bb253ad8a4724"
+}

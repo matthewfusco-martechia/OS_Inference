@@ -1,0 +1,61 @@
+{
+  "8192": {
+    "gate_or_up": {
+      "m": 8191,
+      "n": 12032,
+      "k": 5120,
+      "calls_per_layer": 2,
+      "side": 8,
+      "groups": 24064,
+      "scheduled": 22080,
+      "moved": 21960,
+      "partial_groups": 188
+    },
+    "down_edge": {
+      "m": 4608,
+      "n": 2624,
+      "k": 17408,
+      "calls_per_layer": 1,
+      "side": 4,
+      "groups": 2952,
+      "scheduled": 2720,
+      "moved": 2584,
+      "partial_groups": 0
+    },
+    "down_suffix": {
+      "m": 3583,
+      "n": 5120,
+      "k": 17408,
+      "calls_per_layer": 1,
+      "side": 4,
+      "groups": 4480,
+      "scheduled": 3952,
+      "moved": 3848,
+      "partial_groups": 80
+    }
+  },
+  "32704": {
+    "gate_up_pair": {
+      "m": 8576,
+      "n": 23808,
+      "k": 5120,
+      "calls_per_layer": 3,
+      "side": 8,
+      "groups": 49848,
+      "scheduled": 47104,
+      "moved": 46976,
+      "partial_groups": 0
+    },
+    "down": {
+      "m": 8576,
+      "n": 3648,
+      "k": 17408,
+      "calls_per_layer": 3,
+      "side": 4,
+      "groups": 7638,
+      "scheduled": 7392,
+      "moved": 7260,
+      "partial_groups": 0
+    }
+  }
+}

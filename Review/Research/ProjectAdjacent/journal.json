@@ -1,0 +1,71 @@
+{
+  "generator": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b",
+  "group": [
+    32,
+    8,
+    1
+  ],
+  "methods": [
+    "resident",
+    "adjacent"
+  ],
+  "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+  "parent": "m5attnl",
+  "parent_inputs": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+  },
+  "rounds": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "schema": 1,
+  "scripts": {
+    "M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf",
+    "m5_next_barrier.py": "872d58ed90c298047bfd6470eeb6b8310c751a3cb8beee06b8c1be1a96c2191a",
+    "m5_next_verify.py": "8574f8774279ab12dc28b032f91751bdf0eff12d19d56204556de0fa9cba0331"
+  },
+  "shared_blocks": "floor(start/32)",
+  "shared_bytes": 16384,
+  "source": "c08a3289ee4edb9aacfdf0ef18e23a26a5fcea2d936610934fd9e52ce3522203",
+  "staged": {
+    "M5Adjacent.swift": "26066846a0a7ea4e884b428a796533f6a00ca8c5a17e39d05fa5838594eafb6c",
+    "M5AdjacentSource.swift": "ac3eed69a29f152e9ab9a636524a5d3cd4a6e1ef982607f34f6bde7093a4a630",
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextBench.swift": "f8eb14944d18bd60ceb89eea397477f1e2bba0f47d682ea37f51fb8e9d4133a0",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "build.sh": "0b49df3eb321d88ac40778077bf9685a508674a2477f0dcdf8e76855c60287d2"
+  },
+  "suffix": "uniform pair limit and per-tile mask",
+  "tiles": 2
+}

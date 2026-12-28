@@ -1,0 +1,327 @@
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 4547883a1b52dfd565cac2d75b6dab0f41605192..802176d7294f78c6a8b6a881432207a2ab80f17f 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -99,6 +99,13 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         }
+         let root = URL(fileURLWithPath: argv[1]), mode = argv[3], run = argv[4]
+         let planData = try Data(contentsOf: root.appendingPathComponent("manifest.json"))
++        #if OS_PROJECT_READY
++        if mode.hasPrefix("ready-") {
++            try await readyContract(fixtures: root, plan: planData, directory: URL(fileURLWithPath: folder),
++                                    profile: profile, emit: record)
++            return
++        }
++        #endif
+         try check(digest(planData) == pin, "Unregistered fixture plan")
+         let cases = try JSONDecoder().decode(Plan.self, from: planData).cases.filter { $0.size == n }
+         let modelPath = URL(fileURLWithPath: folder)
+diff --git a/Research/ProjectSession/ReadyContract.swift b/Research/ProjectSession/ReadyContract.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..61c3da9c5822af2075f3c6deb8fdc764ea745d60
+--- /dev/null
++++ b/Research/ProjectSession/ReadyContract.swift
+@@ -0,0 +1,289 @@
++#if OS_PROJECT_READY
++import CryptoKit
++import Foundation
++import MLX
++import OscillaEngine
++
++private let readyManifest = "790c7ff616f1032342d85a3fffa095d039e9c1cee69eedd0c8128e84b2663e1c"
++private let readyCheckpoint = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
++private let readyOrder = ["baseline", "chat_short", "agent_b", "agent_a"]
++private let rowBytes = 46_080
++private let outputCount = 64
++private func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
++private func hex(_ bytes: Data) -> String { bytes.map { String(format: "%02x", $0) }.joined() }
++
++private struct ReadyPlan: Decodable {
++    struct Entry: Decodable {
++        let name, path, project, session, sha256: String
++        let size, length, project_tokens, width: Int
++    }
++    let schema: Int
++    let cases: [Entry]
++}
++
++// These grants exist only in this registered synthetic experiment. The
++// private support fixture retains its Willow provenance and receives no
++// project rows, regardless of any overlap with the Orchard prompt.
++private struct Request {
++    let name: String
++    let slot, cap, width: Int
++    let prompt: [UInt32]
++    let pin: String
++
++    static func load(_ root: URL, _ plan: Data, _ n: Int) throws -> [Request] {
++        guard hex(Data(SHA256.hash(data: plan))) == readyManifest else {
++            throw EngineError("Unregistered ready fixtures")
++        }
++        let manifest = try JSONDecoder().decode(ReadyPlan.self, from: plan)
++        let entries = manifest.cases.filter { $0.size == n }
++        guard manifest.schema == 1, manifest.cases.count == 8, entries.count == 4 else {
++            throw EngineError("Unexpected ready fixture set")
++        }
++        let limit = n == 8192 ? 6144 : 30660
++        let grants = [(0, "orchard", "owner", n, limit), (2, "willow", "chat", n == 8192 ? 128 : 160, 0),
++                      (1, "orchard", "agent_b", n + 64, limit), (0, "orchard", "agent_a", n + 1, limit)]
++        var requests = [Request]()
++        for (name, grant) in zip(readyOrder, grants) {
++            let (slot, project, session, count, cap) = grant
++            let path = "\(n)/\(name).json"
++            guard let e = entries.first(where: { $0.name == name }), e.path == path,
++                  e.project == project, e.session == session, e.length == count, e.project_tokens == cap else {
++                throw EngineError("Wrong ready grant")
++            }
++            let bytes = try Data(contentsOf: root.appendingPathComponent(path))
++            guard hex(Data(SHA256.hash(data: bytes))) == e.sha256 else { throw EngineError("Fixture changed") }
++            let ids = try JSONDecoder().decode([UInt32].self, from: bytes)
++            let groups = (count - 1 + 2047) / 2048
++            guard ids.count == count, ids.allSatisfy({ $0 < 151936 }),
++                  e.width == (count - 1 + groups - 1) / groups else { throw EngineError("Invalid prompt geometry") }
++            requests.append(Request(name: name, slot: slot, cap: cap, width: count <= 2048 ? 0 : e.width,
++                                    prompt: ids, pin: e.sha256))
++        }
++        let seed = requests[0]
++        for other in requests.suffix(2) {
++            guard other.prompt.prefix(limit) == seed.prompt.prefix(limit),
++                  other.prompt[limit] != seed.prompt[limit],
++                  (other.width == seed.width) == (other.slot == 0) else {
++                throw EngineError("Expected distinct private suffixes and one eligible replacement")
++            }
++        }
++        return requests
++    }
++}
++
++private struct Admission {
++    let accepted: Bool
++    let matched, shared: Int
++    let budget: OscProjectBudget
++    let fields: [String: UInt64]
++}
++
++private final class ReadyHost {
++    let reader: ProjectReader
++    let lease: CheckpointLease
++    let seed: Request
++    let route, run: String
++    let emit: ([String: Any]) throws -> Void
++    private var sequence = 0
++    private var mapping: UInt64 = 0
++    private var branches = [Int: (bytes: UInt64, tokens: Int, hash: String)]()
++    private var allocated: UInt64 { branches.values.reduce(mapping) { $0 + $1.bytes } }
++
++    init(_ reader: ProjectReader, lease: CheckpointLease, seed: Request, route: String, run: String,
++         emit: @escaping ([String: Any]) throws -> Void) {
++        self.reader = reader
++        self.lease = lease
++        self.seed = seed
++        self.route = route
++        self.run = run
++        self.emit = emit
++    }
++
++    // Audit all three slots, including those expected to be empty. Only the
++    // reader's specific empty-slot error can be treated as an absent branch.
++    func snapshot() throws -> [String: String] {
++        try lease.validate()
++        var observed = [String: String]()
++        for slot in 0...2 {
++            do {
++                let state = try reader.auditBranch(scope: lease.scope, agent: slot)
++                guard let kept = branches[slot], kept.tokens == state.activeTokens,
++                      kept.hash == state.cacheSHA256 else { throw EngineError("Branch changed") }
++                observed[String(slot)] = state.cacheSHA256
++            } catch let error as EngineError where error.description == "No committed branch" && branches[slot] == nil {
++                continue
++            }
++        }
++        return observed
++    }
++
++    func denyForeign(_ scope: String, _ chat: Request) throws {
++        let before = try snapshot()
++        var emitted = 0
++        do {
++            _ = try reader.generate(chat.prompt, scope: scope, agent: chat.slot, shareable: 0,
++                                    limit: outputCount, reuse: false) { _ in emitted += 1; return false }
++            throw EngineError("Foreign scope accepted")
++        } catch let error as EngineError where error.description == "Unauthorized project scope" {
++            guard scope != lease.scope, emitted == 0, try snapshot() == before else {
++                throw EngineError("Foreign request reached private state")
++            }
++        }
++    }
++
++    // Use the same C++ planner as the reader. This check neither allocates
++    // a cache nor reserves a slot. Generation performs authoritative admission.
++    func plan(_ request: Request, reuse: Bool) throws -> Admission {
++        try lease.validate()
++        let creating = reuse && mapping == 0 && request.cap > 0
++        guard !creating || request.name == seed.name else { throw EngineError("Unexpected prefix creator") }
++        let matched = reuse && mapping > 0 && request.width == seed.width ? request.cap : 0
++        let shared = creating ? request.cap : matched
++        var input = OscProjectBudgetInput()
++        input.work = request.slot == 2 ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
++        input.ceiling_bytes = 2560 << 20
++        input.chat_reserve_bytes = UInt64(2560 * rowBytes)
++        input.held_prefix_bytes = mapping
++        input.held_private_bytes = allocated - mapping
++        input.page_bytes = UInt32(getpagesize())
++        input.prompt_tokens = UInt32(request.prompt.count)
++        input.output_limit = UInt32(outputCount)
++        input.shared_rows = UInt32(shared)
++        input.candidate_rows = creating ? input.shared_rows : 0
++        var b = OscProjectBudget()
++        let accepted = osc_project_budget(&input, &b)
++        guard b.required_bytes > 0, accepted == (b.required_bytes <= input.ceiling_bytes) else {
++            throw EngineError("Invalid preflight")
++        }
++        return Admission(accepted: accepted, matched: matched, shared: shared, budget: b, fields: [
++            "held": b.held_bytes, "candidate": b.candidate_bytes, "chunk": b.chunk_bytes, "tail": b.tail_bytes,
++            "extra": b.extra_bytes, "peak": b.peak_bytes, "required": b.required_bytes,
++            "limit": input.ceiling_bytes, "reserve": input.chat_reserve_bytes,
++            "shared_rows": UInt64(input.shared_rows), "page": UInt64(input.page_bytes),
++        ])
++    }
++
++    // A nil request means an explicit owner-authorized release. No failed
++    // admission or unexpected engine error triggers an implicit reset.
++    func step(_ request: Request?, reuse: Bool = false, expectDeferral: Bool = false,
++              releaseB: Bool = false) throws {
++        let before = try snapshot()
++        let admission = try request.map { try plan($0, reuse: reuse) }
++        guard (admission?.accepted ?? true) != expectDeferral else { throw EngineError("Wrong readiness") }
++        var first, visible, last: UInt64?
++        var ids = [UInt32](), stopped = false
++        var used: ProjectUsage?
++        let start = now()
++        if let request {
++            do {
++                used = try reader.generate(request.prompt, scope: lease.scope, agent: request.slot,
++                                           shareable: reuse ? request.cap : 0, limit: outputCount,
++                                           reuse: reuse, audit: true) { [reader = self.reader] token in
++                    ids.append(token)
++                    let t = now()
++                    if first == nil { first = t }
++                    last = t
++                    if token == 151643 || token == 151645 { stopped = true }
++                    if !stopped && visible == nil {
++                        let text = reader.decode(ids)
++                        if !text.hasSuffix("\u{FFFD}") && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
++                            visible = now()
++                        }
++                    }
++                    return true
++                }
++            } catch ProjectAccessError.deferForMemory where expectDeferral {
++                guard ids.isEmpty else { throw EngineError("Deferred after token delivery") }
++            }
++        } else if releaseB {
++            try reader.reset(scope: lease.scope, agent: 1)
++        } else {
++            try reader.reset(scope: lease.scope)
++        }
++        let end = now()
++        if let request, let admission, let used {
++            guard !expectDeferral, ids.count == outputCount, used.generated == outputCount,
++                  used.width == request.width, used.reused == admission.matched, used.prefixUsed == admission.shared,
++                  used.processed == request.prompt.count - admission.matched,
++                  used.activeTokens == request.prompt.count + outputCount - 1,
++                  used.activeBytes == used.activeTokens * rowBytes,
++                  let hash = used.cacheSHA256 else { throw EngineError("Wrong active state or prefix") }
++            mapping += admission.budget.candidate_bytes
++            branches[request.slot] = (admission.budget.tail_bytes, used.activeTokens, hash)
++            guard UInt64(used.allocatedBytes) == allocated, used.sharedTokens == (mapping == 0 ? 0 : seed.cap) else {
++                throw EngineError("Planner and actual allocation disagree")
++            }
++        } else if request == nil {
++            if releaseB {
++                branches[1] = nil
++            } else {
++                branches.removeAll()
++                mapping = 0
++            }
++        } else if !expectDeferral {
++            throw EngineError("Missing result")
++        }
++        let after = try snapshot()
++        guard !expectDeferral || before == after else { throw EngineError("Deferral changed a branch") }
++        let action = request == nil ? (releaseB ? "release_b" : "release_all") : (expectDeferral ? "defer" : "serve")
++        try emit([
++            "schema": 1, "route": route, "run": run, "size": seed.prompt.count, "sequence": sequence,
++            "action": action, "case": request?.name ?? (releaseB ? "agent_b" : "-"),
++            "slot": request?.slot ?? (releaseB ? 1 : -1), "length": request?.prompt.count ?? 0,
++            "prompt_sha256": request?.pin as Any, "reuse_enabled": reuse, "reused": used?.reused ?? 0,
++            "ids": ids, "active_tokens": used?.activeTokens ?? 0, "cache_sha256": used?.cacheSHA256 as Any,
++            "allocated_bytes": allocated, "before": before, "after": after, "admission": admission?.fields as Any,
++            "start_ns": start, "first_ns": first as Any, "visible_ns": visible as Any, "last_ns": last as Any,
++            "end_ns": end, "peak_mlx_bytes": Memory.peakMemory, "owner_denied": true,
++        ])
++        sequence += 1
++    }
++}
++
++func readyContract(fixtures: URL, plan: Data, directory: URL, profile: String,
++                   emit: @escaping ([String: Any]) throws -> Void) async throws {
++    let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
++    guard env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
++          env["OS_RESEARCH_ARCHIVE"] == nil, env["OS_PROBE_TIMING_ONLY"] != "1",
++          args.count >= 6, let n = Int(args[2]), [8192, 32704].contains(n), args[2] == String(n),
++          let index = (0...7).first(where: { args[4] == "\(n)-0\($0)" }) else {
++        throw EngineError("Expected a registered, exclusive ready trial")
++    }
++    let mode = index < 4 ? "ready-fresh" : ([4, 7].contains(index) ? "ready-fifo" : "ready-bypass")
++    guard args[3] == mode, Array(args.dropFirst(5)) == (index < 4 ? [readyOrder[index]] : readyOrder) else {
++        throw EngineError("Unexpected ready order")
++    }
++    let requests = try Request.load(fixtures, plan, n)
++    let lease = try CheckpointLease(directory: directory, account: "synthetic", project: "orchard", execution: profile)
++    let fingerprint = try lease.fingerprint()
++    guard hex(fingerprint) == readyCheckpoint else { throw EngineError("Unexpected ready checkpoint") }
++    let foreign = try ProjectIdentity(account: "synthetic", project: "willow", model: fingerprint, execution: profile)
++    let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
++    let host = ReadyHost(reader, lease: lease, seed: requests[0], route: mode, run: args[4], emit: emit)
++    try host.denyForeign(foreign.scope, requests[1])
++    if index < 4 {
++        try host.step(requests[index])
++        return
++    }
++
++    try host.step(requests[0], reuse: true)
++    try host.step(requests[1])
++    let older = requests[2], younger = requests[3]
++    let head = try host.plan(older, reuse: true)
++    let candidate = try host.plan(younger, reuse: true)
++    guard head.accepted == (n == 8192), head.matched == 0,
++          candidate.accepted, candidate.matched == younger.cap else { throw EngineError("Unexpected queue setup") }
++    try host.step(older, reuse: true, expectDeferral: !head.accepted)
++    if head.accepted {
++        try host.step(younger, reuse: true)
++        return
++    }
++
++    let bypass = mode == "ready-bypass"
++    if bypass { try host.step(younger, reuse: true) }
++    try host.step(nil)                 // Registered owner releases all prior state.
++    try host.step(older)               // Fresh retry. No new shared allocation.
++    try host.step(nil, releaseB: true) // Registered owner releases the delivered answer.
++    if !bypass { try host.step(younger) }
++}
++#endif
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 06c60c87c217c0546c09da0851e6ca8bcbd1c4ae..0ee8741bb8dcd9baeab3d68d20d27e260e115cb4 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -17,7 +17,8 @@ swiftflags=(-swift-version 5 -DOS_PROJECT_PROBE)
+ case "${3:-serial}" in
+     serial) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+-    *) echo "Select serial or parallel checkpoint hashing" >&2; exit 64 ;;
++    ready) swiftflags+=(-DOS_PROJECT_READY "$src/ReadyContract.swift") ;;
++    *) echo "Select serial, parallel or ready" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"

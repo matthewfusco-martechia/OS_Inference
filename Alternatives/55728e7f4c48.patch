@@ -1,0 +1,2214 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift
+index decb2542c5ea1e957e8c56d5b9481a36a626d37c..f6aa1679c283f0e99b296224c7d3879187d7a768 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift
+@@ -6,6 +6,9 @@ final class TokenSink {
+     init(_ push: @escaping (UInt32) -> Bool) { self.push = push }
+ }
+ 
++/// Experimental CPU scheduling for the extended Qwen3-14B prompt adapter.
++public enum PromptSplit: Sendable { case off, columns, grouped }
++
+ /// One serial Qwen3 conversation. A new instance starts an independent conversation.
+ public final class Oscilla {
+     private let reader: PromptReader
+@@ -14,10 +17,17 @@ public final class Oscilla {
+     private var busy = false
+ 
+     package var kvAllocatedBytes: Int { reader.allocatedBytes }
++    package var splitProjectionCount: Int { reader.splitCount?.value ?? 0 }
++    package var overlappedAttentionCount: Int { reader.splitCount?.overlaps ?? 0 }
+ 
+-    public init(directory: URL, kvBits: Int = 16) async throws {
++    public init(directory: URL, kvBits: Int = 16, densePrefill: Bool = false,
++                splitPrefill: PromptSplit = .off) async throws {
++        guard splitPrefill == .off || (!densePrefill && kvBits == 4) else {
++            throw EngineError("Split prefill requires a 4-bit cache and excludes dense prefill")
++        }
+         tokenizer = try await AutoTokenizer.from(modelFolder: directory)
+-        reader = try await PromptReader(directory: directory, kvBits: kvBits)
++        reader = try await PromptReader(directory: directory, kvBits: kvBits, densePrefill: densePrefill,
++                                        splitPrefill: splitPrefill)
+     }
+ 
+     private func turn(_ text: String) throws -> [UInt32] {
+@@ -35,12 +45,19 @@ public final class Oscilla {
+         _ = try generate(tokens, limit: maxTokens, fixed: false, onText: onText)
+     }
+ 
++    /// Start a new conversation in this session. With extended Qwen3 affine4,
++    /// identical whole prompt chunks can be reused. No prior answer is appended.
++    public func askIndependent(_ prompt: String, maxTokens: Int = 512, onText: @escaping (String) -> Void) throws {
++        _ = try generate(turn(prompt), limit: maxTokens, fixed: false, independent: true, onText: onText)
++    }
++
+     package func nextPrompt(_ prompt: String) throws -> [UInt32] {
+         history + (try turn(prompt))
+     }
+ 
+     /// Benchmarks pass frozen ids and require a fixed output length, including EOS.
+-    package func generate(_ prompt: [UInt32], limit: Int, fixed: Bool, onToken: @escaping () -> Void = {},
++    package func generate(_ prompt: [UInt32], limit: Int, fixed: Bool, independent: Bool = false,
++                          onToken: @escaping () -> Void = {},
+                           onText: @escaping (String) -> Void) throws -> (ids: [UInt32], reused: Int) {
+         guard !busy else { throw EngineError("Cannot start a second turn while streaming") }
+         busy = true
+@@ -59,7 +76,7 @@ public final class Oscilla {
+             }
+             return true
+         }
+-        let reused = try reader.generate(prompt, limit: limit, sink: sink)
++        let reused = try reader.generate(prompt, limit: limit, independent: independent, sink: sink)
+         if !pending.isEmpty { onText(tokenizer.decode(tokens: pending, skipSpecialTokens: true)) }
+         // Qwen3 ChatML closes every assistant turn with im_end and a newline.
+         history = prompt + generated + [151645, 198]
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..66bdfb255c2e51fe19f040cadaa8cf23bc773e49
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+@@ -0,0 +1,24 @@
++/// A position-only plan. The caller takes the balanced width from the
++/// pinned prefill policy and passes nil for the ordinary short-prompt path.
++/// Never invoke the MLX chunk execution driver while planning or restoring.
++struct ProjectPlan {
++    let width, authorized, consumed: Int
++    let ranges: [Range<Int>]
++
++    init(total: Int, shareable: Int, balancedWidth: Int?) {
++        if let chunk = balancedWidth {
++            let positions = total - 1
++            width = chunk
++            authorized = min(shareable, positions) / chunk * chunk
++            consumed = positions
++            ranges = stride(from: 0, to: positions, by: chunk).map {
++                $0..<min($0 + chunk, positions)
++            }
++        } else {
++            width = 0
++            authorized = 0
++            consumed = 0
++            ranges = []
++        }
++    }
++}
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..331d122976a873169463aff6b2e06b23e4e70db9
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -0,0 +1,604 @@
++import CryptoKit
++import Foundation
++import MLX
++import MLXLLM
++import MLXLMCommon
++import OscillaEngine
++import Tokenizers
++
++/// Payload byte counts exclude pitch padding. allocatedBytes includes padding
++/// for all retained KV planes, excluding weights and temporary MLX allocations.
++package struct ProjectUsage {
++    package let reused, processed, width, generated: Int
++    package let prefixUsed, activeTokens, activeBytes: Int
++    package let sharedTokens, sharedBytes, privateTokens, agentPrivateBytes: Int
++    package let privateBytes, allocatedBytes: Int
++    package let cacheSHA256: String?
++}
++
++/// One privately owned chat offered by the host at a prefill boundary.
++/// Completion runs synchronously before the background prompt resumes.
++package struct ProjectChat {
++    fileprivate let scope: String
++    fileprivate let prompt: [UInt32]
++    fileprivate let limit: Int
++    fileprivate let audit: Bool
++    fileprivate let cancelled: () -> Bool
++    fileprivate let onToken: (UInt32) -> Bool
++    fileprivate let completion: (Result<ProjectUsage, Error>) -> Void
++
++    package init(scope: String, prompt: [UInt32], limit: Int, audit: Bool = false,
++                 cancelled: @escaping () -> Bool = { false }, onToken: @escaping (UInt32) -> Bool,
++                 completion: @escaping (Result<ProjectUsage, Error>) -> Void) {
++        self.scope = scope
++        self.prompt = prompt
++        self.limit = limit
++        self.audit = audit
++        self.cancelled = cancelled
++        self.onToken = onToken
++        self.completion = completion
++    }
++}
++
++private let layerBytes = 8 * 2 * (64 + 4 + 4)
++private let tokenBytes = 40 * layerBytes
++private let rowLayout: [(Int, DType)] = [(16, .uint32), (2, .bfloat16), (2, .bfloat16)]
++
++private func privateCache(capacity: Int) -> QuantizedKVCache {
++    let packed = QuantizedKVCache(groupSize: 64, bits: 4)
++    packed.state = (0..<6).map {
++        let (words, dtype) = rowLayout[$0 % 3]
++        return MLXArray.zeros([1, 8, capacity, words], dtype: dtype)
++    }
++    packed.offset = 0
++    return packed
++}
++
++// This object keeps the mapping and its model alive through every borrowed
++// MLX view and the synchronous native generation call. Only the writer sees
++// an unsealed mapping, and then only rows in previously completed chunks.
++private final class ProjectMapping {
++    let owner: NativeHandle
++    let scope: String
++    let value: OpaquePointer
++    let width, capacity: Int
++    private(set) var ids: [UInt32]
++    var allocated: Int { osc_project_bytes(value) }
++
++    init(owner: NativeHandle, scope: String, ids: [UInt32], width: Int) throws {
++        guard let p = osc_project_create(owner.value, scope, ids, ids.count, UInt32(width))
++        else { throw EngineError() }
++        self.owner = owner
++        self.scope = scope
++        self.ids = ids
++        self.width = width
++        self.value = p
++        self.capacity = Int(osc_project_capacity(p))
++    }
++
++    deinit { osc_project_destroy(value) }
++
++    func seal(completed: Int) throws {
++        guard osc_project_seal(value, scope) else { throw EngineError() }
++        ids = Array(ids.prefix(completed))
++    }
++
++    func view(_ index: Int) throws -> UnsafeRawPointer {
++        let plane = osc_project_plane(value, scope, index)
++        guard let data = plane.data, plane.bytes == 8 * capacity * (index % 3 == 0 ? 64 : 4)
++        else { throw EngineError("Missing project plane") }
++        return data
++    }
++
++    func rows(_ index: Int, count: Int) throws -> MLXArray {
++        let (words, dtype) = rowLayout[index % 3]
++        let raw = UnsafeMutableRawPointer(mutating: try view(index))
++        let plane = MLXArray(rawPointer: raw, [1, 8, capacity, words], dtype: dtype) { [self] in
++            withExtendedLifetime(self) {}
++        }
++        return plane[0..., 0..., ..<count, 0...]
++    }
++}
++
++/// The outer offset is the absolute RoPE position. QuantizedKVCache owns
++/// only private rows, so an update can never write through a project view.
++private final class ProjectLayer: BaseKVCache, KVCacheAttentionProtocol {
++    private let packed: QuantizedKVCache
++    private let prefix: [MLXArray]
++    private let shared: Int
++
++    init(layer: Int, project: ProjectMapping?, shared: Int, capacity: Int) throws {
++        self.shared = shared
++        packed = privateCache(capacity: capacity)
++        if let project {
++            prefix = try (0..<6).map { try project.rows(6 * layer + $0, count: shared) }
++        } else {
++            prefix = []
++        }
++        super.init()
++        offset = shared
++    }
++
++    override func innerState() -> [MLXArray] { packed.innerState() }
++
++    func updateAndAttend(queries: MLXArray, keys: MLXArray, values: MLXArray, scale: Float,
++                         mask: MLXFast.ScaledDotProductAttentionMaskMode) -> MLXArray {
++        let (k, v) = update(keys: keys, values: values)
++        return MLXFast.scaledDotProductAttention(
++            queries: queries, keys: k, values: v, scale: scale, mask: mask)
++    }
++
++    override func update(keys: MLXArray, values: MLXArray) -> (MLXArray, MLXArray) {
++        let start = offset
++        let (k, v) = packed.updateQuantized(keys: keys, values: values)
++        offset = shared + packed.offset
++        if start == 0 { return (keys, values) }
++
++        func attention(_ rows: (MLXArray, MLXArray, MLXArray?), _ live: MLXArray, _ base: Int) -> MLXArray {
++            func plane(_ tail: MLXArray, _ slot: Int) -> MLXArray {
++                if shared == 0 { return tail }
++                return concatenated([prefix[base + slot], tail], axis: 2)
++            }
++            let dense = dequantized(plane(rows.0, 0), scales: plane(rows.1, 1),
++                                    biases: rows.2.map { plane($0, 2) },
++                                    groupSize: packed.groupSize, bits: packed.bits, dtype: live.dtype)
++            // Identical to ChunkKVCache. Only historical rows use affine4.
++            dense[.ellipsis, start ..< offset, 0...] = live
++            return dense
++        }
++        return (attention(k, keys, 0), attention(v, values, 3))
++    }
++}
++
++private struct ProjectTail {
++    let layers: [BaseKVCache]
++    let capacity: Int
++
++    init(project: ProjectMapping?, shared: Int, rows: Int, ordinary: Bool = false) throws {
++        let pitch = (rows + 511) / 512 * 512
++        capacity = pitch
++        if ordinary {
++            guard shared == 0, project == nil else { throw EngineError("Unexpected shared short prompt") }
++            layers = (0..<40).map { _ in privateCache(capacity: pitch) }
++        } else {
++            layers = try (0..<40).map {
++                try ProjectLayer(layer: $0, project: project, shared: shared, capacity: pitch)
++            }
++        }
++    }
++
++    func evaluated(_ count: Int) throws -> [MLXArray] {
++        let tensors = layers.flatMap { $0.innerState() }
++        eval(tensors)
++        guard tensors.count == 240, layers.allSatisfy({ $0.offset == count })
++        else { throw EngineError("Incomplete project cache") }
++        return tensors
++    }
++
++    func buffers(_ tensors: [MLXArray]) throws -> [OscBuffer] {
++        try tensors.enumerated().map { i, array in
++            let (words, dtype) = rowLayout[i % 3]
++            let view = array.asData(access: .noCopy)
++            guard array.dtype == dtype, view.shape == [1, 8, capacity, words],
++                  Array(view.strides.suffix(3)) == [capacity * words, words, 1]
++            else { throw EngineError("Unexpected private cache stride") }
++            return view.data.withUnsafeBytes {
++                OscBuffer(data: UnsafeMutableRawPointer(mutating: $0.baseAddress), bytes: $0.count)
++            }
++        }
++    }
++}
++
++private struct ProjectBranch {
++    // Only private IDs, including the last prediction, which has no KV row yet.
++    let history: [UInt32]
++    let prefixUsed, capacity: Int
++    let tensors: [MLXArray]
++    var privateRows: Int { history.count - 1 }
++
++    func digest(_ mapping: ProjectMapping?) throws -> String {
++        var hash = SHA256()
++        for (index, tensor) in tensors.enumerated() {
++            let stride = index % 3 == 0 ? 64 : 4
++            let view = tensor.asData(access: .noCopy)
++            let common = prefixUsed == 0 ? nil : try mapping?.view(index)
++            guard prefixUsed == 0 || common != nil else { throw EngineError("Missing digest prefix") }
++            view.data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
++                for h in 0..<8 {
++                    if let common, let mapping {
++                        let first = common.advanced(by: h * mapping.capacity * stride)
++                        hash.update(bufferPointer: UnsafeRawBufferPointer(start: first, count: prefixUsed * stride))
++                    }
++                    let tail = bytes.baseAddress!.advanced(by: h * capacity * stride)
++                    hash.update(bufferPointer: UnsafeRawBufferPointer(start: tail, count: privateRows * stride))
++                }
++            }
++        }
++        return hash.finalize().map { String(format: "%02x", $0) }.joined()
++    }
++}
++
++/// One owner, one loaded model and a serial execution lane. Each call takes
++/// the caller's complete prompt. Only authorized project rows can cross slots.
++/// Successful generation replaces one branch. Cancellation commits nothing.
++package final class ProjectReader {
++    private let handle: NativeHandle
++    private let model: any LanguageModel
++    private let tokenizer: any Tokenizers.Tokenizer
++    private let owner: String
++    private let cacheBudget: UInt64
++    private static let chatReserve = UInt64(2560 * tokenBytes)
++    private let authorization: (any ProjectAuthorization)?
++    private let removal = ProjectRemoval()
++    private let lane = NSLock()
++    private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
++    private var project: ProjectMapping?
++    private var branches: [Int: ProjectBranch] = [:]
++
++    package init(directory: URL, scope: String, authorization: (any ProjectAuthorization)? = nil,
++                 cacheBudget: UInt64 = 2560 << 20) async throws {
++        guard cacheBudget >= Self.chatReserve else { throw EngineError("Insufficient chat reserve") }
++        self.cacheBudget = cacheBudget
++        self.authorization = authorization
++        if let authorization {
++            guard authorization.scope.utf8.elementsEqual(scope.utf8),
++                  directory.standardizedFileURL == authorization.directory else {
++                throw ProjectAccessError.mismatched
++            }
++            try authorization.validate()
++        }
++        guard !scope.isEmpty, !scope.utf8.contains(0) else { throw EngineError("Invalid project scope") }
++        let native = try NativeHandle(directory)
++        guard osc_prepare_project(native.value) else { throw EngineError() }
++        owner = scope
++        handle = native
++        tokenizer = try await AutoTokenizer.from(modelFolder: directory)
++        model = try await native.promptModel(directory, densePrefill: false, split: nil)
++        guard model is Qwen3Model else { throw EngineError("Expected extended Qwen3-14B") }
++        if let authorization {
++            try authorization.validate()
++            let pinned = authorization.shards
++            guard pinned.count == 2, pinned.count == osc_shard_count(native.value) else {
++                throw ProjectAccessError.mismatched
++            }
++            for (index, file) in pinned.enumerated() {
++                guard osc_project_matches_source(native.value, index, file.device, file.inode, file.bytes)
++                else { throw ProjectAccessError.mismatched }
++            }
++        }
++    }
++
++    package func decode(_ tokens: [UInt32]) -> String {
++        tokenizer.decode(tokens: tokens.map(Int.init), skipSpecialTokens: true)
++    }
++
++    private func claimLane(_ scope: String) throws {
++        guard owner.utf8.elementsEqual(scope.utf8) else { throw EngineError("Unauthorized project scope") }
++        guard lane.try() else { throw EngineError("Project model is busy") }
++    }
++
++    private func enter(_ scope: String) throws {
++        try claimLane(scope)
++        if removal.revoked {
++            lane.unlock()
++            throw ProjectAccessError.revoked
++        }
++    }
++
++    /// An explicit forget permanently invalidates this reader, including when
++    /// deleting the file or its key fails. Retry with the same authenticated
++    /// owner and removal target while this scope is still reserved. A completed
++    /// removal never touches a newer archive through an old reader.
++    package func forget(scope: String, remove: () throws -> Void) throws {
++        try claimLane(scope)
++        defer { lane.unlock() }
++        try removal.forget(revoke: {
++            authorization?.revoke()
++            branches.removeAll()
++            project = nil
++        }, remove: remove)
++    }
++
++    package func reset(scope: String) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        branches.removeAll()
++        project = nil
++    }
++
++    package func reset(scope: String, agent: Int) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard (0...2).contains(agent) else { throw EngineError("Invalid project slot") }
++        branches[agent] = nil
++    }
++
++    package func auditBranch(scope: String, agent: Int) throws -> (activeTokens: Int, cacheSHA256: String) {
++        try enter(scope)
++        defer { lane.unlock() }
++        try authorization?.requireActive(owner: owner)
++        guard let branch = branches[agent] else { throw EngineError("No committed branch") }
++        let digest = try branch.digest(project)
++        try authorization?.requireActive(owner: owner)
++        return (branch.prefixUsed + branch.privateRows, digest)
++    }
++
++    private func plan(_ prompt: [UInt32], shareable: Int) throws -> ProjectPlan {
++        let c = handle.config
++        guard !prompt.isEmpty, prompt.count < Int(c.context),
++              (0...prompt.count).contains(shareable), prompt.allSatisfy({ $0 < c.vocab })
++        else { throw EngineError("Invalid project prompt or sharing cap") }
++        let width = prompt.count > prefill.resolvedStepSize()
++            ? prefill.chunkLength(forChunking: prompt.count - 1) : nil
++        return ProjectPlan(total: prompt.count, shareable: shareable, balancedWidth: width)
++    }
++
++    /// Preflight retained and incoming cache pages. Weights, Metal workspace,
++    /// allocator slack, the tokenizer and archive buffers have separate costs.
++    private func admit(_ work: OscProjectWork, count: Int, limit: Int, shared: Int,
++                       candidate: Int = 0, paused: UInt64 = 0) throws -> UInt64 {
++        var input = OscProjectBudgetInput()
++        input.ceiling_bytes = cacheBudget
++        input.chat_reserve_bytes = Self.chatReserve
++        input.held_prefix_bytes = UInt64(project?.allocated ?? 0)
++        input.held_private_bytes = UInt64(branches.values.reduce(0) { $0 + $1.capacity * tokenBytes })
++        input.in_flight_bytes = paused
++        input.page_bytes = UInt32(getpagesize())
++        input.prompt_tokens = UInt32(count)
++        input.output_limit = UInt32(limit)
++        input.shared_rows = UInt32(shared)
++        input.candidate_rows = UInt32(candidate)
++        input.work = work
++        var budget = OscProjectBudget()
++        guard osc_project_budget(&input, &budget) else {
++            if budget.required_bytes > 0 { throw ProjectAccessError.deferForMemory }
++            throw EngineError("Invalid KV allocation plan")
++        }
++        return budget.extra_bytes
++    }
++
++    /// Records are bounded to one layer and one balanced chunk. The host
++    /// authenticates the scope, model, settings and preceding token sequence.
++    package func exportPrefix(scope: String, to records: any ProjectRecords) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard let authorization else { throw ProjectAccessError.mismatched }
++        try authorization.authorize(records, owner: scope)
++        guard let p = project else { return }
++        for chunk in 0..<(p.ids.count / p.width) {
++            try authorization.requireActive(owner: owner)
++            let ids = Array(p.ids[(chunk * p.width)..<((chunk + 1) * p.width)])
++            for layer in 0..<40 {
++                try Task.checkCancellation()
++                var data = Data(count: p.width * layerBytes)
++                let ok = data.withUnsafeMutableBytes { bytes in
++                    osc_project_export(p.value, scope, UInt32(chunk), UInt32(layer),
++                                       bytes.baseAddress, bytes.count)
++                }
++                guard ok else { throw EngineError() }
++                try records.write(chunk, ids, layer, data)
++            }
++        }
++        try authorization.authorize(records, owner: owner)
++    }
++
++    /// A miss terminates the prefix at the preceding complete chunk. Any
++    /// validation error or failed authentication leaves the session empty.
++    package func restorePrefix(_ prompt: [UInt32], scope: String, shareable: Int,
++                               from records: any ProjectRecords) throws -> Int {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard branches.isEmpty, project == nil else { throw ProjectAccessError.nonempty }
++        guard let authorization else { throw ProjectAccessError.mismatched }
++        try authorization.authorize(records, owner: scope)
++        let spec = try plan(prompt, shareable: shareable)
++        guard spec.authorized > 0 else { return 0 }
++        _ = try admit(OSC_KV_RESTORE, count: prompt.count, limit: 0, shared: 0, candidate: spec.authorized)
++        var candidate: ProjectMapping?
++        var complete = 0
++        chunks: for chunk in 0..<(spec.authorized / spec.width) {
++            try authorization.requireActive(owner: owner)
++            let ids = Array(prompt[(chunk * spec.width)..<((chunk + 1) * spec.width)])
++            for layer in 0..<40 {
++                try Task.checkCancellation()
++                guard let data = try records.read(chunk, ids, layer) else { break chunks }
++                guard data.count == layerBytes * spec.width else { throw EngineError("Invalid project record") }
++                if candidate == nil {
++                    candidate = try ProjectMapping(owner: handle, scope: scope,
++                        ids: Array(prompt.prefix(spec.authorized)), width: spec.width)
++                }
++                guard let p = candidate else { throw EngineError("Missing project allocation") }
++                let ok = data.withUnsafeBytes { bytes in
++                    osc_project_import(p.value, scope, UInt32(chunk), UInt32(layer),
++                                       bytes.baseAddress, bytes.count)
++                }
++                guard ok else { throw EngineError() }
++            }
++            complete += spec.width
++        }
++        try authorization.authorize(records, owner: owner)
++        if complete > 0, let p = candidate {
++            try p.seal(completed: complete)
++            project = p
++        }
++        return complete
++    }
++
++    package func generate(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
++                          reuse: Bool = true, audit: Bool = false, cancelled: @escaping () -> Bool = { false },
++                          serviceChat: ((Int) -> ProjectChat?)? = nil,
++                          onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard serviceChat == nil || agent == 0 || agent == 1 else {
++            throw EngineError("Only a background agent can offer a chat boundary")
++        }
++        return try generateLocked(prompt, scope: scope, agent: agent, shareable: shareable,
++                                  limit: limit, reuse: reuse, audit: audit, cancelled: cancelled,
++                                  serviceChat: serviceChat, onToken: onToken)
++    }
++
++    private func generateLocked(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
++                                reuse: Bool, audit: Bool, cancelled: @escaping () -> Bool,
++                                serviceChat: ((Int) -> ProjectChat?)?, paused: UInt64 = 0,
++                                onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
++        func checkpoint() throws {
++            if Task.isCancelled || cancelled() { throw CancellationError() }
++            try self.authorization?.requireActive(owner: self.owner)
++        }
++        try checkpoint()
++        let spec = try plan(prompt, shareable: shareable)
++        guard (0...2).contains(agent), limit > 0, limit <= Int(handle.config.context) - prompt.count
++        else { throw EngineError("Invalid project slot or output allowance") }
++        let input = LMInput(tokens: MLXArray(prompt.map(Int32.init)))
++        let matched = reuse && spec.authorized > 0
++            ? osc_project_match(project?.value, scope, prompt, prompt.count, spec.authorized, UInt32(spec.width))
++            : 0
++        let creating = reuse && project == nil && spec.authorized > 0
++        let work = paused > 0 ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
++        let reserved = try admit(work, count: prompt.count, limit: limit,
++                                 shared: creating ? spec.authorized : matched,
++                                 candidate: creating ? spec.authorized : 0, paused: paused)
++        var mapping = matched > 0 ? project : nil
++        var shared = matched
++        var lastService = matched
++
++        // Hold the public lock throughout. Admission is possible only after
++        // the preceding chunk is evaluated and its prepared cache finalized.
++        // A chat has its own cache in slot 2 and cannot yield recursively.
++        func boundary(_ completed: Int) throws {
++            guard let serviceChat else { return }
++            try checkpoint()
++            guard let chat = serviceChat(completed) else { return }
++            guard owner.utf8.elementsEqual(chat.scope.utf8) else {
++                chat.completion(.failure(EngineError("Unauthorized chat scope")))
++                return
++            }
++            let stopped = Task.isCancelled || chat.cancelled()
++            guard osc_project_admit_chat(handle.value, owner, chat.scope, prompt.count, spec.width,
++                                         completed, &lastService, chat.prompt.count, chat.limit, stopped),
++                  chat.prompt.allSatisfy({ $0 < handle.config.vocab }) else {
++                if stopped { chat.completion(.failure(CancellationError())) }
++                else { chat.completion(.failure(EngineError("Chat is outside the short request budget"))) }
++                return
++            }
++            MLX.Stream.gpu.synchronize()
++            do {
++                let usage = try autoreleasepool {
++                    try generateLocked(chat.prompt, scope: chat.scope, agent: 2, shareable: 0,
++                                       limit: chat.limit, reuse: false, audit: chat.audit,
++                                       cancelled: chat.cancelled, serviceChat: nil, paused: reserved,
++                                       onToken: chat.onToken)
++                }
++                chat.completion(.success(usage))
++            } catch {
++                chat.completion(.failure(error))
++                // A cancelled private turn cannot abort an unrelated agent.
++                // A failed device or invalid model state must stop both.
++                if case ProjectAccessError.deferForMemory = error { return }
++                if !(error is CancellationError) { throw error }
++            }
++            try checkpoint()
++        }
++
++        // Build a candidate in complete chunks with one temporary chunk of
++        // writable rows. Never publish private data or replace a live prefix
++        // in response to a diverging prompt.
++        if creating {
++            let p = try ProjectMapping(owner: handle, scope: scope, ids: Array(prompt.prefix(spec.authorized)),
++                                       width: spec.width)
++            for range in spec.ranges where range.upperBound <= spec.authorized {
++                try checkpoint()
++                try autoreleasepool {
++                    let part = try ProjectTail(project: shared == 0 ? nil : p, shared: shared, rows: range.count)
++                    withPreparedCache(part.layers, lengths: input.text.sequenceLengths) {
++                        _ = model(input.text[.newAxis, range], cache: part.layers, state: nil)
++                    }
++                    let tensors = try part.evaluated(range.upperBound)
++                    let buffers = try part.buffers(tensors)
++                    let ok = withExtendedLifetime(tensors) {
++                        osc_project_append(p.value, scope, buffers, buffers.count, UInt32(part.capacity))
++                    }
++                    guard ok else { throw EngineError() }
++                }
++                Memory.clearCache()
++                shared = range.upperBound
++                try boundary(shared)
++            }
++            guard shared == spec.authorized else { throw EngineError("Incomplete project read") }
++            try p.seal(completed: shared)
++            mapping = p
++        }
++        try checkpoint()
++        let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
++                                   ordinary: prompt.count <= prefill.resolvedStepSize())
++        let rem: LMInput.Text
++        if spec.width == 0 {
++            // Original short-turn arithmetic, with private rows and no prefix lookup.
++            guard case .tokens(let final) = try model.prepare(
++                input, cache: tail.layers, state: nil, prefill: prefill)
++            else { throw EngineError("Expected Qwen3 short prompt tokens") }
++            rem = final
++        } else {
++            for range in spec.ranges where range.lowerBound >= shared {
++                try checkpoint()
++                autoreleasepool {
++                    withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
++                        _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
++                        eval(tail.layers)
++                    }
++                }
++                Memory.clearCache()
++                try boundary(range.upperBound)
++            }
++            rem = input.text[spec.consumed...]
++        }
++        try checkpoint()
++        let output = withPreparedCache(tail.layers, lengths: rem.sequenceLengths) {
++            model.nextTokenLogits(rem[text: .newAxis], cache: tail.layers, state: nil)
++        }
++        let prediction = argMax(output.logits[0, -1], axis: -1)
++        eval(prediction)
++        let first = prediction.item(UInt32.self)
++        let tensors = try tail.evaluated(prompt.count)
++        let buffers = try tail.buffers(tensors)
++        try checkpoint()
++        var generated: [UInt32] = []
++        var stopped: Error?
++        let sink = TokenSink { token in
++            // Stop scheduling callbacks, then let the native lane drain before
++            // surfacing the failure. Never commit a stopped branch.
++            do { try checkpoint() }
++            catch { stopped = error; return false }
++            generated.append(token)
++            return onToken(token)
++        }
++        let ok = withExtendedLifetime((mapping, tensors, sink)) {
++            osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
++                                 UInt32(spec.width), UInt32(shared), prompt, prompt.count,
++                                 buffers, buffers.count, UInt32(tail.capacity), first, UInt32(limit),
++                                 { context, token in
++                Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
++            }, Unmanaged.passUnretained(sink).toOpaque())
++        }
++        guard ok else { throw EngineError() }
++        if let stopped { throw stopped }
++        try checkpoint()
++        let branch = ProjectBranch(history: Array(prompt.dropFirst(shared)) + generated, prefixUsed: shared,
++                                   capacity: tail.capacity, tensors: tensors)
++        let digest = audit ? try branch.digest(mapping) : nil
++        try checkpoint()
++        if project == nil { project = mapping }
++        branches[agent] = branch
++        let active = prompt.count + generated.count - 1
++        let publicRows = project?.ids.count ?? 0
++        let allocated = branches.values.reduce(project?.allocated ?? 0) { $0 + $1.capacity * tokenBytes }
++        let privateBytes = branches.values.reduce(0) { $0 + $1.privateRows * tokenBytes }
++        return ProjectUsage(reused: matched, processed: prompt.count - matched, width: spec.width,
++                            generated: generated.count, prefixUsed: shared, activeTokens: active,
++                            activeBytes: active * tokenBytes, sharedTokens: publicRows,
++                            sharedBytes: publicRows * tokenBytes, privateTokens: branch.privateRows,
++                            agentPrivateBytes: branch.privateRows * tokenBytes, privateBytes: privateBytes,
++                            allocatedBytes: allocated, cacheSHA256: digest)
++    }
++}
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..fc91be094eeead593e356ec104f8dd62e6e52914
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+@@ -0,0 +1,74 @@
++import Foundation
++
++// Trusted host contracts. Host code authenticates access to the project before
++// creating a reader. A project scope alone cannot authorize another archive.
++package struct ProjectSource: Equatable {
++    package let device, inode, bytes: UInt64
++    package init(device: UInt64, inode: UInt64, bytes: UInt64) {
++        self.device = device
++        self.inode = inode
++        self.bytes = bytes
++    }
++}
++
++package protocol ProjectRecords: AnyObject {
++    var recordScope: String { get }
++    var recordBinding: Data { get }
++    func read(_ chunk: Int, _ ids: [UInt32], _ layer: Int) throws -> Data?
++    func write(_ chunk: Int, _ ids: [UInt32], _ layer: Int, _ bytes: Data) throws
++}
++
++package protocol ProjectAuthorization: AnyObject {
++    var scope: String { get }
++    var directory: URL { get }
++    var shards: [ProjectSource] { get }
++    func validate() throws
++    func archiveBinding() throws -> Data
++    func revoke()
++}
++
++package enum ProjectAccessError: Error { case mismatched, revoked, nonempty, deferForMemory }
++
++/// Owned by one ProjectReader. The reader checks the byte-exact scope and
++/// holds its execution lock for the entire operation, including both callbacks.
++/// Revocation and erasure are independent. A failed erasure leaves no route
++/// back to inference. The host must finish it before reusing this scope.
++final class ProjectRemoval {
++    private enum State { case active, pending, removed }
++    private var state: State = .active
++
++    var revoked: Bool { state != .active }
++
++    func forget(revoke: () -> Void, remove: () throws -> Void) rethrows {
++        if state == .removed { return }
++        if state == .active {
++            state = .pending
++            revoke()
++        }
++        try remove()
++        state = .removed
++    }
++}
++
++extension ProjectAuthorization {
++    // The caller holds the reader lane. Reset and forget must remain possible
++    // even after revocation or replacement of a checkpoint input.
++    func requireActive(owner: String) throws {
++        try Task.checkCancellation()
++        try validate()
++        guard !owner.isEmpty, owner.utf8.elementsEqual(scope.utf8) else {
++            throw ProjectAccessError.mismatched
++        }
++        try Task.checkCancellation()
++    }
++
++    func authorize(_ records: any ProjectRecords, owner: String) throws {
++        try requireActive(owner: owner)
++        guard owner.utf8.elementsEqual(records.recordScope.utf8) else {
++            throw ProjectAccessError.mismatched
++        }
++        let binding = try archiveBinding()
++        guard !binding.isEmpty, binding == records.recordBinding else { throw ProjectAccessError.mismatched }
++        try requireActive(owner: owner)
++    }
++}
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+index d0b215514c5ae263d17be8c2a66bf60d97012df5..d79208e7f497576d54e61e2154bd08c80d463115 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift
+@@ -23,7 +23,7 @@ final class NativeHandle {
+     }
+     deinit { osc_close(value) }
+ 
+-    func promptModel(_ directory: URL) async throws -> any LanguageModel {
++    func promptModel(_ directory: URL, densePrefill: Bool, split: SplitCount?) async throws -> any LanguageModel {
+         let data = try Data(contentsOf: directory.appendingPathComponent("config.json"))
+         let base = try JSONDecoder().decode(BaseConfiguration.self, from: data)
+         let model = try await LLMModelFactory.shared.typeRegistry.createModel(
+@@ -63,6 +63,15 @@ final class NativeHandle {
+             }
+         }
+         try model.update(parameters: ModuleParameters.unflattened(weights), verify: [.all])
++        if densePrefill || split != nil {
++            guard config.layers == 40, config.hidden == 5120, config.intermediate == 17408 else {
++                throw EngineError("Experimental prompt projections require Qwen3-14B")
++            }
++            if split != nil && (config.yarn_factor != 4 || osc_projection_columns(2048, 5120, 5120) == 0) {
++                throw EngineError("Split prefill requires Apple Silicon and 4× YaRN")
++            }
++            try PromptProjection.install(in: model, split: split)
++        }
+         try model.prepare()
+         eval(model)
+         MLX.Stream.gpu.synchronize()
+@@ -71,11 +80,138 @@ final class NativeHandle {
+     }
+ }
+ 
++/// Per serial session. Count successful dispatches, including across chunk boundaries.
++final class SplitCount {
++    var value = 0
++    var overlaps = 0
++    let layers: [AttentionWork]
++    init(grouped: Bool) {
++        layers = grouped ? (0..<39).map { _ in AttentionWork() } : []
++    }
++}
++
++/// One per layer in the serial Qwen3 adapter. K and V can run on the same GPU
++/// submission as Q, and early attention rows can be projected while later rows run.
++/// The original linear modules have no reference back to this schedule.
++final class AttentionWork {
++    var key: QuantizedLinear?
++    var value: QuantizedLinear?
++    var pending: (input: MLXArray, key: MLXArray, value: MLXArray)?
++    var rows: (early: MLXArray, late: MLXArray)?
++    func clear() { pending = nil; rows = nil }
++}
++
++/// Materialize just the projection in use, retaining the original affine4 weights
++/// for small forwards. Never materialize the vocabulary matrix or persist a copy.
++private final class PromptProjection: QuantizedLinear {
++    private var split: SplitCount?
++    private var work: AttentionWork?
++    private var role = ""
++
++    override func callAsFunction(_ x: MLXArray) -> MLXArray {
++        guard x.ndim >= 2, x.dim(-2) >= 1024, x.dtype == .bfloat16 else {
++            return super.callAsFunction(x)
++        }
++        if let work, let pending = work.pending, pending.input === x {
++            if role == "k_proj" { return pending.key }
++            if role == "v_proj" { work.pending = nil; return pending.value }
++        }
++        let dense = dequantized(weight, scales: scales, biases: biases,
++                                groupSize: groupSize, bits: bits, dtype: x.dtype)
++        if role == "o_proj", let split, let work, let pair = work.rows {
++            work.rows = nil
++            if pair.early.dim(1) + pair.late.dim(1) == x.dim(1),
++               let projected = project(pair.early, dense, cpu: 5120, later: pair.late) {
++                split.value += 1
++                split.overlaps += 1
++                return projected
++            }
++        }
++        if let split, let routed = projectColumns(x, dense) {
++            split.value += 1
++            return routed
++        }
++        return matmul(x, dense.T)
++    }
++
++    private func projectColumns(_ x: MLXArray, _ dense: MLXArray) -> MLXArray? {
++        guard x.ndim == 3, x.dim(0) == 1, dense.ndim == 2, x.dim(2) == dense.dim(1) else { return nil }
++        let m = x.dim(1), n = dense.dim(0), k = dense.dim(1)
++        let cpu = osc_projection_columns(m, n, k)
++        guard cpu > 0, cpu < n else { return nil }
++        if m >= 6144, role == "q_proj", let work, let key = work.key, let value = work.value {
++            work.pending = (x, key(x), value(x))
++        }
++        return project(x, dense, cpu: cpu, later: nil)
++    }
++
++    private func project(_ x: MLXArray, _ dense: MLXArray, cpu: Int, later: MLXArray?) -> MLXArray? {
++        let m = x.dim(1), n = dense.dim(0), k = dense.dim(1)
++
++        // Convert *after* affine4 unpacking so both sides start with identical
++        // BF16 values. The CPU accumulates in Float and MLX rounds the result.
++        let a = x.asType(.float32)
++        let b = dense[..<cpu].asType(.float32)
++        let gpu = later.map { matmul($0, dense.T) } ?? matmul(x, dense[cpu...].T)
++        eval(a, b)
++        if role == "q_proj", let pending = work?.pending {
++            asyncEval([gpu, pending.key, pending.value])
++        } else {
++            asyncEval(gpu)
++        }
++        let bytes = m * cpu * MemoryLayout<Float>.stride
++        var base: UnsafeMutableRawPointer?
++        guard posix_memalign(&base, Int(getpagesize()), bytes) == 0, let base else { return nil }
++        let ok = withExtendedLifetime((a, b)) {
++            a.asData(access: .noCopyIfContiguous).data.withUnsafeBytes { lhs in
++                b.asData(access: .noCopyIfContiguous).data.withUnsafeBytes { rhs in
++                    let l = OscBuffer(data: UnsafeMutableRawPointer(mutating: lhs.baseAddress), bytes: lhs.count)
++                    let r = OscBuffer(data: UnsafeMutableRawPointer(mutating: rhs.baseAddress), bytes: rhs.count)
++                    let out = OscBuffer(data: base, bytes: bytes)
++                    return later == nil ? osc_project_columns(m, n, k, l, r, out)
++                        : osc_project_attention_rows(m, l, r, out)
++                }
++            }
++        }
++        guard ok else { free(base); return nil }
++        let left = MLXArray(rawPointer: base, [1, m, cpu], dtype: .float32) { free(base) }
++        return concatenated([left.asType(.bfloat16), gpu], axis: later == nil ? 2 : 1)
++    }
++
++    static func install(in model: any LanguageModel, split: SplitCount?) throws {
++        let changes = model.leafModules().flattened().compactMap { (name, module) -> (String, Module)? in
++            guard name.hasPrefix("model.layers."), let linear = module as? QuantizedLinear,
++                  linear.bits == 4, linear.groupSize == 64, linear.mode == .affine,
++                  linear.scales.dtype == .bfloat16, linear.biases?.dtype == .bfloat16,
++                  linear.globalScale == nil, linear.bias == nil else { return nil }
++            let projection = PromptProjection(weight: linear.weight, scales: linear.scales, biases: linear.biases,
++                                              groupSize: linear.groupSize, bits: linear.bits)
++            // Only K/V from the final layer are needed for non-final chunks.
++            // Keep that layer lazy so MLX can omit all discarded operations.
++            if !name.hasPrefix("model.layers.39.") { projection.split = split }
++            let parts = name.split(separator: ".")
++            if let split, parts.count == 5, parts[3] == "self_attn", let index = Int(parts[2]),
++               split.layers.indices.contains(index) {
++                let work = split.layers[index]
++                projection.work = work
++                projection.role = String(parts[4])
++                if parts[4] == "k_proj" { work.key = linear }
++                if parts[4] == "v_proj" { work.value = linear }
++            }
++            return (name, projection)
++        }
++        guard changes.count == 40 * 7 else { throw EngineError("Expected seven projections per Qwen3-14B layer") }
++        try model.update(modules: ModuleChildren.unflattened(changes), verify: [.noUnusedKeys])
++    }
++}
++
+ /// Keep the current prefill chunk at its input precision for its own attention.
+ /// MLX stores all rows in affine4 immediately. Only the temporary attention input
+ /// sees the original rows. The cache passed to Metal never contains a BF16 copy.
+-private final class ChunkKVCache: BaseKVCache {
++private final class ChunkKVCache: BaseKVCache, KVCacheAttentionProtocol {
+     private let packed: QuantizedKVCache
++    var chunkWidth: Int?
++    var work: AttentionWork?
+ 
+     init(_ packed: QuantizedKVCache) {
+         self.packed = packed
+@@ -85,6 +221,43 @@ private final class ChunkKVCache: BaseKVCache {
+ 
+     override func innerState() -> [MLXArray] { packed.innerState() }
+ 
++    func updateAndAttend(queries: MLXArray, keys: MLXArray, values: MLXArray, scale: Float,
++                         mask: MLXFast.ScaledDotProductAttentionMaskMode) -> MLXArray {
++        guard let width = chunkWidth else {
++            let (k, v) = update(keys: keys, values: values)
++            return MLXFast.scaledDotProductAttention(queries: queries, keys: k, values: v,
++                                                     scale: scale, mask: mask)
++        }
++        // Project four chunks together but apply attention at the original
++        // boundaries. Each query still sees BF16 only for the current chunk.
++        let length = queries.dim(2)
++        let cut = offset == 0 ? 2 * width + 1152 : 3 * width
++        var early = [MLXArray](), late = [MLXArray]()
++        for lo in stride(from: 0, to: length, by: width) {
++            let hi = min(lo + width, length)
++            let (k, v) = update(keys: keys[0..., 0..., lo..<hi, 0...],
++                                values: values[0..., 0..., lo..<hi, 0...])
++            func attend(_ range: Range<Int>) -> MLXArray {
++                let end = k.dim(2) - (hi - range.upperBound)
++                return MLXFast.scaledDotProductAttention(
++                    queries: queries[0..., 0..., range, 0...], keys: k[0..., 0..., ..<end, 0...],
++                    values: v[0..., 0..., ..<end, 0...], scale: scale, mask: mask)
++            }
++            // Truncate the early key range as well as the query range to
++            // preserve the causal diagonal when the CPU cut crosses a chunk.
++            if lo < cut { early.append(attend(lo..<min(cut, hi))) }
++            if hi > cut { late.append(attend(max(lo, cut)..<hi)) }
++        }
++        func heads(_ xs: [MLXArray]) -> MLXArray {
++            (xs.count == 1 ? xs[0] : concatenated(xs, axis: 2)).transposed(0, 2, 1, 3).reshaped(1, -1, 5120)
++        }
++        // The very next operation in the pinned model is this layer's o_proj.
++        // Its split path can evaluate the early graph independently. The normal
++        // graph remains available if the projection falls back to GPU-only.
++        if !late.isEmpty { work?.rows = (heads(early), heads(late)) }
++        return concatenated(early + late, axis: 2)
++    }
++
+     override func update(keys: MLXArray, values: MLXArray) -> (MLXArray, MLXArray) {
+         let start = offset
+         let (k, v) = packed.updateQuantized(keys: keys, values: values)
+@@ -104,10 +277,13 @@ private final class ChunkKVCache: BaseKVCache {
+ /// The Apple adapter uses only the pinned MLX prompt API. C++ validates the
+ /// prefix and writes subsequent cache rows through the same evaluated buffers.
+ final class PromptReader {
++    let splitCount: SplitCount?
+     let handle: NativeHandle
+     private let model: any LanguageModel
+     private var cache: [BaseKVCache] = []
+     private var capacity = 0
++    private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
++    private var priorChunks: (width: Int, end: Int)?
+     let kvBits: Int
+     var allocatedBytes: Int { cache.flatMap { $0.innerState() }.reduce(0) { $0 + $1.nbytes } }
+     private var layout: [(Int, DType)] {
+@@ -117,13 +293,20 @@ final class PromptReader {
+         return row + row
+     }
+ 
+-    init(directory: URL, kvBits: Int) async throws {
++    init(directory: URL, kvBits: Int, densePrefill: Bool, splitPrefill: PromptSplit) async throws {
+         let native = try NativeHandle(directory)
+         guard kvBits == 16 || (kvBits == 4 && native.config.kv_heads == 8)
+         else { throw EngineError("Expected a 16-bit cache or a 4-bit cache with 8 KV heads") }
+         self.kvBits = kvBits
+         handle = native
+-        model = try await native.promptModel(directory)
++        splitCount = splitPrefill == .off ? nil : SplitCount(grouped: splitPrefill == .grouped)
++        model = try await native.promptModel(directory, densePrefill: densePrefill, split: splitCount)
++        if splitPrefill == .grouped {
++            guard model is Qwen3Model, native.config.heads == 40,
++                  splitCount?.layers.allSatisfy({ $0.key != nil && $0.value != nil }) == true else {
++                throw EngineError("Expected Qwen3-14B attention layers")
++            }
++        }
+     }
+ 
+     private func reserve(_ total: Int, keep: Int) {
+@@ -152,30 +335,86 @@ final class PromptReader {
+         for layer in cache { layer.offset = keep }
+     }
+ 
+-    func generate(_ prompt: [UInt32], limit: Int, sink: TokenSink) throws -> Int {
++    // A new question about the same document may diverge inside a chunk. The
++    // new chunk must see its own BF16 keys, including its unchanged first rows.
++    // Reuse only whole chunks with the same boundaries in both requests.
++    private func resume(_ input: LMInput.Text, prefix: Int, cache: [BaseKVCache]) throws -> LMInput.Text {
++        let consumed = try withPreparedCache(cache, lengths: input.sequenceLengths) {
++            let count = try prefill.forEachChunk(total: input.tokens.size, reserving: 1) { range in
++                guard range.lowerBound >= prefix else { return }
++                _ = model(input[.newAxis, range], cache: cache, state: nil)
++                asyncEval(cache)
++            }
++            eval(cache)
++            return count
++        }
++        return input[consumed...]
++    }
++
++    func generate(_ prompt: [UInt32], limit: Int, independent: Bool, sink: TokenSink) throws -> Int {
++        splitCount?.value = 0
++        splitCount?.overlaps = 0
+         let native = handle.value, c = handle.config
+         guard !prompt.isEmpty, limit > 0, limit <= Int(c.context),
+               prompt.count <= Int(c.context) - limit, prompt.allSatisfy({ $0 < c.vocab })
+         else { throw EngineError("Invalid token or request exceeds the \(c.context)-token model context") }
+         var success = false
+-        defer { if !success { osc_reset(native) } }
+-        let reused = osc_reusable(native, prompt, prompt.count)
++        defer { if !success { osc_reset(native); priorChunks = nil } }
++        let prefillStep = prefill.resolvedStepSize()
++        let extended = kvBits == 4 && c.yarn_factor > 1
++        let matching = osc_reusable(native, prompt, prompt.count)
++        let width = prefill.chunkLength(forChunking: prompt.count - 1)
++        var reused = independent ? 0 : matching
++        if independent, extended, prompt.count > prefillStep, let width,
++           let priorChunks, priorChunks.width == width {
++            reused = min(matching, priorChunks.end) / width * width
++        }
+         reserve(prompt.count + limit, keep: reused)
+-        let suffix = MLXArray(prompt.dropFirst(reused).map(Int32.init))
+-        let prefillStep = 2048
++        let input = LMInput(tokens: MLXArray(prompt.dropFirst(independent ? 0 : reused).map(Int32.init)))
+         // Only wrap a multi-chunk prefill. Short turns use the original affine
+         // path so the same rows are rounded on a warm turn and a short replay.
+         let promptCache: [BaseKVCache]
+-        if kvBits == 4 && c.yarn_factor > 1 && suffix.size > prefillStep {
++        if extended && input.text.tokens.size > prefillStep {
+             guard let packed = cache as? [QuantizedKVCache] else { throw EngineError("Expected affine cache") }
+             promptCache = packed.map { ChunkKVCache($0) }
+         } else {
+             promptCache = cache
+         }
+-        guard case .tokens(let rem) = try model.prepare(
+-            LMInput(tokens: suffix), cache: promptCache, state: nil,
+-            prefill: PrefillParameters(stepSize: prefillStep, chunking: .balanced))
+-        else { throw EngineError("Expected Qwen3 prompt tokens") }
++        let rem: LMInput.Text
++        let total = input.text.tokens.size - 1
++        if reused == 0, let splitCount, !splitCount.layers.isEmpty, let width, width >= 1536,
++           total >= 6144, ((total + width - 1) / width).isMultiple(of: 4),
++           let grouped = promptCache as? [ChunkKVCache] {
++            // Group only fresh documents with complete groups. All warm turns
++            // retain the existing cache boundaries and ordinary prefill route.
++            for (index, layer) in grouped.enumerated() {
++                layer.chunkWidth = width
++                if index < splitCount.layers.count { layer.work = splitCount.layers[index] }
++            }
++            defer {
++                for layer in grouped { layer.chunkWidth = nil; layer.work = nil }
++                splitCount.layers.forEach { $0.clear() }
++            }
++            try withPreparedCache(promptCache, lengths: input.text.sequenceLengths) {
++                for start in stride(from: 0, to: total, by: 4 * width) {
++                    try Task.checkCancellation()
++                    autoreleasepool {
++                        let range = start..<min(start + 4 * width, total)
++                        _ = model(input.text[.newAxis, range], cache: promptCache, state: nil)
++                        eval(promptCache)
++                        Memory.clearCache()
++                    }
++                }
++            }
++            rem = input.text[total...]
++        } else if independent && reused > 0 {
++            rem = try resume(input.text, prefix: reused, cache: promptCache)
++        } else {
++            guard case .tokens(let tail) = try model.prepare(
++                input, cache: promptCache, state: nil, prefill: prefill)
++            else { throw EngineError("Expected Qwen3 prompt tokens") }
++            rem = tail
++        }
+         let output = withPreparedCache(promptCache, lengths: rem.sequenceLengths) {
+             model.nextTokenLogits(rem[text: .newAxis], cache: promptCache, state: nil)
+         }
+@@ -204,6 +443,10 @@ final class PromptReader {
+             }, Unmanaged.passUnretained(sink).toOpaque())
+         }
+         guard ok else { throw EngineError() }
++        priorChunks = nil
++        if (independent || reused == 0), extended, prompt.count > prefillStep, let width {
++            priorChunks = (width, (prompt.count - 1) / width * width)
++        }
+         success = true
+         return reused
+     }
+diff --git a/Apps/BaselineBench/Sources/oscilla/Command.swift b/Apps/BaselineBench/Sources/oscilla/Command.swift
+index 68d55880e7ec8412f4a8455c281e65bd37016191..ef3cd04e489ccde4b3003c160528b79601550780 100644
+--- a/Apps/BaselineBench/Sources/oscilla/Command.swift
++++ b/Apps/BaselineBench/Sources/oscilla/Command.swift
+@@ -9,8 +9,12 @@ private struct Usage: Error, CustomStringConvertible {
+           oscilla ask "prompt" [--max-tokens N] [--follow-up "question"]
+           oscilla chat [--max-tokens N] [--prompt-file PATH]
+           oscilla probe FILE.ids.json [--max-tokens N] [--follow-up "question"] [--stop-at-eos]
++          oscilla probe FILE.ids.json [--independent-ids FILE.ids.json ...] [--max-tokens N]
+ 
+         All modes accept --kv-bits 16 (default) or --kv-bits 4 (experimental affine cache).
++        Add --dense-prefill to test transient BF16 projections on Qwen3-14B.
++        Use --split-prefill with --kv-bits 4 to test CPU/GPU projections on extended Qwen3-14B.
++        Use --grouped-prefill instead to overlap attention in groups of four prompt chunks.
+         Set OSCILLA_MODEL_DIR to a local aligned Qwen3 4-bit model directory.
+         """) { description = message }
+ }
+@@ -36,11 +40,22 @@ struct Command {
+         var kvBits = 16
+         var promptFile: String?
+         var follow: String?
++        var independentFiles: [String] = []
+         var stopAtEOS = false
++        var densePrefill = false
++        var splitPrefill = PromptSplit.off
+         while let flag = args.next() {
++            if flag == "--dense-prefill" { densePrefill = true; continue }
++            if flag == "--split-prefill" || flag == "--grouped-prefill" {
++                guard splitPrefill == .off else { throw Usage("Choose one projection mode") }
++                splitPrefill = flag == "--split-prefill" ? .columns : .grouped
++                continue
++            }
+             if mode == "probe" && flag == "--stop-at-eos" { stopAtEOS = true; continue }
+             guard let value = args.next() else { throw Usage() }
+             switch flag {
++            case "--independent-ids" where mode == "probe" && follow == nil:
++                independentFiles.append(value)
+             case "--prompt-file" where mode == "chat" && promptFile == nil:
+                 promptFile = value
+             case "--kv-bits":
+@@ -49,14 +64,15 @@ struct Command {
+             case "--max-tokens":
+                 guard let n = Int(value), n > 0 else { throw Usage("Expected a positive token count") }
+                 limit = n
+-            case "--follow-up" where mode != "chat" && follow == nil: follow = value
++            case "--follow-up" where mode != "chat" && follow == nil && independentFiles.isEmpty: follow = value
+             default: throw Usage()
+             }
+         }
+         guard let path = ProcessInfo.processInfo.environment["OSCILLA_MODEL_DIR"], !path.isEmpty else {
+             throw Usage("Set OSCILLA_MODEL_DIR to the local Qwen3 folder")
+         }
+-        let session = try await Oscilla(directory: URL(fileURLWithPath: path), kvBits: kvBits)
++        let session = try await Oscilla(directory: URL(fileURLWithPath: path), kvBits: kvBits,
++                                        densePrefill: densePrefill, splitPrefill: splitPrefill)
+         func stream(_ text: String) { FileHandle.standardOutput.write(Data(text.utf8)) }
+         func ask(_ text: String) throws {
+             try session.ask(text, maxTokens: limit, onText: stream)
+@@ -78,12 +94,12 @@ struct Command {
+         } else {
+             let data = try Data(contentsOf: URL(fileURLWithPath: input))
+             let ids = try JSONDecoder().decode([UInt32].self, from: data)
+-            func runTurn(_ prompt: () throws -> [UInt32]) throws -> [String: Any] {
++            func runTurn(independent: Bool = false, _ prompt: () throws -> [UInt32]) throws -> [String: Any] {
+                 let start = DispatchTime.now().uptimeNanoseconds
+                 func elapsed() -> Double { Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9 }
+                 let tokens = try prompt()
+                 var first: Double?, visible: Double?, last = 0.0, text = ""
+-                let result = try session.generate(tokens, limit: limit, fixed: !stopAtEOS, onToken: {
++                let result = try session.generate(tokens, limit: limit, fixed: !stopAtEOS, independent: independent, onToken: {
+                     last = elapsed()
+                     if first == nil { first = last }
+                 }, onText: { piece in
+@@ -95,6 +111,10 @@ struct Command {
+                 let memory = ProcessMemorySnapshot.take()
+                 return [
+                     "engine": "oscilla-cpp-metal", "prefill": "mlx", "prompt_ids": tokens,
++                    "dense_prefill": densePrefill, "split_prefill": splitPrefill != .off, "prefill_step": 2048,
++                    "grouped_prefill": splitPrefill == .grouped,
++                    "overlapped_attention": session.overlappedAttentionCount,
++                    "split_projections": session.splitProjectionCount,
+                     "kv_bits": kvBits, "kv_allocated_bytes": session.kvAllocatedBytes,
+                     "token_ids": result.ids, "reused_tokens": result.reused, "text": text,
+                     "ttft_s": first as Any, "first_text_s": visible as Any,
+@@ -103,6 +123,13 @@ struct Command {
+                 ]
+             }
+             var output = try runTurn { ids }
++            if !independentFiles.isEmpty {
++                output["independent"] = try independentFiles.map { path in
++                    let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
++                    let question = try JSONDecoder().decode([UInt32].self, from: bytes)
++                    return try runTurn(independent: true) { question }
++                }
++            }
+             if let follow { output["follow_up"] = try runTurn { try session.nextPrompt(follow) } }
+             let json = try JSONSerialization.data(withJSONObject: output, options: [.sortedKeys])
+             FileHandle.standardOutput.write(json)
+diff --git a/Package.swift b/Package.swift
+index a443a46d728d27d07e1a697ef044a8ff6776e663..23952da18c2372d51925aef160366d7c1f5a9c09 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -46,7 +46,7 @@ let package = Package(
+     ],
+     targets: [
+         .target(name: "OscillaEngine", linkerSettings: [
+-            .linkedFramework("Metal"), .linkedFramework("Foundation")
++            .linkedFramework("Metal"), .linkedFramework("Foundation"), .linkedFramework("Accelerate")
+         ]),
+         .target(
+             name: "OscillaRuntime",
+diff --git a/Sources/OscillaEngine/Backend.hpp b/Sources/OscillaEngine/Backend.hpp
+index 429fa67fe3b2ffb0bc22ff6146310b220bcdd8c4..744c27dfed80ff1deec1e46a7a0313c94788397d 100644
+--- a/Sources/OscillaEngine/Backend.hpp
++++ b/Sources/OscillaEngine/Backend.hpp
+@@ -13,6 +13,7 @@ inline void require(bool ok, const std::string& what) {
+ struct Mapping {
+     void *address;
+     size_t length, size;
++    uint64_t device = 0, inode = 0;
+     explicit Mapping(const char *path);
+     ~Mapping();
+     Mapping(const Mapping&) = delete;
+@@ -33,13 +34,25 @@ struct Checkpoint {
+ };
+ Checkpoint readCheckpoint(const char *path);
+ 
++struct ProjectKV {
++    const OscProjectView *planes;
++    uint32_t capacity, length;
++};
++void setProjectError(const std::exception& error);
++bool projectDecode(OscModel *model, const ProjectKV& prefix,
++                   const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                   size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
++                   OscEmit emit, void *context);
++
+ // One backend per session. The two queued steps use GPU feedback between steps.
+ // finish() waits for every outstanding write, including on early stop or errors.
+ class Backend {
+ public:
+     virtual ~Backend() = default;
+     virtual void setYarn(const float *frequencies) = 0;
+-    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) = 0;
++    virtual void prepareProject() = 0;
++    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed,
++                       const ProjectKV *project) = 0;
+     virtual void submit(uint32_t position, uint32_t step) = 0;
+     virtual uint32_t wait(uint32_t step) = 0;
+     virtual void finish() = 0;
+diff --git a/Sources/OscillaEngine/Engine.cpp b/Sources/OscillaEngine/Engine.cpp
+index 6e5d3547b9a45a75ff997edef83c574ef2cd9463..b1cbdb46d33e080d7b7ddea3f57c9f79c91be9e5 100644
+--- a/Sources/OscillaEngine/Engine.cpp
++++ b/Sources/OscillaEngine/Engine.cpp
+@@ -1,6 +1,7 @@
+ #include "Backend.hpp"
+ #include <algorithm>
+ #include <cmath>
++#include <cstring>
+ #include <fcntl.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+@@ -17,6 +18,8 @@ Mapping::Mapping(const char *path) {
+         throw std::runtime_error("Invalid shard or exceeds the MLX word view limit");
+     }
+     size = size_t(st.st_size);
++    device = uint64_t(st.st_dev);
++    inode = uint64_t(st.st_ino);
+     size_t page = size_t(getpagesize());
+     length = (size + page - 1) / page * page;
+     address = mmap(nullptr, length, PROT_READ, MAP_SHARED, fd, 0);
+@@ -29,9 +32,51 @@ struct OscModel {
+     Checkpoint weights;
+     std::unique_ptr<Backend> gpu;
+     std::vector<uint32_t> prefix;
++    bool projectPrepared = false, projectDecoding = false, yarnSet = false;
+ };
+ static thread_local std::string error;
+ 
++void oscilla::setProjectError(const std::exception& e) { error = e.what(); }
++
++bool osc_prepare_project(OscModel *m) {
++    try {
++        require(m && m->prefix.empty() && !m->projectDecoding && !m->projectPrepared,
++                "Expected an unused project session");
++        const auto& c = m->weights.config;
++        require(c.layers == 40 && c.heads == 40 && c.kv_heads == 8 &&
++                c.hidden == 5120 && c.intermediate == 17408 && c.yarn_factor == 4,
++                "Expected extended Qwen3-14B for project reuse");
++        m->gpu->prepareProject();
++        m->projectPrepared = true;
++        return true;
++    } catch (const std::exception& e) {
++        setProjectError(e);
++        return false;
++    }
++}
++
++bool osc_project_matches_source(const OscModel *m, size_t shard,
++                                uint64_t device, uint64_t inode, uint64_t bytes) {
++    if (!m || !m->projectPrepared || shard >= m->weights.files.size()) return false;
++    const auto& file = m->weights.files[shard];
++    return file && file->device == device && file->inode == inode && file->size == bytes;
++}
++
++bool osc_project_admit_chat(const OscModel *m, const char *owner, const char *scope,
++                            size_t background, size_t width, size_t completed,
++                            size_t *last, size_t chat, size_t limit, bool cancelled) {
++    if (!m || !m->projectPrepared || m->projectDecoding || cancelled || !owner || !*owner ||
++        !scope || std::strcmp(owner, scope) != 0 || !last || chat == 0 || chat > 2048 ||
++        limit == 0 || limit > 256 || background <= 2048 || background >= m->weights.config.context)
++        return false;
++    const size_t positions = background - 1;
++    const size_t chunks = (positions + 2047) / 2048;
++    if (width != (positions + chunks - 1) / chunks || *last >= completed ||
++        completed > positions || (completed != positions && completed % width != 0)) return false;
++    *last = completed;
++    return true;
++}
++
+ OscModel *osc_open(const char *directory, const char *kernels) {
+     try {
+         require(directory && kernels, "Missing model directory or kernels");
+@@ -50,10 +95,12 @@ OscConfig osc_config(const OscModel *m) { return m->weights.config; }
+ bool osc_set_yarn(OscModel *m, const float *freqs, size_t count) {
+     try {
+         require(m && m->weights.config.yarn_factor > 1 && freqs && count == 64 &&
+-                m->prefix.empty() && std::all_of(freqs, freqs + count, [](float f) {
++                m->prefix.empty() && !m->projectDecoding && !(m->projectPrepared && m->yarnSet) &&
++                std::all_of(freqs, freqs + count, [](float f) {
+                     return f > 0 && std::isfinite(f);
+                 }), "Invalid YaRN frequency table");
+         m->gpu->setYarn(freqs);
++        m->yarnSet = true;
+         return true;
+     } catch (const std::exception& e) {
+         error = e.what();
+@@ -81,15 +128,19 @@ size_t osc_reusable(const OscModel *m, const uint32_t *prompt, size_t count) {
+     return std::mismatch(m->prefix.begin(), m->prefix.begin() + limit, prompt).first - m->prefix.begin();
+ }
+ 
+-bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+-                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+-                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++static bool generate(OscModel *m, const uint32_t *prompt, size_t count,
++                     const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                     uint32_t first, uint32_t limit, OscEmit emit, void *context,
++                     const ProjectKV *project) {
+     try {
+         require(m && prompt && count && limit && emit, "Missing generation input");
+         auto c = m->weights.config;
+-        require(capacity <= 262144 && count <= capacity && limit <= capacity - count &&
++        const size_t reused = project ? project->length : 0;
++        require(capacity <= 262144 && reused < count && count - reused <= capacity &&
++                limit <= capacity - (count - reused) &&
+                 count + limit <= c.context, "Request exceeds the cache or model context");
+         const bool packed = kvCount == 6 * c.layers;
++        require(!project || (packed && m->prefix.empty()), "Expected a dedicated affine4 session");
+         require(kv && (packed || kvCount == 2 * c.layers), "Unexpected KV buffer count");
+         const size_t rows = size_t(c.kv_heads) * capacity;
+         for (size_t i = 0; i < kvCount; ++i) {
+@@ -98,10 +149,10 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+         }
+         require(first < c.vocab && std::all_of(prompt, prompt + count,
+                 [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
+-        m->prefix.assign(prompt, prompt + count);
++        if (!project) m->prefix.assign(prompt, prompt + count);
+         if (!emit(context, first) || limit == 1) return true;
+         auto& gpu = *m->gpu;
+-        gpu.begin(kv, capacity, first, packed);
++        gpu.begin(kv, capacity, first, packed, project);
+         uint32_t queued = 0, previous = first;
+         for (uint32_t i = 0; i < limit - 1; ++i) {
+             while (queued < limit - 1 && queued < i + 2) {
+@@ -111,7 +162,7 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+             uint32_t token = gpu.wait(i);
+             require(token < c.vocab, "Invalid greedy token");
+             // The prediction itself has no cache row until the next step consumes it.
+-            m->prefix.push_back(previous);
++            if (!project) m->prefix.push_back(previous);
+             previous = token;
+             if (!emit(context, token)) break;
+         }
+@@ -126,3 +177,30 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+         return false;
+     }
+ }
++
++bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
++                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++    if (m && m->projectPrepared) {
++        error = "Use the dedicated project route on this model";
++        return false;
++    }
++    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, nullptr);
++}
++
++bool oscilla::projectDecode(OscModel *m, const ProjectKV& prefix, const uint32_t *prompt,
++                            size_t count, const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                            uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++    // Reject callbacks that try to reenter before touching the GPU or the
++    // outer request's command ring. A normal request drains before return.
++    if (!m || !m->projectPrepared || m->projectDecoding) {
++        error = "Project decoder is unavailable";
++        return false;
++    }
++    m->projectDecoding = true;
++    struct Reset {
++        OscModel *model;
++        ~Reset() { model->projectDecoding = false; }
++    } reset{m};
++    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, &prefix);
++}
+diff --git a/Sources/OscillaEngine/Metal/MetalBackend.mm b/Sources/OscillaEngine/Metal/MetalBackend.mm
+index 44eb3da512e18ef610f59f25ab9e7cd5ddb30f36..1e4ab8e390d28e14a96381d8e1f3849d2ac8d7c3 100644
+--- a/Sources/OscillaEngine/Metal/MetalBackend.mm
++++ b/Sources/OscillaEngine/Metal/MetalBackend.mm
+@@ -3,6 +3,7 @@
+ #include "../Backend.hpp"
+ #include "WideNorm.hpp"
+ #include "LongContext.hpp"
++#include "ProjectAttention.hpp"
+ #include <array>
+ #include <cmath>
+ #include <unistd.h>
+@@ -39,6 +40,7 @@ struct Params {
+     float eps, base, scale;
+     uint32_t capacity;
+     float gain;
++    uint32_t prefix, pitch, privatePosition;
+ };
+ static_assert(sizeof(Params) <= 256);
+ MTLSize size(NSUInteger x, NSUInteger y = 1, NSUInteger z = 1) { return MTLSizeMake(x,y,z); }
+@@ -64,12 +66,13 @@ class MetalBackend final : public Backend {
+     id<MTLDevice> device;
+     id<MTLCommandQueue> queue;
+     char gpu;
+-    std::vector<Buffer> files, cache;
++    std::vector<Buffer> files, cache, projectCache;
+     std::vector<Layer> layers;
+     Matrix embeddings, output;
+     Ref finalNorm;
+     Pipeline embed, embedNorm, norm, wide, multi, matvec, qk, rope, onePass, pass1, pass2, silu, argmax;
+     Pipeline yarn, append4, attention4, attention4GQA5;
++    Pipeline project4, project4GQA5;
+     bool packedCache = false;
+     Buffer frequencies, valueRow;
+     Buffer x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf, logits;
+@@ -131,7 +134,7 @@ class MetalBackend final : public Backend {
+         defaults = {0, 0, -1, 0, d, mid, qd, 128, c.heads, c.heads / c.kv_heads, 128, 0,
+                     {qd,qd + kd}, {mid,2*mid}, {128,0}, 0, 1, 0, c.vocab,
+                     c.epsilon, std::log2(c.theta), 1.0f / std::sqrt(128.0f), 0,
+-                    1.0f + 0.1f * std::log(c.yarn_factor)};
++                    1.0f + 0.1f * std::log(c.yarn_factor), 0, 0, 0};
+     }
+     void compile(const char *source) {
+         NSString *code = [NSString stringWithUTF8String:source];
+@@ -205,8 +208,46 @@ public:
+         frequencies = allocate(64 * sizeof(float));
+         memcpy(frequencies.contents, freqs, 64 * sizeof(float));
+     }
+-    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) override {
++    void prepareProject() override {
++        if (project4 && project4GQA5) return;
++        @autoreleasepool {
++            MTLCompileOptions *opts = [MTLCompileOptions new];
++            opts.languageVersion = MTLLanguageVersion3_1;
++            if (@available(macOS 15.0, iOS 18.0, *)) opts.mathMode = MTLMathModeRelaxed;
++            else opts.fastMathEnabled = NO;
++            NSString *prelude = @"#include <metal_stdlib>\n#include <metal_simdgroup>\nusing namespace metal;\n";
++            NSString *text = [prelude stringByAppendingString:[NSString stringWithUTF8String:longContext]];
++            text = [text stringByAppendingString:[NSString stringWithUTF8String:projectAttention]];
++            NSError *err = nil;
++            auto lib = [device newLibraryWithSource:text options:opts error:&err];
++            if (!lib) throw std::runtime_error(err.localizedDescription.UTF8String ?: "Project Metal failed");
++            auto pipeline = [&](NSString *name) {
++                auto fn = [lib newFunctionWithName:name];
++                require(fn != nil, "Missing project attention kernel");
++                NSError *failure = nil;
++                auto p = [device newComputePipelineStateWithFunction:fn error:&failure];
++                if (!p) throw std::runtime_error(failure.localizedDescription.UTF8String ?: "Project pipeline failed");
++                return p;
++            };
++            project4 = pipeline(@"osc_project_attention4");
++            project4GQA5 = pipeline(@"osc_project_attention4_gqa5");
++        }
++    }
++    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed,
++               const ProjectKV *project) override {
+         require(c.yarn_factor == 1.0f || frequencies != nil, "Missing YaRN frequencies");
++        if (project && project->length) {
++            require(packed && project4 && project4GQA5 && project->length <= project->capacity,
++                    "Unprepared project decode");
++            for (uint32_t i = 0; i < 6*c.layers; ++i) {
++                const auto& plane = project->planes[i];
++                // Metal's no-copy constructor lacks a const overload. These
++                // buffers are mapped read-only and never bound to append4.
++                projectCache.push_back(wrap(const_cast<void *>(plane.data), plane.bytes));
++            }
++            defaults.prefix = project->length;
++            defaults.pitch = project->capacity;
++        }
+         packedCache = packed;
+         for (uint32_t i = 0; i < (packed ? 6 : 2)*c.layers; ++i)
+             cache.push_back(wrap(kv[i].data, kv[i].bytes));
+@@ -236,6 +277,8 @@ public:
+             cb = nil;
+         }
+         cache.clear();
++        projectCache.clear();
++        defaults.prefix = defaults.pitch = 0;
+         if (!failure.empty()) throw std::runtime_error(failure);
+     }
+ };
+@@ -246,6 +289,7 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
+         auto *p = reinterpret_cast<Params *>((char *)parameters.contents + 256*s);
+         *p = defaults;
+         p->position = position;
++        p->privatePosition = position - p->prefix;
+         p->count = position + 1;
+         p->next = (s+1) % ring;
+         p->blocks = attentionBlocks(gpu, p->count, p->gqa);
+@@ -299,12 +343,22 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
+                          size(1,c.heads+c.kv_heads),size(64));
+             if (packedCache) {
+                 dispatch(append4, {keys,values,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],
+-                    cache[j+5],PARAM(capacity),PARAM(position)},size(c.kv_heads*2,2),size(32));
++                    cache[j+5],PARAM(capacity),p->prefix ? PARAM(privatePosition) : PARAM(position)},
++                    size(c.kv_heads*2,2),size(32));
+                 const bool share = p->gqa == 5 && p->count >= 8192;
+-                dispatch(share ? attention4GQA5 : attention4,
+-                    {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+-                     partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+-                    size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                if (p->prefix) {
++                    dispatch(share ? project4GQA5 : project4,
++                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
++                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale),
++                         projectCache[j],projectCache[j+1],projectCache[j+2],projectCache[j+3],
++                         projectCache[j+4],projectCache[j+5],PARAM(prefix),PARAM(pitch)},
++                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                } else {
++                    dispatch(share ? attention4GQA5 : attention4,
++                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
++                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
++                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                }
+             } else if (!p->blocks) {
+                 dispatch(onePass, {qr,keys,values,att,PARAM(gqa),PARAM(count),PARAM(headStride),
+                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.heads),size(1024));
+diff --git a/Sources/OscillaEngine/Metal/ProjectAttention.hpp b/Sources/OscillaEngine/Metal/ProjectAttention.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c913f645a2ecba8b9e8b27f51ae03c1b89b2a328
+--- /dev/null
++++ b/Sources/OscillaEngine/Metal/ProjectAttention.hpp
+@@ -0,0 +1,96 @@
++#pragma once
++// Opt-in sibling kernels for one immutable project prefix and a writable
++// private suffix. Compile after LongContext.hpp to reuse osc_unpack4. Keep
++// the standard decoder's entry points, source and compilation untouched.
++static const char *projectAttention = R"metal(
++// Online softmax over interleaved token partitions. Read packed keys and
++// values directly and use the existing BF16 pass two for the final merge.
++kernel void osc_project_attention4(
++    device const bfloat *query [[buffer(0)]],
++    device const ushort *kc [[buffer(1)]], device const bfloat *ks [[buffer(2)]],
++    device const bfloat *kb [[buffer(3)]], device const ushort *vc [[buffer(4)]],
++    device const bfloat *vs [[buffer(5)]], device const bfloat *vb [[buffer(6)]],
++    device bfloat *partials [[buffer(7)]], device float *sums [[buffer(8)]],
++    device float *maxima [[buffer(9)]], constant uint& length [[buffer(10)]],
++    constant uint& capacity [[buffer(11)]], constant float& scale [[buffer(12)]],
++    device const ushort *pkc [[buffer(13)]], device const bfloat *pks [[buffer(14)]],
++    device const bfloat *pkb [[buffer(15)]], device const ushort *pvc [[buffer(16)]],
++    device const bfloat *pvs [[buffer(17)]], device const bfloat *pvb [[buffer(18)]],
++    constant uint& prefix [[buffer(19)]], constant uint& pitch [[buffer(20)]],
++    uint3 grid [[threadgroups_per_grid]], uint3 group [[threadgroup_position_in_grid]],
++    uint3 shape [[threads_per_threadgroup]], uint3 tid [[thread_position_in_threadgroup]]) {
++    uint head = group.x * shape.y + tid.y;
++    uint slot = head * grid.z + group.z;
++    uint lane = tid.x;
++    float4 q;
++    for (uint j = 0; j < 4; ++j) q[j] = scale * float(query[128*head + 4*lane + j]);
++    float4 acc = 0;
++    float sum = 0, peak = -numeric_limits<float>::max();
++    for (uint t = group.z; t < length; t += grid.z) {
++        const bool project = t < prefix;
++        uint index = project ? group.x * pitch + t : group.x * capacity + (t - prefix);
++        float4 key = osc_unpack4(project ? pkc : kc, project ? pks : ks, project ? pkb : kb, index, lane);
++        float4 val = osc_unpack4(project ? pvc : vc, project ? pvs : vs, project ? pvb : vb, index, lane);
++        float score = simd_sum(dot(q, key));
++        float next = max(peak, score);
++        float prev = fast::exp(peak - next), weight = fast::exp(score - next);
++        acc = acc * prev + val * weight;
++        sum = sum * prev + weight;
++        peak = next;
++    }
++    if (lane == 0) { sums[slot] = sum; maxima[slot] = peak; }
++    for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[j]);
++}
++
++// Qwen3-14B has five query heads for each KV head. One SIMD group loads and
++// unpacks each cache row once and updates five independent softmax states.
++// Keep the partition order and the pass-two layout of the generic kernel.
++kernel void osc_project_attention4_gqa5(
++    device const bfloat *query [[buffer(0)]],
++    device const ushort *kc [[buffer(1)]], device const bfloat *ks [[buffer(2)]],
++    device const bfloat *kb [[buffer(3)]], device const ushort *vc [[buffer(4)]],
++    device const bfloat *vs [[buffer(5)]], device const bfloat *vb [[buffer(6)]],
++    device bfloat *partials [[buffer(7)]], device float *sums [[buffer(8)]],
++    device float *maxima [[buffer(9)]], constant uint& length [[buffer(10)]],
++    constant uint& capacity [[buffer(11)]], constant float& scale [[buffer(12)]],
++    device const ushort *pkc [[buffer(13)]], device const bfloat *pks [[buffer(14)]],
++    device const bfloat *pkb [[buffer(15)]], device const ushort *pvc [[buffer(16)]],
++    device const bfloat *pvs [[buffer(17)]], device const bfloat *pvb [[buffer(18)]],
++    constant uint& prefix [[buffer(19)]], constant uint& pitch [[buffer(20)]],
++    uint3 grid [[threadgroups_per_grid]], uint3 group [[threadgroup_position_in_grid]],
++    uint lane [[thread_index_in_simdgroup]]) {
++    const uint block = group.z;
++    const uint count = grid.z;
++    const uint head = group.x * 5;
++    float4 q[5], acc[5];
++    float sum[5], peak[5];
++    #pragma clang loop unroll(full)
++    for (uint i = 0; i < 5; ++i) {
++        for (uint j = 0; j < 4; ++j) q[i][j] = scale * float(query[128*(head+i) + 4*lane + j]);
++        sum[i] = 0;
++        peak[i] = -numeric_limits<float>::max();
++        acc[i] = 0;
++    }
++    for (uint t = block; t < length; t += count) {
++        const bool project = t < prefix;
++        uint index = project ? group.x * pitch + t : group.x * capacity + (t - prefix);
++        float4 key = osc_unpack4(project ? pkc : kc, project ? pks : ks, project ? pkb : kb, index, lane);
++        float4 val = osc_unpack4(project ? pvc : vc, project ? pvs : vs, project ? pvb : vb, index, lane);
++        #pragma clang loop unroll(full)
++        for (uint i = 0; i < 5; ++i) {
++            float score = simd_sum(dot(q[i], key));
++            float next = max(peak[i], score);
++            float prev = fast::exp(peak[i] - next), weight = fast::exp(score - next);
++            acc[i] = acc[i] * prev + val * weight;
++            sum[i] = sum[i] * prev + weight;
++            peak[i] = next;
++        }
++    }
++    #pragma clang loop unroll(full)
++    for (uint i = 0; i < 5; ++i) {
++        uint slot = (head+i) * count + block;
++        if (lane == 0) { sums[slot] = sum[i]; maxima[slot] = peak[i]; }
++        for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[i][j]);
++    }
++}
++)metal";
+diff --git a/Sources/OscillaEngine/ProjectBudget.cpp b/Sources/OscillaEngine/ProjectBudget.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecb478b7b49019e8d0152f2f4e473da5fa46b0c9
+--- /dev/null
++++ b/Sources/OscillaEngine/ProjectBudget.cpp
+@@ -0,0 +1,71 @@
++#include "OscillaProjectBudget.h"
++
++namespace {
++constexpr uint64_t row = 40 * 8 * 2 * (64 + 4 + 4);
++constexpr uint32_t context = 131072, step = 2048;
++
++// All row counts have already been bounded by context.
++uint64_t allocation(uint32_t rows, uint32_t alignment) {
++    return uint64_t((rows + alignment - 1) / alignment) * alignment * row;
++}
++bool add(uint64_t a, uint64_t b, uint64_t& out) {
++    if (b > UINT64_MAX - a) return false;
++    out = a + b;
++    return true;
++}
++} // namespace
++
++bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *result) {
++    if (!result) return false;
++    *result = {};
++    if (!request) return false;
++    const auto& r = *request;
++    const uint32_t n = r.prompt_tokens, page = r.page_bytes;
++    if (!r.ceiling_bytes || r.chat_reserve_bytes > r.ceiling_bytes ||
++        (page != 4096 && page != 8192 && page != 16384) || !n || n >= context ||
++        r.output_limit > context - n || (!r.output_limit && r.work != OSC_KV_RESTORE) ||
++        r.shared_rows >= n || r.candidate_rows >= n) return false;
++
++    const uint32_t positions = n - 1;
++    if (n <= step) {
++        if (r.shared_rows || r.candidate_rows) return false;
++    } else {
++        const uint32_t pieces = (positions + step - 1) / step;
++        const uint32_t width = (positions + pieces - 1) / pieces;
++        if (r.shared_rows % width || r.candidate_rows % width) return false;
++    }
++    // Every scale plane stores four bytes per head and row across eight heads.
++    const uint32_t prefixAlign = page / (8 * 4);
++    OscProjectBudget next{};
++    switch (r.work) {
++    case OSC_KV_RUN:
++        if (r.candidate_rows || allocation(r.shared_rows, prefixAlign) > r.held_prefix_bytes)
++            return false;
++        break;
++    case OSC_KV_CREATE:
++        if (!r.candidate_rows || r.candidate_rows != r.shared_rows) return false;
++        next.chunk_bytes = step * row;
++        break;
++    case OSC_KV_RESTORE:
++        if (!r.candidate_rows || r.shared_rows > r.candidate_rows) return false;
++        break;
++    case OSC_KV_CHAT:
++        if (n > step || r.output_limit > 256) return false;
++        break;
++    default:
++        return false;
++    }
++    next.candidate_bytes = allocation(r.candidate_rows, prefixAlign);
++    if (r.output_limit)
++        next.tail_bytes = allocation(n + r.output_limit - r.shared_rows, 512);
++    // ProjectReader releases the temporary chunk before creating its tail.
++    const auto temporary = next.chunk_bytes > next.tail_bytes ? next.chunk_bytes : next.tail_bytes;
++    const auto reserve = r.work == OSC_KV_CHAT ? 0 : r.chat_reserve_bytes;
++    if (!add(r.held_prefix_bytes, r.held_private_bytes, next.held_bytes) ||
++        !add(next.held_bytes, r.in_flight_bytes, next.held_bytes) ||
++        !add(next.candidate_bytes, temporary, next.extra_bytes) ||
++        !add(next.held_bytes, next.extra_bytes, next.peak_bytes) ||
++        !add(next.peak_bytes, reserve, next.required_bytes)) return false;
++    *result = next;
++    return next.required_bytes <= r.ceiling_bytes;
++}
+diff --git a/Sources/OscillaEngine/ProjectPrefix.cpp b/Sources/OscillaEngine/ProjectPrefix.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3fc62020eb07258d356bbff77487423184232136
+--- /dev/null
++++ b/Sources/OscillaEngine/ProjectPrefix.cpp
+@@ -0,0 +1,212 @@
++#include "Backend.hpp"
++#include <algorithm>
++#include <array>
++#include <cstring>
++#include <sys/mman.h>
++#include <unistd.h>
++
++using namespace oscilla;
++
++namespace {
++constexpr size_t layers = 40, planes = 6, heads = 8;
++constexpr size_t rowBytes(size_t i) { return i % 3 == 0 ? 64 : 4; }
++constexpr size_t layerBytes = heads * 2 * (64 + 4 + 4);
++
++template <typename Operation>
++bool checked(Operation op) {
++    try {
++        op();
++        return true;
++    } catch (const std::exception& e) {
++        setProjectError(e);
++        return false;
++    }
++}
++
++bool validProfile(const OscModel *model) {
++    if (!model) return false;
++    const auto c = osc_config(model);
++    return c.layers == layers && c.heads == 40 && c.kv_heads == heads &&
++           c.hidden == 5120 && c.intermediate == 17408 && c.yarn_factor == 4;
++}
++} // namespace
++
++// One mapping with individually page-aligned planes. At publication the
++// entire mapping becomes read-only, including unused head-pitch padding.
++struct OscProjectPrefix {
++    const OscModel *owner;
++    std::string scope;
++    std::vector<uint32_t> tokens;
++    uint32_t width, capacity;
++    std::array<OscProjectView, layers * planes> views{};
++    size_t loaded = 0; // complete layer records in chunk-major order
++    bool sealed = false;
++    unsigned char *base;
++    size_t bytes;
++
++    OscProjectPrefix(const OscModel *model, const char *key, const uint32_t *ids,
++                     size_t count, uint32_t chunk)
++        : owner(model), scope(key), tokens(ids, ids + count), width(chunk) {
++        const size_t align = size_t(getpagesize()) / (heads * 4);
++        capacity = uint32_t((count + align - 1) / align * align);
++        bytes = capacity * layers * layerBytes;
++        void *map = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
++        if (map == MAP_FAILED) throw std::runtime_error("Cannot allocate project cache");
++        base = static_cast<unsigned char *>(map);
++        auto p = base;
++        for (size_t i = 0; i < views.size(); ++i) {
++            const size_t size = heads * capacity * rowBytes(i);
++            views[i] = {p, size};
++            p += size;
++        }
++    }
++    OscProjectPrefix(const OscProjectPrefix&) = delete;
++    OscProjectPrefix& operator=(const OscProjectPrefix&) = delete;
++    ~OscProjectPrefix() { munmap(base, bytes); }
++
++    size_t complete() const { return loaded / layers * width; }
++    bool authorized(const char *key) const { return key && scope == key; }
++    unsigned char *row(size_t plane, size_t head, size_t start) {
++        auto p = static_cast<const unsigned char *>(views[plane].data);
++        return const_cast<unsigned char *>(p) + (head * capacity + start) * rowBytes(plane);
++    }
++    bool overlaps(const void *data, size_t size) const {
++        const auto start = uintptr_t(data), address = uintptr_t(base);
++        return start < address ? size > address - start : start - address < bytes;
++    }
++    size_t match(const char *key, const uint32_t *ids, size_t count,
++                 size_t shareable, uint32_t chunk) const {
++        if (!sealed || !authorized(key) || !ids || count <= 2048 || count > 131072 ||
++            chunk != width || shareable > count) return 0;
++        const size_t total = count - 1, pieces = (total + 2047) / 2048;
++        if ((total + pieces - 1) / pieces != width) return 0;
++        const size_t limit = std::min({shareable, total, complete()});
++        const size_t common = std::mismatch(tokens.begin(), tokens.begin() + limit, ids).first
++                              - tokens.begin();
++        return common / width * width;
++    }
++};
++
++OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
++                                    const uint32_t *ids, size_t count, uint32_t width) {
++    OscProjectPrefix *result = nullptr;
++    checked([&] {
++        require(validProfile(model) && scope && *scope && ids && width && width <= 2048 &&
++                count && count % width == 0 && count < osc_config(model).context && count < 131072,
++                "Invalid project prefix geometry");
++        const auto vocab = osc_config(model).vocab;
++        require(std::all_of(ids, ids + count, [=](uint32_t id) { return id < vocab; }),
++                "Invalid project token");
++        result = new OscProjectPrefix(model, scope, ids, count, width);
++    });
++    return result;
++}
++
++void osc_project_destroy(OscProjectPrefix *p) { delete p; }
++uint32_t osc_project_capacity(const OscProjectPrefix *p) { return p ? p->capacity : 0; }
++size_t osc_project_bytes(const OscProjectPrefix *p) { return p ? p->bytes : 0; }
++
++size_t osc_project_match(const OscProjectPrefix *p, const char *scope, const uint32_t *ids,
++                         size_t count, size_t shareable, uint32_t width) {
++    return p ? p->match(scope, ids, count, shareable, width) : 0;
++}
++
++OscProjectView osc_project_plane(const OscProjectPrefix *p, const char *scope, size_t index) {
++    if (!p || !p->authorized(scope) || index >= p->views.size() || !p->complete() ||
++        p->loaded % layers) return {};
++    return p->views[index];
++}
++
++bool osc_project_append(OscProjectPrefix *p, const char *scope, const OscBuffer *kv,
++                        size_t count, uint32_t capacity) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && p->loaded % layers == 0 &&
++                p->complete() < p->tokens.size() && kv && count == p->views.size() &&
++                capacity >= p->width && capacity <= 131072, "Invalid project append");
++        for (size_t i = 0; i < count; ++i)
++            require(kv[i].data && kv[i].bytes == heads * capacity * rowBytes(i) &&
++                    !p->overlaps(kv[i].data, kv[i].bytes), "Invalid project append buffer");
++        for (size_t i = 0; i < count; ++i) {
++            auto src = static_cast<const unsigned char *>(kv[i].data);
++            for (size_t h = 0; h < heads; ++h)
++                memcpy(p->row(i, h, p->complete()), src + h * capacity * rowBytes(i),
++                       p->width * rowBytes(i));
++        }
++        p->loaded += layers;
++    });
++}
++
++bool osc_project_import(OscProjectPrefix *p, const char *scope, uint32_t chunk,
++                        uint32_t layer, const void *data, size_t size) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && data && size == layerBytes * p->width &&
++                p->complete() < p->tokens.size() && chunk == p->loaded / layers &&
++                layer == p->loaded % layers && !p->overlaps(data, size), "Invalid project import");
++        auto src = static_cast<const unsigned char *>(data);
++        for (size_t i = layer * planes; i < (layer + 1) * planes; ++i) {
++            const size_t bytes = p->width * rowBytes(i);
++            for (size_t h = 0; h < heads; ++h) {
++                memcpy(p->row(i, h, p->complete()), src, bytes);
++                src += bytes;
++            }
++        }
++        ++p->loaded;
++    });
++}
++
++bool osc_project_export(const OscProjectPrefix *p, const char *scope, uint32_t chunk,
++                        uint32_t layer, void *data, size_t size) {
++    return checked([&] {
++        require(p && p->authorized(scope) && p->sealed && data && size == layerBytes * p->width &&
++                chunk < p->loaded / layers && layer < layers && !p->overlaps(data, size),
++                "Invalid project export");
++        auto dest = static_cast<unsigned char *>(data);
++        for (size_t i = layer * planes; i < (layer + 1) * planes; ++i) {
++            const size_t bytes = p->width * rowBytes(i);
++            auto src = static_cast<const unsigned char *>(p->views[i].data);
++            for (size_t h = 0; h < heads; ++h) {
++                memcpy(dest, src + (h * p->capacity + chunk * p->width) * rowBytes(i), bytes);
++                dest += bytes;
++            }
++        }
++    });
++}
++
++bool osc_project_seal(OscProjectPrefix *p, const char *scope) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && p->complete(),
++                "No complete project prefix to seal");
++        // A missing layer invalidates its whole chunk. Never expose a single
++        // byte of that chunk, even in the unused tail of a borrowed view.
++        for (size_t i = 0; i < p->loaded % layers * planes; ++i)
++            for (size_t h = 0; h < heads; ++h)
++                memset(p->row(i, h, p->complete()), 0, p->width * rowBytes(i));
++        p->loaded -= p->loaded % layers;
++        p->tokens.resize(p->complete());
++        require(mprotect(p->base, p->bytes, PROT_READ) == 0, "Cannot freeze project cache");
++        p->sealed = true;
++    });
++}
++
++bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char *scope,
++                          size_t shareable, uint32_t width, uint32_t reused,
++                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                          size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
++                          OscEmit emit, void *context) {
++    if (!checked([&] {
++        require(validProfile(model) && scope && *scope && shareable <= count && suffix &&
++                kvCount == layers * planes, "Invalid project generation");
++        if (!reused) {
++            require(!p, "Unexpected project view");
++            return;
++        }
++        require(p && p->owner == model && reused % p->width == 0 &&
++                reused <= p->match(scope, prompt, count, shareable, width),
++                "Project prefix is not authorized for this prompt");
++        for (size_t i = 0; i < kvCount; ++i)
++            require(!p->overlaps(suffix[i].data, suffix[i].bytes), "Overlapping project buffers");
++    })) return false;
++    const ProjectKV project{p ? p->views.data() : nullptr, p ? p->capacity : 0, reused};
++    return projectDecode(model, project, prompt, count, suffix, kvCount, capacity, first,
++                         limit, emit, context);
++}
+diff --git a/Sources/OscillaEngine/PromptProjection.cpp b/Sources/OscillaEngine/PromptProjection.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e851a06dd79798f981c32343ffeb5540577cd993
+--- /dev/null
++++ b/Sources/OscillaEngine/PromptProjection.cpp
+@@ -0,0 +1,62 @@
++#include "OscillaEngine.h"
++
++#if defined(__APPLE__) && defined(__aarch64__)
++#define ACCELERATE_NEW_LAPACK 1
++#include <Accelerate/Accelerate.h>
++#endif
++
++size_t osc_projection_columns(size_t tokens, size_t output, size_t input) {
++#if defined(__APPLE__) && defined(__aarch64__)
++    // These splits were measured on the 10-core GPU M4. The long reduction in
++    // down_proj needs a smaller CPU share than gate_proj and up_proj.
++    if (tokens >= 6144 && tokens <= 8192) {
++        if (input == 5120 && output == 17408) return 5632;
++        if (input == 17408 && output == 5120) return 1600;
++        // During the query projection the GPU also runs key and value.
++        if (input == 5120 && output == 5120) return 2304;
++    }
++    if (tokens < 1024 || tokens > 2048) return 0;
++    if (input == 5120 && output == 17408) return 5376;
++    if (input == 17408 && output == 5120) return 1408;
++    if (input == 5120 && output == 5120) return 1536;
++#endif
++    return 0;
++}
++
++static bool project(size_t tokens, size_t columns, size_t input,
++                    OscBuffer activations, OscBuffer weights, OscBuffer result) {
++#if defined(__APPLE__) && defined(__aarch64__)
++    if (!columns) return false;
++    // All three sizes are bounded by the shape check above.
++    auto valid = [](OscBuffer b, size_t count) {
++        return b.data && reinterpret_cast<uintptr_t>(b.data) % alignof(float) == 0
++            && b.bytes == count * sizeof(float);
++    };
++    if (!valid(activations, tokens * input) || !valid(weights, columns * input)
++        || !valid(result, tokens * columns)) return false;
++    auto overlaps = [](OscBuffer a, OscBuffer b) {
++        auto x = reinterpret_cast<uintptr_t>(a.data), y = reinterpret_cast<uintptr_t>(b.data);
++        return x <= y ? y - x < a.bytes : x - y < b.bytes;
++    };
++    if (overlaps(result, activations) || overlaps(result, weights) || overlaps(activations, weights))
++        return false;
++    // Partition output columns only. Never combine partial inner products.
++    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, int(tokens), int(columns), int(input),
++                1.0f, static_cast<const float *>(activations.data), int(input),
++                static_cast<const float *>(weights.data), int(input), 0.0f,
++                static_cast<float *>(result.data), int(columns));
++    return true;
++#else
++    return false;
++#endif
++}
++
++bool osc_project_columns(size_t tokens, size_t output, size_t input,
++                         OscBuffer activations, OscBuffer weights, OscBuffer result) {
++    return project(tokens, osc_projection_columns(tokens, output, input), input, activations, weights, result);
++}
++
++bool osc_project_attention_rows(size_t tokens, OscBuffer activations, OscBuffer weights, OscBuffer result) {
++    if (tokens == 0 || tokens > 6144) return false;
++    return project(tokens, 5120, 5120, activations, weights, result);
++}
+diff --git a/Sources/OscillaEngine/include/OscillaEngine.h b/Sources/OscillaEngine/include/OscillaEngine.h
+index 6ff2b8a2dc3089046ac8e1e4b6c3b94a240c6ec6..116b3abb562cb71aa6f4f920d74e19d47194780f 100644
+--- a/Sources/OscillaEngine/include/OscillaEngine.h
++++ b/Sources/OscillaEngine/include/OscillaEngine.h
+@@ -2,6 +2,7 @@
+ #include <stdint.h>
+ #include <stddef.h>
+ #include <stdbool.h>
++#include "OscillaProjectBudget.h"
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -25,6 +26,15 @@ typedef struct {
+ typedef struct { void *data; size_t bytes; } OscBuffer;
+ typedef bool (*OscEmit)(void *context, uint32_t token);
+ 
++// Experimental CPU part of a Qwen3-14B prompt projection. Zero keeps it on the GPU.
++size_t osc_projection_columns(size_t tokens, size_t output, size_t input);
++// Row-major FP32 inputs [tokens,input] and [columns,input], output [tokens,columns].
++// The three buffers must be disjoint. This call is synchronous and retains no data.
++bool osc_project_columns(size_t tokens, size_t output, size_t input,
++                         OscBuffer activations, OscBuffer weights, OscBuffer result);
++// Same layout with input and columns both 5120, on the leading attention rows.
++bool osc_project_attention_rows(size_t tokens, OscBuffer activations, OscBuffer weights, OscBuffer result);
++
+ // Each model is one serial session. Borrowed buffers and names are valid until close.
+ // The model files must stay unchanged throughout its lifetime.
+ OscModel *osc_open(const char *directory, const char *kernels);
+@@ -50,6 +60,51 @@ bool osc_generate(OscModel *model, const uint32_t *prompt, size_t count,
+                   const OscBuffer *kv, size_t kv_count, uint32_t capacity,
+                   uint32_t first, uint32_t limit, OscEmit emit, void *context);
+ 
++// Opt-in Qwen3-14B affine4 project session. Use a dedicated serial model.
++// The caller authenticates the scope, token IDs, model and chunk metadata
++// before import. Never include private rows in the authorized ID prefix.
++// A prefix cannot outlive its model. It has exactly one writer until sealed.
++typedef struct OscProjectPrefix OscProjectPrefix;
++typedef struct { const void *data; size_t bytes; } OscProjectView;
++bool osc_prepare_project(OscModel *model);
++// Confirm that an open checkpoint descriptor refers to the mapped shard.
++bool osc_project_matches_source(const OscModel *model, size_t shard,
++                                uint64_t device, uint64_t inode, uint64_t bytes);
++// One short chat may use the serial model after each newly completed prompt
++// chunk. Initialize last_service to the reused token count for this request.
++// Admission does not launch work. A rejection never advances last_service.
++bool osc_project_admit_chat(const OscModel *model, const char *owner, const char *scope,
++                            size_t background_count, size_t width, size_t completed,
++                            size_t *last_service, size_t chat_count, size_t limit, bool cancelled);
++OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
++                                    const uint32_t *authorized, size_t count, uint32_t width);
++void osc_project_destroy(OscProjectPrefix *prefix);
++// Append one whole balanced chunk from the evaluated prompt cache.
++bool osc_project_append(OscProjectPrefix *prefix, const char *scope,
++                        const OscBuffer *kv, size_t kv_count, uint32_t capacity);
++// Stream one layer of one chunk at a time in chunk-major, then layer order.
++// Within a layer use K codes/scales/biases then V, each in head-major order.
++bool osc_project_import(OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
++                        uint32_t layer, const void *bytes, size_t size);
++bool osc_project_export(const OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
++                        uint32_t layer, void *bytes, size_t size);
++// Drop an incomplete final chunk and permanently seal the completed chunks.
++bool osc_project_seal(OscProjectPrefix *prefix, const char *scope);
++size_t osc_project_match(const OscProjectPrefix *prefix, const char *scope,
++                         const uint32_t *prompt, size_t count, size_t shareable, uint32_t width);
++// Borrow a plane for prompt attention. Only completed rows may be consumed.
++OscProjectView osc_project_plane(const OscProjectPrefix *prefix, const char *scope, size_t index);
++uint32_t osc_project_capacity(const OscProjectPrefix *prefix);
++size_t osc_project_bytes(const OscProjectPrefix *prefix);
++// The immutable prefix and mutable suffix have different physical head pitches.
++// Positions, RoPE and attention partitions remain absolute. No legacy session
++// history is retained. Only the suffix receives writes, including queued steps.
++bool osc_generate_project(OscModel *model, const OscProjectPrefix *prefix,
++                          const char *scope, size_t shareable, uint32_t width, uint32_t reused,
++                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                          size_t kv_count, uint32_t capacity, uint32_t first, uint32_t limit,
++                          OscEmit emit, void *context);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/Sources/OscillaEngine/include/OscillaProjectBudget.h b/Sources/OscillaEngine/include/OscillaProjectBudget.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c807afd5cd82ace59ebc0c68f7206566d2e1c776
+--- /dev/null
++++ b/Sources/OscillaEngine/include/OscillaProjectBudget.h
+@@ -0,0 +1,49 @@
++#pragma once
++#include <stdbool.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Optional admission estimate for the Qwen3-14B affine4 research reader.
++// The host budgets weights, allocator caches, archive I/O and scratch separately.
++typedef enum {
++    OSC_KV_RUN,       // existing prefix or a fully private prompt
++    OSC_KV_CREATE,    // publish a new prefix, then evaluate its private suffix
++    OSC_KV_RESTORE,   // map the entire authorized prefix, even on a partial hit
++    OSC_KV_CHAT       // one private foreground turn, allowed to spend the reserve
++} OscProjectWork;
++
++typedef struct {
++    uint64_t ceiling_bytes, chat_reserve_bytes;
++    // Count every retained allocation, including a stale prefix, previous
++    // state of the slot being replaced, and any prior chat in that slot.
++    uint64_t held_prefix_bytes, held_private_bytes;
++    // Sum the outstanding extra_bytes of paused work, excluding held bytes.
++    uint64_t in_flight_bytes;
++    uint32_t page_bytes; // the mapping's actual page size, 4, 8 or 16 KiB
++    uint32_t prompt_tokens, output_limit;
++    // Already checked against the actual IDs and authorized cap by the host.
++    // Both counts refer to complete balanced chunks. On creation they match.
++    // Restore with output_limit == 0 checks the mapping alone before loading.
++    uint32_t shared_rows, candidate_rows;
++    OscProjectWork work;
++} OscProjectBudgetInput;
++
++typedef struct {
++    uint64_t held_bytes;  // includes other in-flight work
++    uint64_t candidate_bytes, chunk_bytes, tail_bytes;
++    uint64_t extra_bytes; // candidate plus larger of temporary chunk and tail
++    uint64_t peak_bytes;  // held plus extra, before replacing any slot
++    uint64_t required_bytes; // peak plus the applicable reserve
++} OscProjectBudget;
++
++// Allocate only on true. False with nonzero required_bytes means defer.
++// Invalid input or overflow returns false with a zeroed result. The caller
++// serializes admission and keeps the reservation until commit or abort.
++bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *result);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/scripts/check-native.sh b/scripts/check-native.sh
+index c6f0ddc6f1fe4b01e66ffa90242812701f2b41df..e2bf252984adc6930a14a30255c376a4993d600f 100755
+--- a/scripts/check-native.sh
++++ b/scripts/check-native.sh
+@@ -10,12 +10,14 @@ out=$(mktemp -d "${TMPDIR:-/tmp}/oscilla-native.XXXXXXXX")
+ trap 'rm -rf -- "$out"' EXIT
+ root=Sources/OscillaEngine
+ flags=(-std=c++17 -O2 -mmacosx-version-min=14.0 -I"$root" -I"$root/include")
+-xcrun clang++ "${flags[@]}" -c "$root/Engine.cpp" -o "$out/session.o"
++for unit in Engine ProjectBudget ProjectPrefix PromptProjection; do
++    xcrun clang++ "${flags[@]}" -c "$root/$unit.cpp" -o "$out/$unit.o"
++done
+ xcrun clang++ "${flags[@]}" -fobjc-arc -c "$root/Checkpoint.mm" -o "$out/checkpoint.o"
+ xcrun clang++ "${flags[@]}" -fobjc-arc -c "$root/Metal/MetalBackend.mm" -o "$out/metal.o"
+ xcrun swiftc -parse-as-library -swift-version 6 -target arm64-apple-macos14.0 \
+     -import-objc-header "$root/include/OscillaEngine.h" \
+     Sources/OscillaKernels/*.swift Sources/OscillaKernels/Metal/*.swift \
+-    tests/NativeSmoke/main.swift "$out"/*.o -lc++ -framework Metal -framework Foundation \
++    tests/NativeSmoke/main.swift "$out"/*.o -lc++ -framework Metal -framework Foundation -framework Accelerate \
+     -o "$out/check-native"
+ "$out/check-native"

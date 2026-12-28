@@ -1,0 +1,302 @@
+diff --git a/scripts/project/hash_study.py b/scripts/project/hash_study.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..37667f39a88b9ab1263f2762928a54c64b3eb504
+--- /dev/null
++++ b/scripts/project/hash_study.py
+@@ -0,0 +1,176 @@
++"""Paired process restart study for bounded serial and parallel fingerprints.
++
++A process writes exactly one synthetic encrypted archive in each block.
++Both binaries then restore all three requests from that exact archive, with
++fresh controls. The second block exchanges writers and reverses the read order.
++No archive, key, checkpoint contents or absolute path goes into the evidence.
++"""
++from argparse import ArgumentParser
++from hashlib import sha256
++import json
++import os
++from pathlib import Path
++import runpy
++import secrets
++import shutil
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++reg = runpy.run_path(str(HERE/"registration.py"))
++ref, api = reg["chat"], reg["classic"]
++verify,work,parse,check,fields,compact = (api[k] for k in ("verify","work","parse","check","fields","compact"))
++encode = reg["encode"]
++MODES = ("serial","parallel")
++CASES = ("baseline","agent_a","edit_at")
++TRACE = set("attempted binary_sha256 command elapsed_s missed power_end power_start sampled_peak_bytes samples swapouts wall_s".split())
++
++
++def schedule(writer):
++    first = [["serial","fresh","baseline"],["serial","restored","baseline"],["parallel","restored","baseline"],
++             ["parallel","restored","agent_a"],["serial","restored","agent_a"],["parallel","fresh","agent_a"],
++             ["serial","restored","edit_at"],["serial","fresh","edit_at"],["parallel","restored","edit_at"]]
++    if writer=="parallel":
++        first = [[("parallel" if kind=="serial" else "serial") if mode=="fresh" else kind,mode,name]
++                 for kind,mode,name in reversed(first)]
++    return [[writer,"save","baseline"],*first]
++
++
++def layout(n,ids):
++    check(type(n) is int and n in (8192,32704) and set(ids)==set(MODES) and
++          len(set(ids.values()))==2,"requires two distinct binaries")
++    registrations = {k:reg["registration"](ids[k]) for k in MODES}
++    return dict(schema=1,size=n,profile=registrations,platform=api["HOST"],power="AC Power",
++                files="warm, fresh process on every command",
++                blocks={writer:schedule(writer) for writer in MODES},fingerprint="ten whole-file digests in fixed order")
++
++
++def init(root,n,bins):
++    d = ref["load_driver"]()
++    raw = encode(layout(n,{k:d.file_hash(p) for k,p in bins.items()}))
++    root.mkdir(mode=0o700,parents=True)
++    (root/"plan.json").write_bytes(raw)
++    return sha256(raw).hexdigest()
++
++
++def registered(root,pin):
++    raw = (root/"plan.json").read_bytes()
++    check(sha256(raw).hexdigest()==pin,"registration pin")
++    plan = parse(raw)
++    ids = {k:v["binary_sha256"] for k,v in plan["profile"].items()}
++    check(raw==encode(layout(plan["size"],ids)),"changed plan")
++    return plan,ids
++
++
++def run(root,pin,writer,fixtures,bins):
++    plan, ids = registered(root,pin)
++    model = Path(os.environ["OSCILLA_MODEL_DIR"])
++    d = ref["load_driver"]()
++    check(os.environ.get("OS_CORE_QUEUE")=="1" and d.platform()==api["HOST"] and
++          shutil.disk_usage(d.ROOT).free>10<<30,"hardware queue or storage")
++    check(d.file_hash(fixtures/"manifest.json")==verify["MANIFEST_PIN"],"manifest")
++    verify["fixture"](work["tokenizer"](model/"tokenizer.json"),fixtures/"manifest.json")
++    # Verify every asset before and after. Inputs also have to pass the reader's lease.
++    def assets():
++        for kind,path in bins.items():
++            check(reg["inspect"](model,path)==plan["profile"][kind],"probe or model changed")
++    assets()
++    folder = root/writer
++    folder.mkdir(mode=0o700)
++    with tempfile.TemporaryDirectory(dir=folder) as temp:
++        scratch = Path(temp)/"archive"
++        key = secrets.token_bytes(32)
++        for j,(kind,mode,name) in enumerate(plan["blocks"][writer]):
++            check(d.file_hash(bins[kind])==ids[kind] and d.power()==plan["power"],"changed binary or power")
++            d.PROBE = bins[kind]
++            d.run_trial(fixtures,folder,f"{writer}-{j:02}",(mode,name),plan["size"],scratch,key)
++    assets()
++
++
++def replay(root,pin,tok,evidence=None):
++    plan, ids = registered(root,pin)
++    index = verify["fixture"](tok,work["FROZEN"])
++    n = plan["size"]
++    files = {"plan.json":pin}
++    def read(name):
++        data = (root/name).read_bytes()
++        files[name] = sha256(data).hexdigest()
++        return data
++    fresh,typed,pairs,allcases,history = {},{},[],[],{}
++    for writer in MODES:
++        steps = schedule(writer)
++        rows = [parse(line) for line in read(writer+"/results.jsonl").splitlines()]
++        expect = [f"{writer}-{i:02}.trace.json" for i in range(len(steps))]
++        check(len(rows)==len(steps) and sorted(p.name for p in (root/writer).glob("*.trace.json"))==expect,
++              "incomplete or extra trials")
++        group = {}
++        for i,((kind,mode,name),row) in enumerate(zip(steps,rows,strict=True)):
++            label = f"{writer}-{i:02}"
++            spec = [mode,name]
++            end,quality = api["request"](row,label,0,spec,n,None,{},index,tok)
++            check(not quality["foreign_anywhere"] and not quality["foreign_visible"],"different ticket observed")
++            seen = history.setdefault(row["cache_sha256"],name)
++            check(seen==name,"cache digest crossover")
++            trace = parse(read(f"{writer}/{label}.trace.json"))
++            check(set(trace)==TRACE,"unexpected process trace")
++            proc = api["process"](trace,spec,ids[kind],end)
++            check(proc["samples"] and proc["power"]==plan["power"],"power or memory")
++            if mode=="fresh":
++                ref["ensure_same"](row,fresh.setdefault(name,row))
++            keys = ("spawn_visible_s","ttft_s","visible_s","total_s","reused","processed",
++                    "initialize_s","prepare_s","fingerprint_s","restore_s","write_s","archive_read_bytes",
++                    "archive_write_bytes")
++            trial = dict(writer=writer,case=name,kind=kind,mode=mode,correct=quality["exact"],request_wall_s=row["wall_s"],
++                         correct_fields=sum(quality["correct"].values()),**{k:row[k] for k in keys if k in row},**proc)
++            group[name, mode if mode!="restored" else kind] = trial
++            allcases.append(trial)
++            typed[label] = row
++        for name in CASES:
++            control,a,b = [group[name,style] for style in ("fresh",*MODES)]
++            t,s,p = (item["spawn_visible_s"] for item in (control,a,b))
++            visible = all(api["positive"](x) for x in (t,s,p))
++            pairs.append(dict(writer=writer,case=name,visible=visible,fresh_s=t,serial_s=s,parallel_s=p,
++                              serial_fingerprint_s=a["fingerprint_s"],parallel_fingerprint_s=b["fingerprint_s"],
++                              serial_restore_s=a["restore_s"],parallel_restore_s=b["restore_s"],
++                              reused=a["reused"],fresh_to_parallel_s=t-p if visible else None,
++                              serial_to_parallel_s=s-p if visible else None))
++    for row in typed.values():
++        ref["ensure_same"](row,fresh[row["case"]])
++    checksum = sha256((compact(files)+"\n").encode()).hexdigest()
++    check(evidence is None or checksum==evidence,"changed evidence")
++    complete = all(t["sampled_below_12_gib"] and not t["other_missed_polls"] and t["correct"] for t in allcases)
++    good = all(p["visible"] and p["serial_to_parallel_s"]>0 and p["fresh_to_parallel_s"]>0 for p in pairs)
++    # The six fresh calls are controls. Two saves and twelve restores are evaluated.
++    return dict(schema=1,release_qualified=False,size=n,evidence_sha256=checksum,files=files,
++                trials=allcases,pairs=pairs,matched_ids=14*64,matching_caches=14,
++                correct_tasks=sum(t["correct"] for t in allcases),eligible_for_next_screen=complete and good,
++                parallel_wins=sum(p["visible"] and p["serial_to_parallel_s"]>0 for p in pairs),
++                scope="Each paired read follows the same encrypted save. Block two reverses order and writer. "
++                      "Startup includes the warm-files probe process and model opening, excluding the app.")
++
++
++if __name__=="__main__":
++    ap = ArgumentParser(description=__doc__)
++    ap.add_argument("action",choices=("init","run","replay"))
++    ap.add_argument("root",type=Path)
++    ap.add_argument("--serial",type=Path)
++    ap.add_argument("--parallel",type=Path)
++    ap.add_argument("--size",type=int,choices=(8192,32704))
++    ap.add_argument("--writer",choices=MODES)
++    ap.add_argument("--fixtures",type=Path)
++    ap.add_argument("--pin")
++    ap.add_argument("--evidence")
++    ap.add_argument("--tokenizer",type=Path)
++    a = ap.parse_args()
++    os.umask(0o077)
++    if a.action!="replay":
++        if not a.serial or not a.parallel:
++            ap.error("two binaries required")
++        binaries = {k:getattr(a,k).resolve(strict=True) for k in MODES}
++    if a.action=="init":
++        print(init(a.root,a.size,binaries))
++    elif a.action=="run":
++        if not a.writer or not a.fixtures:
++            ap.error("a writer and fixtures are required")
++        run(a.root.resolve(strict=True),a.pin,a.writer,a.fixtures.resolve(strict=True),binaries)
++    else:
++        print(json.dumps(replay(a.root,a.pin,work["tokenizer"](a.tokenizer),a.evidence),indent=2,allow_nan=False))
+diff --git a/scripts/project/hash_study_test.py b/scripts/project/hash_study_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..404ce68974d27f2097e0015dd263fbb586773771
+--- /dev/null
++++ b/scripts/project/hash_study_test.py
+@@ -0,0 +1,114 @@
++"""CPU-only order, publication extent, cache and timing tests for the restart pairs."""
++from argparse import ArgumentParser
++from hashlib import sha256
++from pathlib import Path
++import json
++import runpy
++import tempfile
++import unittest
++from unittest.mock import patch
++
++here = Path(__file__).resolve().parent
++api = runpy.run_path(str(here/"hash_study.py"))
++emit = api["work"]["encoded"]
++binaries = {"serial":"9"*64,"parallel":"2"*64}
++
++
++def setUpModule():
++    global tok, index, fixture
++    tok = api["work"]["tokenizer"](TOKENIZER)
++    index = api["verify"]["fixture"](tok,api["work"]["FROZEN"])
++    fixture = runpy.run_path(str(here/"report_test.py"),init_globals=dict(tok=tok,index=index))
++
++
++def build(root,n):
++    plan = api["layout"](n,binaries)
++    raw = api["encode"](plan)
++    (root/"plan.json").write_bytes(raw)
++    for writer,steps in plan["blocks"].items():
++        path = root/writer
++        path.mkdir()
++        with patch.dict(fixture["api"]["PHASES"],{"hash":[s[1:] for s in steps]}):
++            rows,traces = fixture["synthetic"](n,"hash")
++        for i,(r,t,s) in enumerate(zip(rows,traces,steps,strict=True)):
++            kind,mode,_ = s
++            stem = f"{writer}-{i:02}"
++            r["run"] = stem+"-0"
++            if mode=="restored":
++                v = 1.10 if kind=="serial" else .96
++                r.update(visible_s=v,ttft_s=v-.03,spawn_visible_s=v+.5)
++            t.update(binary_sha256=binaries[kind],power_start="AC Power",power_end="AC Power",
++                     attempted=1,missed=[])
++            (path/(stem+".trace.json")).write_bytes(emit(t))
++        (path/"results.jsonl").write_bytes(b"".join(map(emit,rows)))
++    return sha256(raw).hexdigest()
++
++
++class Study(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.root = Path(tmp.name)
++        swap = patch.dict(api["verify"],{"fixture":lambda *args:index})
++        swap.start()
++        self.addCleanup(swap.stop)
++
++    def test_both_sizes(self):
++        for n in (8192,32704):
++            path = self.root/str(n)
++            path.mkdir()
++            pin = build(path,n)
++            result = api["replay"](path,pin,tok)
++            self.assertEqual(result["matched_ids"],14*64)
++            self.assertEqual(result["correct_tasks"],20)
++            self.assertEqual(result["parallel_wins"],6)
++            self.assertTrue(result["eligible_for_next_screen"])
++            self.assertFalse(result["release_qualified"])
++            self.assertEqual(result,api["replay"](path,pin,tok,result["evidence_sha256"]))
++            with self.assertRaises(ValueError):
++                api["replay"](path,pin,tok,"0"*64)
++            with self.assertRaises(ValueError):
++                api["replay"](path,"0"*64,tok)
++
++    def test_profile_order(self):
++        pin = build(self.root,8192)
++        with self.assertRaises(ValueError):
++            api["layout"](8192,dict.fromkeys(binaries,"a"*64))
++        p = self.root/"parallel/parallel-00.trace.json"
++        original = p.read_bytes()
++        for changes in (dict(command=["fresh","baseline"]),dict(binary_sha256=binaries["serial"]),
++                        dict(power_start="Battery Power"),dict(power_end="Battery Power"),
++                        dict(samples=[]),dict(swapouts=1)):
++            with self.subTest(changes=changes),self.assertRaises(ValueError):
++                p.write_bytes(emit(dict(json.loads(original),**changes)))
++                api["replay"](self.root,pin,tok)
++        p.write_bytes(original)
++        (self.root/"serial/serial-10.trace.json").write_bytes(original)
++        with self.assertRaises(ValueError):
++            api["replay"](self.root,pin,tok)
++
++    def test_failed_proof(self):
++        pin = build(self.root,8192)
++        p = self.root/"serial/results.jsonl"
++        original = p.read_bytes()
++        for i,k,v in ((0,"archive_write_bytes",100),(1,"prompt_sha256","1"*64),(2,"cache_sha256","1"*64),
++                      (3,"restored_tokens",1),(3,"fingerprint_s",0),(3,"restore_s",.83),
++                      (4,"route","fallback"),(5,"reused",0),(6,"sequence",False),
++                      (7,"archive_read_bytes",52),(8,"wall_s",0),(9,"cache_bytes",60)):
++            with self.subTest(i=i,k=k),self.assertRaises(ValueError):
++                rows = [json.loads(a) for a in original.splitlines()]
++                rows[i][k] = v
++                p.write_bytes(b"".join(map(emit,rows)))
++                api["replay"](self.root,pin,tok)
++        rows = [json.loads(a) for a in original.splitlines()]
++        rows[3]["ids"][-1] = 99
++        p.write_bytes(b"".join(map(emit,rows)))
++        with self.assertRaises(ValueError):
++            api["replay"](self.root,pin,tok)
++
++
++if __name__=="__main__":
++    p = ArgumentParser(description=__doc__)
++    p.add_argument("--tokenizer",type=Path,required=True)
++    TOKENIZER = p.parse_args().tokenizer
++    unittest.main(argv=[__file__])

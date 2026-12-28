@@ -1,0 +1,135 @@
+{
+  "builds": {
+    "32704": {
+      "audit-core": {
+        "binary": "7ebccbd7e3ade3ce5a468b4acd4089820e6c3abf2c61fe25a6e9226aa96cf51d",
+        "build": "m4lowldiag",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "885844d3bd73737fe203837d7b99aa824ae39e6ef0c73d95a40470fd820a7508"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "streamrefdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "core": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "m4lowl",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "885844d3bd73737fe203837d7b99aa824ae39e6ef0c73d95a40470fd820a7508"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      },
+      "reference": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "dayarchlb",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      }
+    },
+    "8192": {
+      "audit-core": {
+        "binary": "e3b0e85ddc02752342c3aef3bf145765c2e84a2b19482ec19508428c056111d7",
+        "build": "m4lowsdiag",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "885844d3bd73737fe203837d7b99aa824ae39e6ef0c73d95a40470fd820a7508"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "audit-original": {
+        "binary": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+        "build": "streamrefdiag",
+        "headers": {},
+        "settings": {}
+      },
+      "core": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "m4lows",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "885844d3bd73737fe203837d7b99aa824ae39e6ef0c73d95a40470fd820a7508"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "original": {
+        "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+        "build": "ref",
+        "headers": {},
+        "settings": {}
+      },
+      "reference": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "daysyncsb",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      }
+    }
+  },
+  "host": "m4"
+}

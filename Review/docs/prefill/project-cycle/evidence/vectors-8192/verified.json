@@ -1,0 +1,30 @@
+{
+  "prompt": 8192,
+  "sessions": 4,
+  "matched_ids": 256,
+  "matching_caches": 4,
+  "layer": 20,
+  "position": 8192,
+  "compared_bf16_words": 20480,
+  "gpu": {
+    "separate_us": 554.646,
+    "grouped_us": 518.7915,
+    "paired_wins": 8,
+    "pairs": 8,
+    "median_duration_saving": 0.06464393505046462,
+    "median_paired_saving": 0.059757185922861666
+  },
+  "host": {
+    "separate_us": 767.938,
+    "grouped_us": 731.729,
+    "paired_wins": 7,
+    "pairs": 8,
+    "median_duration_saving": 0.04715094187291158,
+    "median_paired_saving": 0.05369939662745171
+  },
+  "local_signal": true,
+  "release_qualified": false,
+  "scope": "One attention layer at the first native decode step. Four sequential captures include a slot replacement. The comparison excludes capture and packing. It measures neither concurrent session throughput nor end-to-end latency.",
+  "plan_sha256": "f26ea42b70a4a7178ee41a0a3ca141906acd00b451d5f0f5e35d1b6cf663a400",
+  "evidence_sha256": "90c6ee37f77ff1cb43ae82d4538abeb82e4dc6a29ba652bcf636b76a28c6b8a2"
+}

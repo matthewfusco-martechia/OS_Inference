@@ -1,0 +1,65 @@
+{
+  "status": "replayed",
+  "n": 32704,
+  "pin": "5280596db6fb40e26fc04a6424b590089f7b5a9d4a2711a97d54b5e5812e01ec",
+  "power": "AC Power",
+  "matched_control": "current",
+  "cache_match_and_exact_fallback": true,
+  "active_bytes": 1507000320,
+  "audit_count": 3,
+  "max_abs_clock_gap_s": 0.0001365973148494959,
+  "max_sampling_interval_s": 1.304000000000002,
+  "process_samples": 225,
+  "timed": {
+    "original": {
+      "mean_s": 48.936909770499994,
+      "mean_first_text_s": 48.936964479,
+      "matched_predictions": 128,
+      "peak_gib": 10.691529460251331,
+      "documents": {
+        "dictionary": 49.257035458,
+        "logbook": 48.616784083
+      }
+    },
+    "current": {
+      "mean_s": 43.9517528545,
+      "mean_first_text_s": 43.951809479000005,
+      "matched_predictions": 128,
+      "peak_gib": 10.957932569086552,
+      "documents": {
+        "dictionary": 44.63712775,
+        "logbook": 43.266377959
+      }
+    },
+    "candidate": {
+      "mean_s": 43.926273271,
+      "mean_first_text_s": 43.92634181299999,
+      "matched_predictions": 128,
+      "peak_gib": 11.024018362164497,
+      "documents": {
+        "dictionary": 44.081564,
+        "logbook": 43.770982542
+      }
+    }
+  },
+  "candidate_vs": {
+    "original": {
+      "saved_s": {
+        "dictionary": 5.175471457999997,
+        "logbook": 4.845801541
+      },
+      "wins": 2,
+      "mean_saved_pct": 10.23897202131977
+    },
+    "current": {
+      "saved_s": {
+        "dictionary": 0.5555637499999975,
+        "logbook": -0.5046045829999954
+      },
+      "wins": 1,
+      "mean_saved_pct": 0.05797171180942362
+    }
+  },
+  "eligible_for_repetition": false,
+  "scope": "Two fresh documents per arm. The 8K bridge measures the matched parent. Only the bridge-to-candidate difference isolates the residual stores at 8K. Separate dictionary cache audits test the new kernel and the unset-mode fallback."
+}

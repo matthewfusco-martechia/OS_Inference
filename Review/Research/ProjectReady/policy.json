@@ -1,0 +1,341 @@
+{
+  "base": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+  "ceiling_bytes": 2684354560,
+  "manifest_sha256": "790c7ff616f1032342d85a3fffa095d039e9c1cee69eedd0c8128e84b2663e1c",
+  "output_limit": 64,
+  "page_bytes": 16384,
+  "reserve_bytes": 117964800,
+  "row_bytes": 46080,
+  "runs": [
+    {
+      "arm": "fifo",
+      "events": [
+        {
+          "action": "commit",
+          "after": 401080320,
+          "candidate": 283115520,
+          "held": 0,
+          "name": "baseline",
+          "required": 519045120,
+          "reused": 0,
+          "route": "create",
+          "shared": 6144,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2048
+        },
+        {
+          "action": "commit",
+          "after": 424673280,
+          "candidate": 0,
+          "held": 401080320,
+          "name": "chat_short",
+          "required": 424673280,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 2,
+          "tail": 23592960,
+          "width": 0
+        },
+        {
+          "action": "commit",
+          "after": 825753600,
+          "candidate": 0,
+          "held": 424673280,
+          "name": "agent_b",
+          "required": 943718400,
+          "reused": 0,
+          "route": "match",
+          "shared": 0,
+          "slot": 1,
+          "tail": 401080320,
+          "width": 1651
+        },
+        {
+          "action": "commit",
+          "after": 825753600,
+          "candidate": 0,
+          "held": 825753600,
+          "name": "agent_a",
+          "required": 1061683200,
+          "reused": 6144,
+          "route": "match",
+          "shared": 6144,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2048
+        },
+        {
+          "action": "owner_release",
+          "after": 0,
+          "held": 825753600,
+          "scope": "all"
+        }
+      ],
+      "passes": 0,
+      "peak_required": 1061683200,
+      "processed": 18625,
+      "reused": 6144,
+      "size": 8192
+    },
+    {
+      "arm": "bounded",
+      "events": [
+        {
+          "action": "commit",
+          "after": 401080320,
+          "candidate": 283115520,
+          "held": 0,
+          "name": "baseline",
+          "required": 519045120,
+          "reused": 0,
+          "route": "create",
+          "shared": 6144,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2048
+        },
+        {
+          "action": "commit",
+          "after": 424673280,
+          "candidate": 0,
+          "held": 401080320,
+          "name": "chat_short",
+          "required": 424673280,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 2,
+          "tail": 23592960,
+          "width": 0
+        },
+        {
+          "action": "commit",
+          "after": 825753600,
+          "candidate": 0,
+          "held": 424673280,
+          "name": "agent_b",
+          "required": 943718400,
+          "reused": 0,
+          "route": "match",
+          "shared": 0,
+          "slot": 1,
+          "tail": 401080320,
+          "width": 1651
+        },
+        {
+          "action": "commit",
+          "after": 825753600,
+          "candidate": 0,
+          "held": 825753600,
+          "name": "agent_a",
+          "required": 1061683200,
+          "reused": 6144,
+          "route": "match",
+          "shared": 6144,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2048
+        },
+        {
+          "action": "owner_release",
+          "after": 0,
+          "held": 825753600,
+          "scope": "all"
+        }
+      ],
+      "passes": 0,
+      "peak_required": 1061683200,
+      "processed": 18625,
+      "reused": 6144,
+      "size": 8192
+    },
+    {
+      "arm": "fifo",
+      "events": [
+        {
+          "action": "commit",
+          "after": 1533542400,
+          "candidate": 1415577600,
+          "held": 0,
+          "name": "baseline",
+          "required": 1651507200,
+          "reused": 0,
+          "route": "create",
+          "shared": 30660,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2044
+        },
+        {
+          "action": "commit",
+          "after": 1557135360,
+          "candidate": 0,
+          "held": 1533542400,
+          "name": "chat_short",
+          "required": 1557135360,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 2,
+          "tail": 23592960,
+          "width": 0
+        },
+        {
+          "action": "defer",
+          "after": 1557135360,
+          "candidate": 0,
+          "held": 1557135360,
+          "name": "agent_b",
+          "required": 3208642560,
+          "reused": 0,
+          "route": "match",
+          "shared": 0,
+          "slot": 1,
+          "tail": 1533542400,
+          "width": 2048
+        },
+        {
+          "action": "owner_release",
+          "after": 0,
+          "held": 1557135360,
+          "scope": "all"
+        },
+        {
+          "action": "commit",
+          "after": 1533542400,
+          "candidate": 0,
+          "held": 0,
+          "name": "agent_b",
+          "required": 1651507200,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 1,
+          "tail": 1533542400,
+          "width": 2048
+        },
+        {
+          "action": "owner_release",
+          "after": 0,
+          "held": 1533542400,
+          "scope": "slot1"
+        },
+        {
+          "action": "commit",
+          "after": 1533542400,
+          "candidate": 0,
+          "held": 0,
+          "name": "agent_a",
+          "required": 1651507200,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 0,
+          "tail": 1533542400,
+          "width": 2044
+        }
+      ],
+      "passes": 0,
+      "peak_required": 1651507200,
+      "processed": 98337,
+      "reused": 0,
+      "size": 32704
+    },
+    {
+      "arm": "bounded",
+      "events": [
+        {
+          "action": "commit",
+          "after": 1533542400,
+          "candidate": 1415577600,
+          "held": 0,
+          "name": "baseline",
+          "required": 1651507200,
+          "reused": 0,
+          "route": "create",
+          "shared": 30660,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2044
+        },
+        {
+          "action": "commit",
+          "after": 1557135360,
+          "candidate": 0,
+          "held": 1533542400,
+          "name": "chat_short",
+          "required": 1557135360,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 2,
+          "tail": 23592960,
+          "width": 0
+        },
+        {
+          "action": "defer",
+          "after": 1557135360,
+          "candidate": 0,
+          "held": 1557135360,
+          "name": "agent_b",
+          "required": 3208642560,
+          "reused": 0,
+          "route": "match",
+          "shared": 0,
+          "slot": 1,
+          "tail": 1533542400,
+          "width": 2048
+        },
+        {
+          "action": "commit",
+          "after": 1557135360,
+          "candidate": 0,
+          "held": 1557135360,
+          "name": "agent_a",
+          "required": 1793064960,
+          "reused": 30660,
+          "route": "match",
+          "shared": 30660,
+          "slot": 0,
+          "tail": 117964800,
+          "width": 2044
+        },
+        {
+          "action": "owner_release",
+          "after": 0,
+          "held": 1557135360,
+          "scope": "all"
+        },
+        {
+          "action": "commit",
+          "after": 1533542400,
+          "candidate": 0,
+          "held": 0,
+          "name": "agent_b",
+          "required": 1651507200,
+          "reused": 0,
+          "route": "private",
+          "shared": 0,
+          "slot": 1,
+          "tail": 1533542400,
+          "width": 2048
+        }
+      ],
+      "passes": 1,
+      "peak_required": 1793064960,
+      "processed": 67677,
+      "reused": 30660,
+      "size": 32704
+    }
+  ],
+  "schema": 1,
+  "scope": "CPU estimates conditional on valid grants, publication and owner releases.",
+  "sources": {
+    "Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift": "673ebf8add472360f920510c79bb5da7e217a1a1b4723b42c3d3b856be77d92c",
+    "Sources/OscillaEngine/ProjectBudget.cpp": "42c726c7640864665ac12709060c558f2cab381c5113d9056406f6ba34ec6012",
+    "Sources/OscillaEngine/ProjectPrefix.cpp": "df2f6ac0c55969d00c2c281f29db6140c87fac309aa163cfbeb8136a72ea923d"
+  },
+  "units": "Bytes for all KV charges. Prompt IDs for processed, shared and reused."
+}

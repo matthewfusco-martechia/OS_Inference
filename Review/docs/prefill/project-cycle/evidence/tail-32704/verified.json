@@ -1,0 +1,150 @@
+{
+  "clean_s": 46.975356,
+  "profile_s": 44.964903208,
+  "prompt_window_s": 44.964875083,
+  "clean_peak_gib": 10.941895492374897,
+  "profile_peak_gib": 10.295380733907223,
+  "instrumented_delta_pct": -4.279803205748978,
+  "prior_goal_s": 19.539422200000004,
+  "required_vs_clean_pct": 58.40495131106616,
+  "commands": 5577,
+  "matched_predictions": 64,
+  "peak_bytes": {
+    "initial_mlx": 8308059016,
+    "mlx": 10563674962,
+    "observed_active": 10366937394,
+    "observed_cached": 478445590,
+    "observed_device_allocated": 18926764032
+  },
+  "host": {
+    "covered_s": 0.286888486,
+    "gaps_s": 44.470568305,
+    "largest_gap_ms": 52.565459,
+    "span_s": 44.757456791,
+    "trailing_s": 0.207418292,
+    "open_including_throttle_s": 44.353717854
+  },
+  "gpu": {
+    "covered_s": 44.79280022,
+    "gaps_s": 0.009685363,
+    "largest_gap_ms": 1.393,
+    "span_s": 44.802485583,
+    "sum_s": 45.811416598,
+    "overlap_s": 1.018616378
+  },
+  "public_counters": {
+    "counter_sets": 1,
+    "dispatch_sampling": false,
+    "stage_sampling": true,
+    "traffic_counter_names": 0
+  },
+  "stages": {
+    "input": {
+      "count": 624,
+      "gpu_ns": 568320086,
+      "submit_ns": 15750751,
+      "logical_output_bytes": 13060270080,
+      "command_share_pct": 1.2405643138850486
+    },
+    "qkv": {
+      "count": 624,
+      "gpu_ns": 3128745196,
+      "submit_ns": 37720908,
+      "logical_output_bytes": 18284378112,
+      "command_share_pct": 6.8296189647551575
+    },
+    "cacheWrite": {
+      "count": 624,
+      "gpu_ns": 945078496,
+      "submit_ns": 78775039,
+      "logical_output_bytes": 41759397888,
+      "command_share_pct": 2.0629759264882885
+    },
+    "attention": {
+      "count": 624,
+      "gpu_ns": 16066388912,
+      "submit_ns": 30857792,
+      "logical_output_bytes": 13060270080,
+      "command_share_pct": 35.070709672622115
+    },
+    "output": {
+      "count": 624,
+      "gpu_ns": 2202874050,
+      "submit_ns": 39768058,
+      "logical_output_bytes": 13060270080,
+      "command_share_pct": 4.808570032510567
+    },
+    "post": {
+      "count": 624,
+      "gpu_ns": 255122830,
+      "submit_ns": 15851089,
+      "logical_output_bytes": 13060270080,
+      "command_share_pct": 0.5568979283891823
+    },
+    "gateUp": {
+      "count": 624,
+      "gpu_ns": 14941204579,
+      "submit_ns": 32965246,
+      "logical_output_bytes": 44404918272,
+      "command_share_pct": 32.61458756036872
+    },
+    "down": {
+      "count": 624,
+      "gpu_ns": 7431495871,
+      "submit_ns": 23145950,
+      "logical_output_bytes": 13060270080,
+      "command_share_pct": 16.221929865675534
+    },
+    "expansion": {
+      "count": 585,
+      "gpu_ns": 272186578,
+      "submit_ns": 12053653,
+      "logical_output_bytes": 44079599616,
+      "command_share_pct": 0.5941457353053844
+    }
+  },
+  "command_shares_pct": {
+    "input": 1.2405643138850486,
+    "qkv": 6.8296189647551575,
+    "cacheWrite": 2.0629759264882885,
+    "attention": 35.070709672622115,
+    "output": 4.808570032510567,
+    "post": 0.5568979283891823,
+    "gateUp": 32.61458756036872,
+    "down": 16.221929865675534,
+    "expansion": 0.5941457353053844,
+    "projections": 60.47470642330998,
+    "ffn": 48.83651742604425,
+    "input_post": 1.797462242274231
+  },
+  "pin": "d3e1f75bda07615f069bf31442c5636c3217a649a78bd83050f6bf6338c6bc41",
+  "n": 32704,
+  "monitor": {
+    "current": {
+      "positive": 39,
+      "missed_s": [],
+      "largest_interval_s": 1.2989999999999995
+    },
+    "gpu": {
+      "positive": 37,
+      "missed_s": [],
+      "largest_interval_s": 1.2950000000000017
+    }
+  },
+  "max_abs_clock_gap_s": 1.756870187819004e-05,
+  "power": "AC Power",
+  "tail": {
+    "checkpoints": 9,
+    "token_s": 0.114762667,
+    "eval_wall_s": 0.101647332,
+    "largest_eval_s": 0.022983916,
+    "active_before_bytes": 9865193736,
+    "active_after_bytes": 9865505036,
+    "cached_before_bytes": 400064534,
+    "cached_after_bytes": 961936806,
+    "peak_before_bytes": 10366937394,
+    "peak_after_bytes": 10563674962,
+    "peak_increase_bytes": 196737568
+  },
+  "scope": "Diagnostic only. The last input token has nine additional K/V evaluations charged to TTFT. Wait durations include real graph work. Command timings overlap and exclude the final token. Both trials require positive samples, peak below 12 GiB and zero swap-outs."
+}

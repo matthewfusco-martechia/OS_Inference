@@ -1,0 +1,115 @@
+diff --git a/README.md b/README.md
+index 01b858a9232089b8cf005ad7da0b0f62699a07db..a76a9f542588757caeba79b558456d4c0ef7ed92 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,7 @@ This branch tests how quickly Qwen3-14B can read a new document on Apple silicon
+ 
+ | Question | Start here |
+ | --- | --- |
++| How do I test project restart, isolated agents and priority chat? | [Research pilot, safety boundaries and reproducible checks](docs/prefill/project-verification/README.md) |
+ | Did fused projections and direct attention panels help? | [Verified results and throughput requirements](docs/prefill/arch/README.md) |
+ | Did CPU and GPU overlap improve the first read? | [Verified 8K and 32K results, timing and output checks](docs/prefill/sync/README.md) |
+ | Did the matrix multiplication changes help? | [8K and 32K comparisons, accuracy and kernel timings](docs/prefill/mm/README.md) |
+diff --git a/docs/prefill/project-verification/README.md b/docs/prefill/project-verification/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..60b934845924c00c9ee84d6d5150a39f2dd96826
+--- /dev/null
++++ b/docs/prefill/project-verification/README.md
+@@ -0,0 +1,97 @@
++# Project sessions on the M5 Pro
++
++This branch adds a research executable for Qwen3-14B. The executable accepts a frozen set of synthetic inputs. Normal CLI and app requests continue using their existing routes. No project is persisted by default.
++
++## What the pilot does
++
++A user can assign two agents separate questions about a common project and ask a short question while the agents are working. All three use one loaded model. The host admits one request to the model at a time. It can pause an agent after a completed prompt chunk to let chat run to completion. The implementation has no grouped decoding, cross-process sharing or interruption inside an active generation.
++
++| Route | What it retains | What to compare |
++| --- | --- | --- |
++| Fresh | Nothing from an earlier request | One reference per prompt, 64 greedy predictions and a digest of the active cache |
++| Independent | A private cache per slot with no sharing | The cost of keeping separate histories on one model |
++| Live | One ordinary mutable session | The existing fast route when one history is enough |
++| Shared | A read-only project prefix and private tails for two agents and a chat slot | Total time, queue wait, privacy and bytes retained |
++| Restored | Authenticated project chunks loaded in a new process | First visible text from launch, with model loading, fingerprinting and I/O included |
++
++The host submits the complete token sequence on each turn. A branch retains its generated and private data for isolation and inspection. A later request recomputes its private suffix. Reusing a previous private answer as a new shared prefix is outside this pilot.
++
++### Where the code lives
++
++* The [C++ owner](../../../Sources/OscillaEngine/ProjectPrefix.cpp) permits one writer and seals completed planes read-only. The [Metal decoder](../../../Sources/OscillaEngine/Metal/ProjectAttention.hpp) reads the prefix and private tail using separate pitches. The ordinary decode route rejects a project-prepared model.
++* The [Swift reader](../../../Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift) preserves the upstream balanced prefill plan, uses MLX for prompts and keeps the final prompt ID for logits. The [host probe](../../../Research/ProjectSession/Probe.swift) times the requests and checks private branch state before and after cancellation.
++* The [admission planner](../../../Sources/OscillaEngine/ProjectBudget.cpp) counts the previous slot until commit, a new mapped prefix, temporary chunk rows, paused requests and a chat reserve. A deferred request leaves the committed slot intact. The integration default is 2,560 MiB of KV with a 112.5 MiB chat reserve. The classic pilot explicitly permits 6 GiB of KV on a 48 GiB machine to measure private controls. The **12 GiB sampled process target** applies independently to each measured route. KV admission alone cannot ensure this target.
++* The [archive adapter](../../../Research/ProjectSession/AppleArchive.swift), [input lease](../../../Research/ProjectSession/CheckpointLease.swift) and [file operations](../../../Research/ProjectSession/ArchiveIO.cpp) are research-only host code. They are outside the ordinary library target.
++
++### Reuse boundaries
++
++Only an authenticated host may choose the account, project and public token cap. Matching text grants no access by itself. Of 8,192 input tokens, the fixture authorizes 6,144 across three 2,048-token chunks. For 32,704 it authorizes 30,660 across fifteen 2,044-token chunks. Check the entire preceding ID sequence at each chunk. A changed chunk width forces a fresh read. Once an edit breaks a match, recompute that chunk and the remainder. A corrupt record rejects the restore and triggers a clean read.
++
++One active cache row occupies 46,080 bytes. At 8K each private-only branch needs 8,704 padded rows for this output allowance. The shared route retains 6,144 public rows plus 2,560 private rows per branch. Padding and the unused part of a partial restore count in retained allocation. Compare active rows for equality. Exclude uninitialized padding from the digest.
++
++### Storage and deletion
++
++A signed host must obtain opt-in before constructing the persistence adapter. Private sessions and disabled policy reject writes and reads before opening a file or accessing keys. The experiment passes a transient 256-bit synthetic key through stdin and deletes its unique directory after each phase. It never installs a key in the user's Keychain. The Keychain path remains unqualified until tested in a signed app.
++
++The host validates ten checkpoint and tokenizer inputs, the two index-listed shards and the actual device, inode and byte count of the mapped files. Checkpoint files must stay immutable while the reader is alive. Discard the entire reader after a model update. Each archive record binds the account, project, model fingerprint, execution profile, generation and record position. Encrypted records cover only authorized complete chunks. Implementations use [CryptoKit authenticated decryption](https://developer.apple.com/documentation/cryptokit/aes/gcm/open%28_%3Ausing%3Aauthenticating%3A%29). The opt-in key adapter selects the [data protection Keychain](https://developer.apple.com/documentation/security/ksecusedataprotectionkeychain) and [device-only accessibility while unlocked](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlockedthisdeviceonly).
++
++Use a dedicated local, owner-only directory. The quota counts the old entry and replacement at once and refuses excess writes. Evict only an authorized entry through explicit deletion. If a directory sync fails after rename, publication durability is unknown. A successful authenticated read can establish that the current entry is usable. An opt-out should stop pending work, revoke every live reader for that scope and remove the file and key under one exclusive lease. The host must coordinate multiple handles. Retain a deletion error until resolved. Test crash recovery, account switching, lock/unlock, backup exclusion, disk pressure and revocation across processes before accepting real projects.
++
++## Reproduce
++
++Use Apple silicon, the dependencies pinned in this repository and Python with `tokenizers==0.22.2`. Use the aligned 14B model and 4B regression checkpoint for the Mac milestone. Generate the extended 4-bit Qwen3-14B 128K profile with the existing [long-context procedure](../../../README.md). The campaign rejects a mismatched profile. Set `PYTHON`, `OSCILLA_MODEL_DIR`, `OSCILLA_4B_MODEL_DIR` and `EXTENDED_MODEL` to the chosen interpreter and local folders. Keep measurements on AC power, with the device idle and one heavy process at a time.
++
++```bash
++set -eu
++umask 077
++ulimit -c 0
++lock=/private/tmp/oscilla-heavy-inference.lock
++lockf -k "$lock" bash scripts/check.sh --strict --full
++export OSCILLA_MODEL_DIR="$EXTENDED_MODEL"
++export TOKENIZER="$OSCILLA_MODEL_DIR/tokenizer.json" PYTHON
++export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
++bash scripts/project/check.sh
++lockf -k "$lock" bash scripts/project/build.sh
++out=.build/project
++"$PYTHON" -I -B scripts/project/workload.py --tokenizer "$TOKENIZER" --output "$out/fixtures"
++```
++
++The [manifest](manifest.json) pins 22 inputs. Run the following for each of 8192 and 32704, writing to a new directory for each experiment. Reuse the exact same executable throughout. Archive traces only after the child process has completed. Never run a second timing job on the same host.
++
++```bash
++export OS_CORE_QUEUE=1
++n=8192
++dir="$out/pilot"
++probe="$out/bin/project-probe"
++for phase in controls restart agents isolation cancel short edits miss repeat reverse
++do
++    lockf -k "$lock" "$PYTHON" -I -B scripts/project/variant.py "$out/fixtures" \
++        "$dir/$n-$phase" "$n" "$phase" --binary "$probe"
++done
++for phase in chat-forward chat-reverse
++do
++    lockf -k "$lock" "$PYTHON" -I -B scripts/project/chat.py run "$out/fixtures" \
++        "$dir/$n-$phase" "$n" "$phase" --binary "$probe"
++done
++"$PYTHON" -I -B scripts/project/report.py --tokenizer "$TOKENIZER" "$dir"/"$n"-*
++"$PYTHON" -I -B scripts/project/chat.py replay "$dir/$n-controls" \
++    "$dir/$n-chat-forward" "$dir/$n-chat-reverse" --tokenizer "$TOKENIZER"
++```
++
++The replay verifier is pinned to the original 48 GiB M5 Pro and OS version. Register different hardware separately before evaluating it. The fresh reference uses identical prompt arithmetic. It is independent of the native experimental projection screens. The chat workload uses a 41-token question arriving 250 ms after two agents. The question has no shareable prefix. All requests force 64 IDs even past a stop token. Score the visible answer before the first stop, and check every ID and active cache row separately. Earlier audits remain inside the time subsequent requests wait. Short screens cannot estimate p95.
++
++### Freeze and verify local evidence
++
++```bash
++phases=(8192-controls 8192-restart 8192-agents 8192-chat-forward 8192-chat-reverse)
++dest=.build/project/verified
++pin=$("$PYTHON" -I -B scripts/project/evidence.py --tokenizer "$TOKENIZER" \
++    seal "$dir" "$dest" --revision "$(git rev-parse HEAD)" "${phases[@]}")
++"$PYTHON" -I -B scripts/project/evidence.py --tokenizer "$TOKENIZER" verify "$dest" --pin "$pin"
++```
++
++Record the source revision when the executable was built. The example assumes that revision is still checked out. Keep the generated registry hash outside the bundle. The hash detects changes relative to that record. It supplies no independent proof of which machine executed a job. Raw stderr and scratch state stay private.
++
++### Rollback
++
++Stop accepting project work. Cancel the current turn, wait for GPU drain, release all project readers and use a new normal `PromptReader` with the original model profile. On a failed restore, discard all provisional rows and reread the supplied tokens. If the problem concerns isolation, disable sharing and persistence for the entire scope. Explicit forget also removes stored entries and keys. A rollback must never re-enable storage consent. The [existing Mac acceptance gates](../../M1-acceptance.md) still apply.

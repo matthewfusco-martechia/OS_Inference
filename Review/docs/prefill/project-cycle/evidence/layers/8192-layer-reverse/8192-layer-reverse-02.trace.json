@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "4633de709fc0c4cce7be1d38854cae4bb9abdf63bcf7bc345729329e8872a22f",
+  "command": [
+    "chat-alone",
+    "ticket"
+  ],
+  "elapsed_s": 2.336557917,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8671544400,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20004864,
+          "dirty_bytes": 328041552,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367969360,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8545485904
+        },
+        "mapped file": {
+          "clean_bytes": 4341760,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4341760,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.790113
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20004864,
+          "dirty_bytes": 328041552,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367969360,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8412595280
+        },
+        "mapped file": {
+          "clean_bytes": 4341760,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4341760,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.578936
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.3365631103515625
+}

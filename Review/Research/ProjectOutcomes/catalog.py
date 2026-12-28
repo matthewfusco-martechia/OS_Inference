@@ -1,0 +1,401 @@
+"""Import a fixed list of synthetic evidence types. Replay uses neither weights nor a device."""
+from argparse import ArgumentParser
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+EVIDENCE = ROOT/"docs/prefill/project-cycle2/evidence"
+SRC = HERE.parent
+KINDS = {
+    "ac":"ProjectAC/controls.py",
+    "combined":"ProjectCombinedCheck/study.py",
+    "interactive":"ProjectLiveCheck/interactive.py",
+    "projections":"ProjectPathCheck/packed.py",
+    "prefix":"ProjectPathCheck/prefix.py",
+    "prefix-check":"ProjectPrefixCheck/check.py",
+    "prefix-rejection":"ProjectPrefixRejection/reject.py",
+    "merge":"ProjectStandardDecode/screen.py",
+    "shuffle":"ProjectShuffledMerge/screen.py",
+    "follow-up":"ProjectFollowUpReview/replay.py",
+    "warm":"ProjectPathCheck/warm.py",
+    "service":"ProjectPathCheck/service.py",
+    "veto":"ProjectPathCheck/veto.py",
+    "sender-device":"ProjectSenderDevice/device.py",
+    "boundaries":"ProjectPathCheck/boundaries.py",
+    "handoff":"ProjectPathCheck/handoff.py",
+    "transition":"ProjectPathCheck/transition.py",
+    "query":"ProjectQueryRecovery/recovery.py",
+    "live":"ProjectLiveCheck/contract.py",
+    "dynamic":"ProjectLiveCheck/dynamic.py",
+    "reliable":"ProjectLiveCheck/reliable.py",
+    "selective":"ProjectSelective/screen.py",
+    "repeat":"ProjectSelective/repeat.py",
+    "active-kv":"ProjectActiveKV/audit.py",
+    "schema":"ProjectSchemaStop/schema.py",
+    "fast-k32":"ProjectFastK32Check/fast.py",
+    "native-width":"ProjectNativeWidthCheck/width.py",
+    "matched-history":"ProjectMatchedHistory/matched.py",
+    "positions":"ProjectNativeRange/range_check.py",
+    "panel":"ProjectSelective/panel_check.py",
+    "intervention":"ProjectFirstDifference/first.py",
+    "device":"ProjectDeviceMatrix/probe.py",
+    "lookup":"ProjectPalette/probe.py",
+    "overlap":"ProjectDualStream/probe.py",
+    "producers":"ProjectProducers/probe.py",
+}
+BLOCKS = ("device","lookup","overlap","producers","merge","shuffle")
+QUALITY = ("prefix-rejection","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
+HOSTS = ("live","dynamic","reliable")
+SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","sender-device","prefix-check")
+HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
+NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
+HEX = re.compile("[a-f0-9]{64}")
+LIMIT = 16*1024**2
+
+
+def check(value,reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def receipt(data):
+    return sha256(data).hexdigest()
+
+
+def encode(value):
+    return (json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False,ensure_ascii=False)+"\n").encode()
+
+
+def parse(data):
+    def unique(rows):
+        check(len(set(k for k,_ in rows))==len(rows),"duplicate keys")
+        return dict(rows)
+    def invalid(s):
+        raise ValueError(s)
+    return json.loads(data,object_pairs_hook=unique,parse_constant=invalid)
+
+
+def secure(folder):
+    check(folder.resolve(strict=True)==folder.absolute() and folder.is_dir() and not folder.is_symlink(),
+          "expected real directory")
+
+
+def read(filename):
+    check(filename.is_file() and not filename.is_symlink() and 0<filename.stat().st_size<=LIMIT,
+          "bad entry "+filename.name)
+    data = filename.read_bytes()
+    check(not any(s in data for s in (b"/Users/",b"/private/",b"/Volumes/",b"/home/",b"BEGIN PRIVATE KEY",
+                                          b"AKIA",b"ASIA",b"Bearer ",b"hf_",b"ghp_")),"private material")
+    return data
+
+
+def entries(folder,kind,importing=False):
+    """No directory traversal. Keep only the explicit machine-readable measurements."""
+    secure(folder)
+    source = folder/"records" if kind in (*BLOCKS,"ac") else folder
+    secure(source)
+    if source!=folder and not importing:
+        check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
+    names = {x.name for x in source.iterdir()}
+    if kind in HOSTS:
+        check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
+        names = HOST_FILES
+    elif kind in SEALED:
+        check({"plan.json","registry.json","verified.json"}<=names and
+              all(re.fullmatch(r"([0-9]{2,3}|plan|registry|verified)\.json",s) for s in names),
+              "not a sealed combined trial")
+    elif kind=="follow-up":
+        check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
+    elif kind in ("merge","shuffle"):
+        check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
+    elif kind=="prefix-rejection":
+        check(names=={"plan.json","00.result.json"},"rejected control inventory")
+    elif kind in BLOCKS:
+        check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
+    elif kind=="ac":
+        check(len(names)==21 and "plan.json" in names and all(re.fullmatch(r"[a-z0-9-]+\.json",s) for s in names),
+              "AC inventory")
+    else:
+        check(kind in QUALITY and "plan.json" in names and len(names)>1 and all(
+              s=="plan.json" or re.fullmatch(r"[0-9]{2}\.(attempt|result|trace)\.json",s) for s in names),
+              "quality inventory")
+    out = {}
+    for name in sorted(names):
+        file = source/name
+        data = read(file)
+        if name.endswith(".jsonl"):
+            for line in data.splitlines():
+                parse(line)
+        elif kind=="follow-up" and name=="seal.sha256":
+            check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
+        elif name.endswith(".json"):
+            parse(data)
+        else:
+            check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
+        out[str(file.relative_to(folder))] = data
+    return out
+
+
+def validate_meta(meta):
+    check(set(meta)=={"kind","pin","evidence","stopped"} and meta["kind"] in KINDS,"study type")
+    check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
+    stamp = meta["evidence"]
+    check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in QUALITY),
+          "invalid premature end")
+    check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
+
+
+def prior(root,pin,evidence,kinds,allow_stopped=False):
+    """Resolve a linked trial by its intact registration. Never accept a path from the plan."""
+    check(all(isinstance(s,str) and HEX.fullmatch(s) for s in (pin,evidence)),"bad parent receipt")
+    secure(root)
+    parents = []
+    for d in root.iterdir():
+        if not NAME.fullmatch(d.name) or d.is_symlink() or not d.is_dir() or not (d/"index.json").exists():
+            continue
+        v = parse(read(d/"index.json"))["study"]
+        validate_meta(v)
+        if v["kind"] in kinds and (allow_stopped or not v["stopped"]) and v["pin"]==pin and v["evidence"]==evidence:
+            secure(d/"data")
+            check(receipt(read(d/"data"/"plan.json"))==pin,"different parent plan")
+            parents.append(d/"data")
+    check(len(parents)==1,"missing or ambiguous linked study")
+    return [str(parents[0]),pin,evidence]
+
+
+def parents(root,k,plan):
+    if k in LINKED_SCREEN:
+        item = plan["screen"]
+        return ["--screen",*prior(root,item["plan"],item["evidence"],("selective",),allow_stopped=k in ("schema","active-kv"))]
+    if k=="repeat":
+        parent,pin,stamp=prior(root,plan["first_pin"],plan["first_evidence"],("selective",))
+        return ["--first",parent,"--first-pin",pin,"--first-evidence",stamp]
+    if k!="panel":
+        return []
+    reg = plan["qualification"]
+    confirmed = plan["phase"]=="confirmation"
+    check(plan["phase"] in ("confirmation","diagnostic"),"unknown retrieval phase")
+    if not reg:
+        check(not confirmed,"missing prior profile")
+        return []
+    check(set(reg)==({"seen"} if confirmed else {"seen","diagnostic"}),"unexpected retrieval linkage")
+    item = reg["seen"]
+    lookup = ["--screen",*prior(root,item["plan"],item["evidence"],("selective","positions"))]
+    if confirmed:
+        return lookup+["--confirmation"]
+    ctrl = reg["diagnostic"]
+    return lookup+["--controls",*prior(root,ctrl["plan"],ctrl["evidence"],("panel",))]
+
+
+def replay(folder,meta,tokenizer):
+    validate_meta(meta)
+    k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    flags = ["--pin",p]
+    if k in SEALED:
+        flags = ["--stamp",s]
+    elif k in HOSTS:
+        flags += ["--stamp",s]
+    elif k!="ac":
+        flags += ["--evidence",s]
+    if meta["stopped"]:
+        flags.append("--partial")
+    if k in ("panel","repeat",*LINKED_SCREEN):
+        flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
+    if k=="query":
+        flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
+    if k not in (*BLOCKS,"ac","follow-up"):
+        flags.extend(["--tokenizer",str(tokenizer)])
+    cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
+    if k!="ac":
+        cmd.append("replay")
+    env = {name:os.environ[name] for name in ("PATH","TMPDIR","HOME","LANG") if name in os.environ}
+    env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
+    proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
+    doc = parse(proc.stdout)
+    if k in QUALITY:
+        check(doc.get("evidence_sha256")==s,"quality receipt")
+        if meta["stopped"]:
+            check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
+    if k in SEALED:
+        check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
+    check(proc.returncode==0 or (k in ("intervention","query",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          "replay failed "+k)
+    return doc
+
+
+def derived(kind,result):
+    if kind=="follow-up":
+        return {k:v for k,v in result.items() if k!="observations"}
+    if kind=="ac":
+        with_effects = runpy.run_path(str(HERE/"paired.py"))["ac"](result)
+        return dict(timings=with_effects,scenario=runpy.run_path(str(SRC/"ProjectAmdahl/budget.py"))["fresh"](result))
+    if kind in SEALED and kind!="combined":
+        return result["summary"]
+    if kind=="combined":
+        if result["profile"] in ("smoke","screen"):
+            return runpy.run_path(str(HERE/"paired.py"))["combinations"](result)
+        if result["profile"]!="safety":
+            return runpy.run_path(str(HERE/"arrivals.py"))["arrivals"](result)
+        return dict(summary=result["summary"],matches=result["matched_predictions"],
+                    caches=result["matched_active_caches"])
+    if kind in HOSTS:
+        return {k:v for k,v in result.items() if k not in ("phases","trace_sha256","events_sha256")}
+    if kind in BLOCKS:
+        return {k:v for k,v in result.items() if not isinstance(v,list)}
+    return {k:v for k,v in result.items() if k not in ("rows","pairs","documents","cases","observations")}
+
+
+def screen_for_warm(bank,n):
+    candidates=[]
+    for d in bank.iterdir():
+        if not NAME.fullmatch(d.name) or not d.is_dir() or d.is_symlink() or not (d/"index.json").exists():
+            continue
+        other=parse(read(d/"index.json"))["study"]
+        validate_meta(other)
+        if other["kind"]!="warm":
+            continue
+        secure(d/"data")
+        data=read(d/"data"/"plan.json")
+        plan=parse(data)
+        check(receipt(data)==other["pin"],"incorrect warm parent")
+        if plan["n"]==n and plan["profile"]=="screen":
+            candidates.append((d/"data",other))
+    check(len(candidates)==1,"need exactly one registered warm screen at this length")
+    return candidates[0]
+
+
+def link_warm(folder,meta,tokenizer,obj):
+    summary=obj["summary"]
+    if summary["profile"]=="screen":
+        return obj
+    stage="prompt" if summary["profile"]=="prompt" else "generation"
+    directory,parent=screen_for_warm(EVIDENCE,summary["n"])
+    policy=runpy.run_path(str(SRC/"ProjectWarmEligibility/check.py"))
+    link=policy["verify"]("replay",directory,folder,tokenizer=tokenizer,stage=stage,
+                          screen_pin=parent["pin"],screen_stamp=parent["evidence"],
+                          tail_pin=meta["pin"],tail_stamp=meta["evidence"])
+    check(link["target_met"] is summary["target_met"] and link["complete"],"changed p95 result")
+    review=runpy.run_path(str(SRC/"ProjectWarmReview/review.py"))["review"]
+    detail=review(directory,folder,tokenizer=tokenizer,stage=stage,
+                  screen_pin=parent["pin"],screen_stamp=parent["evidence"],
+                  tail_pin=meta["pin"],tail_stamp=meta["evidence"])
+    check(detail["eligibility"]==link and detail["target_met"] is summary["target_met"],
+          "independent warm measurements disagree")
+    return dict(obj,screen_link=link,latency_review=detail)
+
+
+def generate(folder,meta,tokenizer):
+    records = entries(folder,meta["kind"])
+    pin = "records/plan.json" if meta["kind"] in (*BLOCKS,"ac") else "plan.json"
+    check(receipt(records[pin])==meta["pin"],"input plan differs")
+    obj = replay(folder,meta,tokenizer)
+    if meta["kind"]=="warm":
+        obj=link_warm(folder,meta,tokenizer,obj)
+    current = entries(folder,meta["kind"])
+    check(current==records,"records changed during replay")
+    report = encode(obj)
+    summary = encode(derived(meta["kind"],obj))
+    index = encode(dict(schema=1,study=meta,files={k:receipt(v) for k,v in records.items()},
+                        summary_sha256=receipt(summary),report_sha256=receipt(report)))
+    return {"verified.json":report,"summary.json":summary,"index.json":index}
+
+
+def verify(root,stamp,tokenizer):
+    secure(root)
+    check({x.name for x in root.iterdir()}=={"data","verified.json","summary.json","index.json"},"evidence layout")
+    index = read(root/"index.json")
+    check(receipt(index)==stamp,"wrong archive receipt for "+root.name)
+    meta = parse(index)["study"]
+    validate_meta(meta)
+    out = generate(root/"data",meta,tokenizer)
+    for path,raw in out.items():
+        check(read(root/path)==raw,"mismatched "+path)
+    return dict(stamp=stamp,kind=meta["kind"],measurements=len(parse(index)["files"]),
+                stopped=meta["stopped"],registration=meta["pin"])
+
+
+def add(bank,name,meta,src,tokenizer):
+    validate_meta(meta)
+    check(NAME.fullmatch(name),"invalid name")
+    bank.mkdir(parents=True,mode=0o700,exist_ok=True)
+    secure(bank)
+    dst = bank/name
+    check(not dst.exists() and not dst.is_symlink(),"existing study")
+    files = entries(src,meta["kind"],True)
+    with tempfile.TemporaryDirectory(dir=bank) as tmp:
+        temp = Path(tmp)/name
+        for filename,data in files.items():
+            f = temp/"data"/filename
+            f.parent.mkdir(parents=True,mode=0o700,exist_ok=True)
+            with f.open("xb") as stream:
+                stream.write(data)
+        out = generate(temp/"data",meta,tokenizer)
+        for filename,data in out.items():
+            with (temp/filename).open("xb") as stream:
+                stream.write(data)
+        stamp = receipt(out["index.json"])
+        verify(temp,stamp,tokenizer)
+        temp.rename(dst)
+    return stamp
+
+
+def all_studies(bank,tokenizer,pin=None):
+    secure(bank)
+    expected = None
+    if pin is not None:
+        raw = read(bank.parent/"catalog.json")
+        check(receipt(raw)==pin,"unrecognized catalog")
+        expected = parse(raw)["studies"]
+    checks = {}
+    for d in sorted(bank.iterdir()):
+        check(NAME.fullmatch(d.name),"invalid entry")
+        check(expected is None or d.name in expected,"unregistered study")
+        secure(d)
+        stamp = expected[d.name]["stamp"] if expected is not None else receipt(read(d/"index.json"))
+        checks[d.name] = verify(d,stamp,tokenizer)
+        print(d.name,checks[d.name]["measurements"],stamp[:12],file=sys.stderr)
+    check(len(checks)>0 and (expected is None or expected==checks),"incomplete catalog")
+    data = encode(dict(schema=1,studies=checks))
+    if pin is not None:
+        check(receipt(data)==pin,"catalog mismatch")
+    return data
+
+
+if __name__=="__main__":
+    os.umask(0o077)
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--tokenizer",type=Path,required=True)
+    stages = parser.add_subparsers(dest="stage",required=True)
+    a = stages.add_parser("add")
+    a.add_argument("name")
+    a.add_argument("kind",choices=sorted(KINDS))
+    a.add_argument("source",type=Path)
+    a.add_argument("--pin",required=True)
+    a.add_argument("--evidence")
+    a.add_argument("--stopped",action="store_true")
+    stages.add_parser("catalog")
+    stages.add_parser("verify").add_argument("--pin",required=True)
+    args = parser.parse_args()
+    tok = args.tokenizer.resolve(strict=True)
+    if args.stage=="add":
+        m = {key:getattr(args,key) for key in ("kind","pin","evidence","stopped")}
+        print(add(EVIDENCE,args.name,m,args.source.absolute(),tok))
+    else:
+        content = all_studies(EVIDENCE,tok,args.pin if args.stage=="verify" else None)
+        if args.stage=="catalog":
+            target = EVIDENCE.parent/"catalog.json"
+            with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+                f = Path(folder)/"catalog.json"
+                f.write_bytes(content)
+                f.replace(target)
+        print(receipt(content))

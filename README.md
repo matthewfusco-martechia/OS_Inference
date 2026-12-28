@@ -1,5 +1,22 @@
 # OS Inference
 
+## Research checkpoint · 28 December 2026
+
+**Experimental branches.** Use [main](https://github.com/matthewfusco-martechia/OS_Inference/tree/main) for the stable engine. The [engineering review](Review/docs/prefill/project-cycle2/README.md) covers the measured configurations. [Replay the evidence](Review/README.md) or open the [interactive report](Review/docs/prefill/project-cycle2/index.html) locally.
+
+| Branch | Focus |
+| --- | --- |
+| [development](https://github.com/matthewfusco-martechia/OS_Inference/tree/development) | Integration checkpoint and release decisions |
+| [research/performance](https://github.com/matthewfusco-martechia/OS_Inference/tree/research/performance) | Native Metal projections, attention and first-token measurements |
+| [research/concurrency](https://github.com/matthewfusco-martechia/OS_Inference/tree/research/concurrency) | Shared histories, cancellation and foreground chat |
+| [research/intelligence](https://github.com/matthewfusco-martechia/OS_Inference/tree/research/intelligence) | Retrieval quality, cache precision and exact prediction checks |
+
+On the M5 Pro with external power, the research reader reduced mean time to first prediction by 20.02% at 8K and 16.89% at 32K. This measures prepared prompts after model loading. Both readers still recovered only 4 of 16 fields on the 32K timing panel. The 60% goal remains open. The separate standard 16K comparison missed its generation and follow-up thresholds.
+
+[Independent patch archive](Alternatives/README.md) · [Open release checks](docs/M1-acceptance.md)
+
+## Engine overview
+
 **Oscilla’s local inference engine for Apple silicon.** Run a conversation on a Mac, stream responses from Swift or the command line, and compare the exact tokens with a pinned MLX reference.
 
 [Quick start](#quick-start) · [Swift API](#swift-api) · [Benchmarks](docs/research.md) · [Contributing](CONTRIBUTING.md)

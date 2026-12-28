@@ -1,0 +1,242 @@
+{
+  "bounds": "Scale profiled command unions by clean/profile. The two history floors remove entire command sets. Repeated-operand helpers exclude actual online softmax and data movement. Scenarios are conditional, with no guarantee or hardware peak estimate.",
+  "clocks": "GPU command and host submission clocks have independent origins. Queue throttle may wait on a different stage. Prior isolated timings use synchronized host wall time.",
+  "coverage": "One AC M5 clean/profile pair per length. Costs span 39 layers, chunks after the first, including live BF16 rows. First native attention is reported separately.",
+  "decision": "One isolated 32K dense K/V broadcast screen is defensible. No engine or 8K change.",
+  "inputs_sha256": "c53bf5cb748dbcc7c4436747e74145ff1de4653587af2c165d6f28924ca7a59c",
+  "lengths": {
+    "32704": {
+      "clean_s": 46.975356,
+      "logical_counts": {
+        "affine_mul_add_ops": 39182008320,
+        "current_bf16_source_bytes": 4897591296,
+        "current_rows": 1195701,
+        "decoded_elements": 19591004160,
+        "dense_pair_bytes": 44079599616,
+        "distinct_previous_rows": 1195740,
+        "first_chunk_native_ops": 1669316812800,
+        "max_pair_bytes": 133951488,
+        "nonempty_history_calls": 585,
+        "packed_current_payload_decoded_then_overwritten_bytes": 0,
+        "packed_history_lane_bytes": 14693253120,
+        "packed_history_payload_bytes": 11019939840,
+        "past_rows": 9565920,
+        "repeated_previous_rows": 8370180,
+        "useful_current_pairs": 48902577360,
+        "useful_history_pairs": 782061789600,
+        "useful_qk_pv_ops": 425453755883520
+      },
+      "measured": {
+        "all_command_union_ns": 44792800220,
+        "attention": {
+          "command_exclusive_ns": 15632578162,
+          "command_sum_ns": 15981071871,
+          "command_union_ns": 15981071871,
+          "commands": 585,
+          "host_open_wait_union_ns": 14047656972,
+          "host_submit_union_ns": 29301664,
+          "overlap_other_ns": 348493709
+        },
+        "combined": {
+          "command_exclusive_ns": 15904565740,
+          "command_sum_ns": 16253258449,
+          "command_union_ns": 16253258449,
+          "commands": 1170,
+          "host_open_wait_union_ns": 14182917892,
+          "host_submit_union_ns": 41355317,
+          "overlap_other_ns": 348692709
+        },
+        "conversion": {
+          "command_exclusive_ns": 271987578,
+          "command_sum_ns": 272186578,
+          "command_union_ns": 272186578,
+          "commands": 585,
+          "host_open_wait_union_ns": 135260920,
+          "host_submit_union_ns": 12053653,
+          "overlap_other_ns": 199000
+        },
+        "first_native": {
+          "command_exclusive_ns": 85317041,
+          "command_sum_ns": 85317041,
+          "command_union_ns": 85317041,
+          "commands": 39,
+          "host_open_wait_union_ns": 5753544,
+          "host_submit_union_ns": 1556128,
+          "overlap_other_ns": 0
+        }
+      },
+      "profile_s": 44.964903208,
+      "proposed_pair": {
+        "added_scratch_load_bytes": 25053584424960,
+        "added_scratch_store_bytes": 3131698053120,
+        "affected_groups_of_eight": 374400,
+        "arithmetic_and_conversion_unchanged": true,
+        "cooperative_copies": 191143680,
+        "device_bytes_after": 4796010086400,
+        "device_bytes_before": 26717896458240,
+        "device_bytes_saved": 21921886371840,
+        "explicit_scratch_barriers": 382287360,
+        "historical_goals": {
+          "30pct": {
+            "required_attention_speedup": 4.26534755477937,
+            "target_s": 34.193988850000004
+          },
+          "60pct": {
+            "required_attention_speedup": null,
+            "target_s": 19.539422200000004
+          }
+        },
+        "inactive_half_group_steps": 745680,
+        "isolated_gate_sum_median_cut_pct": 10,
+        "prompt_gate_each_document_pct": 3,
+        "scenarios": {
+          "exclusive": {
+            "attention_cut_for_3pct_prompt": 8.6290762935,
+            "combined_cut_for_3pct_prompt": 8.481508507003097,
+            "idealized_clean_s": 44.36955569308583,
+            "idealized_saving_pct": 5.547164574791454,
+            "proxy_gap_fraction_needed_for_3pct": 0.5408168370618038
+          },
+          "inclusive": {
+            "attention_cut_for_3pct_prompt": 8.440905010181842,
+            "combined_cut_for_3pct_prompt": 8.299548674948902,
+            "idealized_clean_s": 44.00548027256713,
+            "idealized_saving_pct": 6.322199511234943,
+            "proxy_gap_fraction_needed_for_3pct": 0.4745184005453818
+          },
+          "pv_proxy_s": 6.6467819963919075,
+          "qk_proxy_s": 6.491518983764649
+        },
+        "scratch_per_group_bytes": 16384
+      },
+      "qk_pv_useful_tops": 26.62235420238415,
+      "resident_only": {
+        "complete_history_visits": 382287360,
+        "current_kv_load_bytes": 1641411133440,
+        "edge_loop_visits": 2193360,
+        "groups": 748800,
+        "historical_kv_load_bytes": 25076485324800,
+        "invalid_slots": 3991962000,
+        "mixed_seam_visits": 698880,
+        "output_bytes": 12243978240,
+        "padded_qk_pv_ops": 427497640427520,
+        "paired_suffix_idle_visits": 745680,
+        "q_load_bytes": 12243978240,
+        "row_softmax_updates": 26092385280,
+        "scaled_output_elements": 3339825315840,
+        "score_slots": 834956328960,
+        "simd_mma_calls": 26092385280,
+        "tile_visits": 407693520,
+        "unmasked_visits": 405500160
+      },
+      "route": "m5attnl",
+      "zero_conversion_prompt_saving_pct": 0.6053311773871971,
+      "zero_history_and_attention_floor_s": 29.995388351232926
+    },
+    "8192": {
+      "clean_s": 8.395052792,
+      "logical_counts": {
+        "affine_mul_add_ops": 2944241664,
+        "current_bf16_source_bytes": 981307392,
+        "current_rows": 239577,
+        "decoded_elements": 1472120832,
+        "dense_pair_bytes": 2944241664,
+        "distinct_previous_rows": 239616,
+        "first_chunk_native_ops": 1675855134720,
+        "max_pair_bytes": 33550336,
+        "nonempty_history_calls": 117,
+        "packed_current_payload_decoded_then_overwritten_bytes": 275992704,
+        "packed_history_payload_bytes": 552075264,
+        "past_rows": 479232,
+        "repeated_previous_rows": 239616,
+        "useful_current_pairs": 9816268800,
+        "useful_history_pairs": 39249100800,
+        "useful_qk_pv_ops": 25121469235200
+      },
+      "measured": {
+        "all_command_union_ns": 8529632125,
+        "attention": {
+          "command_exclusive_ns": 1040233042,
+          "command_sum_ns": 1040800042,
+          "command_union_ns": 1040800042,
+          "commands": 117,
+          "host_open_wait_union_ns": 74665584,
+          "host_submit_union_ns": 6940329,
+          "overlap_other_ns": 567000
+        },
+        "combined": {
+          "command_exclusive_ns": 1069107292,
+          "command_sum_ns": 1098553834,
+          "command_union_ns": 1098553834,
+          "commands": 234,
+          "host_open_wait_union_ns": 2975561833,
+          "host_submit_union_ns": 25177254,
+          "overlap_other_ns": 29446542
+        },
+        "conversion": {
+          "command_exclusive_ns": 28874250,
+          "command_sum_ns": 57753792,
+          "command_union_ns": 57753792,
+          "commands": 117,
+          "host_open_wait_union_ns": 2900896249,
+          "host_submit_union_ns": 18236925,
+          "overlap_other_ns": 28879542
+        },
+        "first_native": {
+          "command_exclusive_ns": 81725291,
+          "command_sum_ns": 81725291,
+          "command_union_ns": 81725291,
+          "commands": 39,
+          "host_open_wait_union_ns": 892734499,
+          "host_submit_union_ns": 5704501,
+          "overlap_other_ns": 0
+        }
+      },
+      "profile_s": 8.6466505,
+      "proposed_pair": null,
+      "qk_pv_useful_tops": 24.136691219695397,
+      "resident_only": null,
+      "route": "m5extended",
+      "zero_conversion_prompt_saving_pct": 0.6679325364197385,
+      "zero_history_and_attention_floor_s": 7.328464356248606
+    }
+  },
+  "prior": {
+    "lookahead": {
+      "long_shapes": 15,
+      "paired_wins": 0,
+      "saved_pct": -73.55344939417876,
+      "sum_median_host_ns": {
+        "lookahead": 696037374.0,
+        "resident": 401050729.0
+      },
+      "timed_pairs": 120
+    },
+    "panel_engine": {
+      "faster_on": 1,
+      "saved_pct": 0.3822048692067363,
+      "saved_s": {
+        "dictionary": -0.02256366700000001,
+        "logbook": 0.3577903340000006
+      }
+    },
+    "panels": {
+      "long_shapes": 15,
+      "paired_wins": 119,
+      "saved_pct": 2.270356233735049,
+      "sum_median_host_ns": {
+        "panels": 391087791.5,
+        "resident": 400173147.5
+      },
+      "timed_pairs": 120
+    }
+  },
+  "schema": 1,
+  "sources": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "long_reader": "d244f557cc44b7b8a4de504d9c1d71e01f79abf44ebcdb5d6b292af83ab1dfe8",
+    "short_reader": "9163acb2bc7e8436d65c73c7c74300dd36fe7a626c32bc92a6f53fb799efb142"
+  },
+  "volume": "Source-level counts. Packed history is expanded per layer and chunk. The explicit 32K kernel reads the resulting dense BF16. Cache hits and physical traffic are unknown."
+}

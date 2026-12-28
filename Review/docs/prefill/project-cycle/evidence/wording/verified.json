@@ -1,0 +1,710 @@
+{
+  "anchor_matched_ids": 128,
+  "decision": "retain_original",
+  "groups": {
+    "archive": {
+      "original": {
+        "by_source_position": {
+          "beginning": {
+            "absent": 1,
+            "correct": 4,
+            "unfinished_prefix": 1
+          },
+          "end": {
+            "correct": 5,
+            "other_station": 1
+          },
+          "middle": {
+            "absent": 1,
+            "correct": 1,
+            "malformed": 1,
+            "other_station": 1
+          }
+        },
+        "correct_positions": 4,
+        "diagnostic_counts": {
+          "absent": 2,
+          "correct": 10,
+          "malformed": 1,
+          "other_station": 2,
+          "unfinished_prefix": 1
+        },
+        "documents": 2,
+        "exact_documents": 0,
+        "fields": 16,
+        "limit_reached": 1,
+        "well_formed": 0
+      },
+      "revised": {
+        "by_source_position": {
+          "beginning": {
+            "correct": 6
+          },
+          "end": {
+            "correct": 5,
+            "other_station": 1
+          },
+          "middle": {
+            "absent": 1,
+            "correct": 1,
+            "malformed": 1,
+            "other_station": 1
+          }
+        },
+        "correct_positions": 5,
+        "diagnostic_counts": {
+          "absent": 1,
+          "correct": 12,
+          "malformed": 1,
+          "other_station": 2
+        },
+        "documents": 2,
+        "exact_documents": 0,
+        "fields": 16,
+        "limit_reached": 0,
+        "well_formed": 0
+      }
+    },
+    "held_out": {
+      "original": {
+        "by_source_position": {
+          "beginning": {
+            "correct": 6
+          },
+          "end": {
+            "correct": 6
+          },
+          "middle": {
+            "correct": 4
+          }
+        },
+        "correct_positions": 16,
+        "diagnostic_counts": {
+          "correct": 16
+        },
+        "documents": 2,
+        "exact_documents": 2,
+        "fields": 16,
+        "limit_reached": 0,
+        "well_formed": 2
+      },
+      "revised": {
+        "by_source_position": {
+          "beginning": {
+            "absent": 1,
+            "correct": 5
+          },
+          "end": {
+            "correct": 6
+          },
+          "middle": {
+            "correct": 4
+          }
+        },
+        "correct_positions": 15,
+        "diagnostic_counts": {
+          "absent": 1,
+          "correct": 15
+        },
+        "documents": 2,
+        "exact_documents": 1,
+        "fields": 16,
+        "limit_reached": 0,
+        "well_formed": 1
+      }
+    }
+  },
+  "held_out_delta": {
+    "correct_positions": -1,
+    "exact_documents": -1
+  },
+  "manifest_sha256": "13e1e401a9520c23b1ce6e5e7dad0d0c294b5fcd7fd323ed1739f17c853ddf15",
+  "registration": "55d43bbdc24b4a87d0fb5c65ab2aedc1e1d7073ae9f669f9bdab420123cf40b6",
+  "scope": "Quality only. Eight forced 64-ID trials. The primary outcomes use the frozen scorer. Diagnostic slots count all digit runs in sequence, including malformed runs. Two unseen documents cannot establish generalization or isolate an internal cause.",
+  "trials": [
+    {
+      "arm": "original",
+      "correct_positions": 0,
+      "document": "dictionary",
+      "exact_answer": false,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 0,
+      "output_sha256": "fdfc918734e49eda8ee6e2d6c21e41125e3885296d23d010e77b9ea2e2d7e31f",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "861026",
+          "kind": "malformed",
+          "observed": "8610593",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "593423",
+          "kind": "correct",
+          "observed": "593423",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "725260",
+          "kind": "correct",
+          "observed": "725260",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "854069",
+          "kind": "correct",
+          "observed": "854069",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "381690",
+          "kind": "correct",
+          "observed": "381690",
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "785881",
+          "kind": "correct",
+          "observed": "785881",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "699181",
+          "kind": "correct",
+          "observed": "699181",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "710593",
+          "kind": "other_station",
+          "observed": "861026",
+          "station": "Maple",
+          "zone": "end"
+        }
+      ],
+      "split": "archive",
+      "tokens_sha256": "e90ea22d1a7d43c26926fe4a8f53f1033794b1be5f1a492396b1c12d97121e80",
+      "visible_ids": 56,
+      "well_formed": false
+    },
+    {
+      "arm": "revised",
+      "correct_positions": 0,
+      "document": "dictionary",
+      "exact_answer": false,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 1,
+      "output_sha256": "2192e8aae619c79a53522883235d178b95ac1b0fc77726fe93d32a9e98d3d101",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "861026",
+          "kind": "malformed",
+          "observed": "8610593",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "593423",
+          "kind": "correct",
+          "observed": "593423",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "725260",
+          "kind": "correct",
+          "observed": "725260",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "854069",
+          "kind": "correct",
+          "observed": "854069",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "381690",
+          "kind": "correct",
+          "observed": "381690",
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "785881",
+          "kind": "correct",
+          "observed": "785881",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "699181",
+          "kind": "correct",
+          "observed": "699181",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "710593",
+          "kind": "correct",
+          "observed": "710593",
+          "station": "Maple",
+          "zone": "end"
+        }
+      ],
+      "split": "archive",
+      "tokens_sha256": "ee7ae79440c24c4eda344a984d7b87aad1127c79168696d817cd2515ed6cf920",
+      "visible_ids": 56,
+      "well_formed": false
+    },
+    {
+      "arm": "revised",
+      "correct_positions": 5,
+      "document": "logbook",
+      "exact_answer": false,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 2,
+      "output_sha256": "a86370a690c71fefb10afb592c83530289ebd586a96034f24210cc294ae93e63",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "475100",
+          "kind": "other_station",
+          "observed": "509424",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "241796",
+          "kind": "correct",
+          "observed": "241796",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "509424",
+          "kind": "other_station",
+          "observed": "777874",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "664816",
+          "kind": "correct",
+          "observed": "664816",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "492476",
+          "kind": "correct",
+          "observed": "492476",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "707697",
+          "kind": "correct",
+          "observed": "707697",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "284226",
+          "kind": "correct",
+          "observed": "284226",
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "777874",
+          "kind": "absent",
+          "observed": null,
+          "station": "Elm",
+          "zone": "middle"
+        }
+      ],
+      "split": "archive",
+      "tokens_sha256": "3fa2e8e7c11f6a649076be77f0f45024b82a491c91ed428d470313a50dc4945b",
+      "visible_ids": 48,
+      "well_formed": false
+    },
+    {
+      "arm": "original",
+      "correct_positions": 4,
+      "document": "logbook",
+      "exact_answer": false,
+      "extra_runs": 0,
+      "includes_labels": true,
+      "index": 3,
+      "output_sha256": "e24c8fddee3f92018dac4fecb5d61840b9626de10c501d8c7bc7b7c74dee3c82",
+      "reached_limit": true,
+      "slots": [
+        {
+          "expected": "475100",
+          "kind": "other_station",
+          "observed": "509424",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "241796",
+          "kind": "correct",
+          "observed": "241796",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "509424",
+          "kind": "correct",
+          "observed": "509424",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "664816",
+          "kind": "correct",
+          "observed": "664816",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "492476",
+          "kind": "correct",
+          "observed": "492476",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "707697",
+          "kind": "unfinished_prefix",
+          "observed": "70769",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "284226",
+          "kind": "absent",
+          "observed": null,
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "777874",
+          "kind": "absent",
+          "observed": null,
+          "station": "Elm",
+          "zone": "middle"
+        }
+      ],
+      "split": "archive",
+      "tokens_sha256": "5bd4d1c7e7a83f2dcc3cfe4741fa73fee05f85a591e92dbcfa0b64e335f3171e",
+      "visible_ids": 64,
+      "well_formed": false
+    },
+    {
+      "arm": "revised",
+      "correct_positions": 7,
+      "document": "dictionary",
+      "exact_answer": false,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 4,
+      "output_sha256": "c6f61cc32020c177d3ba88e046c0ccf5f208d7d58cbac2fd2ff206cdf14b76e8",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "746193",
+          "kind": "correct",
+          "observed": "746193",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "724414",
+          "kind": "correct",
+          "observed": "724414",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "858835",
+          "kind": "correct",
+          "observed": "858835",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "275722",
+          "kind": "correct",
+          "observed": "275722",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "634758",
+          "kind": "correct",
+          "observed": "634758",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "480594",
+          "kind": "correct",
+          "observed": "480594",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "195792",
+          "kind": "correct",
+          "observed": "195792",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "118057",
+          "kind": "absent",
+          "observed": null,
+          "station": "Birch",
+          "zone": "beginning"
+        }
+      ],
+      "split": "held_out",
+      "tokens_sha256": "e21ede5bffc7ac65f7f79d08599105bace5151bf4977f9001484a6e9616a5474",
+      "visible_ids": 48,
+      "well_formed": false
+    },
+    {
+      "arm": "original",
+      "correct_positions": 8,
+      "document": "dictionary",
+      "exact_answer": true,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 5,
+      "output_sha256": "da0566751dd98fc15d5e14aaa0fb430d2dc275a20f48a9cf692115af317f4fa8",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "746193",
+          "kind": "correct",
+          "observed": "746193",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "724414",
+          "kind": "correct",
+          "observed": "724414",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "858835",
+          "kind": "correct",
+          "observed": "858835",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "275722",
+          "kind": "correct",
+          "observed": "275722",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "634758",
+          "kind": "correct",
+          "observed": "634758",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "480594",
+          "kind": "correct",
+          "observed": "480594",
+          "station": "Alder",
+          "zone": "beginning"
+        },
+        {
+          "expected": "195792",
+          "kind": "correct",
+          "observed": "195792",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "118057",
+          "kind": "correct",
+          "observed": "118057",
+          "station": "Birch",
+          "zone": "beginning"
+        }
+      ],
+      "split": "held_out",
+      "tokens_sha256": "fe1356978389156cdc3affdb0732bff45bcbb24923d916d091ac87cc15aa4d89",
+      "visible_ids": 55,
+      "well_formed": true
+    },
+    {
+      "arm": "original",
+      "correct_positions": 8,
+      "document": "logbook",
+      "exact_answer": true,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 6,
+      "output_sha256": "54b02685deb91b5790953c6eda59a458d6a997c5dfa56011f3507e7df34c8afe",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "202733",
+          "kind": "correct",
+          "observed": "202733",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "732496",
+          "kind": "correct",
+          "observed": "732496",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "802140",
+          "kind": "correct",
+          "observed": "802140",
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "831868",
+          "kind": "correct",
+          "observed": "831868",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "717987",
+          "kind": "correct",
+          "observed": "717987",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "393508",
+          "kind": "correct",
+          "observed": "393508",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "449809",
+          "kind": "correct",
+          "observed": "449809",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "249143",
+          "kind": "correct",
+          "observed": "249143",
+          "station": "Alder",
+          "zone": "beginning"
+        }
+      ],
+      "split": "held_out",
+      "tokens_sha256": "b4b943b350050f481b69f66eb20c3f32e04661502ca03db9fe30bda5a7014685",
+      "visible_ids": 55,
+      "well_formed": true
+    },
+    {
+      "arm": "revised",
+      "correct_positions": 8,
+      "document": "logbook",
+      "exact_answer": true,
+      "extra_runs": 0,
+      "includes_labels": false,
+      "index": 7,
+      "output_sha256": "0b784f75ebd167232149c1211062956b91f83e2ce2d26950a02a7cd2269726c2",
+      "reached_limit": false,
+      "slots": [
+        {
+          "expected": "202733",
+          "kind": "correct",
+          "observed": "202733",
+          "station": "Pine",
+          "zone": "end"
+        },
+        {
+          "expected": "732496",
+          "kind": "correct",
+          "observed": "732496",
+          "station": "Maple",
+          "zone": "end"
+        },
+        {
+          "expected": "802140",
+          "kind": "correct",
+          "observed": "802140",
+          "station": "Birch",
+          "zone": "beginning"
+        },
+        {
+          "expected": "831868",
+          "kind": "correct",
+          "observed": "831868",
+          "station": "Elm",
+          "zone": "middle"
+        },
+        {
+          "expected": "717987",
+          "kind": "correct",
+          "observed": "717987",
+          "station": "Hazel",
+          "zone": "middle"
+        },
+        {
+          "expected": "393508",
+          "kind": "correct",
+          "observed": "393508",
+          "station": "Oak",
+          "zone": "end"
+        },
+        {
+          "expected": "449809",
+          "kind": "correct",
+          "observed": "449809",
+          "station": "Cedar",
+          "zone": "beginning"
+        },
+        {
+          "expected": "249143",
+          "kind": "correct",
+          "observed": "249143",
+          "station": "Alder",
+          "zone": "beginning"
+        }
+      ],
+      "split": "held_out",
+      "tokens_sha256": "b4df7db197689be7a72d186fbb1dd844046e7b3300f345c02f3e7fa8435a676c",
+      "visible_ids": 55,
+      "well_formed": true
+    }
+  ]
+}

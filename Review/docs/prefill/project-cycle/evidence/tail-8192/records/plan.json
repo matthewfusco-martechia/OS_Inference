@@ -1,0 +1,37 @@
+{
+  "builds": {
+    "8192": {
+      "current": {
+        "binary": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+        "build": "m5extended",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "gpu": {
+        "binary": "7e96ec05b46eab5808b2d926ed385caa35a9196932f6ec27849a5b5e53eccd54",
+        "build": "m5tails",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      }
+    }
+  },
+  "n": 8192,
+  "prior_probe": "7f878164c1acc51438b43ef30d992c16bd626ad4a96730ccdf3bd9be6b1a53d9",
+  "schedule": [
+    "dictionary-current-8192",
+    "dictionary-gpu-8192"
+  ],
+  "scripts": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "low_run.py": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921",
+    "memory_samples.py": "3eef41ad500ac8bc10c208355a12591db6d80dd5069f1b4567897c19cc0f905e",
+    "project_tail_run.py": "af90086b5fdaa65aa52107132ee567de60c7d0c1f36425bc469cdf253a21ff5d",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b",
+    "schedule_verify.py": "4e8bdddd30837b4cf1671dca4a2754893b6f521456f04dcfa2317cd2037ec91f"
+  },
+  "stage_sha256": "61b3c86100a6eeb5cb1867a23165c9a44eb7210f9c2ed2dc8c5c205b08510773"
+}

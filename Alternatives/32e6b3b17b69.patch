@@ -1,0 +1,87 @@
+diff --git a/Research/ProjectSession/AppleArchive.swift b/Research/ProjectSession/AppleArchive.swift
+index a5c5d852c80a64d41e4eaeb1acbebbdb7e4d41f3..2c17be4971dc4356e2fd5abd2adf51c51c4ef677 100644
+--- a/Research/ProjectSession/AppleArchive.swift
++++ b/Research/ProjectSession/AppleArchive.swift
+@@ -195,7 +195,8 @@ final class ProjectArchive: ProjectRecords {
+         try seal(data, index: next + chunk + 2)
+         next += 1
+     }
+-    func commit(revalidate: () throws -> Void = {}) throws {
++    // Require the host to supply the post-flush lease check at every call site.
++    func commit(revalidate: () throws -> Void) throws {
+         guard writer, !stopped, next == Self.layers * chunks, transferred == size else {
+             throw ArchiveError.incomplete
+         }
+diff --git a/Research/ProjectSession/ArchiveChecks.swift b/Research/ProjectSession/ArchiveChecks.swift
+index 55bbbf81eea8fef6432c14d4896fe83366bc8751..23437da4b69466527d17588ffdd83ae63098b771 100644
+--- a/Research/ProjectSession/ArchiveChecks.swift
++++ b/Research/ProjectSession/ArchiveChecks.swift
+@@ -111,7 +111,7 @@ private final class TestKeys: ArchiveKeys {
+         func store() throws {
+             let file = try connect(true)
+             try fill(file)
+-            try file.commit()
++            try file.commit(revalidate: {})
+         }
+         func restore() throws -> Int {
+             let file = try connect(false)
+@@ -248,7 +248,7 @@ private final class TestKeys: ArchiveKeys {
+             } catch ProjectAccessError.revoked {
+                 check("reauthorize after flush", !FileManager.default.fileExists(atPath: entry.path))
+             }
+-            rejects("cannot retry a revoked publication") { try writer.commit() }
++            rejects("cannot retry a revoked publication") { try writer.commit(revalidate: {}) }
+         }
+         try Data().write(to: scratch.appendingPathComponent(CheckpointLease.weights[1]))
+         rejects("empty model shard") { _ = try lease() }
+@@ -317,7 +317,7 @@ private final class TestKeys: ArchiveKeys {
+             let writer = try connect(true)
+             try writer.write(0, prompts[0], 0, data)
+             rejects("concurrent writer") { _ = try connect(true) }
+-            try writer.commit()
++            try writer.commit(revalidate: {})
+         }
+         check("retains prior version", try restore() == original.count)
+         try Data([1,2,3]).write(to: project.appendingPathComponent(".oscilla-prefix-v1.pending"))
+diff --git a/docs/prefill/project-verification/safety-replay.md b/docs/prefill/project-verification/safety-replay.md
+index 3c7903df817ceeb8fbadc5d46963a81f8cde39fd..be6af999c497895dd8704e5d70279e396890f283 100644
+--- a/docs/prefill/project-verification/safety-replay.md
++++ b/docs/prefill/project-verification/safety-replay.md
+@@ -1,5 +1,21 @@
+ # Rechecking project sessions after the lease change
+ 
++## Revoking a reader
++
++The host must reserve the authenticated project scope until erasure succeeds. Stop new turns, finish or cancel the active turn and call `forget(scope:remove:)` on its reader. The callback must delete the captured archive and its matching key. A wrong scope or a busy reader cannot enter. Once accepted, the operation revokes authorization and drops every in-memory branch before it attempts storage deletion.
++
++If the callback throws, keep the deletion identity and report the failure. Retry with the same scope and deletion target. Generation, reset, audit, restore and export stay unavailable on that reader. An additional call after successful erasure skips the callback, protecting a replacement created later under the same scope. The host must persist a pending deletion across a crash before admitting new reads. This pilot has no durable deletion queue.
++
++Deleting through `ProjectArchive.delete` requires its trusted directory lease. A missing parent raises an error and leaves the key alone. Re-establish a trusted directory and retry. Never interpret an inaccessible location as a successful deletion.
++
++## Cancelling work
++
++The host checks for cancellation before opening the archive or asking for a key, between hash blocks, during each record transfer and after flushing a pending file. Publication requires a second lease check after the flush. The optional parallel fingerprint propagates cancellation to the bounded reader tasks at 20 ms polling intervals. An ongoing system call still has to return. Once the file has been atomically replaced, a late cancellation cannot undo the replacement. A directory sync error at that point must be reported as durability unknown.
++
++Exercise both hash modes with the synthetic archive suite. The tests include cancellation during hashing, key retrieval and publication, preservation of the previous generation, and retry after failed key removal. The fixtures use disposable key providers. A signed app still has to test actual Keychain behavior.
++
++## Reproduction
++
+ Run `bash tests/project/check_safety.sh` on a development Mac. The test uses synthetic host metadata and the real KV admission planner. It checks scope bytes, changed inputs, revocation, cancellation and deferral. It never opens model weights or a Keychain item.
+ 
+ The default 2,560 MiB KV limit still applies. In the 32,704-token case, a partial hit on one 2,044-token chunk can retain a 30,720-row mapping. Generating 64 tokens takes a 31,232-row private allocation. With the 2,560-row chat reserve, the planner needs 2,835 MiB. Defer the turn. A separate fresh retry can fit after a full reset and a successful authorization check. A model change requires discarding the reader. Keep reset and forget available for cleanup.
+diff --git a/scripts/project/check.sh b/scripts/project/check.sh
+index 411208ed777938870922107b257cb6ebeca22d4d..a05374a505398befbcfd7f2c0b9b73c07b910be4 100644
+--- a/scripts/project/check.sh
++++ b/scripts/project/check.sh
+@@ -22,9 +22,9 @@ bash tests/project/check_safety.sh
+ bash scripts/project/archive_checks.sh serial >"$out/storage.json"
+ bash scripts/project/archive_checks.sh parallel >"$out/storage-parallel.json"
+ cmp "$out/storage.json" "$out/storage-parallel.json"
+-"$PYTHON" -I -B -S -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["passed"]==len(x["checks"]) and x["passed"]>=75; print("PASS",x["passed"],"offline storage checks")' "$out/storage.json"
++"$PYTHON" -I -B -S -c 'import json,sys; x=json.load(open(sys.argv[1])); assert x["passed"]==len(x["checks"]) and x["passed"]>=96; print("PASS",x["passed"],"offline storage checks")' "$out/storage.json"
+ "$PYTHON" -I -B -S tests/project/check_plans.py "$MLX_LM_CHECKOUT"
+-for suite in verify_test report_test chat_test; do
++for suite in verify_test report_test chat_test hash_study_test; do
+     "$PYTHON" -I -B "scripts/project/$suite.py" --tokenizer "$TOKENIZER"
+ done
+ "$PYTHON" -I -B scripts/project/milestone_test.py --tokenizer "$TOKENIZER"

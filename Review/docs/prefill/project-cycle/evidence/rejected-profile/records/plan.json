@@ -1,0 +1,54 @@
+{
+  "builds": {
+    "32704": {
+      "current": {
+        "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+        "build": "m5attnl",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      },
+      "gpu": {
+        "binary": "e3af8dc10d3be174ae37147010c6d19ad1807e96fbd2d8d2982610a6bfa220f1",
+        "build": "m5gpul",
+        "headers": {},
+        "settings": {
+          "OS_M5_UNIFIED": "resident-fused",
+          "OS_M5_UNIFIED_STRICT": "1"
+        }
+      }
+    },
+    "8192": {
+      "current": {
+        "binary": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+        "build": "m5extended",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "gpu": {
+        "binary": "7f878164c1acc51438b43ef30d992c16bd626ad4a96730ccdf3bd9be6b1a53d9",
+        "build": "m5gpus",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      }
+    }
+  },
+  "schedule": [
+    "dictionary-current-8192",
+    "dictionary-gpu-8192",
+    "dictionary-current-32704",
+    "dictionary-gpu-32704"
+  ],
+  "scripts": {
+    "low_run.py": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921",
+    "project_gpu_run.py": "3e6f2e173e624bc420d7791770e5b9a6643e24e3200369c39321ac7ca4a8b346",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b"
+  },
+  "stage_sha256": "6fc43aa897cf400cc5e92de4f89d935bd13e93ad185dc1d02119454e8f7e87ff"
+}

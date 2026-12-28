@@ -1,0 +1,302 @@
+{
+  "arithmetic": "Same resident converter, ordered QK, exp2, PV. Causal MLX BF16 oracle.",
+  "cases": [
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 10267,
+      "start": 2048,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 12315,
+      "start": 4096,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2047,
+      "n": 8192,
+      "seed": 14363,
+      "start": 6144,
+      "values": 10480640
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 34775,
+      "start": 2044,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 36819,
+      "start": 4088,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 38863,
+      "start": 6132,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 40907,
+      "start": 8176,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 42951,
+      "start": 10220,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 44995,
+      "start": 12264,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 47039,
+      "start": 14308,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 49083,
+      "start": 16352,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 51127,
+      "start": 18396,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 53171,
+      "start": 20440,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 55215,
+      "start": 22484,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 57259,
+      "start": 24528,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 59303,
+      "start": 26572,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 61347,
+      "start": 28616,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2043,
+      "n": 32704,
+      "seed": 63391,
+      "start": 30660,
+      "values": 10460160
+    }
+  ],
+  "clock": "completed host ns including conversion, attention, dispatch and synchronization",
+  "coverage": "18 raw shapes, every dense K/V word, 3 short selector declines and MLX fallbacks",
+  "device": "Apple M5 Pro",
+  "driver": "6dd77ec03fabd2570300a0e5c0d93441fa46eab87395481a2ffa950e05d963d1",
+  "executable": "34a1422cb25049efdb47353c4cb3623f26a61051a162a5da39024680185e8ff0",
+  "gate": {
+    "minimum_pct": 10,
+    "n": 32704,
+    "require_all_shapes_finite_and_bf16_exact": true,
+    "shapes": 15,
+    "statistic": "sum of 8-sample medians"
+  },
+  "host_timeout_s": 360,
+  "methods": [
+    "resident",
+    "adjacent"
+  ],
+  "objects": {
+    "Cmlx.o": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "ComplexModule.o": "330960ac9001d5a89ac99d034ac0666f8fda0f4f00a117aa78ff5d4630e8ec60",
+    "Crypto.o": "8d42d3f0b0c35589e93a3c553455aa2564db708dc284d140e727ffc43575b560",
+    "EventSource.o": "334c9b27eab4c0bab0fbc1b8e500165f9aef05e795a26a10f8bdf0ea489a309e",
+    "Hub.o": "f788155460513e3474af9871f84bd3cec6597b1c4e390b810c42b5eb78ffc10e",
+    "HuggingFace.o": "3d20d01d3c2b78666b582f921e54d9bb6b51cca84d6e545f3ea524897f5d3ed3",
+    "InternalCollectionsUtilities.o": "92ef7c06fe96ae86adf69e20f0407f6e6e16855253a13a2f760efc9831ce2cb6",
+    "Jinja.o": "74fda6c73a2d94b004d0710eee3c408b0a7ecdd866417994da3eeecaefe0dfa9",
+    "MLX.o": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLLM.o": "660b7781266ed32d3fd20e9c510995c1a31450fd961673ca1cb5288c550b1474",
+    "MLXLMCommon.o": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d",
+    "MLXNN.o": "00a13cbf02f6684cb1b659c388c8018c3b42f581b4b06b492b499e1bab45e823",
+    "MLXOptimizers.o": "09c5c996f372d665bb227cf340609f3a42dc09286378d9599d49ea359333daee",
+    "Numerics.o": "a93592e803de718bc497303224cc44635745b69e0cca30f301317d2652fb7b91",
+    "OrderedCollections.o": "5209dc841bcaafb4227d24502304c4314cd2cffab4b09cc9b9a8f68af608ffa6",
+    "OscillaCore.o": "8b7eb60995783a5ccab8eb1c256620840b16f05151b23e1763aaa95001ae84ae",
+    "OscillaEngine.o": "c54a0966f6bc1d2076eafce9d4fd27b1312e64321cfe07cbf58df1d5b86b00bd",
+    "OscillaKernels.o": "628727d61527fa5d4558d49d4b9cd0bd3584acfdfad3a7d7e4a567415eb2794a",
+    "RealModule.o": "86adcdd8f7e8110fbd14e3582e184d9a3e0d09e8dbfb04356d82d42428cb6a53",
+    "Tokenizers.o": "4db8e93373570227fa503d4ebe72bfd607f129fc9a9294129c9cdd967fb70935",
+    "_NumericsShims.o": "8669d9c8feffea0fda1138421db4a638eff1e6ecdad80b2192caee7ebc7fea8a",
+    "yyjson.o": "8445c05b65963e5af81cd7b748bebf8b4d850e1ee454b8a992ede966aab38836"
+  },
+  "pairs": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "permitted_swapouts": 0,
+  "phase": "full",
+  "power": "AC Power",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "scope": "Synthetic two adjacent query blocks, share complete history slabs only",
+  "stage": {
+    "generator": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b",
+    "group": [
+      32,
+      8,
+      1
+    ],
+    "methods": [
+      "resident",
+      "adjacent"
+    ],
+    "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+    "parent": "m5attnl",
+    "parent_inputs": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+    },
+    "rounds": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "schema": 1,
+    "scripts": {
+      "M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf",
+      "m5_next_barrier.py": "872d58ed90c298047bfd6470eeb6b8310c751a3cb8beee06b8c1be1a96c2191a",
+      "m5_next_verify.py": "8574f8774279ab12dc28b032f91751bdf0eff12d19d56204556de0fa9cba0331"
+    },
+    "shared_blocks": "floor(start/32)",
+    "shared_bytes": 16384,
+    "source": "c08a3289ee4edb9aacfdf0ef18e23a26a5fcea2d936610934fd9e52ce3522203",
+    "staged": {
+      "M5Adjacent.swift": "26066846a0a7ea4e884b428a796533f6a00ca8c5a17e39d05fa5838594eafb6c",
+      "M5AdjacentSource.swift": "ac3eed69a29f152e9ab9a636524a5d3cd4a6e1ef982607f34f6bde7093a4a630",
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextBench.swift": "f8eb14944d18bd60ceb89eea397477f1e2bba0f47d682ea37f51fb8e9d4133a0",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+      "build.sh": "0b49df3eb321d88ac40778077bf9685a508674a2477f0dcdf8e76855c60287d2"
+    },
+    "suffix": "uniform pair limit and per-tile mask",
+    "tiles": 2
+  },
+  "stage_sha256": "92a38c742dc3acc9f6f96e49044de9d0ee83110b7829be8d83ab8f8ca117d689"
+}

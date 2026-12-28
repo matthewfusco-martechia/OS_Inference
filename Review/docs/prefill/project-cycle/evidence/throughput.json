@@ -1,0 +1,270 @@
+{
+  "scope": "Fresh M5 Pro Qwen3-14B. Count useful projection and causal QK/PV multiply-adds only. One multiply-add counts as two operations. No counts for padding, unpacking, softmax, activation, cache, normalization, layer 39 or the final single token. Their times remain in the measured requests. Long gate/up includes fused activation in the same command.",
+  "units": "Useful TOP/s means 1e12 counted operations per second. Neither GPU peak, utilization nor memory bandwidth is inferred. Timings are command intervals and may include other work.",
+  "sensitivity": "Scale measured interval unions by clean TTFT / profiled TTFT. Hold the remainder fixed. Assign all overlap with unrelated commands first to selected work, then to fixed time. Null denotes no finite solution. Percentiles use nearest ranks across the 39 equal-work layers within one run. These are scenarios, not confidence bounds.",
+  "target": "Each target is 40% of the pinned earlier original mean. Current clean trials and target baselines differ in power and workload. This is a planning comparison.",
+  "lengths": {
+    "8192": {
+      "n": 8192,
+      "plan_sha256": "bb3cf762c172cf3fca4bb3e0c5b80fbf47c78a351577ed1bc2383c534fcd3ef4",
+      "metal_sha256": "cbe71362e78b5027d2900c8fb8f16ce2ac741eb7fce25b5cbacbfb11f78bbfcf",
+      "power": "AC Power",
+      "measured_multirow_tokens": 8191,
+      "measured_layers": 39,
+      "head_query_key_pairs": 52338524160,
+      "useful_ops": {
+        "qkv": 23447658823680,
+        "attention": 26797324369920,
+        "output": 16748327731200,
+        "gateUp": 113888628572160,
+        "down": 56944314286080
+      },
+      "clean_s": 8.395052792,
+      "profile_s": 8.6466505,
+      "clean_to_profile_ratio": 0.9709022923963446,
+      "command_sum_s": 8.631916709,
+      "command_union_s": 8.529632125,
+      "overlap_s": 0.102284584,
+      "frozen_goal_s": 3.618446175,
+      "gap_s": 4.776606617,
+      "clean_whole_request_useful_tops": 28.329333915526377,
+      "target_whole_request_minimum_useful_tops": 65.72607198807924,
+      "largest_single_stage": "gateUp",
+      "largest_scaled_stage_s": 3.713773966666966,
+      "any_single_stage_can_close_gap_at_zero_cost": false,
+      "groups": {
+        "projections": {
+          "useful_ops": 211028929413120,
+          "command_union_s": 7.092476499,
+          "shared_with_other_commands_s": 0.100874001,
+          "measured_union_useful_tops": 29.753913099729537,
+          "layer_useful_tops": {
+            "p10": 29.33993634169738,
+            "p50": 29.793271954987972,
+            "p90": 30.192473203515437
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 6.8861016916463,
+            "zero_cost_floor_s": 1.5089511003536993,
+            "doubled_rate_s": 4.95200194617685,
+            "required_speedup": 3.264336463454836,
+            "required_useful_tops": 100.03764974350712
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 6.788162892832209,
+            "zero_cost_floor_s": 1.6068898991677907,
+            "doubled_rate_s": 5.0009713455838956,
+            "required_speedup": 3.3745826424984555,
+            "required_useful_tops": 104.90829013760222
+          }
+        },
+        "causal_attention": {
+          "useful_ops": 26797324369920,
+          "command_union_s": 1.122525333,
+          "shared_with_other_commands_s": 0.000567,
+          "measured_union_useful_tops": 23.872356001358945,
+          "layer_useful_tops": {
+            "p10": 23.12917309954489,
+            "p50": 24.085455331284216,
+            "p90": 24.69682286138372
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 1.0898624190826702,
+            "zero_cost_floor_s": 7.3051903729173295,
+            "doubled_rate_s": 7.850121582458665,
+            "required_speedup": null,
+            "required_useful_tops": null
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 1.0893119174828814,
+            "zero_cost_floor_s": 7.305740874517118,
+            "doubled_rate_s": 7.850396833258559,
+            "required_speedup": null,
+            "required_useful_tops": null
+          }
+        },
+        "combined": {
+          "useful_ops": 237826253783040,
+          "command_union_s": 8.214434832,
+          "shared_with_other_commands_s": 0.100307001,
+          "measured_union_useful_tops": 28.952235746830503,
+          "layer_useful_tops": {
+            "p10": 28.395275841480903,
+            "p50": 29.015258585873262,
+            "p90": 29.35497868242318
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 7.975413609129182,
+            "zero_cost_floor_s": 0.41963918287081725,
+            "doubled_rate_s": 4.407345987435408,
+            "required_speedup": 2.4932462723612487,
+            "required_useful_tops": 74.34842251133715
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 7.878025311914879,
+            "zero_cost_floor_s": 0.5170274800851207,
+            "doubled_rate_s": 4.45604013604256,
+            "required_speedup": 2.5401360109267985,
+            "required_useful_tops": 76.68305287931055
+          }
+        },
+        "feed_forward": {
+          "useful_ops": 170832942858240,
+          "command_union_s": 5.864848706,
+          "shared_with_other_commands_s": 0.077932667,
+          "measured_union_useful_tops": 29.128277884384353,
+          "layer_useful_tops": {
+            "p10": 28.71439470564508,
+            "p50": 29.15042225952454,
+            "p90": 29.494006293369022
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 5.694195053213136,
+            "zero_cost_floor_s": 2.7008577387868637,
+            "doubled_rate_s": 5.547955265393432,
+            "required_speedup": 6.205608994717645,
+            "required_useful_tops": 186.17599799237135
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 5.618530048170275,
+            "zero_cost_floor_s": 2.776522743829725,
+            "doubled_rate_s": 5.585787767914862,
+            "required_speedup": 6.673445399138623,
+            "required_useful_tops": 202.90793263798574
+          }
+        }
+      }
+    },
+    "32704": {
+      "n": 32704,
+      "plan_sha256": "d3e1f75bda07615f069bf31442c5636c3217a649a78bd83050f6bf6338c6bc41",
+      "metal_sha256": "bf67af6f0b51126d654165b5af3e5135bde618fa340bb93788d71370941fadd0",
+      "power": "AC Power",
+      "measured_multirow_tokens": 32703,
+      "measured_layers": 39,
+      "head_query_key_pairs": 834224751360,
+      "useful_ops": {
+        "qkv": 93616015933440,
+        "attention": 427123072696320,
+        "output": 66868582809600,
+        "gateUp": 454706363105280,
+        "down": 227353181552640
+      },
+      "clean_s": 46.975356,
+      "profile_s": 44.964903208,
+      "clean_to_profile_ratio": 1.0447116005721169,
+      "command_sum_s": 45.811416598,
+      "command_union_s": 44.79280022,
+      "overlap_s": 1.018616378,
+      "frozen_goal_s": 19.539422200000004,
+      "gap_s": 27.435933799999994,
+      "clean_whole_request_useful_tops": 27.028368153235075,
+      "target_whole_request_minimum_useful_tops": 64.97977284595855,
+      "largest_single_stage": "attention",
+      "largest_scaled_stage_s": 16.784742875669632,
+      "any_single_stage_can_close_gap_at_zero_cost": false,
+      "groups": {
+        "projections": {
+          "useful_ops": 842544143400960,
+          "command_union_s": 27.613909528,
+          "shared_with_other_commands_s": 0.578333793,
+          "measured_union_useful_tops": 30.51158484265459,
+          "layer_useful_tops": {
+            "p10": 30.41832609445411,
+            "p50": 30.510665891180565,
+            "p90": 30.657698694320985
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 28.84857162105051,
+            "zero_cost_floor_s": 18.126784378949488,
+            "doubled_rate_s": 32.55107018947474,
+            "required_speedup": 20.421774917223367,
+            "required_useful_tops": 596.4332335194006
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 28.244379598500533,
+            "zero_cost_floor_s": 18.730976401499465,
+            "doubled_rate_s": 32.85316620074973,
+            "required_speedup": 34.936639723883346,
+            "required_useful_tops": 1042.1776511964865
+          }
+        },
+        "causal_attention": {
+          "useful_ops": 427123072696320,
+          "command_union_s": 16.066388912,
+          "shared_with_other_commands_s": 0.348493709,
+          "measured_union_useful_tops": 26.584883201557595,
+          "layer_useful_tops": {
+            "p10": 26.557274536504618,
+            "p50": 26.675668831741728,
+            "p90": 26.752777484000838
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 16.784742875669632,
+            "zero_cost_floor_s": 30.190613124330365,
+            "doubled_rate_s": 38.58298456216518,
+            "required_speedup": null,
+            "required_useful_tops": null
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 16.420667455150927,
+            "zero_cost_floor_s": 30.55468854484907,
+            "doubled_rate_s": 38.76502227242453,
+            "required_speedup": null,
+            "required_useful_tops": null
+          }
+        },
+        "combined": {
+          "useful_ops": 1269667216097280,
+          "command_union_s": 43.68029844,
+          "shared_with_other_commands_s": 0.926827502,
+          "measured_union_useful_tops": 29.067274296244026,
+          "layer_useful_tops": {
+            "p10": 29.014059256368707,
+            "p50": 29.11631968174036,
+            "p90": 29.16986257756845
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 45.63331449672014,
+            "zero_cost_floor_s": 1.3420415032798587,
+            "doubled_rate_s": 24.15869875163993,
+            "required_speedup": 2.5076858728874636,
+            "required_useful_tops": 69.77197637713444
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 44.66504705365146,
+            "zero_cost_floor_s": 2.3103089463485347,
+            "doubled_rate_s": 24.642832473174266,
+            "required_speedup": 2.592417055717324,
+            "required_useful_tops": 73.69312612929699
+          }
+        },
+        "feed_forward": {
+          "useful_ops": 682059544657920,
+          "command_union_s": 22.37270045,
+          "shared_with_other_commands_s": 0.550105667,
+          "measured_union_useful_tops": 30.486241309234533,
+          "layer_useful_tops": {
+            "p10": 30.377064407800244,
+            "p50": 30.506492798774243,
+            "p90": 30.611427139378936
+          },
+          "overlap_assigned_to_selected": {
+            "scaled_selected_s": 23.373019696240018,
+            "zero_cost_floor_s": 23.60233630375998,
+            "doubled_rate_s": 35.28884615187999,
+            "required_speedup": null,
+            "required_useful_tops": null
+          },
+          "overlap_assigned_to_fixed": {
+            "scaled_selected_s": 22.79831792438466,
+            "zero_cost_floor_s": 24.17703807561534,
+            "doubled_rate_s": 35.57619703780767,
+            "required_speedup": null,
+            "required_useful_tops": null
+          }
+        }
+      }
+    }
+  }
+}

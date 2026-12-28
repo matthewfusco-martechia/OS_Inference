@@ -1,0 +1,854 @@
+{
+  "binary_sha256": "d0726859448912768d69d0ef08898a1ac26ca5512da603f725403250d0235ada",
+  "driver_sha256": "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e",
+  "evidence_sha256": "036a2df5fcd145adfb2ffe982b7dee2a6de56cd51b590fb2a1f044fe41109923",
+  "files": {
+    "8192-controls/8192-controls-00.trace.json": "326c4e4ab750f0487679173d2af81e2356076204011d8dbf497ce8a17f4d267e",
+    "8192-controls/8192-controls-01.trace.json": "91d344696d003cdd804dc314ae8d295e6880da89e44c7dd57f48d03b947292df",
+    "8192-controls/8192-controls-02.trace.json": "136b6f614bc4fa7dbd8c86f183b725404c678f34d233610b2782b1c666cd2698",
+    "8192-controls/8192-controls-03.trace.json": "df790ff7681777ef04ee2d6b483dbbc45f5f2c5c3a3dc5cb9cb8a25f2f7719d6",
+    "8192-controls/plan.json": "e20a92cde67dfd3c80c72245ac2a32631acfa5acd4bafb253e9ecbfdda285b3d",
+    "8192-controls/results.jsonl": "077b9bfa09a9cb70baef427d1ac725e59447d60a5cc9464dfa1cb4e08e989b56",
+    "8192-restart/8192-restart-00.trace.json": "b9f7be20ad15aede6fa8487f7b21ac5a9ac3e2699ab9ebdf850c809d346fa70b",
+    "8192-restart/8192-restart-01.trace.json": "91ce3efd379b551344f08a3b9468f0a7415ec50a78ab499d885ba59a2e45715c",
+    "8192-restart/8192-restart-02.trace.json": "d15fd7bf041b265e8cb28546b3defeb3e519ee52cc83c93f076f45a2e560f7f8",
+    "8192-restart/8192-restart-03.trace.json": "cf66b26ad145a132f7cf188550d07f5f52dc43799415595a2d132bbfe8e06eee",
+    "8192-restart/8192-restart-04.trace.json": "6950d80c31f6e9adc2aabd0fb60501dc62a60095848fc8c1ea18be70a2871fe3",
+    "8192-restart/plan.json": "ca4dee10d6acf3c39990b127a3f561e34c10fb5c1ba567b51c67c611415bca30",
+    "8192-restart/results.jsonl": "6193863051052bd494d4a0a0e0a58ce03e84916180f67f99bcb48d166a633693"
+  },
+  "lengths": {
+    "32704": {
+      "cancelled": 0,
+      "comparisons": 0,
+      "complete_requests": 0,
+      "expected_ids": 0,
+      "failures": [],
+      "fresh_cases": 0,
+      "fresh_quality": {},
+      "matched_ids": 0,
+      "matching_caches": 0,
+      "missed_polls": 0,
+      "missing_fresh": [],
+      "missing_memory": [],
+      "other_missed_polls": 0,
+      "pending_phases": [
+        "controls",
+        "agents",
+        "reverse",
+        "cancel",
+        "restart",
+        "repeat",
+        "edits",
+        "miss",
+        "isolation",
+        "short"
+      ],
+      "phase_memory": {},
+      "phases": {},
+      "possible_exit_polls": 0,
+      "power": [],
+      "process_count": 0,
+      "restart_comparisons": {},
+      "sampled_below_12_gib": null,
+      "sampled_peak_bytes": null,
+      "samples": 0,
+      "session_comparisons": {},
+      "single_power_source": null,
+      "status": "pending"
+    },
+    "8192": {
+      "cancelled": 0,
+      "comparisons": 4,
+      "complete_requests": 9,
+      "expected_ids": 256,
+      "failures": [],
+      "fresh_cases": 5,
+      "fresh_quality": {
+        "agent_a": {
+          "correct": {
+            "early": true,
+            "late": true,
+            "middle": true,
+            "private": true
+          },
+          "exact": true,
+          "foreign_anywhere": [],
+          "foreign_visible": [],
+          "limit_without_answer": false,
+          "malformed_runs": 0,
+          "stopped": true,
+          "visible": true
+        },
+        "agent_b": {
+          "correct": {
+            "early": true,
+            "late": true,
+            "middle": true,
+            "private": true
+          },
+          "exact": true,
+          "foreign_anywhere": [],
+          "foreign_visible": [],
+          "limit_without_answer": false,
+          "malformed_runs": 0,
+          "stopped": true,
+          "visible": true
+        },
+        "baseline": {
+          "correct": {
+            "early": true,
+            "late": true,
+            "middle": true,
+            "private": true
+          },
+          "exact": true,
+          "foreign_anywhere": [],
+          "foreign_visible": [],
+          "limit_without_answer": false,
+          "malformed_runs": 0,
+          "stopped": true,
+          "visible": true
+        },
+        "chat": {
+          "correct": {
+            "early": true,
+            "late": true,
+            "middle": true,
+            "private": true
+          },
+          "exact": true,
+          "foreign_anywhere": [],
+          "foreign_visible": [],
+          "limit_without_answer": false,
+          "malformed_runs": 0,
+          "stopped": true,
+          "visible": true
+        },
+        "edit_at": {
+          "correct": {
+            "early": true,
+            "late": true,
+            "middle": true,
+            "private": true
+          },
+          "exact": true,
+          "foreign_anywhere": [],
+          "foreign_visible": [],
+          "limit_without_answer": false,
+          "malformed_runs": 0,
+          "stopped": true,
+          "visible": true
+        }
+      },
+      "matched_ids": 256,
+      "matching_caches": 4,
+      "missed_polls": 1,
+      "missing_fresh": [],
+      "missing_memory": [],
+      "other_missed_polls": 0,
+      "pending_phases": [
+        "agents",
+        "reverse",
+        "cancel",
+        "repeat",
+        "edits",
+        "miss",
+        "isolation",
+        "short"
+      ],
+      "phase_memory": {
+        "controls": {
+          "missed_polls": 0,
+          "missing_memory": [],
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 10201908400,
+          "samples": 62
+        },
+        "restart": {
+          "missed_polls": 1,
+          "missing_memory": [],
+          "other_missed_polls": 0,
+          "possible_exit_polls": 1,
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 10193437728,
+          "samples": 66
+        }
+      },
+      "phases": {
+        "controls": [
+          {
+            "command": [
+              "fresh",
+              "baseline"
+            ],
+            "elapsed_s": 13.978922833,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 448266240,
+                "cache_bytes": 380390400,
+                "cache_sha256": "e938a029bcac7bae2f9808e5c586fbab5468f00e8993485c6f5bffa1e0e2f2ab",
+                "cancelled": false,
+                "case": "baseline",
+                "entry_from_spawn_s": 0.42048616600000005,
+                "initialize_s": 0.9272471250000001,
+                "length": 8192,
+                "peak_mlx_bytes": 9640897178,
+                "predictions": 64,
+                "prepare_s": 0.001394917,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 1.350228208,
+                "reused": 0,
+                "route": "fresh",
+                "run": "8192-controls-00-0",
+                "sequence": 0,
+                "since_entry_s": 13.469323334,
+                "spawn_visible_s": 11.523086000000001,
+                "total_s": 12.416848583,
+                "ttft_s": 10.17279025,
+                "visible_s": 10.172857792,
+                "wall_s": 12.539581042
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 10194257072,
+            "samples": 17,
+            "swapouts": 0,
+            "wall_s": 13.978901863098145
+          },
+          {
+            "command": [
+              "fresh",
+              "agent_a"
+            ],
+            "elapsed_s": 11.935579625,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 448266240,
+                "cache_bytes": 380390400,
+                "cache_sha256": "1b2ad6ca328f225a0c912fe76725d318c91b8e3c4dff54f84b752c8fdde39348",
+                "cancelled": false,
+                "case": "agent_a",
+                "entry_from_spawn_s": 0.008933667000000001,
+                "initialize_s": 0.135428916,
+                "length": 8192,
+                "peak_mlx_bytes": 9640897178,
+                "predictions": 64,
+                "prepare_s": 0.001349542,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.146181209,
+                "reused": 0,
+                "route": "fresh",
+                "run": "8192-controls-01-0",
+                "sequence": 0,
+                "since_entry_s": 11.857730333000001,
+                "spawn_visible_s": 9.512793167,
+                "total_s": 11.591258416,
+                "ttft_s": 9.366556291,
+                "visible_s": 9.366611958,
+                "wall_s": 11.720482500000001
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 10193486976,
+            "samples": 15,
+            "swapouts": 0,
+            "wall_s": 11.935562133789062
+          },
+          {
+            "command": [
+              "fresh",
+              "agent_b"
+            ],
+            "elapsed_s": 12.047294541000001,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 448266240,
+                "cache_bytes": 380390400,
+                "cache_sha256": "2cb01dcb0e6e11a3a9ba70f167726087fb832236e007394266ef8c8f443b567c",
+                "cancelled": false,
+                "case": "agent_b",
+                "entry_from_spawn_s": 0.009264791000000001,
+                "initialize_s": 0.139087959,
+                "length": 8192,
+                "peak_mlx_bytes": 9640897178,
+                "predictions": 64,
+                "prepare_s": 0.0034612090000000002,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.15233216600000002,
+                "reused": 0,
+                "route": "fresh",
+                "run": "8192-controls-02-0",
+                "sequence": 0,
+                "since_entry_s": 11.937780042,
+                "spawn_visible_s": 9.538207291,
+                "total_s": 11.665783292,
+                "ttft_s": 9.385812125000001,
+                "visible_s": 9.385875125,
+                "wall_s": 11.794712334000002
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 10201760872,
+            "samples": 15,
+            "swapouts": 0,
+            "wall_s": 12.047274827957153
+          },
+          {
+            "command": [
+              "fresh",
+              "chat"
+            ],
+            "elapsed_s": 12.215318791000001,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 448266240,
+                "cache_bytes": 380390400,
+                "cache_sha256": "723c57bfb6dee3233d9c9c122b8f12277d4fe9b10afe722b24cbd839e2686e0a",
+                "cancelled": false,
+                "case": "chat",
+                "entry_from_spawn_s": 0.009597625,
+                "initialize_s": 0.14787945800000002,
+                "length": 8192,
+                "peak_mlx_bytes": 9640897178,
+                "predictions": 64,
+                "prepare_s": 0.003392041,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.161442041,
+                "reused": 0,
+                "route": "fresh",
+                "run": "8192-controls-03-0",
+                "sequence": 0,
+                "since_entry_s": 12.124531875,
+                "spawn_visible_s": 9.647626041,
+                "total_s": 11.843445709000001,
+                "ttft_s": 9.486125000000001,
+                "visible_s": 9.486184,
+                "wall_s": 11.972687292000002
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 10201908400,
+            "samples": 15,
+            "swapouts": 0,
+            "wall_s": 12.215301275253296
+          }
+        ],
+        "restart": [
+          {
+            "command": [
+              "save",
+              "baseline"
+            ],
+            "elapsed_s": 14.880405792000001,
+            "missed_polls": 1,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 1,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 401080320,
+                "archive_write_bytes": 283119112,
+                "cache_bytes": 380390400,
+                "cache_match": true,
+                "cache_sha256": "e938a029bcac7bae2f9808e5c586fbab5468f00e8993485c6f5bffa1e0e2f2ab",
+                "cancelled": false,
+                "case": "baseline",
+                "current_private_bytes": 97274880,
+                "entry_from_spawn_s": 0.008856417,
+                "fingerprint_s": 2.826485291,
+                "fresh_run": "8192-controls-00-0",
+                "fresh_spawn_visible_saved_s": 1.9156881660000007,
+                "fresh_ttft_saved_s": 0.7563588750000001,
+                "initialize_s": 0.180327166,
+                "length": 8192,
+                "matched_ids": 64,
+                "peak_mlx_bytes": 9501272168,
+                "predictions": 64,
+                "prefix_used": 6144,
+                "prepare_s": 0.0011501670000000001,
+                "private_bytes": 97274880,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.19089412500000003,
+                "reused": 0,
+                "route": "shared",
+                "run": "8192-restart-00-0",
+                "sequence": 0,
+                "shared_bytes": 283115520,
+                "shared_tokens": 6144,
+                "since_entry_s": 14.843173833000002,
+                "spawn_visible_s": 9.607397834,
+                "total_s": 11.655415542,
+                "ttft_s": 9.416431375,
+                "visible_s": 9.416503709,
+                "wall_s": 14.661136042,
+                "write_s": 0.056714459
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 9797518296,
+            "samples": 18,
+            "swapouts": 0,
+            "wall_s": 14.880382061004639
+          },
+          {
+            "command": [
+              "restored",
+              "baseline"
+            ],
+            "elapsed_s": 8.069703833,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 401080320,
+                "archive_read_bytes": 283119112,
+                "cache_bytes": 380390400,
+                "cache_match": true,
+                "cache_sha256": "e938a029bcac7bae2f9808e5c586fbab5468f00e8993485c6f5bffa1e0e2f2ab",
+                "cancelled": false,
+                "case": "baseline",
+                "current_private_bytes": 97274880,
+                "entry_from_spawn_s": 0.009238958,
+                "fingerprint_s": 2.808560125,
+                "fresh_run": "8192-controls-00-0",
+                "fresh_spawn_visible_saved_s": 5.8640194580000005,
+                "fresh_ttft_saved_s": 4.6635909589999995,
+                "initialize_s": 0.13888883300000002,
+                "length": 8192,
+                "matched_ids": 64,
+                "peak_mlx_bytes": 9501272168,
+                "predictions": 64,
+                "prefix_used": 6144,
+                "prepare_s": 0.001158334,
+                "private_bytes": 97274880,
+                "processed": 2048,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.149811667,
+                "restore_s": 0.057831917000000004,
+                "restored_tokens": 6144,
+                "reused": 6144,
+                "route": "restored",
+                "run": "8192-restart-01-0",
+                "sequence": 0,
+                "shared_bytes": 283115520,
+                "shared_tokens": 6144,
+                "since_entry_s": 8.006887334,
+                "spawn_visible_s": 5.659066542000001,
+                "total_s": 7.743142250000001,
+                "ttft_s": 5.509199291000001,
+                "visible_s": 5.509254875000001,
+                "wall_s": 7.866314541
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 9717826784,
+            "samples": 10,
+            "swapouts": 0,
+            "wall_s": 8.069691896438599
+          },
+          {
+            "command": [
+              "restored",
+              "agent_a"
+            ],
+            "elapsed_s": 8.070510708,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 401080320,
+                "archive_read_bytes": 283119112,
+                "cache_bytes": 380390400,
+                "cache_match": true,
+                "cache_sha256": "1b2ad6ca328f225a0c912fe76725d318c91b8e3c4dff54f84b752c8fdde39348",
+                "cancelled": false,
+                "case": "agent_a",
+                "current_private_bytes": 97274880,
+                "entry_from_spawn_s": 0.008951542,
+                "fingerprint_s": 2.8098395000000003,
+                "fresh_run": "8192-controls-01-0",
+                "fresh_spawn_visible_saved_s": 3.850146999999999,
+                "fresh_ttft_saved_s": 3.853754124,
+                "initialize_s": 0.13912670800000002,
+                "length": 8192,
+                "matched_ids": 64,
+                "peak_mlx_bytes": 9501272168,
+                "predictions": 64,
+                "prefix_used": 6144,
+                "prepare_s": 0.001170084,
+                "private_bytes": 97274880,
+                "processed": 2048,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.14978433300000002,
+                "restore_s": 0.057606166,
+                "restored_tokens": 6144,
+                "reused": 6144,
+                "route": "restored",
+                "run": "8192-restart-02-0",
+                "sequence": 0,
+                "shared_bytes": 283115520,
+                "shared_tokens": 6144,
+                "since_entry_s": 8.002666041000001,
+                "spawn_visible_s": 5.662646167000001,
+                "total_s": 7.739658459,
+                "ttft_s": 5.512802167,
+                "visible_s": 5.512861834000001,
+                "wall_s": 7.861833042000001
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 9709569296,
+            "samples": 10,
+            "swapouts": 0,
+            "wall_s": 8.070898056030273
+          },
+          {
+            "command": [
+              "restored",
+              "edit_at"
+            ],
+            "elapsed_s": 10.416834375,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 495452160,
+                "archive_read_bytes": 188746152,
+                "cache_bytes": 380390400,
+                "cache_match": true,
+                "cache_sha256": "0adf4d03e311f7618a6e5acae5cfdce25528cf09df3ebf7eb1b39498b82ce33d",
+                "cancelled": false,
+                "case": "edit_at",
+                "current_private_bytes": 191646720,
+                "entry_from_spawn_s": 0.009088208,
+                "fingerprint_s": 2.809224833,
+                "fresh_run": "8192-restart-04-0",
+                "fresh_spawn_visible_saved_s": 1.8512024580000004,
+                "fresh_ttft_saved_s": 1.8550387500000003,
+                "initialize_s": 0.14063783300000002,
+                "length": 8192,
+                "matched_ids": 64,
+                "peak_mlx_bytes": 9598593656,
+                "predictions": 64,
+                "prefix_used": 4096,
+                "prepare_s": 0.003521625,
+                "private_bytes": 191646720,
+                "processed": 4096,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.153788,
+                "restore_s": 0.039798958,
+                "restored_tokens": 4096,
+                "reused": 4096,
+                "route": "restored",
+                "run": "8192-restart-03-0",
+                "sequence": 0,
+                "shared_bytes": 188743680,
+                "shared_tokens": 4096,
+                "since_entry_s": 10.353002875000001,
+                "spawn_visible_s": 7.997140875,
+                "total_s": 10.081216333,
+                "ttft_s": 7.843295375,
+                "visible_s": 7.843352875000001,
+                "wall_s": 10.208302833000001
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 9723217096,
+            "samples": 13,
+            "swapouts": 0,
+            "wall_s": 10.419142961502075
+          },
+          {
+            "command": [
+              "fresh",
+              "edit_at"
+            ],
+            "elapsed_s": 12.289717375,
+            "missed_polls": 0,
+            "other_missed_polls": 0,
+            "possible_exit_polls": 0,
+            "power": "AC Power",
+            "requests": [
+              {
+                "allocated_bytes": 448266240,
+                "cache_bytes": 380390400,
+                "cache_sha256": "0adf4d03e311f7618a6e5acae5cfdce25528cf09df3ebf7eb1b39498b82ce33d",
+                "cancelled": false,
+                "case": "edit_at",
+                "entry_from_spawn_s": 0.008956125,
+                "initialize_s": 0.13929350000000001,
+                "length": 8192,
+                "peak_mlx_bytes": 9640897178,
+                "predictions": 64,
+                "prepare_s": 0.001186292,
+                "processed": 8192,
+                "quality": {
+                  "correct": {
+                    "early": true,
+                    "late": true,
+                    "middle": true,
+                    "private": true
+                  },
+                  "exact": true,
+                  "foreign_anywhere": [],
+                  "foreign_visible": [],
+                  "limit_without_answer": false,
+                  "malformed_runs": 0,
+                  "stopped": true,
+                  "visible": true
+                },
+                "reason": "",
+                "request_from_spawn_s": 0.149945667,
+                "reused": 0,
+                "route": "fresh",
+                "run": "8192-restart-04-0",
+                "sequence": 0,
+                "since_entry_s": 12.190195917,
+                "spawn_visible_s": 9.848343333,
+                "total_s": 11.919509833000001,
+                "ttft_s": 9.698334125,
+                "visible_s": 9.698397666,
+                "wall_s": 12.049206083000001
+              }
+            ],
+            "sampled_below_12_gib": true,
+            "sampled_peak_bytes": 10193437728,
+            "samples": 15,
+            "swapouts": 0,
+            "wall_s": 12.291028022766113
+          }
+        ]
+      },
+      "possible_exit_polls": 1,
+      "power": [
+        "AC Power"
+      ],
+      "process_count": 9,
+      "restart_comparisons": {
+        "restart": [
+          {
+            "case": "baseline",
+            "elapsed_s": 14.880405792000001,
+            "fresh_run": "8192-controls-00-0",
+            "fresh_saved_s": 1.9156881660000007,
+            "fresh_spawn_visible_s": 11.523086000000001,
+            "operation": "save",
+            "power": "AC Power",
+            "reason": "",
+            "reused": 0,
+            "route": "shared",
+            "save_to_restore_saved_s": null,
+            "spawn_visible_s": 9.607397834
+          },
+          {
+            "case": "baseline",
+            "elapsed_s": 8.069703833,
+            "fresh_run": "8192-controls-00-0",
+            "fresh_saved_s": 5.8640194580000005,
+            "fresh_spawn_visible_s": 11.523086000000001,
+            "operation": "restored",
+            "power": "AC Power",
+            "reason": "",
+            "reused": 6144,
+            "route": "restored",
+            "save_to_restore_saved_s": 3.9483312919999998,
+            "spawn_visible_s": 5.659066542000001
+          },
+          {
+            "case": "agent_a",
+            "elapsed_s": 8.070510708,
+            "fresh_run": "8192-controls-01-0",
+            "fresh_saved_s": 3.850146999999999,
+            "fresh_spawn_visible_s": 9.512793167,
+            "operation": "restored",
+            "power": "AC Power",
+            "reason": "",
+            "reused": 6144,
+            "route": "restored",
+            "save_to_restore_saved_s": null,
+            "spawn_visible_s": 5.662646167000001
+          },
+          {
+            "case": "edit_at",
+            "elapsed_s": 10.416834375,
+            "fresh_run": "8192-restart-04-0",
+            "fresh_saved_s": 1.8512024580000004,
+            "fresh_spawn_visible_s": 9.848343333,
+            "operation": "restored",
+            "power": "AC Power",
+            "reason": "",
+            "reused": 4096,
+            "route": "restored",
+            "save_to_restore_saved_s": null,
+            "spawn_visible_s": 7.997140875
+          }
+        ]
+      },
+      "sampled_below_12_gib": true,
+      "sampled_peak_bytes": 10201908400,
+      "samples": 128,
+      "session_comparisons": {},
+      "single_power_source": true,
+      "status": "diagnostic_subset"
+    }
+  },
+  "manifest_sha256": "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7",
+  "platform": {
+    "device": "Apple M5 Pro",
+    "os": "27.2",
+    "ram": 51539607552
+  },
+  "release_qualified": false,
+  "scope": "Classic phases only. Diagnostics cannot qualify a release. Requested inputs are frozen and fresh controls use the same probe. Missing controls contribute no parity credit. Session timings cover serialized requests. Only the first request measures time since spawn. Restores include fingerprinting and may use warm files. Lifecycle times include audits. Peak resident memory is estimated per sample. Terminal poll misses may reflect process exit. Private ticket checks cannot prove general isolation or device key management.",
+  "status": "diagnostic_subset"
+}

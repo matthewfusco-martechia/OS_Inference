@@ -1,0 +1,90 @@
+"""The follow-up clock and both merge screens are separate from stock acceptance."""
+from hashlib import sha256
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parent
+REPORT = runpy.run_path(str(ROOT / "report.py"))
+ARCHIVE = REPORT["B"]
+FIX = runpy.run_path(str(ROOT.parent / "ProjectFollowUpReview/test_probe.py"))
+WRAP = runpy.run_path(str(ROOT.parent / "ProjectFollowUpReview/replay.py"))
+pack = FIX["P"]["compact"]
+
+
+class Diagnostics(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name).resolve()
+        rows, plan, _, _ = FIX["fixture"]()
+        raw = pack(plan) + b"\n"
+        self.pin = sha256(raw).hexdigest()
+        for r in rows:
+            r["pin"] = self.pin
+        self.data = b"".join(pack(x) + b"\n" for x in rows)
+        self.ev = sha256(self.data).hexdigest()
+        self.meta = dict(kind="follow-up", pin=self.pin, evidence=self.ev, stopped=False)
+        (self.d/"plan.json").write_bytes(raw)
+        (self.d/"rows.jsonl").write_bytes(self.data)
+        (self.d/"seal.sha256").write_text(self.ev+"\n")
+
+    def test_export(self):
+        out = WRAP["replay"](self.d, self.pin, self.ev)
+        self.assertFalse(out["original_gate_replaced"])
+        self.assertAlmostEqual(out["stock_visible_ms"], 424.070541)
+        block = REPORT["follow_up_details"]("example", out)
+        self.assertIn("424.1 ms", block)
+        self.assertIn("original 424 ms miss", block)
+        self.assertNotIn("native_return", block)
+        with self.assertRaises(ValueError):
+            REPORT["follow_up_details"]("example", dict(out, original_gate_replaced=True))
+        data = ARCHIVE["generate"](self.d, self.meta, self.d/"absent")
+        self.assertEqual(len(data), 3)
+        rows = [ARCHIVE["parse"](v) for v in self.data.splitlines()]
+        clocks = REPORT["ACCOUNT"]["summarize"]("follow-up", ["rows.jsonl"], lambda _: rows)
+        self.assertEqual(len(clocks["windows"]), 3)
+        self.assertEqual(sum(x[2] for x in clocks["windows"]), 96*10**9)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            REPORT["ACCOUNT"]["summarize"]("follow-up", ["rows.jsonl"], lambda _: rows[:1])
+
+    def test_evidence(self):
+        for p, e in [(self.pin, "a"*64), ("b"*64, self.ev)]:
+            with self.assertRaises(ValueError):
+                WRAP["replay"](self.d, p, e)
+        path = self.d/"notes.log"
+        path.write_bytes(b"forbidden")
+        with self.assertRaises(ValueError):
+            ARCHIVE["entries"](self.d, "follow-up", True)
+        with self.assertRaises(ValueError):
+            WRAP["replay"](self.d, self.pin, self.ev)
+        path.unlink()
+        seal = self.d/"seal.sha256"
+        seal.write_text(self.ev)
+        with self.assertRaises(ValueError):
+            WRAP["replay"](self.d, self.pin, self.ev)
+        with self.assertRaises(ValueError):
+            ARCHIVE["entries"](self.d, "follow-up", True)
+        seal.unlink()
+        seal.symlink_to(self.d/"plan.json")
+        with self.assertRaises(ValueError):
+            WRAP["replay"](self.d, self.pin, self.ev)
+
+    def test_merge_decision(self):
+        r = dict(allow_full_comparison=False, stock_batch_us=450, candidate_batch_us=383,
+                 wins=400, pairs=504, compared_bf16=232243200, positions=63, saved_batch_us=67)
+        def block():
+            return REPORT["decode_probe"]({"demo": ("shuffle", {}, r)})
+        self.assertIn("SIMD shuffle", block())
+        self.assertIn("missed the 100 µs minimum", block())
+        r.update(saved_batch_us=101, candidate_batch_us=349)
+        self.assertIn("consistency checks", block())
+        r.update(allow_full_comparison=True)
+        self.assertIn("Eligible to test", block())
+        self.assertNotIn("missed the 100 µs minimum", block())
+
+
+if __name__ == "__main__":
+    unittest.main()

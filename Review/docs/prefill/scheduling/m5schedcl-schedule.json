@@ -1,0 +1,59 @@
+{
+  "arm": "combined",
+  "changed": {
+    "m5schedcl/attention": [
+      "M5AttentionNext.swift"
+    ],
+    "m5schedcl/matrix": [
+      "M5Packed.swift",
+      "M5UnifiedFusion.swift"
+    ],
+    "m5schedcldiag/attention": [
+      "M5AttentionNext.swift"
+    ],
+    "m5schedcldiag/matrix": [
+      "M5Packed.swift",
+      "M5UnifiedFusion.swift"
+    ]
+  },
+  "files": {
+    "buildm5schedcl.sh": "08cb267df226150669aed9a9346a730db7754c1476c0edeb0d12b86463c9e8ba",
+    "buildm5schedcldiag.sh": "1881240c320dab4383e69cef3622160fa91bff0ace5e7364aca29e4376d035d4",
+    "sourcem5schedcl/M5Attention.swift": "43a2abd80e3566b4fef10bccdf23532a5560b1d66ec4ce96bf0bfbcd251cd49a",
+    "sourcem5schedcl/M5AttentionNext.swift": "69f1570053ed8dff38cc6072f63db392103089ee013870f7feeb549bde63e711",
+    "sourcem5schedcl/M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "sourcem5schedcl/M5AttentionSource.swift": "c0c4bfbc19e82c05b0cf497a2693f0a2b231d5f9245b61d99117d4711cffcf46",
+    "sourcem5schedcl/M5MatrixNext.swift": "22d7ae94e8e266ed2ae544106558f2a4530685f7f0ef3fd6884040c16abe7bbe",
+    "sourcem5schedcl/M5MatrixNextSource.swift": "68633a42af42781f0a002a25cfef291f404c493c209bf9de0b5fefd004001fcd",
+    "sourcem5schedcl/M5Packed.swift": "2b6262b5b79163407830cef8e074e7e7a9f16a939b1213ef06ac1cbe26719e43",
+    "sourcem5schedcl/M5PackedSource.swift": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+    "sourcem5schedcl/M5Unified.swift": "6d7149d9f701a8dc31c94026c81341ff9ff1e3bd6f3ecce920d8ca459003ccd5",
+    "sourcem5schedcl/M5UnifiedFFN.swift": "df6a0d6ea03922e6e4c0d502afd1227db7da6f1d55a2678d6e1e49dd9ccd04bf",
+    "sourcem5schedcl/M5UnifiedFusion.swift": "73326142e401e35c39ef3d27a01066d70d389e96305be495da939f5cb7405714",
+    "sourcem5schedcl/M5UnifiedFusionSource.swift": "8f8e2ef7837d9520a2540598f55def929783859cdfe077a687c4c1ea9dfc5c29",
+    "sourcem5schedcl/M5UnifiedPair.swift": "ab1da695761c200df518a209a77cb827380d7ce0104c44953dce062310d04a6e",
+    "sourcem5schedcl/Oscilla.swift": "7cd92dbcb36321e94ee601713de61762792d91adde0c90a13f7effae6947203b",
+    "sourcem5schedcl/PromptReader.swift": "d244f557cc44b7b8a4de504d9c1d71e01f79abf44ebcdb5d6b292af83ab1dfe8",
+    "sourcem5schedcldiag/M5Attention.swift": "43a2abd80e3566b4fef10bccdf23532a5560b1d66ec4ce96bf0bfbcd251cd49a",
+    "sourcem5schedcldiag/M5AttentionNext.swift": "69f1570053ed8dff38cc6072f63db392103089ee013870f7feeb549bde63e711",
+    "sourcem5schedcldiag/M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "sourcem5schedcldiag/M5AttentionSource.swift": "c0c4bfbc19e82c05b0cf497a2693f0a2b231d5f9245b61d99117d4711cffcf46",
+    "sourcem5schedcldiag/M5MatrixNext.swift": "22d7ae94e8e266ed2ae544106558f2a4530685f7f0ef3fd6884040c16abe7bbe",
+    "sourcem5schedcldiag/M5MatrixNextSource.swift": "68633a42af42781f0a002a25cfef291f404c493c209bf9de0b5fefd004001fcd",
+    "sourcem5schedcldiag/M5Packed.swift": "2b6262b5b79163407830cef8e074e7e7a9f16a939b1213ef06ac1cbe26719e43",
+    "sourcem5schedcldiag/M5PackedSource.swift": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+    "sourcem5schedcldiag/M5Unified.swift": "6d7149d9f701a8dc31c94026c81341ff9ff1e3bd6f3ecce920d8ca459003ccd5",
+    "sourcem5schedcldiag/M5UnifiedFFN.swift": "df6a0d6ea03922e6e4c0d502afd1227db7da6f1d55a2678d6e1e49dd9ccd04bf",
+    "sourcem5schedcldiag/M5UnifiedFusion.swift": "73326142e401e35c39ef3d27a01066d70d389e96305be495da939f5cb7405714",
+    "sourcem5schedcldiag/M5UnifiedFusionSource.swift": "8f8e2ef7837d9520a2540598f55def929783859cdfe077a687c4c1ea9dfc5c29",
+    "sourcem5schedcldiag/M5UnifiedPair.swift": "ab1da695761c200df518a209a77cb827380d7ce0104c44953dce062310d04a6e",
+    "sourcem5schedcldiag/Oscilla.swift": "7cd92dbcb36321e94ee601713de61762792d91adde0c90a13f7effae6947203b",
+    "sourcem5schedcldiag/PromptReader.swift": "4b85b30d24e3f0af945e2801c90dd77e35d510063a0c4f8cacbc096fc3a6ce21"
+  },
+  "n": 32704,
+  "sources": {
+    "schedule_attention.py": "a7971be00a082673d1f44af1cdd9175d9d8dc220108762708ac3da80587f205c",
+    "schedule_matrix.py": "846855039ef944d98bdaaa2526aa2a98476c514ee227ffee82a8b643a73901bd",
+    "schedule_stage.py": "e5214960c3af109a000e9d1613897236b5ca6e253779b705ce17c9a2bf535bf4"
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "status": "verified",
+  "plan_sha256": "6e0f908177b19f3bf200540ab47a1242db817ffb34b14c1ffc56f863581dd505",
+  "device": "Apple M5 Pro",
+  "ram_bytes": 51539607552,
+  "llama_device": "Apple M5 Pro",
+  "trials": 32,
+  "prompts": 8,
+  "predictions": 2048,
+  "passes_screen": false,
+  "lengths": {
+    "8192": {
+      "original": {
+        "mean_s": 9.1363547605,
+        "os_reduction_pct": -334.1902310482201,
+        "sampled_peak_gib": 9.500077478587627,
+        "exact_of_4": 1,
+        "correct_of_21": 9,
+        "matches_os_of_256": 89,
+        "same_answers_as_os": 1
+      },
+      "os": {
+        "mean_s": 39.669159844,
+        "os_reduction_pct": 0.0,
+        "sampled_peak_gib": 8.907350175082684,
+        "exact_of_4": 1,
+        "correct_of_21": 15,
+        "matches_os_of_256": 256,
+        "same_answers_as_os": 4
+      },
+      "mlx": {
+        "mean_s": 11.90541134375,
+        "os_reduction_pct": -233.2027655207829,
+        "sampled_peak_gib": 11.763175018131733,
+        "exact_of_4": 0,
+        "correct_of_21": 10,
+        "matches_os_of_256": 79,
+        "same_answers_as_os": 0
+      },
+      "llama": {
+        "mean_s": 13.97334209375,
+        "os_reduction_pct": -183.89171021400264,
+        "sampled_peak_gib": 9.111549079418182,
+        "exact_of_4": 2,
+        "correct_of_21": 19,
+        "matches_os_of_256": 125,
+        "same_answers_as_os": 1
+      },
+      "passes_screen": false,
+      "target_s": 3.6545419042000002,
+      "seconds_to_target": 36.0146179398,
+      "extra": {
+        "original": {
+          "median_decode_tps": 29.14237509489206,
+          "mean_engine_s": 11.29956945825,
+          "resident_samples": 36,
+          "os_faster_on": 0
+        },
+        "os": {
+          "median_decode_tps": 29.23701566254438,
+          "mean_engine_s": 41.829779052250004,
+          "resident_samples": 130,
+          "os_faster_on": 0
+        },
+        "mlx": {
+          "median_decode_tps": 28.185081968306275,
+          "mean_engine_s": 14.15469216675,
+          "resident_samples": 48,
+          "os_faster_on": 0
+        },
+        "llama": {
+          "median_decode_tps": 26.065960748754915,
+          "mean_engine_s": 16.417637281250002,
+          "resident_samples": 58,
+          "os_faster_on": 0
+        }
+      }
+    },
+    "32704": {
+      "original": {
+        "mean_s": 49.135890291500004,
+        "os_reduction_pct": -352.3378806457664,
+        "sampled_peak_gib": 10.746644049882889,
+        "exact_of_4": 1,
+        "correct_of_21": 14,
+        "matches_os_of_256": 186,
+        "same_answers_as_os": 2
+      },
+      "os": {
+        "mean_s": 222.260244781,
+        "os_reduction_pct": 0.0,
+        "sampled_peak_gib": 11.242327265441418,
+        "exact_of_4": 1,
+        "correct_of_21": 13,
+        "matches_os_of_256": 256,
+        "same_answers_as_os": 4
+      },
+      "mlx": {
+        "mean_s": 76.72569860375,
+        "os_reduction_pct": -189.68161753581862,
+        "sampled_peak_gib": 14.968360044062138,
+        "exact_of_4": 0,
+        "correct_of_21": 14,
+        "matches_os_of_256": 120,
+        "same_answers_as_os": 0
+      },
+      "llama": {
+        "mean_s": 85.83294731225,
+        "os_reduction_pct": -158.94513906465755,
+        "sampled_peak_gib": 10.342018701136112,
+        "exact_of_4": 2,
+        "correct_of_21": 18,
+        "matches_os_of_256": 157,
+        "same_answers_as_os": 2
+      },
+      "passes_screen": false,
+      "target_s": 19.654356116600002,
+      "seconds_to_target": 202.6058886644,
+      "extra": {
+        "original": {
+          "median_decode_tps": 23.092702511340313,
+          "mean_engine_s": 51.86898706225,
+          "resident_samples": 162,
+          "os_faster_on": 0
+        },
+        "os": {
+          "median_decode_tps": 22.661978741277693,
+          "mean_engine_s": 225.03161017675,
+          "resident_samples": 695,
+          "os_faster_on": 0
+        },
+        "mlx": {
+          "median_decode_tps": 20.10097067426225,
+          "mean_engine_s": 79.850851656,
+          "resident_samples": 246,
+          "os_faster_on": 0
+        },
+        "llama": {
+          "median_decode_tps": 18.883219453666953,
+          "mean_engine_s": 89.17226359375,
+          "resident_samples": 279,
+          "os_faster_on": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+// Only the interactive benchmark entry point consults this table. No extra
+// graph execution, lease reuse or timing observers on an interactive job.
+private struct PrefixInput {
+    let cut: Int
+    let ticket: [UInt32]
+    let pin: String
+    let option: String?
+    let ordinal: Int
+    let direct: Bool
+
+    static func checked(_ label: String, _ option: String?, _ n: Int, _ mode: InteractiveMode,
+                        _ value: Int, _ ack: String?) throws -> PrefixInput {
+        let entries: [String: PrefixInput] = [
+@TABLE@
+        ]
+        guard let input = entries[label], option == input.option, n == 32704,
+              mode == .decode, value == input.ordinal, ack == "1" else {
+            throw EngineError("Unregistered prefix input")
+        }
+        return input
+    }
+
+    func alternate(_ cases: [Fixture]) throws -> Fixture {
+        let b = cases[1]
+        guard b.slot == 1, b.cap == 30660, b.width == 2044, b.prompt.count == 32704,
+              b.pin == "@OLD@", b.prompt[32655..<32661].elementsEqual([17,22,20,24,19,18]),
+              b.prompt[30665] == 624, b.prompt[cut-1] == 624, b.prompt[32637] == 624 else {
+            throw EngineError("Wrong private source")
+        }
+        var ids = b.prompt
+        var rotated = Array(b.prompt[cut..<32638])
+        rotated.append(contentsOf: b.prompt[30666..<cut])
+        ids.replaceSubrange(30666..<32638, with: rotated)
+        ids.replaceSubrange(32655..<32661, with: ticket)
+        var encoded = try JSONEncoder().encode(ids)
+        encoded.append(10)
+        guard ids.count == 32704, hex(Data(SHA256.hash(data: encoded))) == pin,
+              ids.prefix(b.cap) == cases[0].prompt.prefix(b.cap),
+              ids.dropFirst(b.cap) != cases[0].prompt.dropFirst(b.cap) else {
+            throw EngineError("Changed public prefix or private fixture")
+        }
+        return Fixture(slot: b.slot, cap: b.cap, width: b.width, prompt: ids, pin: pin)
+    }
+}
+
+// An ordinary unshared, stock, stop-inclusive reference. This process never
+// creates a mapping. Replay verifies the independent final branch audit too.
+private func unsharedReference(_ reader: ProjectReader, _ lease: CheckpointLease,
+                               _ fixture: Fixture, _ label: String, _ profile: String,
+                               _ emit: (Evidence) throws -> Void) throws {
+    let plan = try Reservation(fixture)
+    let turn = Turn(fixture, plan)
+    try turn.run(reader, lease.scope)
+    let usage = try turn.validate()
+    let final = try audit(reader, lease: lease, committed: [1: usage])
+    guard let digest = usage.cacheSHA256, let first = turn.first, let visible = turn.visible,
+          let last = turn.last, final.count == 1, usage.sharedTokens == 0, usage.sharedBytes == 0,
+          usage.privateBytes == usage.agentPrivateBytes,
+          UInt64(usage.allocatedBytes) == plan.budget.tail_bytes else {
+        throw EngineError("Expected one independent slot")
+    }
+    let record: Evidence = [
+        "schema": 1, "run": label, "n": 32704, "mode": "direct", "slot": fixture.slot,
+        "owner_denied": true, "prompt_sha256": fixture.pin, "cache_sha256": digest,
+        "limit": limit, "ids": turn.ids, "active_tokens": usage.activeTokens, "reused": usage.reused,
+        "shared": usage.prefixUsed, "admission": plan.fields, "allocated_bytes": usage.allocatedBytes,
+        "clock_ns": turn.start, "begin_ns": turn.begin, "first_ns": first, "visible_ns": visible,
+        "token_times_ns": turn.tokenTimes, "last_ns": last, "end_ns": turn.end,
+        "peak_mlx_bytes": turn.peak, "audited_ns": now(), "final": final
+    ]
+    try emit(record)
+    try withExtendedLifetime((reader, turn)) { try acknowledge() }
+    var removals = 0
+    try reader.forget(scope: lease.scope) { removals += 1 }
+    try demand(removals == 1 && !lease.active, "Reference reader not revoked")
+    let marker: Evidence = [
+        "schema": 1, "run": label, "arm": "direct", "profile": profile,
+        "route": "unshared", "revoked": true, "fallback": "none"
+    ]
+    let data = try JSONSerialization.data(withJSONObject: marker, options: [.sortedKeys])
+    FileHandle.standardError.write(Data("PROJECT_PREFIX_ATTENTION ".utf8) + data + Data([10]))
+}

@@ -1,0 +1,820 @@
+diff --git a/Research/ProjectPrefixAttention/PrefixAttention.swift b/Research/ProjectPrefixAttention/PrefixAttention.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee1c9297e7f1c44ec3923935ab7e7284c64e7255
+--- /dev/null
++++ b/Research/ProjectPrefixAttention/PrefixAttention.swift
+@@ -0,0 +1,116 @@
++// Research probe only. No global trial state or stored token/KV references.
++import Foundation
++import MLX
++
++package final class PrefixTrial {
++    let profile: String
++    private let arm: String
++    private let supported: Bool
++    private var receipt: [String: Any]?
++
++    init(option: String?, n: Int, stock: String) throws {
++        let request: String
++        switch option {
++        case nil, "0": request = "stock"
++        case "1": request = "resident"
++        case "audit": request = "audit"
++        default: throw EngineError("Unknown prefix attention arm")
++        }
++        arm = request
++        let active = request != "stock" && n == 32704 && M5AttentionNext.modes.contains("resident")
++            && MLX.Device.defaultDevice().deviceType == .gpu
++        supported = active
++        profile = active ? stock + "-b-attnl-v1-32704" : stock
++    }
++
++    // Caller checks the actual live grant, matched mapping and plan after
++    // admission. A cancelled pass dies with the unpublished private tail.
++    func begin(_ authorization: (any ProjectAuthorization)?, scope: String) throws -> PrefixPass {
++        guard let lease = authorization as? CheckpointLease, lease.prefixProfile == profile
++        else { throw ProjectAccessError.mismatched }
++        try lease.requireActive(owner: scope)
++        return PrefixPass(active: supported, audit: supported && arm == "audit")
++    }
++
++    func record(_ pass: PrefixPass) {
++        receipt = pass.evidence()
++    }
++
++    func emit(_ label: String, _ n: Int, _ mode: InteractiveMode, _ value: Int) throws {
++        let eligible = n == 32704 && mode != .alone
++        guard (receipt != nil) == eligible else { throw EngineError("Missing B receipt") }
++        var message: [String: Any] = [
++            "schema": 1, "run": label, "n": n, "mode": mode.rawValue, "value": value,
++            "profile": profile, "arm": arm, "route": supported && eligible ? "resident" : "stock",
++            "fallback": arm == "stock" || (supported && eligible) ? "none" : "unsupported"
++        ]
++        if let receipt { message["b"] = receipt }
++        let raw = try JSONSerialization.data(withJSONObject: message, options: [.sortedKeys])
++        FileHandle.standardError.write(Data("PROJECT_PREFIX_ATTENTION ".utf8) + raw + Data([10]))
++    }
++}
++
++final class PrefixPass {
++    let active: Bool
++    let audit: Bool
++    private var layers = [Int]()
++    private var words = [0, 0, 0]
++    private var prediction: UInt64 = 0
++    private var failed: String?
++
++    init(active: Bool, audit: Bool) {
++        self.active = active
++        self.audit = audit
++    }
++
++    func reject(_ layer: Int, _ why: String) {
++        if failed == nil { failed = "B attention layer \(layer): \(why)" }
++    }
++
++    func accept(_ layer: Int) {
++        layers.append(layer)
++    }
++
++    // Only the separate audit invocation runs the extra stock graph, reductions
++    // and waits. Use finite checks and exact uint16 comparisons including -0.
++    // Both branches consume the same Q and the same single private append.
++    func compare(_ layer: Int, dense: [MLXArray], output: MLXArray,
++                 expected: (MLXArray, MLXArray), reference: MLXArray) {
++        let a = [dense[0].transposed(0, 2, 1, 3), dense[1].transposed(0, 2, 1, 3), output]
++        let b = [expected.0, expected.1, reference]
++        eval(a + b)
++        for i in 0..<3 {
++            let x = a[i], y = b[i]
++            let shape = i == 2 ? [1, 40, 2043, 128] : [1, 8, 32703, 128]
++            guard x.shape == shape, y.shape == shape, x.dtype == .bfloat16, y.dtype == .bfloat16 else {
++                reject(layer, "invalid audit shape \(i)")
++                return
++            }
++            let same = (x.view(dtype: .uint16) .== y.view(dtype: .uint16)).all().item(Bool.self)
++            // If all words match, a finite reference proves both are finite.
++            guard same, isFinite(y).all().item(Bool.self) else {
++                reject(layer, "BF16 difference or nonfinite plane \(i)")
++                return
++            }
++            words[i] += x.size
++        }
++    }
++
++    // Check before the final token and before any possible branch publication.
++    func finish() throws {
++        if let failed { throw EngineError(failed) }
++        let expected = audit ? [39*32703*1024, 39*32703*1024, 39*2043*5120] : [0, 0, 0]
++        guard layers == (active ? Array(0..<39) : []), words == expected
++        else { throw EngineError("B attention schedule mismatch") }
++    }
++
++    func predicted(_ stamp: UInt64) { prediction = stamp }
++
++    func evidence() -> [String: Any] {
++        [
++            "slot": 1, "start": 30660, "live_rows": 2043, "public_pitch": 30720, "private_pitch": 2560,
++            "layers": layers, "calls": [0, layers.count, 0], "audit_words": words,
++            "prediction_ns": prediction
++        ]
++    }
++}
+diff --git a/Research/ProjectPrefixAttention/README.md b/Research/ProjectPrefixAttention/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f433001c4e0e1763ab38ccad0ce01b4e4a0197a
+--- /dev/null
++++ b/Research/ProjectPrefixAttention/README.md
+@@ -0,0 +1,54 @@
++# Resident attention on one shared project hit
++
++This research build tests B's single remaining multi-row prompt chunk. A creates 30,660 public rows in 15 chunks. B's authorized full hit leaves 2,043 live BF16 rows, the last prompt ID and ordinary decoding. A, foreground chat, layer 39, the final prompt ID, native decode, polling, stop policy and publication remain on their original paths. The research flag defaults off. Nothing here modifies the installed reader or package.
++
++## Question and limits
++
++The stock path concatenates six affine4 history and tail planes, expands the result and overwrites current rows with the original BF16 tensors. The candidate uses the M5 resident causal kernel after one joint conversion. Historical reads use the true 30,720-row physical pitch. The converter selects public row indices below 30,660 and reads live row indices 0 through 2,042 directly with their own strides. The sole quantized write is to the 2,560-row private allocation. There are no writes through borrowed project planes.
++
++Over 39 layers the six concatenations represent 2,938,560,768 logical input and output bytes (32,703 rows × 1,152 bytes × 2 × 39). The candidate also avoids transient dequantization of the current rows. The dense K/V allocations still contain 133,951,488 bytes per layer. Logical volume does not establish DRAM traffic, allocator behavior or latency. This is one transfer of both converter and resident attention, so any measured gain would apply to that combined path. There is no zero-reuse speed claim.
++
++## Reproduce from the checkout root
++
++The stager verifies the original interactive build, C++ engine and Swift sources at `a21dc7fac2ce96e5e376af82a3367e11bbeb2167`. Its two private dependencies are generated files from the prior qualified `sourcem5attnl` directory under `$PBENCH`. SHA-256 pins are in `stage.py`. The resident Metal source and converter bodies are unchanged. The host supplies physical project planes, narrows the shape checks and returns dense views to the optional audit. Keep the generated files in the ignored build directory.
++
++```sh
++R=Research/ProjectPrefixAttention
++python3 -I -B -S "$R/test_prefix.py" --pbench "$PBENCH"
++python3 -I -B -S "$R/stage.py" --dry --name prefix-01 --pbench "$PBENCH"
++python3 -I -B -S "$R/verify.py" --profile audit --dry-run
++python3 -I -B -S "$R/verify.py" --profile screen --dry-run
++```
++
++Omit `--pbench` from the CPU tests to skip the private-source check. Expected SHA-256 values including the final newline follow.
++
++| Artifact | SHA-256 |
++| --- | --- |
++| Staged prefix-01 manifest.json | `388d72d46ef3948177f1c9534f84ede6799a43e34a42e8d798f0474a7dcc050a` |
++| Audit schedule | `279d836ec84f0c6287aed32c4f2c323cd4c2a3dbef2975de434ec4ffa5dfe814` |
++| Screen schedule | `8f086f79ce3123e89af41d090812233c673364a0acda484055b5cb17f8667398` |
++
++Only the device coordinator builds under the existing exclusive lane. Use the same pinned Release object directory and package checkouts as the pilot. The build script checks the LM revision. The coordinator must separately attest the SDK, MLX binaries and executable. The source manifest alone cannot attest those dependencies.
++
++```sh
++python3 -I -B -S "$R/stage.py" --name prefix-01 --pbench "$PBENCH"
++bash .build/project/prefix-01/build.sh "$XCODE"
++python3 -I -B -S "$R/stage.py" --name prefix-01 --check
++```
++
++Use the same `.build/project/prefix-01/project-probe` for all arms through the coordinator's `sender_study.py` harness with `--n 32704`. The native source digest excludes this isolated research folder. Pin the additional stage manifest, stager, Swift adapter, checker and built executable in the registration. Use `verify.py` functions `schedule(n, profile)`, `options(arm)`, `MARKER` and `verify(event, refs, label, marker, arm)`. The latter returns the unaltered interactive verifier witness. The harness supplies an allowlisted environment, including ACK sampling. The stock arm leaves `OS_PROJECT_PREFIX_ATTENTION` unset, resident sets it to `1` and audit sets it to `audit`.
++
++Run the unscored audit first. It executes the original concatenation, dequantization, live overwrite and MLX SDPA alongside the candidate from the same Q, K, V and single private append. It checks shapes, finite references and exact UInt16 equality for 1,306,027,008 K words, the same number of V words and 407,946,240 output words. The extra GPU reductions and waits affect memory, streaming and latency. Reject any mismatch, incomplete layer series or fallback. The check covers real activations on this fixture only.
++
++The clean screen alternates pair order within each callback ordinal. Values are 1, 8, 1, 8, 1, 1. Resident goes first in pairs 1, 2 and 5. Use six intact pairs. Require at least five B first-ID service wins, at least 3% lower ratio-of-means time and the coordinator's case, order and regression gates. Keep all late arrivals visible. Check every token, active KV digest, admission ledger, actual foreground delivery, drain and resume, process memory below 12 GiB and zero swap-outs. The prior A task miss remains a miss. Six pairs cannot establish tail latency or release eligibility.
++
++## Native receipt replay
++
++On a successful interactive invocation, stdout is the original interactive record and optional held receipt. Stderr contains exactly one `PROJECT_PREFIX_ATTENTION` line, including for stock. The reader emits it after revocation. The active profile uses a distinct execution binding. Mismatched devices fall back to stock and fail the candidate receipt. Unexpected geometry or a missed layer fails the trial before B's first ID. A post-append rejection uses the already appended rows. Unpublished private state cannot become a successful hit.
++
++```sh
++python3 -I -B -S "$R/verify.py" --profile audit --index 0 --trace "$STDOUT" \
++  --stderr "$STDERR" --refs "$NATURAL_CONTROLS/stop-32704" --ack
++```
++
++For the screen, select `--profile screen --index 0` through `11`. Omit `--ack` only for a raw trace with no held receipt. The verifier checks the original natural-stop controls and exact route metadata. Layer calls count accepted host graph operations. The prediction stamp follows logits evaluation and precedes the prompt-ready poll. Measure B service from `agent_b.begin_ns` to `agent_b.first_ns`, and retain its visible-text and queue-inclusive clocks separately. Raw channel replay cannot establish sampling coverage, AC power, binary identity or pair eligibility. Those require the coordinator's complete sealed process records.
+diff --git a/Research/ProjectPrefixAttention/stage.py b/Research/ProjectPrefixAttention/stage.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..13f9fcd4e71dd0e13ce029d1f71ac32f27e8e517
+--- /dev/null
++++ b/Research/ProjectPrefixAttention/stage.py
+@@ -0,0 +1,271 @@
++"""Generate a controlled, B-only resident prefix trial in an isolated build slot."""
++import argparse
++from hashlib import sha256
++import json
++import os
++from pathlib import Path
++import re
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++KIT = "Apps/BaselineBench/Sources/OscillaSessionKit"
++SESSION = "Research/ProjectSession"
++PARENT = "a21dc7fac2ce96e5e376af82a3367e11bbeb2167"
++PILOT = "e6c43d12eb89116a99e3f28fd76c6e90c22dfab0fde297c3160d03319f3de784"
++BRIDGE = "M5AttentionNext.swift"
++HEADER = "M5AttentionNextSource.swift"
++SRC = {
++    BRIDGE: "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
++    HEADER: "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
++}
++
++
++def require(ok, reason):
++    if not ok:
++        raise ValueError(reason)
++
++
++def digest(data):
++    return sha256(data).hexdigest()
++
++
++def encode(value):
++    return (json.dumps(value, separators=(",", ":"), sort_keys=True) + "\n").encode()
++
++
++def parents():
++    files = ["scripts/project/build.sh"]
++    for folder in ("Sources/OscillaEngine", SESSION, KIT):
++        files.extend(str(f.relative_to(ROOT)) for f in (ROOT / folder).rglob("*")
++                     if f.is_file() and f.suffix in (".h", ".hpp", ".mm", ".cpp", ".swift", ".metal"))
++    pins = {name: digest((ROOT / name).read_bytes()) for name in files}
++    require(digest(encode(pins)) == PILOT, "pilot changed since a21dc7f")
++    return pins
++
++
++def change(text, old, new, times=1):
++    require(text.count(old) == times, "unexpected anchor " + old[:72])
++    return text.replace(old, new)
++
++
++def bridge(raw):
++    require(digest(raw) == SRC[BRIDGE], "changed m5attnl host")
++    text = raw.decode()
++    # Unlike a private full cache, the sealed public buffer holds only the
++    # historical rows. Its physical head pitch is larger than the active count.
++    text = change(text, "from innerState().", "from the sealed project mapping.")
++    text = change(text, "guard modes.contains(mode),", 'guard mode == "resident", modes.contains(mode),')
++    text = change(text, """guard [2048, 2047, 2044, 2043].contains(m), keys.shape == [1, 8, m, 128],
++              keys.shape == values.shape, start > 0, start <= capacity - m,
++              capacity <= 131072 else { return nil }""",
++                  """guard m == 2043, keys.shape == [1, 8, m, 128], keys.shape == values.shape,
++              start == 30660, capacity == 30720, start <= capacity else { return nil }""")
++    text = change(text, "_ start: Int, _ scale: Float) -> MLXArray? {",
++                  "_ start: Int, _ scale: Float) -> (dense: [MLXArray], output: MLXArray)? {")
++    text = change(text, '        if mode == "resident" {\n            let m = q.dim(2)\n            return resident(',
++                  '        let m = q.dim(2)\n        let output = resident(')
++    return change(text, """        }
++        return MLXFast.scaledDotProductAttention(
++            queries: q, keys: dense[0].transposed(0, 2, 1, 3), values: dense[1].transposed(0, 2, 1, 3),
++            scale: scale, mask: .causal)""", "        return (dense, output)")
++
++
++LAYER = """        func stock(_ rows: (MLXArray, MLXArray)) -> MLXArray {
++            MLXFast.scaledDotProductAttention(queries: queries, keys: rows.0, values: rows.1,
++                                              scale: scale, mask: mask)
++        }
++        let start = offset
++        guard let pass = transfer, start == shared else {
++            return stock(update(keys: keys, values: values))
++        }
++        // Only the first (and sole) multi-row block of a complete hit.
++        // The final token has a nonempty private history and uses stock.
++        guard case .causal = mask, start == 30660, packed.offset == 0,
++              packed.groupSize == 64, packed.bits == 4, packed.mode == .affine,
++              queries.shape == [1, 40, 2043, 128], keys.shape == [1, 8, 2043, 128],
++              values.shape == keys.shape else {
++            pass.reject(layerIndex, "unsupported attention")
++            return stock(update(keys: keys, values: values))
++        }
++        let (k, v) = packed.updateQuantized(keys: keys, values: values)
++        offset = shared + packed.offset
++        guard packed.offset == 2043, offset == 32703,
++              let result = M5AttentionNext.run("resident", queries, physical, keys, values, start, scale)
++        else {
++            pass.reject(layerIndex, "rejected after append")
++            return stock(originalInputs(k, v, keys, values, start))
++        }
++        if pass.audit {
++            autoreleasepool {
++                let rows = originalInputs(k, v, keys, values, start)
++                pass.compare(layerIndex, dense: result.dense, output: result.output,
++                             expected: rows, reference: stock(rows))
++            }
++        }
++        pass.accept(layerIndex)
++        return result.output"""
++
++
++def reader(text):
++    text = change(text, "    private let shared: Int\n", """    private let shared: Int
++    private let physical: [MLXArray]
++    private let transfer: PrefixPass?
++    private let layerIndex: Int
++""")
++    text = change(text, """init(layer: Int, project: ProjectMapping?, shared: Int, capacity: Int) throws {
++        self.shared = shared
++        packed = privateCache(capacity: capacity)
++        if let project {""",
++                  """init(layer: Int, project: ProjectMapping?, shared: Int, capacity: Int,
++         transfer: PrefixPass?) throws {
++        self.shared = shared
++        self.layerIndex = layer
++        self.transfer = transfer
++        packed = privateCache(capacity: capacity)
++        if transfer != nil {
++            guard let project, project.ids.count == shared, shared == 30660,
++                  project.capacity == 30720, capacity == 2560 else { throw EngineError("B prefix pitch") }
++            let planes = try (0..<6).map { try project.rows(6 * layer + $0, count: project.capacity) }
++            physical = planes
++            prefix = planes.map { $0[0..., 0..., ..<shared, 0...] }
++        } else if let project {
++            physical = []""")
++    text = change(text, "            prefix = []\n", "            physical = []\n            prefix = []\n")
++    text = change(text, """        let (k, v) = update(keys: keys, values: values)
++        return MLXFast.scaledDotProductAttention(
++            queries: queries, keys: k, values: v, scale: scale, mask: mask)""", LAYER)
++    text = change(text, """        offset = shared + packed.offset
++        if start == 0 { return (keys, values) }""", """        offset = shared + packed.offset
++        return originalInputs(k, v, keys, values, start)
++    }
++
++    private typealias Rows = (MLXArray, MLXArray, MLXArray?)
++    private func originalInputs(_ k: Rows, _ v: Rows, _ keys: MLXArray, _ values: MLXArray,
++                                _ start: Int) -> (MLXArray, MLXArray) {
++        if start == 0 { return (keys, values) }""")
++    text = change(text, "rows: Int, ordinary: Bool = false) throws {",
++                  "rows: Int, ordinary: Bool = false, transfer: PrefixPass? = nil) throws {")
++    text = change(text, "try ProjectLayer(layer: $0, project: project, shared: shared, capacity: pitch)",
++                  """try ProjectLayer(layer: $0, project: project, shared: shared, capacity: pitch,
++                                 transfer: $0 < 39 ? transfer : nil)""")
++    text = change(text, "    private let handle: NativeHandle",
++                  "    private let prefixTrial: PrefixTrial?\n    private let handle: NativeHandle")
++    text = change(text, "cacheBudget: UInt64 = 2560 << 20) async throws {",
++                  """cacheBudget: UInt64 = 2560 << 20, prefixTrial: PrefixTrial? = nil) async throws {
++        self.prefixTrial = prefixTrial""")
++    text = change(text, """        let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
++                                   ordinary: prompt.count <= prefill.resolvedStepSize())""",
++                  """        var measuredB: PrefixPass?
++        if agent == 1, prompt.count == 32704, let prefixTrial {
++            guard case .live(let pass, let job) = serviceChat, pass.dynamicTrace != nil,
++                  job.slot == agent, job.shareable == 30660, shareable == 30660, reuse, !creating,
++                  limit == 64, spec.width == 2044, spec.authorized == 30660,
++                  spec.ranges.last == (30660..<32703), spec.consumed == 32703,
++                  matched == 30660, shared == matched, let p = mapping, p === project,
++                  p.owner === handle, p.ids.count == shared, p.capacity == 30720,
++                  p.width == spec.width, p.scope.utf8.elementsEqual(scope.utf8)
++            else { throw EngineError("Expected the complete authorized B prefix") }
++            measuredB = try prefixTrial.begin(authorization, scope: scope)
++        }
++        let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
++                                   ordinary: prompt.count <= prefill.resolvedStepSize(),
++                                   transfer: measuredB?.active == true ? measuredB : nil)
++        if measuredB != nil, tail.capacity != 2560 { throw EngineError("B private pitch") }""")
++    text = change(text, "        let output = withPreparedCache(tail.layers, lengths: rem.sequenceLengths) {",
++                  """        try measuredB?.finish()
++        let output = withPreparedCache(tail.layers, lengths: rem.sequenceLengths) {""")
++    text = change(text, "        let first = prediction.item(UInt32.self)",
++                  """        let first = prediction.item(UInt32.self)
++        measuredB?.predicted(DispatchTime.now().uptimeNanoseconds)""")
++    return change(text, "        let active = prompt.count + generated.count - 1",
++                  """        if let measuredB { prefixTrial?.record(measuredB) }
++        let active = prompt.count + generated.count - 1""")
++
++
++def interactive(text):
++    text = change(text, '    let directory = URL(fileURLWithPath: model)', '''    let directory = URL(fileURLWithPath: model)
++    let transfer = try PrefixTrial(option: env["OS_PROJECT_PREFIX_ATTENTION"], n: n, stock: profile)''')
++    text = change(text, 'execution: profile)', 'execution: transfer.profile)', 2)
++    text = change(text, "scope: lease.scope, authorization: lease)",
++                  "scope: lease.scope, authorization: lease, prefixTrial: transfer)")
++    anchor = '    try demand(removals == 1 && !lease.active, "Interactive reader not revoked")'
++    return change(text, anchor, anchor + '\n    try transfer.emit(args[4], n, mode, value)')
++
++
++def build(text, name):
++    text = change(text, 'cd "$(dirname "$0")/../.."', '''cd "$(dirname "$0")/../../.."
++[[ $# == 1 ]] || { echo "Expected Xcode build directory" >&2; exit 64; }
++set -- "$1" "''' + name + '''" interactive
++python3 -I -B -S Research/ProjectPrefixAttention/stage.py --check --name "$2"''')
++    for file in ("InteractiveContract", "CheckpointLease"):
++        text = change(text, f'"$src/{file}.swift"', f'"$out/{file}.swift"')
++    text = change(text, '"$kit/ProjectReader.swift"', '"$out/ProjectReader.swift"')
++    return change(text, "swiftc -target", '''swiftflags+=("$out/PrefixAttention.swift" "$out/M5AttentionNext.swift" "$out/M5AttentionNextSource.swift")
++swiftc -target''')
++
++
++def local(name, pins):
++    def raw(filename):
++        data = (ROOT / filename).read_bytes()
++        require(digest(data) == pins[filename], "changed original while staging")
++        return data.decode()
++
++    return {
++        "ProjectReader.swift": reader(raw(KIT + "/ProjectReader.swift")).encode(),
++        "CheckpointLease.swift": (raw(SESSION + "/CheckpointLease.swift") +
++            "\nextension CheckpointLease { var prefixProfile: String { execution } }\n").encode(),
++        "InteractiveContract.swift": interactive(raw(SESSION + "/InteractiveContract.swift")).encode(),
++        "build.sh": build(raw("scripts/project/build.sh"), name).encode(),
++        "PrefixAttention.swift": (HERE / "PrefixAttention.swift").read_bytes()
++    }
++
++
++def external(parent, staged=False):
++    result = {}
++    for name, pin in SRC.items():
++        path = parent / ("OriginalHost.swift" if staged and name == BRIDGE else name)
++        require(path.is_file() and not path.is_symlink(), "missing " + name)
++        raw = path.read_bytes()
++        require(digest(raw) == pin, "changed " + name)
++        if name == BRIDGE:
++            result["OriginalHost.swift"] = raw
++            raw = bridge(raw).encode()
++        result[name] = raw
++    return result
++
++
++def stage(name, pbench=None, dry=False):
++    require(re.fullmatch("[A-Za-z0-9_-]{1,64}", name) is not None, "bad stage name")
++    out = ROOT / ".build/project" / name
++    require(out.resolve() == out, "unexpected stage symlink")
++    parent = pbench / "sourcem5attnl" if pbench is not None else out
++    pins = parents()
++    files = local(name, pins) | external(parent, pbench is None)
++    staged = {k: digest(v) for k, v in files.items()}
++    manifest = dict(schema=1, name=name, parent=PARENT, pilot=PILOT, sources=pins, generated=SRC,
++                    generator=digest(Path(__file__).read_bytes()), staged=staged)
++    files["manifest.json"] = encode(manifest)
++    if not dry:
++        if pbench is not None:
++            out.mkdir(parents=True, exist_ok=False)
++            for filename, data in files.items():
++                with (out / filename).open("xb") as file:
++                    file.write(data)
++        for filename, data in files.items():
++            item = out / filename
++            require(not item.is_symlink() and item.read_bytes() == data, "staged drift " + filename)
++    return dict(name=name, pilot=PILOT, manifest=digest(files["manifest.json"]), staged=staged)
++
++
++if __name__ == "__main__":
++    os.umask(0o077)
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--name", required=True)
++    mode = parser.add_mutually_exclusive_group(required=True)
++    mode.add_argument("--pbench", type=Path)
++    mode.add_argument("--check", action="store_true")
++    parser.add_argument("--dry", action="store_true")
++    opts = parser.parse_args()
++    if opts.check and opts.dry:
++        parser.error("--dry requires --pbench")
++    print(json.dumps(stage(opts.name, opts.pbench, opts.dry), sort_keys=True))
+diff --git a/Research/ProjectPrefixAttention/test_prefix.py b/Research/ProjectPrefixAttention/test_prefix.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3e3ca409ef65482123c8f874ff6e512b81f6b00
+--- /dev/null
++++ b/Research/ProjectPrefixAttention/test_prefix.py
+@@ -0,0 +1,204 @@
++"""Synthetic, CPU-only tests. No MLX, model, hardware, staging writes or compilers."""
++import argparse
++import copy
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++import unittest
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[1]
++V = runpy.run_path(str(HERE / "verify.py"))
++S = runpy.run_path(str(HERE / "stage.py"))
++EXAMPLE = runpy.run_path(str(ROOT / "tests/project/check_interactive_test.py"))["example"]
++PBENCH = None
++AUDIT = "279d836ec84f0c6287aed32c4f2c323cd4c2a3dbef2975de434ec4ffa5dfe814"
++SCREEN = "8f086f79ce3123e89af41d090812233c673364a0acda484055b5cb17f8667398"
++MANIFEST = "388d72d46ef3948177f1c9534f84ede6799a43e34a42e8d798f0474a7dcc050a"
++STOCK = "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1"
++
++
++def sample(arm):
++    event, refs = EXAMPLE(32704, "agent_a", "decode", "token")
++    # Synthetic sender was notified after token 1 and got scheduled after 4.
++    event.update(value=1, signal_ns=event["agent_a"]["callback_times_ns"][0] + 1)
++    refs = copy.deepcopy(refs)
++    prediction = event["agent_b"]["polls"][-2]["at_ns"] - 1
++    chosen = arm != "stock"
++    receipt = dict(schema=1, run="p", n=32704, mode="decode", value=1, arm=arm,
++                   profile=STOCK + ("-b-attnl-v1-32704" if chosen else ""),
++                   route="resident" if chosen else "stock", fallback="none",
++                   b=dict(slot=1, start=30660, live_rows=2043, public_pitch=30720, private_pitch=2560,
++                          layers=list(range(39)) if chosen else [], calls=[0, 39 if chosen else 0, 0],
++                          audit_words=[1306027008, 1306027008, 407946240] if arm == "audit" else [0, 0, 0],
++                          prediction_ns=prediction))
++    return event, refs, receipt
++
++
++class Receipt(unittest.TestCase):
++    def test_agrees_with_original(self):
++        for arm in ("stock", "resident", "audit"):
++            event, refs, receipt = sample(arm)
++            witness = V["verify"](event, refs, "p", receipt, arm)
++            self.assertEqual(witness, V["pilot"]()["verify"](event, refs, "p"))
++            self.assertTrue(witness["prior_32k_a_miss"])
++
++    def test_arms_and_clocks(self):
++        for edit in (
++            lambda r: r.update(schema=True),
++            lambda r: r.update(arm="resident"),
++            lambda r: r.update(fallback="unsupported"),
++            lambda r: r.update(profile=STOCK),
++            lambda r: r.update(route="stock"),
++            lambda r: r["b"].update(slot=True),
++            lambda r: r["b"].update(private_pitch=2044),
++            lambda r: r["b"].update(public_pitch=30660),
++            lambda r: r["b"].update(start=30659),
++            lambda r: r["b"].update(live_rows=2044),
++            lambda r: r["b"]["layers"].__setitem__(38, 39),
++            lambda r: r["b"]["layers"].reverse(),
++            lambda r: r["b"].update(calls=[39, 0, 0]),
++            lambda r: r["b"].update(calls=[0, 39, 1]),
++            lambda r: r["b"]["audit_words"].__setitem__(0, 1306027007),
++            lambda r: r["b"].update(prediction_ns=1),
++            lambda r: r["b"].update(prediction_ns=2**60),
++            lambda r: r["b"].update(prediction_ns=True),
++            lambda r: r["b"].update(extra=0),
++        ):
++            event, refs, receipt = sample("audit")
++            with self.subTest(line=edit.__code__.co_firstlineno), self.assertRaises(ValueError):
++                edit(receipt)
++                V["verify"](event, refs, "p", receipt, "audit")
++        event, refs, receipt = sample("resident")
++        for poll, delta in ((-3, -1), (-2, 1)):
++            receipt["b"]["prediction_ns"] = event["agent_b"]["polls"][poll]["at_ns"] + delta
++            with self.assertRaises(ValueError):
++                V["verify"](event, refs, "p", receipt, "resident")
++
++    def test_native_integrity(self):
++        for edit in (
++            lambda e: e["agent_b"].update(cache_sha256="0"*64),
++            lambda e: e["agent_b"]["ids"].__setitem__(1, 1),
++            lambda e: e["agent_b"]["admission"].update(chunk=1),
++            lambda e: e["agent_b"].update(reused=30659),
++            lambda e: e["agent_a"].update(reused=30660),
++            lambda e: e["chat"].update(reused=30660),
++            lambda e: e["final"]["2"].update(active_tokens=0),
++            lambda e: e.update(owner_denied=False),
++            lambda e: e.update(signal_ns=0),
++            lambda e: e.update(run="x"),
++        ):
++            event, refs, receipt = sample("resident")
++            with self.subTest(line=edit.__code__.co_firstlineno), self.assertRaises(ValueError):
++                edit(event)
++                V["verify"](event, refs, "p", receipt, "resident")
++
++    def test_channels(self):
++        row, refs, marker = sample("stock")
++        stdout = S["encode"](row)
++        stderr = V["MARKER"] + S["encode"](marker)
++        self.assertEqual((row, marker), V["parse_streams"](stdout + b"ready\n", stderr, True))
++        for out, log in ((stdout, b""), (stdout, stderr*2), (stdout*2, stderr),
++                         (stdout, stderr[:-1]), (stdout, b"warning\n"+stderr),
++                         (stdout, stderr.replace(b'"schema":1', b'"schema":1,"schema":1'))):
++            with self.assertRaises(ValueError):
++                V["parse_streams"](out, log, False)
++        with self.assertRaises(ValueError):
++            V["parse_streams"](stdout, stderr, True)
++        with self.assertRaises(ValueError):
++            V["verify"](row, refs, "p", marker, "resident")
++
++    def test_preregistered_order(self):
++        for profile, sig in (("audit", AUDIT), ("screen", SCREEN)):
++            raw = S["encode"](V["registration"](profile))
++            self.assertEqual(sha256(raw).hexdigest(), sig)
++        jobs, arms = V["schedule"](32704, "screen")
++        self.assertEqual(len(set(command[1] for command in jobs)), 12)
++        for value in ("1", "8"):
++            first = []
++            for i in range(0, 12, 2):
++                self.assertEqual(jobs[i][2:], jobs[i+1][2:])
++                self.assertEqual(set(arms[i:i+2]), {"stock", "resident"})
++                if jobs[i][3] == value:
++                    first.append(arms[i])
++            self.assertEqual(first.count("stock"), first.count("resident"))
++        for length, profile in ((8192, "screen"), (32704.0, "screen"), (32704, "unknown")):
++            with self.assertRaises(ValueError):
++                V["schedule"](length, profile)
++        with self.assertRaises(ValueError):
++            V["options"]("packed")
++
++
++class Source(unittest.TestCase):
++    def test_scope_and_single_append(self):
++        local = S["local"]("prefix-01", S["parents"]())
++        original = (ROOT / S["KIT"] / "ProjectReader.swift").read_text()
++        reader = local["ProjectReader.swift"].decode()
++        method = reader.split("func updateAndAttend", 1)[1].split("override func update", 1)[0]
++        self.assertEqual(method.count("packed.updateQuantized"), 1)
++        after = method.split("packed.updateQuantized", 1)[1]
++        self.assertNotIn("update(keys:", after)
++        self.assertIn("stock(originalInputs(k, v, keys, values, start))", after)
++        self.assertIn("pass.compare", after)
++        for guard in ("agent == 1, prompt.count == 32704", "p === project", "p.owner === handle",
++                      "matched == 30660, shared == matched", "transfer: $0 < 39 ? transfer : nil",
++                      "packed.offset == 0", "start == shared", "case .causal = mask",
++                      "count: project.capacity", "spec.ranges.last == (30660..<32703)"):
++            self.assertIn(guard, reader)
++        self.assertLess(reader.index("try measuredB?.finish()"), reader.index("model.nextTokenLogits"))
++        # Leave the poll points and native callback/decode/publish sequence alone.
++        left, right = "let tensors = try tail.evaluated(prompt.count)", "let active = prompt.count"
++        self.assertEqual(reader.split(left, 1)[1].split("if let measuredB {", 1)[0],
++                         original.split(left, 1)[1].split(right, 1)[0])
++        for anchor in ("try checkpoint()", "try liveOpportunity(", "try liveLayers("):
++            self.assertEqual(reader.count(anchor), original.count(anchor))
++        self.assertNotIn(b"OriginalHost.swift", local["build.sh"])
++        self.assertIn(b"try transfer.emit", local["InteractiveContract.swift"])
++        self.assertEqual(sha256(local["PrefixAttention.swift"]).hexdigest(),
++                         "29519e2e178cf649effff2e0ca2f5a071d4b2dc6fb7d06625a8c4b89ab542a3e")
++        with self.assertRaises(ValueError):
++            S["reader"](original.replace("let first = prediction.item", "let drift = prediction.item"))
++        with self.assertRaises(ValueError):
++            S["bridge"](b"untrusted host")
++        with self.assertRaises(ValueError):
++            S["stage"]("../escaped", Path("."), True)
++
++    def test_pitch_and_live_seam(self):
++        # Byte-independent address proof at the seam and both outer endpoints
++        # for every converter lane. Each lane writes two vectors of 8 values.
++        for row in (0, 30659, 30660, 32702):
++            writes = set()
++            for x in range(64):
++                h, part = divmod(x, 8)
++                for i in range(2):
++                    dst = (row * 64 + x) * 2 + i
++                    writes.add(dst)
++                    if row < 30660:
++                        src = ((h * 30720 + row) * 8 + part) * 2 + i
++                        self.assertEqual(divmod(src, 30720 * 16), (h, row * 16 + part * 2 + i))
++                        self.assertEqual(src >> 3, h * 30720 * 2 + row * 2 + part // 4)
++                    else:
++                        self.assertIn(row - 30660, range(2043))
++                        self.assertLess(part * 16 + i * 8 + 7, 128)
++            self.assertEqual(writes, set(range(row * 128, (row + 1) * 128)))
++
++    def test_pinned_generator(self):
++        if PBENCH is None:
++            self.skipTest("supply --pbench for a source-only in-memory regeneration")
++        report = S["stage"]("prefix-01", PBENCH, dry=True)
++        self.assertEqual(report["manifest"], MANIFEST)
++        host = (PBENCH / "sourcem5attnl" / S["BRIDGE"]).read_bytes()
++        changed = S["bridge"](host)
++        self.assertEqual(host.decode().split("// Use the six complete")[0],
++                         changed.split("// Use the six complete")[0])
++        self.assertIn("start == 30660, capacity == 30720", changed)
++        self.assertIn("return (dense, output)", changed)
++        self.assertNotIn("MLXFast.scaledDotProductAttention", changed)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--pbench", type=Path)
++    PBENCH = parser.parse_args().pbench
++    unittest.main(argv=["test_prefix.py"])
+diff --git a/Research/ProjectPrefixAttention/verify.py b/Research/ProjectPrefixAttention/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..65370aacdceab3ff138a76e2069bc21a602f5a74
+--- /dev/null
++++ b/Research/ProjectPrefixAttention/verify.py
+@@ -0,0 +1,145 @@
++"""Dependency-free receipt replay for the B-only 32K resident-attention study."""
++import argparse
++from functools import lru_cache
++from hashlib import sha256
++import json
++from pathlib import Path
++import runpy
++
++HERE = Path(__file__).resolve().parent
++MARKER = b"PROJECT_PREFIX_ATTENTION "
++CHECKER = "abd578f87e541e91cf0fad9fc5b2def22e068b735a9ed4884bfa058d9da0576b"
++BASE = "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1"
++ENV = "OS_PROJECT_PREFIX_ATTENTION"
++WORDS = [39 * 32703 * 8 * 128, 39 * 32703 * 8 * 128, 39 * 2043 * 40 * 128]
++
++
++def require(ok, message):
++    if not ok:
++        raise ValueError(message)
++
++
++@lru_cache(maxsize=1)
++def pilot():
++    # Also allow this module to be copied verbatim into the offline replay packet.
++    for folder in (HERE, HERE.parent / "ProjectLiveCheck", HERE.parents[1] / "tests/project"):
++        path = folder / "check_interactive.py"
++        if path.is_file():
++            require(not path.is_symlink() and sha256(path.read_bytes()).hexdigest() == CHECKER,
++                    "unexpected natural control verifier")
++            return runpy.run_path(str(path))
++    raise ValueError("missing natural control verifier")
++
++
++def options(arm):
++    require(arm in ("stock", "resident", "audit"), "unregistered prefix arm")
++    return {} if arm == "stock" else {ENV: "1" if arm == "resident" else "audit"}
++
++
++def schedule(n, profile):
++    require(type(n) is int and n == 32704 and profile in ("audit", "screen"),
++            "expected a 32704 audit or screen")
++    commands, arms = [], []
++
++    def register(value, arm):
++        commands.append(["interactive", f"prefix-{profile}-{n}-{len(commands):02}", "decode", str(value)])
++        arms.append(arm)
++
++    if profile == "audit":
++        register(1, "audit")
++    else:
++        # Reverse the packed pilot's clean order. Both ordinal strata balance
++        # which arm runs first. Every pair consists of two fresh processes.
++        for i, value in enumerate((1, 8, 1, 8, 1, 1)):
++            order = ("resident", "stock") if i in (0, 1, 4) else ("stock", "resident")
++            for arm in order:
++                register(value, arm)
++    return commands, arms
++
++
++def registration(profile):
++    commands, arms = schedule(32704, profile)
++    return dict(schema=1, n=32704, profile=profile, commands=commands, arms=arms,
++                env=[options(a) for a in arms], marker=MARKER.decode(), checker=CHECKER,
++                expected_audit_words=WORDS if profile == "audit" else [0, 0, 0])
++
++
++def verify(event, refs, label, marker, arm):
++    """Return the frozen pilot's witness, also checking route and B prediction timing.
++
++    refs must come from the frozen natural-stop controls or the pinned sender plan.
++    The sender independently verifies the registered command, case and arm for each
++    process. Keep a late pickup observable so it can fail the service gate.
++    """
++    options(arm)
++    native = pilot()
++    witness = native["verify"](event, refs, label)
++    require(event["n"] == 32704 and event["mode"] == "decode" and
++            event["value"] in ((1,) if arm == "audit" else (1, 8)), "unregistered prefix case")
++    require(type(marker) is dict and type(marker.get("b")) is dict, "missing B receipt")
++    prediction = marker["b"].get("prediction_ns")
++    b = event["agent_b"]
++    # B layers 1..39 are prompt polls. The prediction precedes the optional
++    # prompt-ready and native drain polls. A ticket may end polling early.
++    native["timeline"](b["opened_ns"], prediction, b["first_ns"])
++    for poll in b["polls"]:
++        t = poll["at_ns"]
++        require(t <= prediction if 1 <= poll["layer"] <= 39 else t >= prediction,
++                "B prediction outside layer sequence")
++    active = arm != "stock"
++    expected = dict(schema=1, run=label, n=32704, mode="decode", value=event["value"],
++                    profile=BASE + ("-b-attnl-v1-32704" if active else ""),
++                    arm=arm, route="resident" if active else "stock", fallback="none",
++                    b=dict(slot=1, start=30660, live_rows=2043, public_pitch=30720,
++                           private_pitch=2560, layers=list(range(39)) if active else [],
++                           calls=[0, 39 if active else 0, 0],
++                           audit_words=WORDS if arm == "audit" else [0, 0, 0],
++                           prediction_ns=prediction))
++    native["exact"](marker, expected, "prefix arm, geometry or coverage mismatch")
++    return witness
++
++
++def parse_streams(stdout, stderr, ack):
++    lines = stdout.splitlines()
++    if ack:
++        require(lines and lines.pop() == b"ready", "missing held receipt")
++    require(len(lines) == 1, "expected one interactive record")
++    stamps = stderr.splitlines()
++    require(len(stamps) == 1 and stamps[0].startswith(MARKER)
++            and stderr == stamps[0] + b"\n", "expected exactly one prefix receipt")
++    parse = lambda raw: json.loads(raw, object_pairs_hook=pilot()["unique"])
++    return parse(lines[0]), parse(stamps[0][len(MARKER):])
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--profile", required=True, choices=("audit", "screen"))
++    action = parser.add_mutually_exclusive_group(required=True)
++    action.add_argument("--dry-run", action="store_true")
++    action.add_argument("--trace", type=Path)
++    parser.add_argument("--stderr", type=Path)
++    parser.add_argument("--refs", type=Path, help="Pinned stop-32704 controls")
++    parser.add_argument("--index", type=int)
++    parser.add_argument("--ack", action="store_true")
++    args = parser.parse_args()
++    plan = registration(args.profile)
++    if args.dry_run:
++        require(args.stderr is args.refs is args.index is None and not args.ack, "unexpected trace fields")
++        report = plan
++    else:
++        i = args.index
++        require(args.stderr and args.refs and i is not None and 0 <= i < len(plan["arms"]),
++                "expected --stderr, --refs and valid --index")
++        raw, log = args.trace.read_bytes(), args.stderr.read_bytes()
++        event, marker = parse_streams(raw, log, args.ack)
++        _, label, mode, value = plan["commands"][i]
++        require(event.get("mode") == mode and event.get("value") == int(value), "command drift")
++        refs = pilot()["references"](args.refs, 32704)
++        report = verify(event, refs, label, marker, plan["arms"][i])
++        report.update(arm=plan["arms"][i], index=i, trace_sha256=sha256(raw).hexdigest(),
++                      receipt_sha256=sha256(log).hexdigest(), release_qualified=False)
++    print(json.dumps(report, sort_keys=True, allow_nan=False, separators=(",", ":")))
++
++
++if __name__ == "__main__":
++    main()

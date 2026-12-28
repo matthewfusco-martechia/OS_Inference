@@ -1,0 +1,1151 @@
+{
+  "lengths": {
+    "8192": {
+      "profile": {
+        "ac_clean_s": 8.395052792,
+        "ac_profile_s": 8.6466505,
+        "observed_clean_peak_gib": 9.529450602829456,
+        "command_union_s": 8.529632125,
+        "groups": {
+          "projections": {
+            "useful_ops": 211028929413120,
+            "interval_s": [
+              7.092476499,
+              6.991602498
+            ],
+            "share": [
+              0.8202571040659039,
+              0.8085908523768828
+            ],
+            "measured_useful_tops": 29.75391309972954
+          },
+          "attention": {
+            "useful_ops": 26797324369920,
+            "interval_s": [
+              1.122525333,
+              1.121958333
+            ],
+            "share": [
+              0.12982198517217736,
+              0.1297564106471055
+            ],
+            "measured_useful_tops": 23.872356001358945
+          },
+          "combined": {
+            "useful_ops": 237826253783040,
+            "interval_s": [
+              8.214434832,
+              8.114127831
+            ],
+            "share": [
+              0.9500135147130094,
+              0.9384128375490601
+            ],
+            "measured_useful_tops": 28.9522357468305
+          }
+        },
+        "stage_product_ops": {
+          "1": 23447658823680,
+          "4": 26797324369920,
+          "5": 16748327731200,
+          "7": 113888628572160,
+          "9": 56944314286080
+        }
+      },
+      "proxy_tops": 32.22150018081081,
+      "screens": {
+        "device": {
+          "saved_pct": -48.681651678748864,
+          "case_wins": 0,
+          "cases": 6,
+          "completed_block_tops": [
+            28.260087789892083,
+            19.00711181965657
+          ]
+        },
+        "palette": {
+          "saved_pct": -68.7966921453366,
+          "case_wins": 0,
+          "cases": 6,
+          "completed_block_tops": [
+            30.17993022618733,
+            17.87945595533468
+          ]
+        },
+        "streams": {
+          "saved_pct": 0.667234138485284,
+          "wins": 29,
+          "pairs": 48,
+          "measured_pair_tops": [
+            28.945783048435178,
+            29.140216521092434
+          ],
+          "estimated_wait_saving_pct": 0.27654351601742105
+        }
+      },
+      "baselines": {
+        "historical_battery": {
+          "original_s": 9.0461154375,
+          "current_s": 8.030479771,
+          "current_saving_pct": 11.227312690370471,
+          "estimates": {
+            "30": {
+              "goal_s": 6.332280806249999,
+              "gap_s": 1.6981989647500004,
+              "further_current_cut_pct": 21.146917907478034,
+              "projections": {
+                "max_stage_s": [
+                  4.888859116470282,
+                  4.795173518278204
+                ],
+                "required_multiplier": [
+                  1.3473609945168734,
+                  1.354147552382999
+                ],
+                "required_useful_tops": [
+                  43.16527115747226,
+                  44.008611702730185
+                ],
+                "proxy_work_removal_pct": [
+                  25.35318482475697,
+                  26.783647713177317
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  5.930865347329433,
+                  5.8377063440344354
+                ],
+                "required_multiplier": [
+                  1.2863324094037425,
+                  1.2909017454235931
+                ],
+                "required_useful_tops": [
+                  40.09975608199048,
+                  40.7396740718339
+                ],
+                "proxy_work_removal_pct": [
+                  19.646642949825665,
+                  20.908792436590172
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.1106403021249374,
+                  1.1123157110606967
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.3950979737412978,
+                  0.4023638507251028
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 3.618446175,
+              "gap_s": 4.412033596,
+              "further_current_cut_pct": 54.9410959471303,
+              "projections": {
+                "max_stage_s": [
+                  2.175024485220283,
+                  2.0813388870282044
+                ],
+                "required_multiplier": [
+                  3.028498357595802,
+                  3.1198054884275135
+                ],
+                "required_useful_tops": [
+                  97.0237028810953,
+                  101.39095114608328
+                ],
+                "proxy_work_removal_pct": [
+                  66.79007374074459,
+                  68.22053662916494
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  3.2170307160794334,
+                  3.123871712784436
+                ],
+                "required_multiplier": [
+                  2.37146144547134,
+                  2.4123606862419362
+                ],
+                "required_useful_tops": [
+                  73.92725614782961,
+                  76.13188877434906
+                ],
+                "proxy_work_removal_pct": [
+                  56.414586635842866,
+                  57.67673612260737
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  2.047558342634624,
+                  2.0786296877858637
+                ],
+                "min_attention_if_projection_doubled": [
+                  null,
+                  null
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                1.4434216897797167,
+                1.5371072879717955
+              ],
+              "double_speed_wait_s": [
+                4.736950730389858,
+                4.783793529485898
+              ],
+              "at_proxy_s": [
+                7.992742119583795,
+                8.086427717775873
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                0.40141545892056685,
+                0.4945744622155634
+              ],
+              "double_speed_wait_s": [
+                4.2159476149602835,
+                4.262527116607782
+              ],
+              "at_proxy_s": [
+                7.7823956258426215,
+                7.875554629137619
+              ]
+            }
+          }
+        },
+        "historical_goal_vs_ac_trace": {
+          "original_s": 9.0461154375,
+          "current_s": 8.395052792,
+          "current_saving_pct": 7.197151639266819,
+          "estimates": {
+            "30": {
+              "goal_s": 6.332280806249999,
+              "gap_s": 2.0627719857500004,
+              "further_current_cut_pct": 24.571280691834396,
+              "projections": {
+                "max_stage_s": [
+                  4.823329705896301,
+                  4.725390907082208
+                ],
+                "required_multiplier": [
+                  1.4276655571001824,
+                  1.4365293848300271
+                ],
+                "required_useful_tops": [
+                  43.751711427719066,
+                  44.65851261042533
+                ],
+                "proxy_work_removal_pct": [
+                  26.353737649684827,
+                  27.849141636461848
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  5.912641623379182,
+                  5.8152533261648784
+                ],
+                "required_multiplier": [
+                  1.3488748544463767,
+                  1.3547174766177186
+                ],
+                "required_useful_tops": [
+                  40.22335005772225,
+                  40.896972228703376
+                ],
+                "proxy_work_removal_pct": [
+                  19.893544086776572,
+                  21.2129934689975
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.1646404653408993,
+                  1.167303041174469
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.44109004916227124,
+                  0.450138392981731
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 3.618446175,
+              "gap_s": 4.776606617,
+              "further_current_cut_pct": 56.89787468104822,
+              "projections": {
+                "max_stage_s": [
+                  2.1094950746463015,
+                  2.011556275832209
+                ],
+                "required_multiplier": [
+                  3.264336463454835,
+                  3.3745826424984555
+                ],
+                "required_useful_tops": [
+                  100.03764974350707,
+                  104.90829013760222
+                ],
+                "proxy_work_removal_pct": [
+                  67.79062656567245,
+                  69.28603055244947
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  3.1988069921291826,
+                  3.101418694914879
+                ],
+                "required_multiplier": [
+                  2.4932462723612487,
+                  2.5401360109267985
+                ],
+                "required_useful_tops": [
+                  74.34842251133715,
+                  76.68305287931055
+                ],
+                "proxy_work_removal_pct": [
+                  56.66148777279376,
+                  57.980937155014715
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  2.152709340885487,
+                  2.188728308100469
+                ],
+                "min_attention_if_projection_doubled": [
+                  null,
+                  null
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                1.5089511003536988,
+                1.6068898991677902
+              ],
+              "double_speed_wait_s": [
+                4.952001946176849,
+                5.000971345583895
+              ],
+              "at_proxy_s": [
+                8.058271530157777,
+                8.156210328971868
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                0.4196391828708171,
+                0.5170274800851203
+              ],
+              "double_speed_wait_s": [
+                4.407345987435408,
+                4.45604013604256
+              ],
+              "at_proxy_s": [
+                7.800619349792872,
+                7.898007647007176
+              ]
+            }
+          }
+        },
+        "epilogue-8192": {
+          "original_s": 10.134106583000001,
+          "current_s": 9.218427478999999,
+          "current_saving_pct": 9.035617461691759,
+          "estimates": {
+            "30": {
+              "goal_s": 7.0938746081,
+              "gap_s": 2.124552870899999,
+              "further_current_cut_pct": 23.04680354366109,
+              "projections": {
+                "max_stage_s": [
+                  5.436927757066091,
+                  5.329383261919089
+                ],
+                "required_multiplier": [
+                  1.3907634910430489,
+                  1.3986489179866106
+                ],
+                "required_useful_tops": [
+                  38.814002841743985,
+                  39.59725150957324
+                ],
+                "proxy_work_removal_pct": [
+                  16.984856439086514,
+                  18.626927495155144
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  6.633077818551778,
+                  6.526137817408619
+                ],
+                "required_multiplier": [
+                  1.3202966901666562,
+                  1.3255452045822118
+                ],
+                "required_useful_tops": [
+                  35.85458519993143,
+                  36.44211330453873
+                ],
+                "proxy_work_removal_pct": [
+                  10.13283238074546,
+                  11.581691458058941
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.1399656139745116,
+                  1.1421665219719306
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.4193578282968801,
+                  0.42753911407566
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 4.053642633200001,
+              "gap_s": 5.164784845799998,
+              "further_current_cut_pct": 56.02674488209204,
+              "projections": {
+                "max_stage_s": [
+                  2.396695782166092,
+                  2.2891512870190898
+                ],
+                "required_multiplier": [
+                  3.1549605436915966,
+                  3.256200747887454
+                ],
+                "required_useful_tops": [
+                  88.04994400348788,
+                  92.18653682252683
+                ],
+                "proxy_work_removal_pct": [
+                  63.4054279699094,
+                  65.04749902597804
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  3.5928458436517783,
+                  3.48590584250862
+                ],
+                "required_multiplier": [
+                  2.43751918967681,
+                  2.4816191484056778
+                ],
+                "required_useful_tops": [
+                  66.19439411887284,
+                  68.22509400078607
+                ],
+                "proxy_work_removal_pct": [
+                  51.322916978517874,
+                  52.77177605583137
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  2.1045936722630385,
+                  2.138306790138339
+                ],
+                "min_attention_if_projection_doubled": [
+                  null,
+                  null
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                1.6569468510339085,
+                1.764491346180911
+              ],
+              "double_speed_wait_s": [
+                5.437687165016953,
+                5.491459412590455
+              ],
+              "at_proxy_s": [
+                8.206267280837986,
+                8.31381177598499
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                0.460796789548223,
+                0.567736790691381
+              ],
+              "double_speed_wait_s": [
+                4.839612134274111,
+                4.89308213484569
+              ],
+              "at_proxy_s": [
+                7.841776956470278,
+                7.948716957613436
+              ]
+            }
+          }
+        }
+      }
+    },
+    "32704": {
+      "profile": {
+        "ac_clean_s": 46.975356,
+        "ac_profile_s": 44.964903208,
+        "observed_clean_peak_gib": 10.941895492374897,
+        "command_union_s": 44.79280022,
+        "groups": {
+          "projections": {
+            "useful_ops": 842544143400960,
+            "interval_s": [
+              27.613909528,
+              27.035575735
+            ],
+            "share": [
+              0.6141214048713226,
+              0.6012595114446931
+            ],
+            "measured_useful_tops": 30.511584842654592
+          },
+          "attention": {
+            "useful_ops": 427123072696320,
+            "interval_s": [
+              16.066388912,
+              15.717895203
+            ],
+            "share": [
+              0.35730954068064186,
+              0.34955919131620694
+            ],
+            "measured_useful_tops": 26.584883201557595
+          },
+          "combined": {
+            "useful_ops": 1269667216097280,
+            "interval_s": [
+              43.68029844,
+              42.753470938
+            ],
+            "share": [
+              0.9714309455519644,
+              0.9508187027609002
+            ],
+            "measured_useful_tops": 29.067274296244026
+          }
+        },
+        "stage_product_ops": {
+          "1": 93616015933440,
+          "4": 427123072696320,
+          "5": 66868582809600,
+          "7": 454706363105280,
+          "9": 227353181552640
+        }
+      },
+      "proxy_tops": 32.22150018081081,
+      "screens": {
+        "device": {
+          "saved_pct": -42.855758302514076,
+          "case_wins": 0,
+          "cases": 6,
+          "completed_block_tops": [
+            28.350865512778658,
+            19.8457982020874
+          ]
+        },
+        "palette": {
+          "saved_pct": -61.85111655112429,
+          "case_wins": 0,
+          "cases": 6,
+          "completed_block_tops": [
+            30.230010778542226,
+            18.677665883752738
+          ]
+        },
+        "streams": {
+          "saved_pct": -0.6687831379350144,
+          "wins": 92,
+          "pairs": 192,
+          "measured_pair_tops": [
+            27.63067965302031,
+            27.447117956279577
+          ],
+          "estimated_wait_saving_pct": -0.2883296666469915
+        }
+      },
+      "baselines": {
+        "historical_battery": {
+          "original_s": 48.8485555,
+          "current_s": 43.518528188,
+          "current_saving_pct": 10.911330452750045,
+          "estimates": {
+            "30": {
+              "goal_s": 34.19398885,
+              "gap_s": 9.324539338000001,
+              "further_current_cut_pct": 21.426596271174425,
+              "projections": {
+                "max_stage_s": [
+                  17.40112033074681,
+                  16.841389659108984
+                ],
+                "required_multiplier": [
+                  1.5358585631710195,
+                  1.5536680479901281
+                ],
+                "required_useful_tops": [
+                  48.418959663891954,
+                  50.02818416146877
+                ],
+                "proxy_work_removal_pct": [
+                  33.45272099094741,
+                  35.59330461242786
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  32.95070564869865,
+                  32.05369117977782
+                ],
+                "required_multiplier": [
+                  1.2829845113914355,
+                  1.2909037616199006
+                ],
+                "required_useful_tops": [
+                  38.53232248297614,
+                  39.6106398160563
+                ],
+                "proxy_work_removal_pct": [
+                  16.377996174389697,
+                  18.65443140923535
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  0.8110800403997511,
+                  0.816315626501595
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.7938372422485916,
+                  0.8018829102485319
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 19.539422200000004,
+              "gap_s": 23.979105987999993,
+              "further_current_cut_pct": 55.1009121549568,
+              "projections": {
+                "max_stage_s": [
+                  2.7465536807468176,
+                  2.1868230091089913
+                ],
+                "required_multiplier": [
+                  9.730616174040994,
+                  11.965270572020433
+                ],
+                "required_useful_tops": [
+                  306.76412746167887,
+                  385.2822747389373
+                ],
+                "proxy_work_removal_pct": [
+                  89.4963272115851,
+                  91.63691083306553
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  18.29613899869866,
+                  17.39912452977783
+                ],
+                "required_multiplier": [
+                  2.3106101779017716,
+                  2.378178881757
+                ],
+                "required_useful_tops": [
+                  69.3953634801084,
+                  72.97305182937802
+                ],
+                "proxy_work_removal_pct": [
+                  53.56822334384511,
+                  55.84465857869076
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.4607267506356238,
+                  1.5038646888426572
+                ],
+                "min_attention_if_projection_doubled": [
+                  3.15195841168787,
+                  3.5244989552338684
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                16.792868519253187,
+                17.352599190891013
+              ],
+              "double_speed_wait_s": [
+                30.15569835362659,
+                30.435563689445505
+              ],
+              "at_proxy_s": [
+                42.9413761515182,
+                43.50110682315603
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                1.2432832013013435,
+                2.1402976702221714
+              ],
+              "double_speed_wait_s": [
+                22.38090569465067,
+                22.829412929111086
+              ],
+              "at_proxy_s": [
+                40.64763150825627,
+                41.5446459771771
+              ]
+            }
+          }
+        },
+        "historical_goal_vs_ac_trace": {
+          "original_s": 48.8485555,
+          "current_s": 46.975356,
+          "current_saving_pct": 3.8347080703338365,
+          "estimates": {
+            "30": {
+              "goal_s": 34.19398885,
+              "gap_s": 12.781367150000001,
+              "further_current_cut_pct": 27.2086647943658,
+              "projections": {
+                "max_stage_s": [
+                  16.067204471050513,
+                  15.463012448500532
+                ],
+                "required_multiplier": [
+                  1.7954941491551408,
+                  1.8265767871925516
+                ],
+                "required_useful_tops": [
+                  52.43875155252023,
+                  54.48771034797056
+                ],
+                "proxy_work_removal_pct": [
+                  38.55402879197221,
+                  40.86464640368042
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  32.85194734672014,
+                  31.88367990365147
+                ],
+                "required_multiplier": [
+                  1.3890596504099189,
+                  1.4008749049238893
+                ],
+                "required_useful_tops": [
+                  38.64815691737192,
+                  39.82185305880805
+                ],
+                "proxy_work_removal_pct": [
+                  16.628624103087308,
+                  19.08588449355485
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  0.8781388608894957,
+                  0.8858569551523398
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.9108449730695184,
+                  0.9245095630282723
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 19.539422200000004,
+              "gap_s": 27.435933799999994,
+              "further_current_cut_pct": 58.40495131106616,
+              "projections": {
+                "max_stage_s": [
+                  1.4126378210505202,
+                  0.8084457985005393
+                ],
+                "required_multiplier": [
+                  20.421774917223317,
+                  34.936639723883346
+                ],
+                "required_useful_tops": [
+                  596.4332335193991,
+                  1042.1776511964865
+                ],
+                "proxy_work_removal_pct": [
+                  94.59763501260987,
+                  96.90825262431808
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  18.197380696720145,
+                  17.229113253651477
+                ],
+                "required_multiplier": [
+                  2.5076858728874636,
+                  2.592417055717323
+                ],
+                "required_useful_tops": [
+                  69.77197637713444,
+                  73.69312612929696
+                ],
+                "proxy_work_removal_pct": [
+                  53.81885127254273,
+                  56.27611166301026
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.5853145077219881,
+                  1.6393402946907045
+                ],
+                "min_attention_if_projection_doubled": [
+                  4.448534527207922,
+                  5.285185713825595
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                18.126784378949484,
+                18.730976401499465
+              ],
+              "double_speed_wait_s": [
+                32.55107018947474,
+                32.85316620074973
+              ],
+              "at_proxy_s": [
+                44.2752920112145,
+                44.879484033764484
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                1.3420415032798554,
+                2.3103089463485307
+              ],
+              "double_speed_wait_s": [
+                24.15869875163993,
+                24.642832473174263
+              ],
+              "at_proxy_s": [
+                40.74638981023478,
+                41.71465725330345
+              ]
+            }
+          }
+        },
+        "epilogue-32704": {
+          "original_s": 48.936909770499994,
+          "current_s": 43.9517528545,
+          "current_saving_pct": 10.186905833202264,
+          "estimates": {
+            "30": {
+              "goal_s": 34.255836839349996,
+              "gap_s": 9.695916015150004,
+              "further_current_cut_pct": 22.060362523533094,
+              "projections": {
+                "max_stage_s": [
+                  17.2957961944127,
+                  16.730493433284565
+                ],
+                "required_multiplier": [
+                  1.560593794362714,
+                  1.579535568022185
+                ],
+                "required_useful_tops": [
+                  48.71381079716578,
+                  50.35979044854447
+                ],
+                "proxy_work_removal_pct": [
+                  33.85551314190043,
+                  36.01740616110508
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  33.00017681896318,
+                  32.09423261803338
+                ],
+                "required_multiplier": [
+                  1.293814062522791,
+                  1.3021077378775519
+                ],
+                "required_useful_tops": [
+                  38.47455797169184,
+                  39.560603651382166
+                ],
+                "proxy_work_removal_pct": [
+                  16.25244868435344,
+                  18.551545712611862
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  0.8179262904449718,
+                  0.8234005705307275
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.805174445943746,
+                  0.8137130706628922
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 19.574763908199998,
+              "gap_s": 24.376988946300003,
+              "further_current_cut_pct": 55.46306429916177,
+              "projections": {
+                "max_stage_s": [
+                  2.6147232632627,
+                  2.0494205021345664
+                ],
+                "required_multiplier": [
+                  10.322970919638335,
+                  12.89457650145992
+                ],
+                "required_useful_tops": [
+                  322.23071375806626,
+                  411.11335742148145
+                ],
+                "proxy_work_removal_pct": [
+                  90.00048759939035,
+                  92.16238061859501
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  18.319103887813185,
+                  17.413159686883382
+                ],
+                "required_multiplier": [
+                  2.3306867571462835,
+                  2.399917613152206
+                ],
+                "required_useful_tops": [
+                  69.30836922334004,
+                  72.91423491933335
+                ],
+                "proxy_work_removal_pct": [
+                  53.50994325522234,
+                  55.80904028348076
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.4734188077572392,
+                  1.5176113883766023
+                ],
+                "min_attention_if_projection_doubled": [
+                  3.2559763319227426,
+                  3.658072365375091
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                16.960040644937298,
+                17.52534340606543
+              ],
+              "double_speed_wait_s": [
+                30.455896749718647,
+                30.738548130282716
+              ],
+              "at_proxy_s": [
+                43.10854827720232,
+                43.67385103833045
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                1.2556600203868142,
+                2.161604221316618
+              ],
+              "double_speed_wait_s": [
+                22.603706437443407,
+                23.056678537908308
+              ],
+              "at_proxy_s": [
+                40.660008327341735,
+                41.56595252827154
+              ]
+            }
+          }
+        },
+        "panels": {
+          "original_s": 49.263846541999996,
+          "current_s": 43.854316625500005,
+          "current_saving_pct": 10.980729878427354,
+          "estimates": {
+            "30": {
+              "goal_s": 34.4846925794,
+              "gap_s": 9.369624046100007,
+              "further_current_cut_pct": 21.365340443252613,
+              "projections": {
+                "max_stage_s": [
+                  17.562250489623857,
+                  16.99820094288901
+                ],
+                "required_multiplier": [
+                  1.533509304609667,
+                  1.551212688776907
+                ],
+                "required_useful_tops": [
+                  47.974725329122975,
+                  49.566665686078274
+                ],
+                "proxy_work_removal_pct": [
+                  32.836509308265285,
+                  34.993609647096314
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  33.2318162199447,
+                  32.327880398223684
+                ],
+                "required_multiplier": [
+                  1.2819473959559469,
+                  1.2898310662710457
+                ],
+                "required_useful_tops": [
+                  38.20637450851288,
+                  39.27468180583359
+                ],
+                "proxy_work_removal_pct": [
+                  15.664596300202637,
+                  17.95859648180561
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  0.8104243944259717,
+                  0.8156372971003024
+                ],
+                "min_attention_if_projection_doubled": [
+                  0.7927583573848463,
+                  0.8007576868298295
+                ]
+              }
+            },
+            "60": {
+              "goal_s": 19.7055386168,
+              "gap_s": 24.148778008700006,
+              "further_current_cut_pct": 55.065908824715784,
+              "projections": {
+                "max_stage_s": [
+                  2.783096527023858,
+                  2.2190469802890114
+                ],
+                "required_multiplier": [
+                  9.676945903318643,
+                  11.882499660081482
+                ],
+                "required_useful_tops": [
+                  302.7362275148775,
+                  379.6873842171769
+                ],
+                "proxy_work_removal_pct": [
+                  89.35657603805367,
+                  91.51367637688472
+                ]
+              },
+              "combined": {
+                "max_stage_s": [
+                  18.4526622573447,
+                  17.548726435623685
+                ],
+                "required_multiplier": [
+                  2.3086880186672296,
+                  2.3760986073427133
+                ],
+                "required_useful_tops": [
+                  68.80672275849602,
+                  72.35096066685912
+                ],
+                "proxy_work_removal_pct": [
+                  53.171000028725814,
+                  55.465000210328796
+                ]
+              },
+              "mixed": {
+                "min_projection_if_attention_free": [
+                  1.459511595677973,
+                  1.502549206959126
+                ],
+                "min_attention_if_projection_doubled": [
+                  3.1422558419340723,
+                  3.512103760227839
+                ]
+              }
+            }
+          },
+          "curves": {
+            "projections": {
+              "zero_time_floor_s": [
+                16.92244208977614,
+                17.486491636510987
+              ],
+              "double_speed_wait_s": [
+                30.388379357638073,
+                30.670404131005498
+              ],
+              "at_proxy_s": [
+                43.070949722041156,
+                43.634999268776
+              ]
+            },
+            "combined": {
+              "zero_time_floor_s": [
+                1.252876359455302,
+                2.156812181176312
+              ],
+              "double_speed_wait_s": [
+                22.553596492477652,
+                23.00556440333816
+              ],
+              "at_proxy_s": [
+                40.65722466641022,
+                41.561160488131236
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "decision": "Keep the measured packed and resident routes. No promotion.",
+  "scope": "One AC dictionary profile per length. Bounds charge shared intervals to selected then fixed work. Projected rates are modeled throughputs. The repeated-input arithmetic proxy is not a hardware bound."
+}

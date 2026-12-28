@@ -1,0 +1,80 @@
+{
+  "8192": {
+    "original": {
+      "mean_s": 9.1363547605,
+      "os_reduction_pct": -334.19023104822,
+      "sampled_peak_gib": 9.500077478587627,
+      "exact_of_4": 1,
+      "correct_of_21": 9,
+      "matches_os_of_256": 89,
+      "same_answers_as_os": 1
+    },
+    "os": {
+      "mean_s": 39.669159844,
+      "os_reduction_pct": 0.0,
+      "sampled_peak_gib": 8.907350175082684,
+      "exact_of_4": 1,
+      "correct_of_21": 15,
+      "matches_os_of_256": 256,
+      "same_answers_as_os": 4
+    },
+    "mlx": {
+      "mean_s": 11.90541134375,
+      "os_reduction_pct": -233.2027655207829,
+      "sampled_peak_gib": 11.763175018131733,
+      "exact_of_4": 0,
+      "correct_of_21": 10,
+      "matches_os_of_256": 79,
+      "same_answers_as_os": 0
+    },
+    "llama": {
+      "mean_s": 13.97334209375,
+      "os_reduction_pct": -183.89171021400261,
+      "sampled_peak_gib": 9.111549079418182,
+      "exact_of_4": 2,
+      "correct_of_21": 19,
+      "matches_os_of_256": 125,
+      "same_answers_as_os": 1
+    },
+    "passes_screen": false
+  },
+  "32704": {
+    "original": {
+      "mean_s": 49.135890291500004,
+      "os_reduction_pct": -352.3378806457664,
+      "sampled_peak_gib": 10.746644049882889,
+      "exact_of_4": 1,
+      "correct_of_21": 14,
+      "matches_os_of_256": 186,
+      "same_answers_as_os": 2
+    },
+    "os": {
+      "mean_s": 222.260244781,
+      "os_reduction_pct": 0.0,
+      "sampled_peak_gib": 11.242327265441418,
+      "exact_of_4": 1,
+      "correct_of_21": 13,
+      "matches_os_of_256": 256,
+      "same_answers_as_os": 4
+    },
+    "mlx": {
+      "mean_s": 76.72569860375,
+      "os_reduction_pct": -189.6816175358186,
+      "sampled_peak_gib": 14.968360044062138,
+      "exact_of_4": 0,
+      "correct_of_21": 14,
+      "matches_os_of_256": 120,
+      "same_answers_as_os": 0
+    },
+    "llama": {
+      "mean_s": 85.83294731225,
+      "os_reduction_pct": -158.94513906465755,
+      "sampled_peak_gib": 10.342018701136112,
+      "exact_of_4": 2,
+      "correct_of_21": 18,
+      "matches_os_of_256": 157,
+      "same_answers_as_os": 2
+    },
+    "passes_screen": false
+  }
+}

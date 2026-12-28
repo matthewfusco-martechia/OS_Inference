@@ -1,0 +1,148 @@
+"""Keep rejected device attempts auditable apart from the scored catalog. No device access."""
+from argparse import ArgumentParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import runpy
+
+HERE=Path(__file__).resolve().parent
+C=runpy.run_path(str(HERE/"catalog.py"))
+check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","parse","encode","receipt"))
+ROOT=C["EVIDENCE"].parent/"excluded"
+# Exact last completed count and original plan hash, never adjusted by replay.
+STOPS={
+    "query-01":("query",9,"4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216"),
+    "ac-01":("preflight",1,"c2d8bfeb3610d9c85a53d6c2717de9949c6b7130bcb803271a3edf19c0ee0025"),
+    "mtx-01":("setup",0,"cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9"),
+    "w-screen-8192-01":("warm",4,"30d4d100b17b228cbeb8f660738c26ecd329d0275975daa3538ce137fe380e8c"),
+    "t-edge-32704-01":("transition",8,"3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae"),
+    "reverse-k32-02":("repeat",2,"904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582"),
+    "reverse-k32-01":("repeat",3,"904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582"),
+}
+
+
+def inventory(folder,kind,n,pin,source=False):
+    secure(folder)
+    names={"plan.json"}
+    skip=set()
+    if kind=="preflight":
+        names.add("audit-original-8192-0.json")
+    elif kind in ("repeat","query"):
+        for i in range(n):
+            names.update(f"{i:02}.{s}.json" for s in ("attempt","trace","result"))
+        names.add(f"{n:02}.attempt.json")
+    elif kind!="setup":
+        names.update(f"{i:02}.json" for i in range(n))
+        names.update(f"{i:02}.started" for i in range(n+1))
+        # Phase and decoder markers are already in each validated JSON capture.
+        if source:
+            skip.update(f"{i:02}.stderr" for i in range(n+1))
+    check({p.name for p in folder.iterdir()}==names|skip,"extra or incomplete attempt")
+    files={name:read(folder/name) for name in sorted(names)}
+    for name,data in files.items():
+        if name.endswith(".json"):
+            parse(data)
+        else:
+            check(data==(pin+"\n").encode(),"start marker changed")
+    check(receipt(files["plan.json"])==pin,"plan drift")
+    if kind in ("repeat","query"):
+        last=parse(files[f"{n:02}.attempt.json"])
+        check(last==dict(index=n,plan=pin,previous=receipt(files[f"{n-1:02}.trace.json"])),
+              "unfinished attempt is not chained")
+    if kind=="preflight":
+        check(parse(files["audit-original-8192-0.json"])["row"]["before"]["gpu_busy_pct"]==26,
+              "different preflight")
+    return files
+
+
+def copy_stops(work,target):
+    """Retain the exact records and marker. Diagnostics on stderr stay in the private workspace."""
+    for name,(kind,n,pin) in STOPS.items():
+        d=target/name
+        if d.exists():
+            continue
+        src=work/name
+        if kind in ("setup","preflight"):
+            src=src/"records"
+        files=inventory(src,kind,n,pin,True)
+        d.mkdir(parents=True,mode=0o700)
+        for f,blob in files.items():
+            with (d/f).open("xb") as out:
+                out.write(blob)
+
+
+def replay(folder,kind,n,pin,files,tokenizer):
+    if kind in ("setup","preflight"):
+        return {}
+    if kind in ("repeat","query"):
+        if kind=="query":
+            cls=runpy.run_path(str(HERE.parent/"ProjectQueryRecovery/recovery.py"))["Study"]
+            study=cls(tokenizer,C["EVIDENCE"]/"first-01"/"data")
+        else:
+            original=C["EVIDENCE"]/"k32-02"
+            first=parse(read(original/"verified.json"))
+            cls=runpy.run_path(str(HERE.parent/"ProjectSelective/repeat.py"))["Repeat"]
+            study=cls(tokenizer,original/"data",first["plan_sha256"],first["evidence_sha256"])
+        # The strict replayer refuses a trailing attempt without a result. Leave the original
+        # evidence untouched and check only the completed prefix in a temporary directory.
+        with TemporaryDirectory() as tmp:
+            for name,data in files.items():
+                if name!=f"{n:02}.attempt.json":
+                    (Path(tmp)/name).write_bytes(data)
+            r=study.replay(Path(tmp),pin,partial=True)
+        if kind=="query":
+            check(r["processes"]==n and r["partial"] and not r["eligible_for_new_diagnostic"] and
+                  not r["release_qualified"] and len(r["comparisons"])==n//2 and
+                  r["documents"]["dictionary"]["original_misses_recovered"]==0 and
+                  not r["comparisons"][0]["restated_exact"] and not r["failures"] and
+                  r["disqualifying_answer_changes"]==[8] and
+                  [r["rows"][8][k] for k in ("arm","document","question","status")]==
+                  ["restated","logbook","Elm","changed_miss"],"unscored query changed")
+            return dict(predictions=64*n,completed_pairs=n//2,observed_documents=r["documents"],
+                        disqualifying_answer_changes=r["disqualifying_answer_changes"],failures=r["failures"])
+        check(r["processes"]==n and not r["complete"] and not r["failures"] and
+              r["forced_ids_checked_against_first"]==64*n and not r["repeat_screen_passed"],
+              "wrong recovery trace or unsupported success")
+        return dict(predictions=64*n,completed_pairs=n//2)
+    logic=runpy.run_path(str(HERE.parent/"ProjectPathCheck"/(kind+".py")))
+    driver=runpy.run_path(str(HERE.parent/"ProjectPathCheck/sender_study.py"))
+    study=driver["Study"](driver["S"]["context"](driver["ROOT"],tokenizer),logic[kind.title()])
+    result,_=study.done(folder,pin,n)
+    s=result["summary"]
+    check(s["processes"]==n and not s["complete"] and not s["release_qualified"],
+          "unexpected complete or qualified status")
+    return dict(predictions=s["delivered_ids"],states=s["matched_active_states"])
+
+
+def index(root,tokenizer):
+    secure(root)
+    check({p.name for p in root.iterdir()}==set(STOPS),"wrong excluded entries")
+    check(not (set(STOPS)&set(parse(read(root.parent/"catalog.json"))["studies"])),"excluded data scored")
+    result={}
+    for name,(kind,n,pin) in STOPS.items():
+        d=root/name
+        files=inventory(d,kind,n,pin)
+        info=replay(d,kind,n,pin,files,tokenizer)
+        result[name]=dict(completed=n,scored=False,files={k:receipt(b) for k,b in files.items()},**info)
+    return encode(result)
+
+
+def main():
+    parser=ArgumentParser(description=__doc__)
+    parser.add_argument("--tokenizer",type=Path,required=True)
+    mode=parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--copy-from",type=Path)
+    mode.add_argument("--pin")
+    args=parser.parse_args()
+    path=ROOT.parent/"exclusions.json"
+    if args.copy_from:
+        copy_stops(args.copy_from,ROOT)
+    data=index(ROOT,args.tokenizer)
+    if args.copy_from:
+        path.write_bytes(data)
+    else:
+        check(receipt(data)==args.pin and data==read(path),"different excluded records")
+    print(receipt(data))
+
+
+if __name__=="__main__":
+    main()

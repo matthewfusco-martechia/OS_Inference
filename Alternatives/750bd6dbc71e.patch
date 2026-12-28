@@ -1,0 +1,705 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+index 66bdfb255c2e51fe19f040cadaa8cf23bc773e49..bb1e42fa046f8c6511973120c3e20c0d9df91326 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+@@ -21,4 +21,40 @@ struct ProjectPlan {
+             ranges = []
+         }
+     }
++
++    #if OS_PROJECT_ANCHORED
++    // A zero cap is the independent original control. A full cap selects
++    // the same geometry for a cold read and a read with a sealed mapping.
++    static func registered(total: Int, shareable: Int, balancedWidth: Int?) -> ProjectPlan? {
++        let cap: Int
++        switch total {
++        case 128, 160:
++            guard shareable == 0, balancedWidth == nil else { return nil }
++            return ProjectPlan(total: total, shareable: 0, balancedWidth: nil)
++        case 8192, 8193, 8256: cap = 6144
++        case 32704, 32705, 32768: cap = 30660
++        default: return nil
++        }
++        func balanced(_ count: Int) -> Int {
++            let pieces = (count + 2047) / 2048
++            return (count + pieces - 1) / pieces
++        }
++        let stop = total - 1 // The last prompt ID still produces the logits.
++        guard balancedWidth == balanced(stop), shareable == 0 || shareable == cap else { return nil }
++        let width = balanced(cap)
++        guard cap % width == 0 else { return nil }
++        if shareable == 0 || balancedWidth == width {
++            return ProjectPlan(total: total, shareable: shareable, balancedWidth: balancedWidth)
++        }
++        return ProjectPlan(stop: stop, cap: cap, width: width, residual: balanced(stop - cap))
++    }
++
++    private init(stop: Int, cap: Int, width: Int, residual: Int) {
++        self.width = width
++        authorized = cap
++        consumed = stop
++        ranges = stride(from: 0, to: cap, by: width).map { $0..<($0 + width) }
++            + stride(from: cap, to: stop, by: residual).map { $0..<min($0 + residual, stop) }
++    }
++    #endif
+ }
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index c1c16f1eadadff38323b4b0e56d93fb0820bc5a7..4a3407e7e52d764a6499cdcbcf2e2b9503561315 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -234,6 +234,10 @@ package final class ProjectReader {
+     private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+     private var project: ProjectMapping?
+     private var branches: [Int: ProjectBranch] = [:]
++    #if OS_PROJECT_ANCHORED
++    private(set) var anchorChunks = [Int]()
++    private(set) var anchorExecuted = [Int]()
++    #endif
+ 
+     package init(directory: URL, scope: String, authorization: (any ProjectAuthorization)? = nil,
+                  cacheBudget: UInt64 = 2560 << 20) async throws {
+@@ -330,7 +334,13 @@ package final class ProjectReader {
+         else { throw EngineError("Invalid project prompt or sharing cap") }
+         let width = prompt.count > prefill.resolvedStepSize()
+             ? prefill.chunkLength(forChunking: prompt.count - 1) : nil
++        #if OS_PROJECT_ANCHORED
++        guard let spec = ProjectPlan.registered(total: prompt.count, shareable: shareable, balancedWidth: width)
++        else { throw EngineError("Unregistered anchor geometry or grant") }
++        return spec
++        #else
+         return ProjectPlan(total: prompt.count, shareable: shareable, balancedWidth: width)
++        #endif
+     }
+ 
+     /// Preflight retained and incoming cache pages. Weights, Metal workspace,
+@@ -477,6 +487,29 @@ package final class ProjectReader {
+             ? osc_project_match(project?.value, scope, prompt, prompt.count, spec.authorized, UInt32(spec.width))
+             : 0
+         let creating = reuse && project == nil && spec.authorized > 0
++        #if OS_PROJECT_ANCHORED
++        guard limit == 64, audit, serviceChat == nil, paused == 0,
++              (agent == 2) == (spec.width == 0),
++              !reuse || (spec.authorized == shareable && shareable > 0),
++              reuse || project == nil || agent == 2 else { throw EngineError("Unexpected anchor route") }
++        if reuse, let p = project {
++            guard matched == shareable, p.ids.count == shareable, p.ids.elementsEqual(prompt.prefix(shareable))
++            else { throw EngineError("Incomplete or mismatched public mapping") }
++            // Exercise the native grant checks on the actual sealed mapping.
++            // The altered IDs are never submitted to the model.
++            var changed = prompt
++            changed[shareable - 1] ^= 1
++            let w = UInt32(spec.width)
++            guard osc_project_match(p.value, owner, changed, prompt.count, shareable, w) == 0,
++                  osc_project_match(p.value, owner, prompt, prompt.count, shareable - 1, w) == 0,
++                  osc_project_match(p.value, owner, prompt, prompt.count, shareable + 1, w) == 0,
++                  osc_project_match(p.value, owner, prompt, prompt.count, shareable, w - 1) == 0,
++                  osc_project_match(p.value, owner + "-other", prompt, prompt.count, shareable, w) == 0
++            else { throw EngineError("Unexpected project grant") }
++        }
++        anchorChunks = spec.ranges.map(\.count)
++        anchorExecuted.removeAll(keepingCapacity: true)
++        #endif
+         // A short, private foreground turn can spend its reserved space
+         // whether it arrived directly or interrupted an agent. A long or
+         // project-sharing request in the same slot still leaves that reserve.
+@@ -549,6 +582,9 @@ package final class ProjectReader {
+                 }
+                 Memory.clearCache()
+                 shared = range.upperBound
++                #if OS_PROJECT_ANCHORED
++                anchorExecuted.append(range.count)
++                #endif
+                 try boundary(shared)
+             }
+             guard shared == spec.authorized else { throw EngineError("Incomplete project read") }
+@@ -575,6 +611,9 @@ package final class ProjectReader {
+                     }
+                 }
+                 Memory.clearCache()
++                #if OS_PROJECT_ANCHORED
++                anchorExecuted.append(range.count)
++                #endif
+                 try boundary(range.upperBound)
+             }
+             rem = input.text[spec.consumed...]
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 802176d7294f78c6a8b6a881432207a2ab80f17f..c152cbca412134f3116461de15aec74ef333d46c 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -91,6 +91,17 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         }
+     }
+     static func launch() async throws {
++        #if OS_PROJECT_ANCHORED
++        let argv = CommandLine.arguments, env = ProcessInfo.processInfo.environment
++        guard argv.count >= 6, argv[3].hasPrefix("anchor-"), let folder = env["OSCILLA_MODEL_DIR"],
++              env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1" else {
++            throw EngineError("Use the isolated synthetic anchor command")
++        }
++        let root = URL(fileURLWithPath: argv[1])
++        let plan = try Data(contentsOf: root.appendingPathComponent("manifest.json"))
++        try await anchoredContract(fixtures: root, plan: plan, directory: URL(fileURLWithPath: folder),
++                                   profile: profile, emit: record)
++        #else
+         let boot = Clock()
+         let argv = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+         guard argv.count >= 6, let n = Int(argv[2]), let folder = env["OSCILLA_MODEL_DIR"],
+@@ -322,6 +333,7 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+             try record(result)
+             previous = c
+         }
++        #endif
+     }
+ }
+ 
+diff --git a/Research/ProjectSession/ReadyContract.swift b/Research/ProjectSession/ReadyContract.swift
+index 61c3da9c5822af2075f3c6deb8fdc764ea745d60..b2c7760132992b76e244f0d7872707648ac2d513 100644
+--- a/Research/ProjectSession/ReadyContract.swift
++++ b/Research/ProjectSession/ReadyContract.swift
+@@ -1,4 +1,4 @@
+-#if OS_PROJECT_READY
++#if OS_PROJECT_READY || OS_PROJECT_ANCHORED
+ import CryptoKit
+ import Foundation
+ import MLX
+@@ -131,13 +131,20 @@ private final class ReadyHost {
+         }
+     }
+ 
++    private func width(_ request: Request) -> Int {
++        #if OS_PROJECT_ANCHORED
++        if route != "anchor-original" && request.cap > 0 { return seed.width }
++        #endif
++        return request.width
++    }
++
+     // Use the same C++ planner as the reader. This check neither allocates
+     // a cache nor reserves a slot. Generation performs authoritative admission.
+     func plan(_ request: Request, reuse: Bool) throws -> Admission {
+         try lease.validate()
+         let creating = reuse && mapping == 0 && request.cap > 0
+         guard !creating || request.name == seed.name else { throw EngineError("Unexpected prefix creator") }
+-        let matched = reuse && mapping > 0 && request.width == seed.width ? request.cap : 0
++        let matched = reuse && mapping > 0 && width(request) == seed.width ? request.cap : 0
+         let shared = creating ? request.cap : matched
+         var input = OscProjectBudgetInput()
+         input.work = request.slot == 2 ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
+@@ -176,8 +183,13 @@ private final class ReadyHost {
+         let start = now()
+         if let request {
+             do {
++                #if OS_PROJECT_ANCHORED
++                let grant = route == "anchor-original" ? 0 : request.cap
++                #else
++                let grant = reuse ? request.cap : 0
++                #endif
+                 used = try reader.generate(request.prompt, scope: lease.scope, agent: request.slot,
+-                                           shareable: reuse ? request.cap : 0, limit: outputCount,
++                                           shareable: grant, limit: outputCount,
+                                            reuse: reuse, audit: true) { [reader = self.reader] token in
+                     ids.append(token)
+                     let t = now()
+@@ -203,11 +215,21 @@ private final class ReadyHost {
+         let end = now()
+         if let request, let admission, let used {
+             guard !expectDeferral, ids.count == outputCount, used.generated == outputCount,
+-                  used.width == request.width, used.reused == admission.matched, used.prefixUsed == admission.shared,
++                  used.width == width(request), used.reused == admission.matched, used.prefixUsed == admission.shared,
+                   used.processed == request.prompt.count - admission.matched,
+                   used.activeTokens == request.prompt.count + outputCount - 1,
+                   used.activeBytes == used.activeTokens * rowBytes,
+                   let hash = used.cacheSHA256 else { throw EngineError("Wrong active state or prefix") }
++            #if OS_PROJECT_ANCHORED
++            let chunks = reader.anchorChunks
++            let skipped = admission.matched / seed.width
++            guard chunks.prefix(skipped).allSatisfy({ $0 == seed.width }),
++                  chunks.prefix(skipped).reduce(0, +) == admission.matched,
++                  chunks.reduce(0, +) == (request.slot == 2 ? 0 : request.prompt.count - 1),
++                  reader.anchorExecuted.elementsEqual(chunks.dropFirst(skipped)),
++                  used.privateTokens == used.activeTokens - admission.shared
++            else { throw EngineError("Chunk execution or private boundary changed") }
++            #endif
+             mapping += admission.budget.candidate_bytes
+             branches[request.slot] = (admission.budget.tail_bytes, used.activeTokens, hash)
+             guard UInt64(used.allocatedBytes) == allocated, used.sharedTokens == (mapping == 0 ? 0 : seed.cap) else {
+@@ -226,7 +248,7 @@ private final class ReadyHost {
+         let after = try snapshot()
+         guard !expectDeferral || before == after else { throw EngineError("Deferral changed a branch") }
+         let action = request == nil ? (releaseB ? "release_b" : "release_all") : (expectDeferral ? "defer" : "serve")
+-        try emit([
++        let row: [String: Any] = [
+             "schema": 1, "route": route, "run": run, "size": seed.prompt.count, "sequence": sequence,
+             "action": action, "case": request?.name ?? (releaseB ? "agent_b" : "-"),
+             "slot": request?.slot ?? (releaseB ? 1 : -1), "length": request?.prompt.count ?? 0,
+@@ -235,11 +257,60 @@ private final class ReadyHost {
+             "allocated_bytes": allocated, "before": before, "after": after, "admission": admission?.fields as Any,
+             "start_ns": start, "first_ns": first as Any, "visible_ns": visible as Any, "last_ns": last as Any,
+             "end_ns": end, "peak_mlx_bytes": Memory.peakMemory, "owner_denied": true,
+-        ])
++        ]
++        #if OS_PROJECT_ANCHORED
++        var result = row
++        result["profile"] = route == "anchor-original" ? "balanced" : "balanced_private"
++        result["chunks"] = reader.anchorChunks
++        result["executed_chunks"] = reader.anchorExecuted
++        try emit(result)
++        #else
++        try emit(row)
++        #endif
+         sequence += 1
+     }
+ }
+ 
++#if OS_PROJECT_ANCHORED
++func anchoredContract(fixtures: URL, plan: Data, directory: URL, profile: String,
++                      emit: @escaping ([String: Any]) throws -> Void) async throws {
++    let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
++    guard env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
++          env["OS_RESEARCH_ARCHIVE"] == nil, env["OS_PROBE_TIMING_ONLY"] == nil,
++          args.count >= 6, let n = Int(args[2]), [8192, 32704].contains(n), args[2] == String(n),
++          let index = (0...9).first(where: { args[4] == "\(n)-0\($0)" }) else {
++        throw EngineError("Expected a registered, exclusive anchor trial")
++    }
++    let mode = index < 4 ? "anchor-original" : (index < 8 ? "anchor-fresh" : (index == 8 ? "anchor-bc" : "anchor-cb"))
++    let order = index < 8 ? [index % 4] : (index == 8 ? [0, 1, 2, 3] : [0, 1, 3, 2])
++    guard args[3] == mode, Array(args.dropFirst(5)) == order.map({ readyOrder[$0] }) else {
++        throw EngineError("Unexpected anchor order")
++    }
++    let requests = try Request.load(fixtures, plan, n)
++    let execution = index < 4 ? profile : profile + "-research-balanced-private-v1"
++    let lease = try CheckpointLease(directory: directory, account: "synthetic", project: "orchard", execution: execution)
++    let fingerprint = try lease.fingerprint()
++    guard hex(fingerprint) == readyCheckpoint else { throw EngineError("Unexpected anchor checkpoint") }
++    let foreign = try ProjectIdentity(account: "synthetic", project: "willow", model: fingerprint, execution: execution)
++    let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
++    let host = ReadyHost(reader, lease: lease, seed: requests[0], route: mode, run: args[4], emit: emit)
++    try host.denyForeign(foreign.scope, requests[1])
++    for i in order {
++        let request = requests[i]
++        let reuse = index >= 8 && i != 1
++        let preflight = try host.plan(request, reuse: reuse)
++        guard preflight.accepted, preflight.shared == (reuse ? request.cap : 0),
++              preflight.matched == (reuse && i != 0 ? request.cap : 0) else {
++            throw EngineError("Unexpected anchor admission")
++        }
++        try host.step(request, reuse: reuse)
++    }
++    if index >= 8 {
++        try host.denyForeign(foreign.scope, requests[1])
++        guard try host.snapshot().count == 3 else { throw EngineError("Missing committed slot") }
++    }
++}
++#else
+ func readyContract(fixtures: URL, plan: Data, directory: URL, profile: String,
+                    emit: @escaping ([String: Any]) throws -> Void) async throws {
+     let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+@@ -287,3 +358,4 @@ func readyContract(fixtures: URL, plan: Data, directory: URL, profile: String,
+     if !bypass { try host.step(younger) }
+ }
+ #endif
++#endif
+diff --git a/Sources/OscillaEngine/ProjectAnchor.hpp b/Sources/OscillaEngine/ProjectAnchor.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..f03bb34553a8a81e0d837ec6a2d3aa9dd0e70bff
+--- /dev/null
++++ b/Sources/OscillaEngine/ProjectAnchor.hpp
+@@ -0,0 +1,28 @@
++#pragma once
++#ifdef OS_PROJECT_ANCHORED
++#include <algorithm>
++#include <cstddef>
++#include <cstdint>
++
++// Closed geometry for the synthetic probe. The host authenticates the exact
++// prompts and grants. Matching requires *every* public row and no private row.
++namespace oscilla::anchor {
++constexpr bool seed(size_t n) { return n == 8192 || n == 32704; }
++constexpr uint32_t cap(size_t n) {
++    switch (n) {
++        case 8192: case 8193: case 8256: return 6144;
++        case 32704: case 32705: case 32768: return 30660;
++        default: return 0;
++    }
++}
++constexpr bool geometry(size_t rows, uint32_t width) {
++    return (rows == 6144 && width == 2048) || (rows == 30660 && width == 2044);
++}
++inline size_t match(const uint32_t *saved, size_t savedCount, const uint32_t *ids,
++                    size_t n, size_t shareable, uint32_t width) {
++    if (!saved || !ids || !geometry(shareable, width) ||
++        shareable != cap(n) || savedCount != shareable) return 0;
++    return std::equal(saved, saved + savedCount, ids) ? shareable : 0;
++}
++} // namespace oscilla::anchor
++#endif
+diff --git a/Sources/OscillaEngine/ProjectBudget.cpp b/Sources/OscillaEngine/ProjectBudget.cpp
+index ecb478b7b49019e8d0152f2f4e473da5fa46b0c9..2cbd5f8966213c16667d2b30b91c4284138cfb68 100644
+--- a/Sources/OscillaEngine/ProjectBudget.cpp
++++ b/Sources/OscillaEngine/ProjectBudget.cpp
+@@ -1,4 +1,7 @@
+ #include "OscillaProjectBudget.h"
++#ifdef OS_PROJECT_ANCHORED
++#include "ProjectAnchor.hpp"
++#endif
+ 
+ namespace {
+ constexpr uint64_t row = 40 * 8 * 2 * (64 + 4 + 4);
+@@ -26,6 +29,19 @@ bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *
+         r.output_limit > context - n || (!r.output_limit && r.work != OSC_KV_RESTORE) ||
+         r.shared_rows >= n || r.candidate_rows >= n) return false;
+ 
++#ifdef OS_PROJECT_ANCHORED
++    // The synthetic trial has no partial hits, persistence or nested work.
++    // Only a baseline creates pages. A and B can consume the entire grant.
++    const auto cap = oscilla::anchor::cap(n);
++    if (r.output_limit != 64 || r.in_flight_bytes) return false;
++    if (r.work == OSC_KV_CHAT) {
++        if ((n != 128 && n != 160) || r.shared_rows || r.candidate_rows) return false;
++    } else if (r.work == OSC_KV_CREATE) {
++        if (!oscilla::anchor::seed(n) || r.shared_rows != cap || r.held_prefix_bytes) return false;
++    } else if (r.work == OSC_KV_RUN) {
++        if (!cap || (r.shared_rows && (r.shared_rows != cap || oscilla::anchor::seed(n)))) return false;
++    } else return false;
++#else
+     const uint32_t positions = n - 1;
+     if (n <= step) {
+         if (r.shared_rows || r.candidate_rows) return false;
+@@ -34,6 +50,7 @@ bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *
+         const uint32_t width = (positions + pieces - 1) / pieces;
+         if (r.shared_rows % width || r.candidate_rows % width) return false;
+     }
++#endif
+     // Every scale plane stores four bytes per head and row across eight heads.
+     const uint32_t prefixAlign = page / (8 * 4);
+     OscProjectBudget next{};
+diff --git a/Sources/OscillaEngine/ProjectPrefix.cpp b/Sources/OscillaEngine/ProjectPrefix.cpp
+index 3fc62020eb07258d356bbff77487423184232136..f2a1199519dcc800c0d56313d5d6018ff391b370 100644
+--- a/Sources/OscillaEngine/ProjectPrefix.cpp
++++ b/Sources/OscillaEngine/ProjectPrefix.cpp
+@@ -1,4 +1,7 @@
+ #include "Backend.hpp"
++#ifdef OS_PROJECT_ANCHORED
++#include "ProjectAnchor.hpp"
++#endif
+ #include <algorithm>
+ #include <array>
+ #include <cstring>
+@@ -78,12 +81,17 @@ struct OscProjectPrefix {
+                  size_t shareable, uint32_t chunk) const {
+         if (!sealed || !authorized(key) || !ids || count <= 2048 || count > 131072 ||
+             chunk != width || shareable > count) return 0;
++#ifdef OS_PROJECT_ANCHORED
++        if (complete() != tokens.size()) return 0;
++        return anchor::match(tokens.data(), tokens.size(), ids, count, shareable, width);
++#else
+         const size_t total = count - 1, pieces = (total + 2047) / 2048;
+         if ((total + pieces - 1) / pieces != width) return 0;
+         const size_t limit = std::min({shareable, total, complete()});
+         const size_t common = std::mismatch(tokens.begin(), tokens.begin() + limit, ids).first
+                               - tokens.begin();
+         return common / width * width;
++#endif
+     }
+ };
+ 
+@@ -94,6 +102,9 @@ OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
+         require(validProfile(model) && scope && *scope && ids && width && width <= 2048 &&
+                 count && count % width == 0 && count < osc_config(model).context && count < 131072,
+                 "Invalid project prefix geometry");
++#ifdef OS_PROJECT_ANCHORED
++        require(anchor::geometry(count, width), "Unregistered public geometry");
++#endif
+         const auto vocab = osc_config(model).vocab;
+         require(std::all_of(ids, ids + count, [=](uint32_t id) { return id < vocab; }),
+                 "Invalid project token");
+@@ -200,6 +211,9 @@ bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char
+             require(!p, "Unexpected project view");
+             return;
+         }
++#ifdef OS_PROJECT_ANCHORED
++        require(reused == shareable, "Incomplete public prefix");
++#endif
+         require(p && p->owner == model && reused % p->width == 0 &&
+                 reused <= p->match(scope, prompt, count, shareable, width),
+                 "Project prefix is not authorized for this prompt");
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 0ee8741bb8dcd9baeab3d68d20d27e260e115cb4..d539f2e21b6b8d1b3394216d58496df48de61b1d 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -18,7 +18,8 @@ case "${3:-serial}" in
+     serial) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+     ready) swiftflags+=(-DOS_PROJECT_READY "$src/ReadyContract.swift") ;;
+-    *) echo "Select serial, parallel or ready" >&2; exit 64 ;;
++    anchored) swiftflags+=(-DOS_PROJECT_ANCHORED "$src/ReadyContract.swift") ;;
++    *) echo "Select serial, parallel, ready or anchored" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"
+@@ -31,6 +32,7 @@ objs=()
+ for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
+     obj="$out/$(basename "$f").o"
+     opts=(-fvisibility=hidden)
++    if [[ "${3:-serial}" == anchored ]]; then opts+=(-DOS_PROJECT_ANCHORED); fi
+     if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
+     clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
+         "${opts[@]}" -c "$f" -o "$obj"
+diff --git a/tests/project/AnchorBudget.cpp b/tests/project/AnchorBudget.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..16d7a41c9dd263666bc6d2e08bf741921cb398cd
+--- /dev/null
++++ b/tests/project/AnchorBudget.cpp
+@@ -0,0 +1,90 @@
++// CPU-only arithmetic and exact ID checks. No KV allocations or model calls.
++#include "OscillaProjectBudget.h"
++#include "ProjectAnchor.hpp"
++#include <cassert>
++#include <cstdio>
++#include <vector>
++
++constexpr uint64_t row = 46080, unit = 512 * row;
++constexpr uint64_t ceiling = 2560ULL << 20;
++
++static void grants(uint32_t n, uint32_t cap, uint32_t width) {
++    using oscilla::anchor::match;
++    std::vector<uint32_t> ids(n + 64, 27), saved(cap, 27);
++    for (uint32_t count : {n, n + 1, n + 64}) {
++        auto get = [&](uint32_t grant, uint32_t chunk) {
++            return match(saved.data(), cap, ids.data(), count, grant, chunk);
++        };
++        assert(get(cap, width) == cap);
++        for (uint32_t index : {0u, width, cap - 1, cap, count - 1}) {
++            ++ids[index];
++            assert(get(cap, width) == (index < cap ? 0u : cap));
++            --ids[index];
++        }
++        assert(!get(cap - 1, width) && !get(cap + 1, width) && !get(cap, width - 1));
++        assert(!match(saved.data(), cap - width, ids.data(), count, cap, width));
++    }
++    assert(!match(saved.data(), cap, ids.data(), n + 2, cap, width));
++}
++
++static void ledger(uint32_t n, uint32_t cap, bool bFirst) {
++    const uint32_t shortCount = n == 8192 ? 128 : 160;
++    const uint64_t pages = n == 8192 ? 12 : 60;
++    OscProjectBudgetInput r{};
++    r.ceiling_bytes = ceiling;
++    r.chat_reserve_bytes = 5 * unit;
++    r.page_bytes = 16384;
++    r.output_limit = 64;
++    OscProjectBudget b{};
++    auto run = [&](OscProjectWork work, uint32_t count, uint32_t shared) {
++        r.work = work;
++        r.prompt_tokens = count;
++        r.shared_rows = shared;
++        r.candidate_rows = work == OSC_KV_CREATE ? shared : 0;
++        return osc_project_budget(&r, &b);
++    };
++    assert(!run(OSC_KV_RESTORE, n, cap) && !b.required_bytes);
++    assert(!run(OSC_KV_RUN, n + 1, cap) && !b.required_bytes);
++    assert(!run(OSC_KV_CREATE, n + 64, cap) && !b.required_bytes);
++    assert(!run(OSC_KV_CHAT, shortCount, 1) && !b.required_bytes);
++    for (uint32_t count : {n, n + 1, n + 64}) {
++        assert(run(OSC_KV_RUN, count, 0));
++        assert(b.required_bytes == ((count + 64 + 511) / 512 + 5) * unit);
++    }
++    assert(run(OSC_KV_CREATE, n, cap));
++    assert(b.candidate_bytes == pages * unit && b.chunk_bytes == 4 * unit);
++    assert(b.tail_bytes == 5 * unit && b.required_bytes == (pages + 10) * unit);
++    r.held_prefix_bytes = b.candidate_bytes;
++    r.held_private_bytes = b.tail_bytes;
++    assert(run(OSC_KV_CHAT, shortCount, 0));
++    assert(b.tail_bytes == unit && b.required_bytes == (pages + 6) * unit);
++    r.held_private_bytes += b.tail_bytes;
++    for (uint32_t count : {n + 1, n + 64}) {
++        assert(!run(OSC_KV_RUN, count, cap - 1) && !b.required_bytes);
++        assert(!run(OSC_KV_RUN, count, cap + 1) && !b.required_bytes);
++    }
++    for (bool isB : {bFirst, !bFirst}) {
++        const uint32_t count = isB ? n + 64 : n + 1;
++        assert(run(OSC_KV_RUN, count, cap));
++        assert(b.required_bytes == (pages + (!isB && bFirst ? 21 : 16)) * unit);
++        assert(b.tail_bytes == 5 * unit && !b.candidate_bytes && !b.chunk_bytes);
++        // An owner may spend the whole ceiling, never one byte over it.
++        r.ceiling_bytes = b.required_bytes;
++        assert(run(OSC_KV_RUN, count, cap));
++        --r.ceiling_bytes;
++        assert(!run(OSC_KV_RUN, count, cap) && b.required_bytes == r.ceiling_bytes + 1);
++        r.ceiling_bytes = ceiling;
++        if (isB) r.held_private_bytes += b.tail_bytes; // C replaces equal-sized seed.
++    }
++    assert(r.held_prefix_bytes + r.held_private_bytes == (pages + 11) * unit);
++}
++
++int main() {
++    for (uint32_t n : {8192u, 32704u}) {
++        const uint32_t cap = n == 8192 ? 6144 : 30660;
++        grants(n, cap, n == 8192 ? 2048 : 2044);
++        ledger(n, cap, true);
++        ledger(n, cap, false);
++    }
++    std::puts("PASS 4 ordered allocations, public ID equality, grant and one-byte limits");
++}
+diff --git a/tests/project/AnchorPlans.swift b/tests/project/AnchorPlans.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5b16a7e4bea94d11c765d98131d7a7925266dae
+--- /dev/null
++++ b/tests/project/AnchorPlans.swift
+@@ -0,0 +1,39 @@
++// Plain Swift. The stock widths below are from the registered fixture.
++@main
++enum AnchorPlans {
++    static func main() {
++        for n in [8192, 32704] {
++            let short = n == 8192 ? 128 : 160
++            let cap = n == 8192 ? 6144 : 30660
++            let width = n == 8192 ? 2048 : 2044
++            let prefix = Array(repeating: width, count: cap / width)
++            let bStock = n == 8192 ? Array(repeating: 1651, count: 5) : Array(repeating: 2048, count: 15) + [2047]
++            let bTail = n == 8192 ? [1056, 1055] : [1054, 1053]
++            for offset in [0, 1, 64] {
++                let total = n + offset
++                let expected = prefix + (offset == 64 ? bTail : [width + offset - 1])
++                let stock = offset == 64 ? bStock : expected
++                func plan(_ rows: Int, _ w: Int?) -> ProjectPlan? {
++                    ProjectPlan.registered(total: total, shareable: rows, balancedWidth: w)
++                }
++                let control = plan(0, stock[0])!, candidate = plan(cap, stock[0])!
++                precondition(control.ranges.map(\.count) == stock && control.authorized == 0)
++                precondition(candidate.ranges.map(\.count) == expected && candidate.authorized == cap)
++                precondition(candidate.width == width && candidate.consumed == total - 1)
++                precondition(candidate.ranges.flatMap { $0 } == Array(0..<(total - 1)))
++                let tail = candidate.ranges.filter { $0.lowerBound >= cap }
++                precondition(tail.flatMap { $0 } == Array(cap..<(total - 1)))
++                precondition((control.ranges == candidate.ranges) == (offset != 64))
++                for rows in [-1, 1, cap - width, cap - 1, cap + 1, total] {
++                    precondition(plan(rows, stock[0]) == nil)
++                }
++                precondition(plan(cap, nil) == nil && plan(cap, stock[0] - 1) == nil)
++            }
++            let chat = ProjectPlan.registered(total: short, shareable: 0, balancedWidth: nil)!
++            precondition(chat.authorized == 0 && chat.ranges.isEmpty && chat.consumed == 0)
++            precondition(ProjectPlan.registered(total: short, shareable: 1, balancedWidth: nil) == nil)
++            precondition(ProjectPlan.registered(total: n + 2, shareable: cap, balancedWidth: width) == nil)
++        }
++        print("PASS 8 fixture geometries, private boundaries and rejected grants")
++    }
++}
+diff --git a/tests/project/Anchored.md b/tests/project/Anchored.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d4a94f1ce954b264c0b7dae3a89716edcf51af3
+--- /dev/null
++++ b/tests/project/Anchored.md
+@@ -0,0 +1,87 @@
++# Balanced private prefill experiment
++
++This standalone research build accepts only the eight registered ProjectReady
++prompts. It does not enable a runtime setting on the app or persist KV. Use a
++separate empty build variant. Original, parallel and ready builds do not set
++the Swift or C++ flag `OS_PROJECT_ANCHORED`.
++
++## Offline checks
++
++```bash
++bash tests/project/check_anchors.sh
++```
++
++This runs the actual Swift range planner and the C++ grant and budget logic
++against synthetic lengths and IDs. The harness also checks syntax in the
++guarded host and matcher. It uses local compilers and the standard libraries.
++It does not link MLX, evaluate a model, exercise the device or establish
++prediction parity.
++
++## Device registration
++
++The isolated queue owner builds once using existing pinned Release objects.
++Set both queue flags to 1, set OSCILLA_MODEL_DIR to the registered model
++directory and leave OS_RESEARCH_ARCHIVE and OS_PROBE_TIMING_ONLY unset.
++The host requires the full input manifest SHA-256
++`790c7ff616f1032342d85a3fffa095d039e9c1cee69eedd0c8128e84b2663e1c`
++and ten-file checkpoint identity
++`19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754`.
++It verifies the four exact fixture files for the selected size on each run.
++
++```bash
++bash scripts/project/build.sh "$XCODE" anchored anchored
++probe=.build/project/anchored/project-probe
++"$probe" "$FIXTURES" 8192 anchor-original 8192-02 agent_b
++"$probe" "$FIXTURES" 8192 anchor-fresh 8192-06 agent_b
++"$probe" "$FIXTURES" 8192 anchor-bc 8192-08 baseline chat_short agent_b agent_a
++"$probe" "$FIXTURES" 8192 anchor-cb 8192-09 baseline chat_short agent_a agent_b
++```
++
++These are invocation examples. For a complete audit run each label in a
++separate process at each size, 8192 and 32704. The suffixes are fixed.
++
++| Suffix | Command | Cases |
++| --- | --- | --- |
++| 00 to 03 | anchor-original | One of baseline, chat_short, agent_b, agent_a respectively |
++| 04 to 07 | anchor-fresh | Same case order, independent private caches |
++| 08 | anchor-bc | baseline chat_short agent_b agent_a |
++| 09 | anchor-cb | baseline chat_short agent_a agent_b |
++
++The synthetic Orchard owner grants a public cap of 6144 or 30660 complete
++rows. Seed and A use slot 0. B uses slot 1. Willow chat has an explicit
++private grant in slot 2 with zero shareable rows. The loaded runs require
++both agents to hit exactly the full cap. A replaces the seed's private state
++only after admission and successful generation. The host checks all committed
++slot hashes, rejects a foreign owner, and tests a changed public ID, incorrect
++cap and wrong width against the actual sealed mapping. A nonzero exit rejects
++the entire process even if all output rows were written.
++
++## Geometry and audit
++
++Original controls use the balanced width over all but the last input ID.
++Anchored runs preserve the balanced public width and independently balance
++the remaining private rows when the whole-input width would change. The last
++ID always supplies the logits for the first greedy prediction. There is no
++padding, truncation or reuse of any private ID. Only B changes arithmetic.
++
++| Size | Public | B original | B private | A private | Seed private |
++| --- | --- | --- | --- | --- | --- |
++| 8192 | 3 × 2048 | 5 × 1651 | 1056, 1055 | 2048 | 2047 |
++| 32704 | 15 × 2044 | 15 × 2048, 2047 | 1054, 1053 | 2044 | 2043 |
++
++Ready rows add profile (balanced or balanced_private), chunks (all planned
++prefill widths), and executed_chunks (observed after evaluation). Chat uses
++the ordinary short path and emits two empty lists. The independent replay
++must require equality of **all 64 IDs and the active KV digest** between each
++anchored fresh case and both loaded runs, plus identical final slot hashes
++and retained bytes across the two orders. Report original-to-anchored
++differences separately. B's new chunk boundaries change which values receive
++affine4 quantization during attention. It needs a dedicated quality screen
++even when the within-profile comparison passes.
++
++With 16 KiB pages the ledger predicts 517.5 / 1597.5 MiB retained at
++8192 / 32704 respectively. Maximum required KV including replacement and
++chat reserve is 742.5 / 1822.5 MiB for BC, 630 / 1710 MiB for CB. All
++admissions use the 2560 MiB ceiling. These estimates exclude model weights,
++temporary attention storage and allocator cache. Inspect process memory and
++actual event timings independently before drawing a performance conclusion.
+diff --git a/tests/project/check_anchors.sh b/tests/project/check_anchors.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7f79d60944ee6178ff9d499a93eacf8b68c5341
+--- /dev/null
++++ b/tests/project/check_anchors.sh
+@@ -0,0 +1,19 @@
++#!/bin/bash
++# No MLX dependency, trained model, framework link or access to a device.
++set -euo pipefail
++umask 077
++cd "$(dirname "$0")/../.."
++scratch=$(mktemp -d "${TMPDIR:-/tmp}/project-anchor.XXXXXXXX")
++trap 'rm -rf "$scratch"' EXIT
++core=Sources/OscillaEngine
++kit=Apps/BaselineBench/Sources/OscillaSessionKit
++src=Research/ProjectSession
++flags=(-std=c++17 -DOS_PROJECT_ANCHORED -I"$core/include" -I"$core")
++clang++ "${flags[@]}" -fsyntax-only "$core/ProjectPrefix.cpp"
++clang++ "${flags[@]}" "$core/ProjectBudget.cpp" tests/project/AnchorBudget.cpp -o "$scratch/budget"
++"$scratch/budget"
++swiftc -frontend -parse -D OS_PROJECT_ANCHORED "$kit/ProjectReader.swift" \
++    "$src/Probe.swift" "$src/ReadyContract.swift"
++swiftc -parse-as-library -module-cache-path "$scratch/modules" -DOS_PROJECT_ANCHORED \
++    "$kit/ProjectPlan.swift" tests/project/AnchorPlans.swift -o "$scratch/plan"
++"$scratch/plan"

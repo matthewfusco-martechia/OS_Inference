@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "d0726859448912768d69d0ef08898a1ac26ca5512da603f725403250d0235ada",
+  "command": [
+    "chat-alone",
+    "ticket"
+  ],
+  "elapsed_s": 2.3372094590000003,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8662598688,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19857408,
+          "dirty_bytes": 319259680,
+          "reclaimable_bytes": 19890176,
+          "resident_bytes": 359007264,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8545453088
+        },
+        "mapped file": {
+          "clean_bytes": 4325376,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4325376,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.800695
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19857408,
+          "dirty_bytes": 319259680,
+          "reclaimable_bytes": 19890176,
+          "resident_bytes": 359007264,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8412562464
+        },
+        "mapped file": {
+          "clean_bytes": 4325376,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4325376,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.586088
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.337214946746826
+}

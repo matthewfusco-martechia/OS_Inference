@@ -1,0 +1,55 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+index aa7fef8d22e2a51f54202780a29bf8494bbe8cce..c3c8bea0174b8440235bd2c91aef967d86e5c16e 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+@@ -128,3 +128,3 @@ struct ProjectScalePlan {
+     init?(route: String, slots: Int, rounds: Int) {
+-        guard ["scale-shared", "scale-independent", "scale-serial", "scale-provisioned"].contains(route),
++        guard ["scale-shared", "scale-independent", "scale-serial", "scale-provisioned", "scale-live"].contains(route),
+               [1, 2, 4, 8].contains(slots), (1...2).contains(rounds) else { return nil }
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 58d17c9105adf5de98eb3551ee31363a13a4b06f..04151102f2cc261d13771fe827c0828076c69d6d 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -355,2 +355,41 @@ extension ProjectProbe {
+         try check(ProjectScalePlan.compatible(prompts), "Expected distinct prompts sharing 6144 IDs")
++        if plan.route == "scale-live" {
++            try check(plan.slots == 8 && plan.rounds == 2 &&
++                      Set(prompts.map { $0[6144] }).count == prompts.count,
++                      "Expected 16 different tails at one common computation boundary")
++            let start = Clock()
++            let reader = try await PromptReader(directory: modelPath, kvBits: 4,
++                                                densePrefill: false, splitPrefill: .off)
++            let tokenizer = try await AutoTokenizer.from(modelFolder: modelPath)
++            let initialization = start.seconds
++            for (sequence, index) in plan.indices.enumerated() {
++                let item = manifest.cases[index]
++                let prompt = prompts[index]
++                let clock = Clock()
++                let events = Events(clock) { ids in
++                    tokenizer.decode(tokens: ids.map(Int.init), skipSpecialTokens: true)
++                }
++                // Same single-conversation API and digest as the ordinary live control.
++                let reused = try reader.generate(prompt, limit: 64, independent: true,
++                                                 sink: TokenSink(events.onToken))
++                try check(events.ids.count == 64 && reused == (sequence == 0 ? 0 : 6144),
++                          "Unexpected live replay")
++                let digest = try reader.activeDigest(prompt.count + 63)
++                let elapsed = clock.seconds
++                let total = events.last.map { max($0, events.visible ?? 0) }
++                let row: Record = [
++                    "run": "\(run)-\(sequence)", "case": item.name, "route": plan.route, "size": 8192,
++                    "sequence": sequence, "slot": item.slot, "slots": plan.slots,
++                    "round": item.round, "rounds": plan.rounds, "prompt_sha256": item.sha256,
++                    "status": "ok", "audit": true, "ids": events.ids, "cache_sha256": digest,
++                    "cache_bytes": (prompt.count + 63) * 46080, "reused": reused,
++                    "processed": prompt.count - reused, "allocated_bytes": reader.allocatedBytes,
++                    "initialize_s": initialization, "ttft_s": events.first as Any,
++                    "visible_s": events.visible as Any, "total_s": total as Any, "wall_s": elapsed,
++                    "entry_ns": boot.start, "clock_ns": clock.start, "peak_mlx_bytes": Memory.peakMemory
++                ]
++                try record(row)
++            }
++            return
++        }
+         let scope = try ProjectIdentity(account: "synthetic", project: "orchard",

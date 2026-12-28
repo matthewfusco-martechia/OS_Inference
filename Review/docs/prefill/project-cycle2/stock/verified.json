@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "coding_14b_cpp_digest_only": true,
+    "coding_4b_cpp_matching_digest": true,
+    "directly_replayed_4b": 128,
+    "distinct_tests_passed_across_both": 144,
+    "experimental_tile_differences": [
+      "mixed head-major one-pass",
+      "mixed head-major two-pass",
+      "mixed position-major one-pass",
+      "mixed position-major two-pass"
+    ],
+    "initial_passed": 88,
+    "initial_skipped": 56,
+    "recheck_skipped": 0,
+    "rechecked": 91,
+    "release_qualified": false,
+    "strict_steps": 7
+  },
+  "files": {
+    "suite.json": "9c17c7e3fe9a22863a08f75955f4e2ff1a4d476fc021f83f8639e505977e2bb2"
+  },
+  "release_qualified": false,
+  "schema": 1,
+  "source": "a21dc7fac2ce96e5e376af82a3367e11bbeb2167",
+  "tiles": {
+    "mixed": {
+      "equal": 4684,
+      "total": 10176
+    },
+    "safe": {
+      "equal": 10176,
+      "total": 10176
+    }
+  }
+}

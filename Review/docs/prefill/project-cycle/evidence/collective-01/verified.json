@@ -1,0 +1,178 @@
+{
+  "awake_s": 1.13886629184708,
+  "by_shape": {
+    "down17408": {
+      "checked_words": 41943040,
+      "collective": {
+        "median_gpu_ns": 2362021.0,
+        "median_host_ns": 2524313.0,
+        "range_gpu_ns": [
+          2359833,
+          2365375
+        ],
+        "useful_tops": 30.911852194370837
+      },
+      "helper": {
+        "median_gpu_ns": 2328041.5,
+        "median_host_ns": 2490958.0,
+        "range_gpu_ns": [
+          2327750,
+          2328292
+        ],
+        "useful_tops": 31.363033705369944
+      },
+      "median_pair_saving": -0.014522964260219817,
+      "median_time_saving": -0.014595744964168489,
+      "wins": 0
+    },
+    "proj5120": {
+      "checked_words": 167772160,
+      "collective": {
+        "median_gpu_ns": 3373875.0,
+        "median_host_ns": 3619520.5,
+        "range_gpu_ns": [
+          2849208,
+          4482209
+        ],
+        "useful_tops": 25.460144765292135
+      },
+      "helper": {
+        "median_gpu_ns": 3236416.5,
+        "median_host_ns": 3449312.5,
+        "range_gpu_ns": [
+          2725667,
+          4332833
+        ],
+        "useful_tops": 26.541499192084824
+      },
+      "median_pair_saving": -0.042085968487248326,
+      "median_time_saving": -0.042472438266212054,
+      "wins": 1
+    },
+    "pv32": {
+      "checked_words": 167772160,
+      "collective": {
+        "median_gpu_ns": 519166.5,
+        "median_host_ns": 718583.5,
+        "range_gpu_ns": [
+          511000,
+          524875
+        ],
+        "useful_tops": 1.034101607095219
+      },
+      "helper": {
+        "median_gpu_ns": 573854.0,
+        "median_host_ns": 771916.5,
+        "range_gpu_ns": [
+          566000,
+          581750
+        ],
+        "useful_tops": 0.9355531406943229
+      },
+      "median_pair_saving": 0.09464113644780181,
+      "median_time_saving": 0.09529862996511307,
+      "wins": 8
+    },
+    "pv_chain4096": {
+      "checked_words": 167772160,
+      "collective": {
+        "median_gpu_ns": 3409375.0,
+        "median_host_ns": 3602791.5,
+        "range_gpu_ns": [
+          3191500,
+          3717000
+        ],
+        "useful_tops": 20.156033506434465
+      },
+      "helper": {
+        "median_gpu_ns": 2361541.5,
+        "median_host_ns": 2553833.5,
+        "range_gpu_ns": [
+          2142583,
+          2530917
+        ],
+        "useful_tops": 29.09941524889569
+      },
+      "median_pair_saving": -0.46716926615917187,
+      "median_time_saving": -0.44370742584875167,
+      "wins": 0
+    },
+    "qk128": {
+      "checked_words": 83886080,
+      "collective": {
+        "median_gpu_ns": 190541.5,
+        "median_host_ns": 377187.5,
+        "range_gpu_ns": [
+          152583,
+          248500
+        ],
+        "useful_tops": 5.635212402547477
+      },
+      "helper": {
+        "median_gpu_ns": 105021.0,
+        "median_host_ns": 282875.0,
+        "range_gpu_ns": [
+          73000,
+          119292
+        ],
+        "useful_tops": 10.224067795964617
+      },
+      "median_pair_saving": -1.0887518018832032,
+      "median_time_saving": -0.8143180887631998,
+      "wins": 0
+    },
+    "qk_chain4096": {
+      "checked_words": 167772160,
+      "collective": {
+        "median_gpu_ns": 3466542.0,
+        "median_host_ns": 3648771.0,
+        "range_gpu_ns": [
+          3038083,
+          4274625
+        ],
+        "useful_tops": 19.823638870090136
+      },
+      "helper": {
+        "median_gpu_ns": 3060146.0,
+        "median_host_ns": 3250687.5,
+        "range_gpu_ns": [
+          2645334,
+          3806625
+        ],
+        "useful_tops": 22.45627389542852
+      },
+      "median_pair_saving": -0.13318727676573106,
+      "median_time_saving": -0.132802813983385,
+      "wins": 0
+    }
+  },
+  "checked_words": 796917760,
+  "clock_gap_s": 3.708992153406143e-06,
+  "evidence_sha256": "97fef082c805077af82ffe3d5c380c90fc7935e620a4935370b9b56700f9fa3b",
+  "lengths": {
+    "32704": {
+      "fewest_pair_wins": 0,
+      "proceed_to_operator_test": false,
+      "required_tops": 39.82185305880806,
+      "weighted_tops": {
+        "collective": 24.00749829938656,
+        "helper": 26.85610252238917
+      }
+    },
+    "8192": {
+      "fewest_pair_wins": 0,
+      "proceed_to_operator_test": false,
+      "required_tops": 40.896972228703376,
+      "weighted_tops": {
+        "collective": 25.753308419234823,
+        "helper": 27.405105830947424
+      }
+    }
+  },
+  "measurements": 96,
+  "power": "AC Power",
+  "raw_sha256": "d9b4faca9743efcd924371d7f4a9c31e4fe3a196f945b0776da3172c33c074e0",
+  "registration": "290bca4323a2fc3d09b6866406ac78bfddedf51208698a17a688d5209beb1a6c",
+  "scope": "One synthetic test. Long QK/PV proxies omit the softmax and causal loop. No estimate of production latency, device peak, or compiler lowering.",
+  "swapouts": 0
+}

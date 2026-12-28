@@ -1,0 +1,399 @@
+{
+  "host": {
+    "cpu": "Apple M5 Pro",
+    "ram_bytes": 51539607552
+  },
+  "schedule": [
+    [
+      8192,
+      "dictionary",
+      31083383,
+      "original"
+    ],
+    [
+      8192,
+      "dictionary",
+      31083383,
+      "os"
+    ],
+    [
+      8192,
+      "dictionary",
+      31083383,
+      "llama"
+    ],
+    [
+      8192,
+      "dictionary",
+      31083383,
+      "mlx"
+    ],
+    [
+      8192,
+      "logbook",
+      31083576,
+      "os"
+    ],
+    [
+      8192,
+      "logbook",
+      31083576,
+      "mlx"
+    ],
+    [
+      8192,
+      "logbook",
+      31083576,
+      "original"
+    ],
+    [
+      8192,
+      "logbook",
+      31083576,
+      "llama"
+    ],
+    [
+      8192,
+      "program",
+      31083769,
+      "mlx"
+    ],
+    [
+      8192,
+      "program",
+      31083769,
+      "llama"
+    ],
+    [
+      8192,
+      "program",
+      31083769,
+      "os"
+    ],
+    [
+      8192,
+      "program",
+      31083769,
+      "original"
+    ],
+    [
+      8192,
+      "routing",
+      31083962,
+      "llama"
+    ],
+    [
+      8192,
+      "routing",
+      31083962,
+      "original"
+    ],
+    [
+      8192,
+      "routing",
+      31083962,
+      "mlx"
+    ],
+    [
+      8192,
+      "routing",
+      31083962,
+      "os"
+    ],
+    [
+      32704,
+      "dictionary",
+      31107895,
+      "original"
+    ],
+    [
+      32704,
+      "dictionary",
+      31107895,
+      "os"
+    ],
+    [
+      32704,
+      "dictionary",
+      31107895,
+      "llama"
+    ],
+    [
+      32704,
+      "dictionary",
+      31107895,
+      "mlx"
+    ],
+    [
+      32704,
+      "logbook",
+      31108088,
+      "os"
+    ],
+    [
+      32704,
+      "logbook",
+      31108088,
+      "mlx"
+    ],
+    [
+      32704,
+      "logbook",
+      31108088,
+      "original"
+    ],
+    [
+      32704,
+      "logbook",
+      31108088,
+      "llama"
+    ],
+    [
+      32704,
+      "program",
+      31108281,
+      "mlx"
+    ],
+    [
+      32704,
+      "program",
+      31108281,
+      "llama"
+    ],
+    [
+      32704,
+      "program",
+      31108281,
+      "os"
+    ],
+    [
+      32704,
+      "program",
+      31108281,
+      "original"
+    ],
+    [
+      32704,
+      "routing",
+      31108474,
+      "llama"
+    ],
+    [
+      32704,
+      "routing",
+      31108474,
+      "original"
+    ],
+    [
+      32704,
+      "routing",
+      31108474,
+      "mlx"
+    ],
+    [
+      32704,
+      "routing",
+      31108474,
+      "os"
+    ]
+  ],
+  "hashes": {
+    "backend/Qwen3-14B-Q4_K_M.gguf": "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0",
+    "backend/backend_llama": "682f842698efd15100bbcf7739fbbb6b51dec32584a6dbc285f60e7049952fff",
+    "backend/backend_mlx.py": "89a24871a291f81377447e27b9dc039fd4d0a8870135a3ca4c5b4f1a26fc7d3c",
+    "backend/backend_run.py": "590d7a84ea4aa62d76be513dfb62e7386bb37dfcdd3a27bf8103e764a94dc5b3",
+    "Qwen3-14B-4bit-128K/tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "Qwen3-14B-4bit-128K/config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "Qwen3-14B-4bit-128K/model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "Qwen3-14B-4bit-128K/model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+    "Qwen3-14B-4bit-128K/model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "bin/libggml-base.1.3.0.dylib": "52cb307732b7c6f2946eba8387ef82e2e505f6cdf64d2e95ece668d571225d1e",
+    "bin/libggml-base.1.dylib": "52cb307732b7c6f2946eba8387ef82e2e505f6cdf64d2e95ece668d571225d1e",
+    "bin/libggml-base.dylib": "52cb307732b7c6f2946eba8387ef82e2e505f6cdf64d2e95ece668d571225d1e",
+    "bin/libggml-blas.1.3.0.dylib": "d3195b0ad3bf2796c129f06cac1acfab269b88286296ba566bd278f14136e27f",
+    "bin/libggml-blas.1.dylib": "d3195b0ad3bf2796c129f06cac1acfab269b88286296ba566bd278f14136e27f",
+    "bin/libggml-blas.dylib": "d3195b0ad3bf2796c129f06cac1acfab269b88286296ba566bd278f14136e27f",
+    "bin/libggml-cpu.1.3.0.dylib": "88645a3dffeb4e9aaa9711b2a261c6b342a8ebdf4922ebc1e269a4e0aa48c6ea",
+    "bin/libggml-cpu.1.dylib": "88645a3dffeb4e9aaa9711b2a261c6b342a8ebdf4922ebc1e269a4e0aa48c6ea",
+    "bin/libggml-cpu.dylib": "88645a3dffeb4e9aaa9711b2a261c6b342a8ebdf4922ebc1e269a4e0aa48c6ea",
+    "bin/libggml-metal.1.3.0.dylib": "feb1e34f6754cf0d47f2537aa96f63232843d42f30e218c5959183774346bd1d",
+    "bin/libggml-metal.1.dylib": "feb1e34f6754cf0d47f2537aa96f63232843d42f30e218c5959183774346bd1d",
+    "bin/libggml-metal.dylib": "feb1e34f6754cf0d47f2537aa96f63232843d42f30e218c5959183774346bd1d",
+    "bin/libggml.1.3.0.dylib": "3f88f71f6dac33119030e7dd0782beda930d1a4ad7faf38e3ad107ac559c3eac",
+    "bin/libggml.1.dylib": "3f88f71f6dac33119030e7dd0782beda930d1a4ad7faf38e3ad107ac559c3eac",
+    "bin/libggml.dylib": "3f88f71f6dac33119030e7dd0782beda930d1a4ad7faf38e3ad107ac559c3eac",
+    "bin/libllama.1.2.0.dylib": "d9cfad0f648d565bf59321f5b93e4c0eb9b2c010ae42c7986aba833e89337141",
+    "bin/libllama.1.dylib": "d9cfad0f648d565bf59321f5b93e4c0eb9b2c010ae42c7986aba833e89337141",
+    "bin/libllama.dylib": "d9cfad0f648d565bf59321f5b93e4c0eb9b2c010ae42c7986aba833e89337141",
+    "backend/requirements.lock": "bd420ae0ec75f6a81327ba85c230f9fe40c477f3ba88ddb9aafda1f8765a5023",
+    "fastnight2/run_night.py": "566684444179bddc689045995e658020bcbba54ff55c58e2a03326b00940701a",
+    "scripts/long_context.py": "e4e83ff8fca7316e485ee8a4aabc7b63792a5bed5e3f88950effffa0ec306234",
+    "ref/oscilla": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+    "daysyncsb/oscilla": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+    "daysyncsb/attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+    "daysyncsb/attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+    "daysyncsb/gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1",
+    "dayarchlb/oscilla": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+    "dayarchlb/attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+    "dayarchlb/attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+    "dayarchlb/gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+  },
+  "stats": {
+    "backend/Qwen3-14B-Q4_K_M.gguf": [
+      9001752960,
+      1798230882752206144
+    ],
+    "backend/backend_llama": [
+      258960,
+      1798230823188615593
+    ],
+    "backend/backend_mlx.py": [
+      8955,
+      1798230762716254479
+    ],
+    "backend/backend_run.py": [
+      11105,
+      1798230762715875936
+    ],
+    "Qwen3-14B-4bit-128K/tokenizer.json": [
+      11422654,
+      1797866549036361012
+    ],
+    "Qwen3-14B-4bit-128K/config.json": [
+      950,
+      1797877262618473276
+    ],
+    "Qwen3-14B-4bit-128K/model-00001-of-00002.safetensors": [
+      5354381380,
+      1797866546310116590
+    ],
+    "Qwen3-14B-4bit-128K/model-00002-of-00002.safetensors": [
+      2953517136,
+      1797866552787518362
+    ],
+    "Qwen3-14B-4bit-128K/model.safetensors.index.json": [
+      86266,
+      1797866549052385971
+    ],
+    "bin/libggml-base.1.3.0.dylib": [
+      811064,
+      1798230802583477000
+    ],
+    "bin/libggml-base.1.dylib": [
+      811064,
+      1798230802583477000
+    ],
+    "bin/libggml-base.dylib": [
+      811064,
+      1798230802583477000
+    ],
+    "bin/libggml-blas.1.3.0.dylib": [
+      58776,
+      1798230803372175000
+    ],
+    "bin/libggml-blas.1.dylib": [
+      58776,
+      1798230803372175000
+    ],
+    "bin/libggml-blas.dylib": [
+      58776,
+      1798230803372175000
+    ],
+    "bin/libggml-cpu.1.3.0.dylib": [
+      1060496,
+      1798230808652616000
+    ],
+    "bin/libggml-cpu.1.dylib": [
+      1060496,
+      1798230808652616000
+    ],
+    "bin/libggml-cpu.dylib": [
+      1060496,
+      1798230808652616000
+    ],
+    "bin/libggml-metal.1.3.0.dylib": [
+      6812312,
+      1798230807093889000
+    ],
+    "bin/libggml-metal.1.dylib": [
+      6812312,
+      1798230807093889000
+    ],
+    "bin/libggml-metal.dylib": [
+      6812312,
+      1798230807093889000
+    ],
+    "bin/libggml.1.3.0.dylib": [
+      60096,
+      1798230809171259000
+    ],
+    "bin/libggml.1.dylib": [
+      60096,
+      1798230809171259000
+    ],
+    "bin/libggml.dylib": [
+      60096,
+      1798230809171259000
+    ],
+    "bin/libllama.1.2.0.dylib": [
+      4489536,
+      1798230821726553000
+    ],
+    "bin/libllama.1.dylib": [
+      4489536,
+      1798230821726553000
+    ],
+    "bin/libllama.dylib": [
+      4489536,
+      1798230821726553000
+    ],
+    "backend/requirements.lock": [
+      651,
+      1798230768217504776
+    ],
+    "fastnight2/run_night.py": [
+      27790,
+      1798060372207499746
+    ],
+    "scripts/long_context.py": [
+      16476,
+      1797972171736388048
+    ],
+    "ref/oscilla": [
+      48806520,
+      1798230789077705681
+    ],
+    "daysyncsb/oscilla": [
+      49018920,
+      1798230839743000608
+    ],
+    "daysyncsb/attention.h": [
+      51886,
+      1798230840104838489
+    ],
+    "daysyncsb/attention.inc": [
+      21342,
+      1798230840105031823
+    ],
+    "daysyncsb/gemm.h": [
+      57391,
+      1798230840102824028
+    ],
+    "dayarchlb/oscilla": [
+      49057320,
+      1798230862690612706
+    ],
+    "dayarchlb/attention.h": [
+      51886,
+      1798230863065913235
+    ],
+    "dayarchlb/attention.inc": [
+      21342,
+      1798230863066430152
+    ],
+    "dayarchlb/gemm.h": [
+      57391,
+      1798230863063104063
+    ]
+  }
+}

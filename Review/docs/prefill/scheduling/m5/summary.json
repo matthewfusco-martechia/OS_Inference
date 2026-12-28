@@ -1,0 +1,119 @@
+{
+  "engine": "OS Inference Qwen3-14B affine 4-bit",
+  "device": "Apple M5 Pro",
+  "lengths": {
+    "8192": {
+      "power": "Battery Power",
+      "original_s": 9.0461154375,
+      "original_peak_gib": 9.500123165547848,
+      "target_s": 3.618446175,
+      "memory": {
+        "samples": 32,
+        "max_interval_s": 1.2940000000000005
+      },
+      "max_abs_clock_gap_s": 7.52834603190422e-05,
+      "qualifying": [],
+      "routes": {
+        "current": {
+          "mean_s": 8.030479771,
+          "saved_pct": 11.227312690370471,
+          "latency_target_met": false,
+          "peak_gib": 9.529679484665394,
+          "saved_vs_current_pct": 0,
+          "wins": null,
+          "mean_first_text_s": 8.030532167,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 15,
+          "exact_documents": 1,
+          "eligible_for_confirmation": false
+        },
+        "matrix": {
+          "mean_s": 8.125976583,
+          "saved_pct": 10.17164617074896,
+          "latency_target_met": false,
+          "peak_gib": 9.530182980000973,
+          "saved_vs_current_pct": -1.1891794104863125,
+          "wins": 0,
+          "mean_first_text_s": 8.12602675,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 15,
+          "exact_documents": 1,
+          "eligible_for_confirmation": false
+        }
+      }
+    },
+    "32704": {
+      "power": "Battery Power",
+      "original_s": 48.8485555,
+      "original_peak_gib": 10.69130039960146,
+      "target_s": 19.539422200000004,
+      "memory": {
+        "samples": 291,
+        "max_interval_s": 1.3059999999999974
+      },
+      "max_abs_clock_gap_s": 0.0006183304358273745,
+      "qualifying": [],
+      "routes": {
+        "attention": {
+          "mean_s": 44.3869186245,
+          "saved_pct": 9.133610666337933,
+          "latency_target_met": false,
+          "peak_gib": 10.949494391679764,
+          "saved_vs_current_pct": -1.995449921349717,
+          "wins": 0,
+          "mean_first_text_s": 44.386968666499996,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 4,
+          "exact_documents": 0,
+          "eligible_for_confirmation": false
+        },
+        "combined": {
+          "mean_s": 44.461141042,
+          "saved_pct": 8.981666731168747,
+          "latency_target_met": false,
+          "peak_gib": 10.949784308671951,
+          "saved_vs_current_pct": -2.1660035236667863,
+          "wins": 0,
+          "mean_first_text_s": 44.4611962085,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 4,
+          "exact_documents": 0,
+          "eligible_for_confirmation": false
+        },
+        "current": {
+          "mean_s": 43.518528188,
+          "saved_pct": 10.911330452750041,
+          "latency_target_met": false,
+          "peak_gib": 10.957505255937576,
+          "saved_vs_current_pct": 0,
+          "wins": null,
+          "mean_first_text_s": 43.518581271,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 4,
+          "exact_documents": 0,
+          "eligible_for_confirmation": false
+        },
+        "matrix": {
+          "mean_s": 43.7131392295,
+          "saved_pct": 10.512933735573823,
+          "latency_target_met": false,
+          "peak_gib": 10.957047514617443,
+          "saved_vs_current_pct": -0.4471912300417974,
+          "wins": 0,
+          "mean_first_text_s": 43.7131950835,
+          "matched_ids": 128,
+          "active_cache_matches": true,
+          "fields_correct": 4,
+          "exact_documents": 0,
+          "eligible_for_confirmation": false
+        }
+      }
+    }
+  },
+  "scope": "Original engine measured after the paired schedule screen on the same power source. Two documents per arm. Use paired results to evaluate the schedule change. All tests used fresh tokenized prompts. Field accuracy uses the frozen 6-digit scorer. One dictionary cache audit per route and length."
+}

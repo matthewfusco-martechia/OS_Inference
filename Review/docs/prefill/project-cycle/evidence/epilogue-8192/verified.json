@@ -1,0 +1,83 @@
+{
+  "status": "replayed",
+  "n": 8192,
+  "pin": "f5504f6adb67b18243c9ea10eb1734a1185c8549f2a411b2e189afd4d1ece65e",
+  "power": "AC Power",
+  "matched_control": "bridge",
+  "cache_match_and_exact_fallback": true,
+  "active_bytes": 377487360,
+  "audit_count": 4,
+  "max_abs_clock_gap_s": 4.8904214054346085e-05,
+  "max_sampling_interval_s": 1.3099999999999996,
+  "process_samples": 70,
+  "timed": {
+    "original": {
+      "mean_s": 10.134106583000001,
+      "mean_first_text_s": 10.134158979,
+      "matched_predictions": 128,
+      "peak_gib": 9.500016398727894,
+      "documents": {
+        "dictionary": 9.531598166,
+        "logbook": 10.736615
+      }
+    },
+    "current": {
+      "mean_s": 9.218427478999999,
+      "mean_first_text_s": 9.218491854,
+      "matched_predictions": 128,
+      "peak_gib": 9.529389634728432,
+      "documents": {
+        "dictionary": 8.393525,
+        "logbook": 10.043329958
+      }
+    },
+    "bridge": {
+      "mean_s": 8.267895104499999,
+      "mean_first_text_s": 8.267949250000001,
+      "matched_predictions": 128,
+      "peak_gib": 9.587205208837986,
+      "documents": {
+        "dictionary": 8.592140792,
+        "logbook": 7.943649417
+      }
+    },
+    "candidate": {
+      "mean_s": 8.456666125,
+      "mean_first_text_s": 8.456726479499999,
+      "matched_predictions": 128,
+      "peak_gib": 9.65821934491396,
+      "documents": {
+        "dictionary": 8.477852875,
+        "logbook": 8.435479375
+      }
+    }
+  },
+  "candidate_vs": {
+    "original": {
+      "saved_s": {
+        "dictionary": 1.0537452910000003,
+        "logbook": 2.3011356250000006
+      },
+      "wins": 2,
+      "mean_saved_pct": 16.55242565549797
+    },
+    "current": {
+      "saved_s": {
+        "dictionary": -0.08432787499999961,
+        "logbook": 1.6078505829999994
+      },
+      "wins": 1,
+      "mean_saved_pct": 8.26346310946554
+    },
+    "bridge": {
+      "saved_s": {
+        "dictionary": 0.1142879170000004,
+        "logbook": -0.4918299580000003
+      },
+      "wins": 1,
+      "mean_saved_pct": -2.2831811254748313
+    }
+  },
+  "eligible_for_repetition": false,
+  "scope": "Two fresh documents per arm. The 8K bridge measures the matched parent. Only the bridge-to-candidate difference isolates the residual stores at 8K. Separate dictionary cache audits test the new kernel and the unset-mode fallback."
+}

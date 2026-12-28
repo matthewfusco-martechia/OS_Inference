@@ -1,0 +1,99 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 715da4130a8d8fe79362b46a39a3d06df3a83dba..655d503e52ec4bdedeb71d5ae51493a2539a1596 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -44,6 +44,47 @@ private let layerBytes = 8 * 2 * (64 + 4 + 4)
+ private let tokenBytes = 40 * layerBytes
+ private let rowLayout: [(Int, DType)] = [(16, .uint32), (2, .bfloat16), (2, .bfloat16)]
+ 
++#if OS_PROJECT_RECLAIM
++// Both arms sample inside the request clock. Only unreferenced MLX buffers
++// can be reclaimed. The mapping and committed branches stay live throughout.
++private struct ReclaimTrace {
++    let mode: String
++    let before, after: [String: Int]
++    let windowNS: UInt64
++
++    static func sample() -> [String: Int] {
++        ["active": Memory.activeMemory, "cache": Memory.cacheMemory]
++    }
++
++    init() throws {
++        guard let mode = ProcessInfo.processInfo.environment["OS_PROJECT_RECLAIM_MODE"],
++              mode == "baseline" || mode == "clear" else {
++            throw EngineError("Expected OS_PROJECT_RECLAIM_MODE=baseline or clear")
++        }
++        self.mode = mode
++        let clear = mode == "clear"
++        before = Self.sample()
++        let start = DispatchTime.now().uptimeNanoseconds
++        if clear { Memory.clearCache() }
++        windowNS = DispatchTime.now().uptimeNanoseconds - start
++        after = Self.sample()
++    }
++
++    func write(matched: Int, authorized: Int, promptCount: Int,
++               boundaryBefore: [String: Int], boundaryAfter: [String: Int]) throws {
++        let row: [String: Any] = [
++            "schema": 1, "mode": mode, "matched": matched, "authorized": authorized,
++            "prompt_count": promptCount, "window_ns": windowNS,
++            "before": before, "after": after,
++            "boundary_before": boundaryBefore, "boundary_after": boundaryAfter,
++        ]
++        var line = try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
++        line.append(10)
++        try FileHandle.standardError.write(contentsOf: line)
++    }
++}
++
++#endif
+ private func privateCache(capacity: Int) -> QuantizedKVCache {
+     let packed = QuantizedKVCache(groupSize: 64, bits: 4)
+     packed.state = (0..<6).map {
+@@ -556,6 +597,14 @@ package final class ProjectReader {
+             mapping = p
+         }
+         try checkpoint()
++        #if OS_PROJECT_RECLAIM
++        let reclaim: ReclaimTrace?
++        if matched > 0 && matched < spec.authorized {
++            reclaim = try ReclaimTrace()
++        } else {
++            reclaim = nil
++        }
++        #endif
+         let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
+                                    ordinary: prompt.count <= prefill.resolvedStepSize())
+         let rem: LMInput.Text
+@@ -574,7 +623,16 @@ package final class ProjectReader {
+                         eval(tail.layers)
+                     }
+                 }
++                #if OS_PROJECT_RECLAIM
++                let sample = reclaim != nil && range.lowerBound == matched ? ReclaimTrace.sample() : nil
++                #endif
+                 Memory.clearCache()
++                #if OS_PROJECT_RECLAIM
++                if let reclaim, let sample {
++                    try reclaim.write(matched: matched, authorized: spec.authorized, promptCount: prompt.count,
++                                      boundaryBefore: sample, boundaryAfter: ReclaimTrace.sample())
++                }
++                #endif
+                 try boundary(range.upperBound)
+             }
+             rem = input.text[spec.consumed...]
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 8defc7ee5a904fcdc28c9b6c1da8d4355cbfa811..eff86c5835d133a4ab0ea19d78745539650b4d9b 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -17,8 +17,9 @@ swiftflags=(-swift-version 5)
+ case "${3:-serial}" in
+     serial) ;;
+     ceiling) swiftflags+=(-DOS_PROJECT_CEILING) ;;
++    reclaim) swiftflags+=(-DOS_PROJECT_CEILING -DOS_PROJECT_RECLAIM) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+-    *) echo "Select serial, ceiling or parallel checkpoint hashing" >&2; exit 64 ;;
++    *) echo "Select serial, ceiling, reclaim or parallel" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"

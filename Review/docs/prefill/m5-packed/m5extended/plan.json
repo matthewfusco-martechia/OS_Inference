@@ -1,0 +1,253 @@
+{
+  "host": {
+    "cpu": "Apple M5 Pro",
+    "ram_bytes": 51539607552
+  },
+  "schedule": [
+    [
+      8192,
+      "routing",
+      71633533,
+      "candidate",
+      "audit"
+    ],
+    [
+      8192,
+      "routing",
+      71633533,
+      "original",
+      "audit"
+    ],
+    [
+      8192,
+      "dictionary",
+      71633726,
+      "candidate",
+      "holdout"
+    ],
+    [
+      8192,
+      "dictionary",
+      71633726,
+      "original",
+      "holdout"
+    ],
+    [
+      8192,
+      "logbook",
+      71633919,
+      "original",
+      "holdout"
+    ],
+    [
+      8192,
+      "logbook",
+      71633919,
+      "candidate",
+      "holdout"
+    ],
+    [
+      8192,
+      "program",
+      71634112,
+      "original",
+      "holdout"
+    ],
+    [
+      8192,
+      "program",
+      71634112,
+      "candidate",
+      "holdout"
+    ],
+    [
+      8192,
+      "routing",
+      71634305,
+      "candidate",
+      "holdout"
+    ],
+    [
+      8192,
+      "routing",
+      71634305,
+      "original",
+      "holdout"
+    ],
+    [
+      32704,
+      "routing",
+      71658045,
+      "candidate",
+      "audit"
+    ],
+    [
+      32704,
+      "routing",
+      71658045,
+      "original",
+      "audit"
+    ],
+    [
+      32704,
+      "dictionary",
+      71658238,
+      "candidate",
+      "holdout"
+    ],
+    [
+      32704,
+      "dictionary",
+      71658238,
+      "original",
+      "holdout"
+    ],
+    [
+      32704,
+      "logbook",
+      71658431,
+      "original",
+      "holdout"
+    ],
+    [
+      32704,
+      "logbook",
+      71658431,
+      "candidate",
+      "holdout"
+    ],
+    [
+      32704,
+      "program",
+      71658624,
+      "original",
+      "holdout"
+    ],
+    [
+      32704,
+      "program",
+      71658624,
+      "candidate",
+      "holdout"
+    ],
+    [
+      32704,
+      "routing",
+      71658817,
+      "candidate",
+      "holdout"
+    ],
+    [
+      32704,
+      "routing",
+      71658817,
+      "original",
+      "holdout"
+    ]
+  ],
+  "settings": {
+    "8192": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64",
+    "32704": "naxlocal64,naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64"
+  },
+  "more_sha256": "50eee19914bc90aec5a38f0b3208efcb416565bf656e9a92aa49a055b9b18589",
+  "hashes": {
+    "profile/config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "profile/model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "profile/tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "profile/model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "profile/model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+    "ref/oscilla": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+    "m5refdiag/oscilla": "568786e3aef74f6e2b7f145be9a4db20ad212fe278782b4241e6c04d3d981170",
+    "m5_run.py": "f89cf14d67d28b8fe3b072570cf1be2813880491f67c3fb851d9ed42ca3b2acc",
+    "long_context.py": "e4e83ff8fca7316e485ee8a4aabc7b63792a5bed5e3f88950effffa0ec306234",
+    "run_night.py": "566684444179bddc689045995e658020bcbba54ff55c58e2a03326b00940701a",
+    "m5_packed_run.py": "9acb8fe6dc0bea9335df22e8f1da6694a62f6c38459376d5bb9d46d1d1f871c2",
+    "m5_packed.py": "23cb946f961cb3fb509b06e3304eca9135e289fdc40958385b5ccc108f17f8f8",
+    "M5Packed.swift": "2e55b64c0f896d4508e151156c7d6341d876995b0e3d1bfdcccb9839b12e6f5f",
+    "M5PackedSource.swift": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+    "m5extended/oscilla": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+    "m5extendeddiag/oscilla": "cac75b5687db8802829927c7c7e76be07939b073d99ecae4277805b7e7acbf01",
+    "m5_extended_run.py": "2b3d76d5090809f89d0390452b6593bf4e34fe6aab0ff44a06b56d770492ede8",
+    "m5_more.py": "c882bd6e73be4984492e20762e4737605f93b33517a793317e43a086f3a2d04a",
+    "m5_extended.py": "20943f91763d74136af960d4353b4395ba88c20fbf9966e62b05ea7cfd433926"
+  },
+  "stats": {
+    "profile/config.json": [
+      950,
+      1797877262618473276
+    ],
+    "profile/model.safetensors.index.json": [
+      86266,
+      1797866549052385971
+    ],
+    "profile/tokenizer.json": [
+      11422654,
+      1797866549036361012
+    ],
+    "profile/model-00001-of-00002.safetensors": [
+      5354381380,
+      1797866546310116590
+    ],
+    "profile/model-00002-of-00002.safetensors": [
+      2953517136,
+      1797866552787518362
+    ],
+    "ref/oscilla": [
+      48806520,
+      1798230789077705681
+    ],
+    "m5refdiag/oscilla": [
+      48823416,
+      1798237135923359609
+    ],
+    "m5_run.py": [
+      10311,
+      1798237498582932088
+    ],
+    "long_context.py": [
+      16476,
+      1797972171736388048
+    ],
+    "run_night.py": [
+      27790,
+      1798060372207499746
+    ],
+    "m5_packed_run.py": [
+      7959,
+      1798241269377218689
+    ],
+    "m5_packed.py": [
+      4556,
+      1798241045199584044
+    ],
+    "M5Packed.swift": [
+      5227,
+      1798242202153353962
+    ],
+    "M5PackedSource.swift": [
+      224769,
+      1798242202153502879
+    ],
+    "m5extended/oscilla": [
+      49067144,
+      1798242239730780177
+    ],
+    "m5extendeddiag/oscilla": [
+      49067864,
+      1798242242058221512
+    ],
+    "m5_extended_run.py": [
+      8959,
+      1798241650991710778
+    ],
+    "m5_more.py": [
+      7520,
+      1798241495503365413
+    ],
+    "m5_extended.py": [
+      8310,
+      1798241692888107744
+    ]
+  },
+  "parent_pin": "515b011c5d1413a1674197c42aa2f955409e1dfbe904dd533ff8b3cb2377787e"
+}

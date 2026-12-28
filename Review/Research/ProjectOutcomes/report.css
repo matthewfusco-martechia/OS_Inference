@@ -1,0 +1,92 @@
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#fafbf8,#101716);
+  --card:light-dark(#ffffff,#172220);
+  --ink:light-dark(#162521,#f1f6f2);
+  --quiet:light-dark(#455b55,#b5c6bf);
+  --rule:light-dark(#d6e0db,#36514a);
+  --rail:light-dark(#edf1ee,#263b35);
+  --point:light-dark(#00654d,#65e1b2);
+  --rust:light-dark(#9e4029,#ffa58d);
+  --bar:light-dark(#6c827c,#93a6a0);
+  --focus:light-dark(#125d9e,#7eb6eb)
+}
+*{box-sizing:border-box}
+body{font:16px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+     font-variant-numeric:tabular-nums;margin:0;background:var(--paper);color:var(--ink)}
+main{max-width:1104px;margin:auto;padding:28px 4.5% 80px}
+header,footer,nav,.line,.choices{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header,nav{border-bottom:1px solid var(--rule);padding-bottom:14px}
+header strong{font-size:1.2rem;letter-spacing:-.032em}
+header span,footer,small,.meta,.caption{color:var(--quiet);font-size:.823rem}
+.tag{color:var(--point);font-size:.74rem;font-weight:650;text-transform:uppercase;letter-spacing:.115em}
+h1,h2,h3{line-height:1.13;text-wrap:balance;margin:0;font-weight:630}
+h1{max-width:870px;letter-spacing:-.05em;font-size:clamp(2rem,4.5vw,3.6rem);margin:30px 0 14px}
+h2{font-size:clamp(1.4rem,2.9vw,1.95rem);letter-spacing:-.025em;margin-top:8px}
+h3{font-size:1.15rem;margin:16px 0 5px;letter-spacing:-.016em}
+p{margin:10px 0 16px;max-width:830px;color:var(--quiet);text-wrap:pretty}
+p strong{color:var(--ink)}
+.lead{font-size:1.08rem;margin-bottom:24px;max-width:790px}
+a{color:var(--point);text-underline-offset:3px;text-decoration-thickness:1px}
+nav{justify-content:flex-start;gap:8px 25px;font-size:.92rem;padding:6px 0 14px}
+nav a{font-weight:550;color:var(--ink);text-decoration:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+nav a:hover{text-decoration:underline}
+section{padding:34px 0;border-bottom:1px solid var(--rule)}
+details{background:var(--card);border-radius:12px;margin:13px 0;padding:0 18px}
+details[open]{padding-bottom:14px}
+summary{padding:15px 2px;list-style-position:outside;margin-left:18px;font-weight:580;line-height:1.35;cursor:pointer}
+summary::marker{color:var(--point)}
+details p:last-child{margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.915rem;margin:0 0 10px}
+th,td{padding:.68rem .67rem;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead{color:var(--quiet);font-size:.79rem}
+thead th{font-weight:500;vertical-align:bottom}
+tr+tr,tbody tr{border-top:1px solid var(--rule)}
+tbody th{font-weight:520}
+tbody td{white-space:nowrap}
+.green,.positive,.chosen td,.chosen th{color:var(--point)}
+.rust,.negative{color:var(--rust)}
+.chosen{font-weight:640}
+caption{text-align:left;color:var(--quiet);caption-side:bottom;font-size:.81rem;padding:10px 0 0}
+.flex{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.value{font-weight:600;letter-spacing:-.02em;font-size:clamp(1.35rem,3vw,2.2rem)}
+.track{height:9px;border-radius:3px;background:var(--rail);position:relative;overflow:hidden}
+.track span{display:block;height:100%;background:var(--bar)}
+.group{margin:15px 0;font-size:.9rem;break-inside:avoid}
+.group .line{gap:3px 10px;margin-bottom:4px}
+.group.highlight .track span{background:var(--point)}
+.group.highlight{color:var(--point);font-weight:630}
+.caption{margin:8px 0 16px;max-width:850px}
+.panel{padding:21px 0 4px}
+.panel + .panel{border-top:1px solid var(--rule)}
+.panel .line{align-items:center}
+.panel .take{margin:13px 0 6px;color:var(--ink);font-size:1.015rem;max-width:850px}
+.list{display:flex;gap:9px 18px;flex-wrap:wrap}
+.list a{font-size:.85rem}
+.kicker{margin:10px 0 13px;line-height:1.45;font-size:.9rem}
+footer{padding-top:20px;overflow-wrap:anywhere}
+code{font-size:.83em;overflow-wrap:anywhere}
+@media(max-width:650px){
+ main{padding:18px 5% 45px}
+ .flex{grid-template-columns:1fr;gap:8px}
+ section{padding:26px 0}
+ details{padding-inline:11px}
+ td,th{padding:.58rem .44rem}
+ nav a{padding-block:7px}
+ table{font-size:.86rem}
+ .group{margin:11px 0}
+}
+@media print{
+ :root{color-scheme:light}
+ main{padding:0;max-width:none}
+ body{font-size:12px}
+ .panel,table,.group,details{break-inside:avoid}
+ nav{display:none}
+ section{padding-block:14px}
+ a{color:inherit}
+ .track{print-color-adjust:exact}
+}

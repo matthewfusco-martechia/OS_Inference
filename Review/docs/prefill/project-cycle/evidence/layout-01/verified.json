@@ -1,0 +1,449 @@
+{
+  "phase": "full",
+  "device": "Apple M5 Pro",
+  "methods": [
+    "resident",
+    "panels"
+  ],
+  "reference": "MLX causal SDPA",
+  "panel_sources": "7cb61215148346680bd5f1ac069c9309fd3620eb0db0c6f7de2b22a24a11d770",
+  "sha256": "250d62d2fc2c8aeae008dc7fbd5b2919cc7ba18700a72f979c28d9f9d55e8079",
+  "shapes": 18,
+  "trials": 288,
+  "inverse_values_per_method": 602869760,
+  "attention_values_per_pass": 188426240,
+  "fallback_guards": 216,
+  "exact": true,
+  "failures": [],
+  "lengths": {
+    "8192": {
+      "shapes": 3,
+      "rounds": 24,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "median_us": {
+        "resident": 7993.229,
+        "panels": 7654.1045
+      },
+      "sum_median_ms": {
+        "resident": 23.8677915,
+        "panels": 22.9465625
+      },
+      "max_growth_bytes": {
+        "resident": 54525964,
+        "panels": 54525964
+      },
+      "max_excess_over_output_bytes": {
+        "resident": 33564684,
+        "panels": 33564684
+      },
+      "vs_resident": {
+        "panels": {
+          "saved_pct": 3.8597161367024677,
+          "median_saved_pct": 3.860631574169683,
+          "worst_saved_pct": 3.2276323406444973,
+          "faster_shapes": 3,
+          "faster_rounds": 24
+        }
+      },
+      "vs_panels": {
+        "resident": {
+          "saved_pct": -4.014671042776015,
+          "median_saved_pct": -4.0156614687437715,
+          "worst_saved_pct": -4.430622811590827,
+          "faster_shapes": 0,
+          "faster_rounds": 0
+        }
+      }
+    },
+    "32704": {
+      "shapes": 15,
+      "rounds": 120,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "median_us": {
+        "resident": 26583.4375,
+        "panels": 25843.188
+      },
+      "sum_median_ms": {
+        "resident": 400.1731475,
+        "panels": 391.0877915
+      },
+      "max_growth_bytes": {
+        "resident": 154877964,
+        "panels": 154877964
+      },
+      "max_excess_over_output_bytes": {
+        "resident": 133957644,
+        "panels": 133957644
+      },
+      "vs_resident": {
+        "panels": {
+          "saved_pct": 2.2703562337350482,
+          "median_saved_pct": 2.7846267060082055,
+          "worst_saved_pct": 1.0610715177768382,
+          "faster_shapes": 15,
+          "faster_rounds": 119
+        }
+      },
+      "vs_panels": {
+        "resident": {
+          "saved_pct": -2.3230988533683234,
+          "median_saved_pct": -2.8643892541431035,
+          "worst_saved_pct": -4.3016448099082325,
+          "faster_shapes": 0,
+          "faster_rounds": 1
+        }
+      }
+    }
+  },
+  "by_shape": [
+    {
+      "n": 8192,
+      "start": 2048,
+      "m": 2048,
+      "values": 10485760,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 4858437.5,
+        "panels": 4701625.0
+      },
+      "peak_growth_bytes": {
+        "resident": 37748748,
+        "panels": 37748748
+      }
+    },
+    {
+      "n": 8192,
+      "start": 4096,
+      "m": 2048,
+      "values": 10485760,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 7993229.0,
+        "panels": 7654104.5
+      },
+      "peak_growth_bytes": {
+        "resident": 46137356,
+        "panels": 46137356
+      }
+    },
+    {
+      "n": 8192,
+      "start": 6144,
+      "m": 2047,
+      "values": 10480640,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 11016125.0,
+        "panels": 10590833.0
+      },
+      "peak_growth_bytes": {
+        "resident": 54525964,
+        "panels": 54525964
+      }
+    },
+    {
+      "n": 32704,
+      "start": 2044,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 4914063.0,
+        "panels": 4711395.5
+      },
+      "peak_growth_bytes": {
+        "resident": 37683212,
+        "panels": 37683212
+      }
+    },
+    {
+      "n": 32704,
+      "start": 4088,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 7937792.0,
+        "panels": 7642562.5
+      },
+      "peak_growth_bytes": {
+        "resident": 46071820,
+        "panels": 46071820
+      }
+    },
+    {
+      "n": 32704,
+      "start": 6132,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 11046583.0,
+        "panels": 10608375.0
+      },
+      "peak_growth_bytes": {
+        "resident": 54427660,
+        "panels": 54427660
+      }
+    },
+    {
+      "n": 32704,
+      "start": 8176,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 14110145.5,
+        "panels": 13650916.5
+      },
+      "peak_growth_bytes": {
+        "resident": 62816268,
+        "panels": 62816268
+      }
+    },
+    {
+      "n": 32704,
+      "start": 10220,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 17272188.0,
+        "panels": 16704167.0
+      },
+      "peak_growth_bytes": {
+        "resident": 71172108,
+        "panels": 71172108
+      }
+    },
+    {
+      "n": 32704,
+      "start": 12264,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 20341874.5,
+        "panels": 19679729.0
+      },
+      "peak_growth_bytes": {
+        "resident": 79560716,
+        "panels": 79560716
+      }
+    },
+    {
+      "n": 32704,
+      "start": 14308,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 23434188.0,
+        "panels": 22773583.0
+      },
+      "peak_growth_bytes": {
+        "resident": 87916556,
+        "panels": 87916556
+      }
+    },
+    {
+      "n": 32704,
+      "start": 16352,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 26583437.5,
+        "panels": 25843188.0
+      },
+      "peak_growth_bytes": {
+        "resident": 96305164,
+        "panels": 96305164
+      }
+    },
+    {
+      "n": 32704,
+      "start": 18396,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 29624791.5,
+        "panels": 28901145.5
+      },
+      "peak_growth_bytes": {
+        "resident": 104661004,
+        "panels": 104661004
+      }
+    },
+    {
+      "n": 32704,
+      "start": 20440,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 32761125.0,
+        "panels": 32060688.0
+      },
+      "peak_growth_bytes": {
+        "resident": 113049612,
+        "panels": 113049612
+      }
+    },
+    {
+      "n": 32704,
+      "start": 22484,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 35922812.5,
+        "panels": 35218812.0
+      },
+      "peak_growth_bytes": {
+        "resident": 121405452,
+        "panels": 121405452
+      }
+    },
+    {
+      "n": 32704,
+      "start": 24528,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 39291167.0,
+        "panels": 38479104.0
+      },
+      "peak_growth_bytes": {
+        "resident": 129794060,
+        "panels": 129794060
+      }
+    },
+    {
+      "n": 32704,
+      "start": 26572,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 42563833.5,
+        "panels": 41584979.0
+      },
+      "peak_growth_bytes": {
+        "resident": 138149900,
+        "panels": 138149900
+      }
+    },
+    {
+      "n": 32704,
+      "start": 28616,
+      "m": 2044,
+      "values": 10465280,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 45517208.5,
+        "panels": 44895562.5
+      },
+      "peak_growth_bytes": {
+        "resident": 146538508,
+        "panels": 146538508
+      }
+    },
+    {
+      "n": 32704,
+      "start": 30660,
+      "m": 2043,
+      "values": 10460160,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "exact": true,
+      "median_ns": {
+        "resident": 48851938.0,
+        "panels": 48333584.0
+      },
+      "peak_growth_bytes": {
+        "resident": 154877964,
+        "panels": 154877964
+      }
+    }
+  ],
+  "scope": "Seeded BF16 tensors and quantized histories. Each timing includes conversion, resident attention, host dispatch and stream synchronization. The 8K shapes test correctness only. No 8K engine settings are changed."
+}

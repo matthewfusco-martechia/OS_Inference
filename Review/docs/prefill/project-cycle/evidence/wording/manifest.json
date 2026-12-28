@@ -1,0 +1,249 @@
+{
+  "answer_ids": 55,
+  "archived_sha256": {
+    "dictionary": "c5ba3438af4e91efabf8071c271be4f817ec02cdfaac2fe8f6d95bc3a436a678",
+    "logbook": "44674db0d46a0c7fc81ea5dff35416500d5bb81169a8ee28a4bb99c14bcbd3b9"
+  },
+  "forced_predictions": 64,
+  "generator_and_scorer_sha256": "e4e83ff8fca7316e485ee8a4aabc7b63792a5bed5e3f88950effffa0ec306234",
+  "instruction_ids": 11,
+  "instruction_start": 32684,
+  "jobs": [
+    {
+      "arm": "original",
+      "document": "dictionary",
+      "index": 0,
+      "prompt_sha256": "05cc91505cbdbc8eefd908023cd56bf20d99f31c1b14151d63fc11845f406d69",
+      "record_starts": [
+        1000,
+        5242,
+        9809,
+        14050,
+        18616,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Elm",
+        "Alder",
+        "Pine",
+        "Oak",
+        "Birch",
+        "Hazel",
+        "Cedar",
+        "Maple"
+      ],
+      "seed": 523649717,
+      "split": "archive"
+    },
+    {
+      "arm": "revised",
+      "document": "dictionary",
+      "index": 1,
+      "prompt_sha256": "3432e300a2ba70a22ffd44bd2f51b03910ae36388fe5bc202d1da8786028c9f9",
+      "record_starts": [
+        1000,
+        5242,
+        9809,
+        14050,
+        18616,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Elm",
+        "Alder",
+        "Pine",
+        "Oak",
+        "Birch",
+        "Hazel",
+        "Cedar",
+        "Maple"
+      ],
+      "seed": 523649717,
+      "split": "archive"
+    },
+    {
+      "arm": "revised",
+      "document": "logbook",
+      "index": 2,
+      "prompt_sha256": "36936466a8121705e94257158d13bd0d20e9f851fcaa41d2906e67f86e8ad4a5",
+      "record_starts": [
+        1001,
+        5243,
+        9809,
+        14050,
+        18617,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Hazel",
+        "Cedar",
+        "Maple",
+        "Pine",
+        "Oak",
+        "Alder",
+        "Birch",
+        "Elm"
+      ],
+      "seed": 523649910,
+      "split": "archive"
+    },
+    {
+      "arm": "original",
+      "document": "logbook",
+      "index": 3,
+      "prompt_sha256": "229f084a4246613c7c7df4507b2611fca60e984d61174e853deb91239f88b1b8",
+      "record_starts": [
+        1001,
+        5243,
+        9809,
+        14050,
+        18617,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Hazel",
+        "Cedar",
+        "Maple",
+        "Pine",
+        "Oak",
+        "Alder",
+        "Birch",
+        "Elm"
+      ],
+      "seed": 523649910,
+      "split": "archive"
+    },
+    {
+      "arm": "revised",
+      "document": "dictionary",
+      "index": 4,
+      "prompt_sha256": "6d961bc0dd271ff17afee361f017e3de74818608131ec63f8a35aadfa875815b",
+      "record_starts": [
+        1000,
+        5242,
+        9809,
+        14050,
+        18616,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Maple",
+        "Hazel",
+        "Cedar",
+        "Oak",
+        "Pine",
+        "Alder",
+        "Elm",
+        "Birch"
+      ],
+      "seed": 731938404,
+      "split": "held_out"
+    },
+    {
+      "arm": "original",
+      "document": "dictionary",
+      "index": 5,
+      "prompt_sha256": "e966a29d56aca4218969d73f18f3ec1a5ab9b9998355c6e97b47bea2a33d906c",
+      "record_starts": [
+        1000,
+        5242,
+        9809,
+        14050,
+        18616,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Maple",
+        "Hazel",
+        "Cedar",
+        "Oak",
+        "Pine",
+        "Alder",
+        "Elm",
+        "Birch"
+      ],
+      "seed": 731938404,
+      "split": "held_out"
+    },
+    {
+      "arm": "original",
+      "document": "logbook",
+      "index": 6,
+      "prompt_sha256": "534be9ef0b589e26101507d005bfa077f9903ed201f8fbe57cfaf1839cd6e0e4",
+      "record_starts": [
+        1001,
+        5243,
+        9809,
+        14050,
+        18617,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Pine",
+        "Maple",
+        "Birch",
+        "Elm",
+        "Hazel",
+        "Oak",
+        "Cedar",
+        "Alder"
+      ],
+      "seed": 731938597,
+      "split": "held_out"
+    },
+    {
+      "arm": "revised",
+      "document": "logbook",
+      "index": 7,
+      "prompt_sha256": "31c34226d09b9d70fd2a286b0149d0b0caa241e232a99244f3369ebe686139a1",
+      "record_starts": [
+        1001,
+        5243,
+        9809,
+        14050,
+        18617,
+        22858,
+        27424,
+        31665
+      ],
+      "request_order": [
+        "Pine",
+        "Maple",
+        "Birch",
+        "Elm",
+        "Hazel",
+        "Oak",
+        "Cedar",
+        "Alder"
+      ],
+      "seed": 731938597,
+      "split": "held_out"
+    }
+  ],
+  "original": ". Reply with only the eight numbers separated by spaces.",
+  "profile": {
+    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "prompt_length": 32704,
+  "revised": ". Output six-digit codes with spaces. No labels.",
+  "schema": 1,
+  "selection": "Held-out exact answers and original field counts only"
+}

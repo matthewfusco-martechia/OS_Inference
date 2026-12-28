@@ -1,0 +1,168 @@
+{
+  "plan_sha256": "4dac31bc65ee5cb3b8d33c9f7ab54364b720eae3e613d6cdbc0ca6b82db7dadb",
+  "evidence_sha256": "e77d500ae1946c83c49c43e9da8e0ff8e1c6422b0c7710c985248d40a0aa4fa6",
+  "stage": "fresh",
+  "documents": [
+    {
+      "index": 0,
+      "document": "dictionary",
+      "split": "archive",
+      "list_positions": null,
+      "list_exact": null,
+      "singles": [
+        {
+          "station": "Alder",
+          "position": 1000,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "document": "logbook",
+      "split": "archive",
+      "list_positions": null,
+      "list_exact": null,
+      "singles": [
+        {
+          "station": "Hazel",
+          "position": 18617,
+          "region": "middle",
+          "kind": "malformed",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 7,
+          "stop": "im_end",
+          "split": "archive"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "document": "dictionary",
+      "split": "held_out",
+      "list_positions": null,
+      "list_exact": null,
+      "singles": [
+        {
+          "station": "Pine",
+          "position": 31665,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "document": "logbook",
+      "split": "held_out",
+      "list_positions": null,
+      "list_exact": null,
+      "singles": [
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out"
+        }
+      ]
+    }
+  ],
+  "total": {
+    "questions": 4,
+    "exact": 3,
+    "bare_codes": 3,
+    "kinds": {
+      "target": 3,
+      "malformed": 1
+    },
+    "stops": {
+      "im_end": 4
+    }
+  },
+  "by_region": {
+    "beginning": {
+      "questions": 1,
+      "exact": 1,
+      "bare_codes": 1,
+      "kinds": {
+        "target": 1
+      },
+      "stops": {
+        "im_end": 1
+      }
+    },
+    "middle": {
+      "questions": 1,
+      "exact": 0,
+      "bare_codes": 0,
+      "kinds": {
+        "malformed": 1
+      },
+      "stops": {
+        "im_end": 1
+      }
+    },
+    "end": {
+      "questions": 2,
+      "exact": 2,
+      "bare_codes": 2,
+      "kinds": {
+        "target": 2
+      },
+      "stops": {
+        "im_end": 2
+      }
+    }
+  },
+  "by_prior_split": {
+    "archive": {
+      "questions": 2,
+      "exact": 1,
+      "bare_codes": 1,
+      "kinds": {
+        "target": 1,
+        "malformed": 1
+      },
+      "stops": {
+        "im_end": 2
+      }
+    },
+    "held_out": {
+      "questions": 2,
+      "exact": 2,
+      "bare_codes": 2,
+      "kinds": {
+        "target": 2
+      },
+      "stops": {
+        "im_end": 2
+      }
+    }
+  },
+  "checked_ids": {
+    "fresh_single_vs_reused": 256
+  },
+  "release_qualified": false,
+  "scope": "Previously evaluated documents. An easier single-code task changes retrieval and output demand. No evidence of an engine or general quality improvement."
+}

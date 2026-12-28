@@ -1,0 +1,52 @@
+// Only compiled into the isolated one-turn timing executable.
+import Foundation
+import MLX
+import MLXLMCommon
+
+struct FastCounts: Equatable {
+    let projections, tails, histories, historyTails, fused: Int
+    static let full = FastCounts(projections: 3120, tails: 195, histories: 585, historyTails: 39, fused: 624)
+}
+
+final class NativeWidth {
+    private static let profile = "@PROFILE@"
+    private static let kg = @KG@
+    static let authorized: Bool = {
+        let env = ProcessInfo.processInfo.environment
+        return env["OS_NATIVE_WIDTH"] == profile && env["OS_NATIVE_WIDTH_AUDIT"] == nil
+            && env["OS_FAST_K32"] == nil && env["OS_FAST_K32_AUDIT"] == nil
+            && env["OS_M5_UNIFIED"] == nil && env["OS_M5_UNIFIED_STRICT"] == nil
+    }()
+
+    static func validate() throws {
+        guard authorized, M5Attention.supportedHost, MLX.Device.defaultDevice().deviceType == .gpu
+        else { throw EngineError("Expected the registered M5 native width") }
+    }
+
+    private var counts: FastCounts?
+    private var appends = 0
+
+    func check(_ layers: [BaseKVCache], _ unified: M5Unified) throws {
+        guard counts == nil, let caches = layers as? [ChunkKVCache], caches.count == 40,
+              caches.allSatisfy({ $0.appends == 17 && $0.offset == 32704 }),
+              let summary = unified.completed, summary == .full
+        else { throw EngineError("Incomplete native prompt schedule") }
+        appends = caches.reduce(0) { $0 + $1.appends }
+        guard appends == 680 else { throw EngineError("Incomplete native cache") }
+        counts = summary
+    }
+
+    func emit(promptSHA: String) throws {
+        guard let counts else { throw EngineError("Missing native counters") }
+        let marker: [String: Any] = [
+            "schema": 1, "arm": "native", "profile": Self.profile, "prompt_sha256": promptSHA,
+            "audit": false, "active_kv": NSNull(),
+            "n": 32704, "reused": 0, "limit": 64, "width": 2044, "chunks": 16,
+            "pitch": 33792, "kg": Self.kg, "vg": 64, "active": 32767, "appends": appends,
+            "projections": counts.projections, "tails": counts.tails, "histories": counts.histories,
+            "history_tails": counts.historyTails, "fused": counts.fused
+        ]
+        let raw = try JSONSerialization.data(withJSONObject: marker, options: [.sortedKeys, .withoutEscapingSlashes])
+        try FileHandle.standardError.write(contentsOf: Data("M5_WIDTHS ".utf8) + raw + Data([10]))
+    }
+}

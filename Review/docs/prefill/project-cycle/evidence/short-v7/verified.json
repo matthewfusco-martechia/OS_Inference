@@ -1,0 +1,213 @@
+{
+  "candidate": {
+    "binary_sha256": "dd812de87b9d7a22ec951bb3c220b9dee1077b862754810c483240842b7cbfc8",
+    "cases": {
+      "code": {
+        "answer_sha256": "8baba141e5e4c46e3c9ea08e9ba6b7a544d96fb244606ca07971a3ce8f2d1f7e",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "3321d7088c2a78e0179a1a4ead5236b509ff2582cd99152937ca1b9f39f4d158",
+        "reached_limit": false,
+        "stop_index": 5,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "correction": {
+        "answer_sha256": "58ea9214dd98a3e0ba44155be3c298db56fed0490b31c8289a08645c45c05427",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "97f48f3e4023b610869f664754548279db3442f167b12495025f6ceb9ecf0fbd",
+        "reached_limit": false,
+        "stop_index": 11,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "empty_guard": {
+        "answer_sha256": "368a994bc02ffa66e42d267f626bd3085b6c90b2c6bf933e47c366944b5e773e",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "2b489cee4cb9f79cfa59c46a8ed1eaaf8503a1d6e8eb903501023a4a7271b200",
+        "reached_limit": false,
+        "stop_index": 4,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "reasoning": {
+        "answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+        "exact": false,
+        "outcome": "wrong_text",
+        "prediction_sha256": "f5ffa114c94acfccdd079f6d6b8a6a26a8acf8efd4ffe905deaad089b6107359",
+        "reached_limit": false,
+        "stop_index": 1,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "reasoning_think": {
+        "answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exact": false,
+        "outcome": "truncated_without_visible",
+        "prediction_sha256": "d0597527d934fb9ec0243202733a66617b3415f9e4fc36b36e0b464855f9ed93",
+        "reached_limit": true,
+        "stop_index": null,
+        "thinking_closed": false,
+        "thinking_ids": 96,
+        "unexpected_control": false,
+        "visible": false
+      },
+      "tool": {
+        "answer_sha256": "a91a6c65874552161f3ab1b31156cfbb70ccbba43af5c37217738148b1bb27a5",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "3ae4bf09170b98c4fabd3349537b3baffb41e6deada545a546e604b48257bcaf",
+        "reached_limit": false,
+        "stop_index": 35,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      }
+    },
+    "exact": 4,
+    "no_visible": 1,
+    "results_sha256": "9972b36386a20e9248142b1b880b9bbdc8f28288978ef8f57459f4230a3f8714",
+    "total": 6,
+    "truncated_without_visible": 1
+  },
+  "comparison": {
+    "cases": {
+      "code": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      },
+      "correction": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      },
+      "empty_guard": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      },
+      "reasoning": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      },
+      "reasoning_think": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      },
+      "tool": {
+        "first_difference": null,
+        "lost_exact": false,
+        "matching_ids": 96,
+        "same_visible": true
+      }
+    },
+    "exact_delta": 0,
+    "matching_ids": 576,
+    "regressions": [],
+    "total_ids": 576
+  },
+  "forced_ids_per_case": 96,
+  "manifest_sha256": "761dac1e9fc1fa74aa86268346baeed6a56fdbdaa7cf313ebc99e2457857d21a",
+  "scope": "Five synthetic tasks. One reasoning question has two templates. Quality only.",
+  "stock": {
+    "binary_sha256": "7bde10beeacaffb3ce3ea487a7f522f91c68956d7ae2cb6efb7c2975631cec90",
+    "cases": {
+      "code": {
+        "answer_sha256": "8baba141e5e4c46e3c9ea08e9ba6b7a544d96fb244606ca07971a3ce8f2d1f7e",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "3321d7088c2a78e0179a1a4ead5236b509ff2582cd99152937ca1b9f39f4d158",
+        "reached_limit": false,
+        "stop_index": 5,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "correction": {
+        "answer_sha256": "58ea9214dd98a3e0ba44155be3c298db56fed0490b31c8289a08645c45c05427",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "97f48f3e4023b610869f664754548279db3442f167b12495025f6ceb9ecf0fbd",
+        "reached_limit": false,
+        "stop_index": 11,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "empty_guard": {
+        "answer_sha256": "368a994bc02ffa66e42d267f626bd3085b6c90b2c6bf933e47c366944b5e773e",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "2b489cee4cb9f79cfa59c46a8ed1eaaf8503a1d6e8eb903501023a4a7271b200",
+        "reached_limit": false,
+        "stop_index": 4,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "reasoning": {
+        "answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+        "exact": false,
+        "outcome": "wrong_text",
+        "prediction_sha256": "f5ffa114c94acfccdd079f6d6b8a6a26a8acf8efd4ffe905deaad089b6107359",
+        "reached_limit": false,
+        "stop_index": 1,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      },
+      "reasoning_think": {
+        "answer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exact": false,
+        "outcome": "truncated_without_visible",
+        "prediction_sha256": "d0597527d934fb9ec0243202733a66617b3415f9e4fc36b36e0b464855f9ed93",
+        "reached_limit": true,
+        "stop_index": null,
+        "thinking_closed": false,
+        "thinking_ids": 96,
+        "unexpected_control": false,
+        "visible": false
+      },
+      "tool": {
+        "answer_sha256": "a91a6c65874552161f3ab1b31156cfbb70ccbba43af5c37217738148b1bb27a5",
+        "exact": true,
+        "outcome": "exact",
+        "prediction_sha256": "3ae4bf09170b98c4fabd3349537b3baffb41e6deada545a546e604b48257bcaf",
+        "reached_limit": false,
+        "stop_index": 35,
+        "thinking_closed": null,
+        "thinking_ids": 0,
+        "unexpected_control": false,
+        "visible": true
+      }
+    },
+    "exact": 4,
+    "no_visible": 1,
+    "results_sha256": "8217baf7d9e32e25445fee8af77c07d3b12cd512d406ddc83d970897153040cb",
+    "total": 6,
+    "truncated_without_visible": 1
+  }
+}

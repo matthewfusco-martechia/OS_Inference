@@ -1,0 +1,159 @@
+{
+  "exact": true,
+  "cases": 78,
+  "warmups": 156,
+  "trials": 624,
+  "bf16_values_checked": 10684508160,
+  "sha256": "e38fbe456b539c5dc10227cdd7c8058b896aff958b7d749ff84c7ae1e0819c50",
+  "layers": [
+    0,
+    19,
+    38
+  ],
+  "scope": "Chunk-weighted sums of per-case medians on sampled layers with synthetic BF16 activations.",
+  "results": {
+    "8192": {
+      "total": {
+        "baseline_ms": 589.441249,
+        "core_ms": 590.34208,
+        "saved_pct": -0.1528279538509203,
+        "shapes": 42,
+        "faster_shapes": 13,
+        "faster_pairs": 72,
+        "pairs": 168
+      },
+      "roles": {
+        "down_proj": {
+          "baseline_ms": 144.441478,
+          "core_ms": 147.58025,
+          "saved_pct": -2.1730406275682235,
+          "shapes": 6,
+          "faster_shapes": 0,
+          "faster_pairs": 12,
+          "pairs": 24
+        },
+        "gate_proj": {
+          "baseline_ms": 145.4128775,
+          "core_ms": 147.8814785,
+          "saved_pct": -1.6976495083800058,
+          "shapes": 6,
+          "faster_shapes": 1,
+          "faster_pairs": 10,
+          "pairs": 24
+        },
+        "k_proj": {
+          "baseline_ms": 20.399395,
+          "core_ms": 20.506583,
+          "saved_pct": -0.5254469556572605,
+          "shapes": 6,
+          "faster_shapes": 2,
+          "faster_pairs": 12,
+          "pairs": 24
+        },
+        "o_proj": {
+          "baseline_ms": 53.5542905,
+          "core_ms": 54.0901645,
+          "saved_pct": -1.0006182417821474,
+          "shapes": 6,
+          "faster_shapes": 1,
+          "faster_pairs": 7,
+          "pairs": 24
+        },
+        "q_proj": {
+          "baseline_ms": 53.6593125,
+          "core_ms": 52.9536655,
+          "saved_pct": 1.3150503931633417,
+          "shapes": 6,
+          "faster_shapes": 2,
+          "faster_pairs": 9,
+          "pairs": 24
+        },
+        "up_proj": {
+          "baseline_ms": 151.871248,
+          "core_ms": 147.4167725,
+          "saved_pct": 2.9330604434092744,
+          "shapes": 6,
+          "faster_shapes": 2,
+          "faster_pairs": 10,
+          "pairs": 24
+        },
+        "v_proj": {
+          "baseline_ms": 20.1026475,
+          "core_ms": 19.913166,
+          "saved_pct": 0.9425698779227942,
+          "shapes": 6,
+          "faster_shapes": 5,
+          "faster_pairs": 12,
+          "pairs": 24
+        }
+      }
+    },
+    "32704": {
+      "total": {
+        "baseline_ms": 2290.016005,
+        "core_ms": 2326.7344025,
+        "saved_pct": -1.6034122652343719,
+        "shapes": 36,
+        "faster_shapes": 7,
+        "faster_pairs": 67,
+        "pairs": 144
+      },
+      "roles": {
+        "down_proj": {
+          "baseline_ms": 576.310852,
+          "core_ms": 586.5565445,
+          "saved_pct": -1.777806623707301,
+          "shapes": 6,
+          "faster_shapes": 0,
+          "faster_pairs": 12,
+          "pairs": 24
+        },
+        "gate_up_swiglu": {
+          "baseline_ms": 1135.742682,
+          "core_ms": 1152.79463,
+          "saved_pct": -1.5013918443191887,
+          "shapes": 6,
+          "faster_shapes": 0,
+          "faster_pairs": 12,
+          "pairs": 24
+        },
+        "k_proj": {
+          "baseline_ms": 81.529701,
+          "core_ms": 81.6954215,
+          "saved_pct": -0.20326396143657277,
+          "shapes": 6,
+          "faster_shapes": 4,
+          "faster_pairs": 15,
+          "pairs": 24
+        },
+        "o_proj": {
+          "baseline_ms": 214.0053165,
+          "core_ms": 215.7079985,
+          "saved_pct": -0.7956260282907524,
+          "shapes": 6,
+          "faster_shapes": 0,
+          "faster_pairs": 7,
+          "pairs": 24
+        },
+        "q_proj": {
+          "baseline_ms": 208.8382705,
+          "core_ms": 210.6832475,
+          "saved_pct": -0.8834477491040049,
+          "shapes": 6,
+          "faster_shapes": 1,
+          "faster_pairs": 10,
+          "pairs": 24
+        },
+        "v_proj": {
+          "baseline_ms": 73.589183,
+          "core_ms": 79.2965605,
+          "saved_pct": -7.75572885487803,
+          "shapes": 6,
+          "faster_shapes": 2,
+          "faster_pairs": 11,
+          "pairs": 24
+        }
+      }
+    }
+  }
+}

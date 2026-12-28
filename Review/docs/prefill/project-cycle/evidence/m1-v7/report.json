@@ -1,0 +1,578 @@
+{
+  "model_type": "qwen3",
+  "hidden": 5120,
+  "layers": 40,
+  "mlx_revision": "f7184693987515412daf57f0fc2f4e2066a57524",
+  "measured": true,
+  "memory_only": false,
+  "created_unix": 1798426398,
+  "passed": true,
+  "memory_definition": "peak process physical footprint, excludes clean mapped weights",
+  "rss_definition": "maximum resident set reported by wait4 for this process in bytes on macOS",
+  "cases": {
+    "coding_prompt": {
+      "prompt_tokens": 42,
+      "prompt_sha256": "771244ad483670e3198f5e62c72a49f2f5c36ed9a8f700b806fa438199c93b5e",
+      "pairs": [
+        {
+          "identical": 450,
+          "tokens_sha256": "758983734e1de78940f4fdafbd5b1fd706c75fe2b13b58d2981c34906999f418",
+          "mlx": {
+            "phys_footprint_peak_bytes": 8586468024,
+            "ttft_s": 0.132752292,
+            "decode_tps": 33.74384292209194,
+            "peak_rss_bytes": 8365686784
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 653526288,
+            "ttft_s": 0.148653333,
+            "decode_tps": 33.92887161555846,
+            "peak_rss_bytes": 121618432
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                94,
+                93
+              ],
+              "gpu_busy_pct": 98
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                94,
+                97
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 450,
+          "tokens_sha256": "758983734e1de78940f4fdafbd5b1fd706c75fe2b13b58d2981c34906999f418",
+          "mlx": {
+            "phys_footprint_peak_bytes": 8585435856,
+            "ttft_s": 0.1332,
+            "decode_tps": 33.102331424096924,
+            "peak_rss_bytes": 8364556288
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 653673744,
+            "ttft_s": 0.148897542,
+            "decode_tps": 34.10444401074175,
+            "peak_rss_bytes": 121749504
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                91,
+                93
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                83,
+                98
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        },
+        {
+          "identical": 450,
+          "tokens_sha256": "758983734e1de78940f4fdafbd5b1fd706c75fe2b13b58d2981c34906999f418",
+          "mlx": {
+            "phys_footprint_peak_bytes": 8586091216,
+            "ttft_s": 0.132095959,
+            "decode_tps": 33.76516586583126,
+            "peak_rss_bytes": 8365178880
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 661832976,
+            "ttft_s": 0.152055625,
+            "decode_tps": 33.99409781406088,
+            "peak_rss_bytes": 129941504
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                97
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 450,
+          "tokens_sha256": "758983734e1de78940f4fdafbd5b1fd706c75fe2b13b58d2981c34906999f418",
+          "mlx": {
+            "phys_footprint_peak_bytes": 8584813216,
+            "ttft_s": 0.132517625,
+            "decode_tps": 33.964843771479195,
+            "peak_rss_bytes": 8363835392
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 661718288,
+            "ttft_s": 0.149075875,
+            "decode_tps": 34.24641567927522,
+            "peak_rss_bytes": 129810432
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                98,
+                98
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                95,
+                94
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 450,
+          "tokens_sha256": "758983734e1de78940f4fdafbd5b1fd706c75fe2b13b58d2981c34906999f418",
+          "mlx": {
+            "phys_footprint_peak_bytes": 8585419448,
+            "ttft_s": 0.132141916,
+            "decode_tps": 33.87117145200375,
+            "peak_rss_bytes": 8364572672
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 653542672,
+            "ttft_s": 0.149111375,
+            "decode_tps": 34.141351659153734,
+            "peak_rss_bytes": 121651200
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                96,
+                98
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "mlx": {
+          "ttft_s": 0.132517625,
+          "decode_tps": 33.76516586583126,
+          "peak_bytes": 8586468024,
+          "peak_rss_bytes": 8365686784
+        },
+        "oscilla": {
+          "ttft_s": 0.149075875,
+          "decode_tps": 34.10444401074175,
+          "peak_bytes": 661832976,
+          "peak_rss_bytes": 129941504
+        },
+        "speed_ratio": 1.0100481705393851,
+        "footprint_ratio": 0.07707860486408538
+      }
+    },
+    "context_16k": {
+      "prompt_tokens": 16384,
+      "prompt_sha256": "d86d78e69fdef49968691034e39c1b0c3f1231d1e8dba0f060b4b368b905c21e",
+      "pairs": [
+        {
+          "identical": 64,
+          "tokens_sha256": "c264ea514859436d35998ea2575f2bb656d5d064d010278dc7eccedaf82de6d8",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 14450645640,
+            "ttft_s": 20.738541375,
+            "decode_tps": 24.98340058252082,
+            "peak_rss_bytes": 8362934272
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 4249109512,
+            "ttft_s": 20.327499,
+            "decode_tps": 24.060458202783053,
+            "peak_rss_bytes": 130908160
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                94,
+                97
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                99
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "c264ea514859436d35998ea2575f2bb656d5d064d010278dc7eccedaf82de6d8",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 14448777840,
+            "ttft_s": 19.57169725,
+            "decode_tps": 25.15668060856162,
+            "peak_rss_bytes": 8362737664
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 4240606360,
+            "ttft_s": 19.693251666,
+            "decode_tps": 24.472523644026744,
+            "peak_rss_bytes": 122388480
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                82
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "c264ea514859436d35998ea2575f2bb656d5d064d010278dc7eccedaf82de6d8",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 14448335448,
+            "ttft_s": 19.39610625,
+            "decode_tps": 25.09018318868047,
+            "peak_rss_bytes": 8362344448
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 4240409584,
+            "ttft_s": 19.7029135,
+            "decode_tps": 24.441556504271624,
+            "peak_rss_bytes": 122208256
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                98,
+                99
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                99,
+                97
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "c264ea514859436d35998ea2575f2bb656d5d064d010278dc7eccedaf82de6d8",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 14450088512,
+            "ttft_s": 19.498256666,
+            "decode_tps": 25.11153123172319,
+            "peak_rss_bytes": 8364113920
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 4248601656,
+            "ttft_s": 19.830601625,
+            "decode_tps": 24.54128889432889,
+            "peak_rss_bytes": 130433024
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                96
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "c264ea514859436d35998ea2575f2bb656d5d064d010278dc7eccedaf82de6d8",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 14449990232,
+            "ttft_s": 19.726512958,
+            "decode_tps": 25.05472435992699,
+            "peak_rss_bytes": 8364032000
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 4240442400,
+            "ttft_s": 19.832378042,
+            "decode_tps": 24.53358961084692,
+            "peak_rss_bytes": 122257408
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                98,
+                97
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "mlx": {
+          "ttft_s": 19.57169725,
+          "decode_tps": 25.09018318868047,
+          "peak_bytes": 14450645640,
+          "peak_rss_bytes": 8364113920
+        },
+        "oscilla": {
+          "ttft_s": 19.830601625,
+          "decode_tps": 24.472523644026744,
+          "peak_bytes": 4249109512,
+          "peak_rss_bytes": 130908160
+        },
+        "speed_ratio": 0.9753824218815434,
+        "footprint_ratio": 0.2940428834707762
+      }
+    },
+    "context_32k": {
+      "prompt_tokens": 32768,
+      "prompt_sha256": "1f80674b8561a88e0fec6233cb0c3becc0dad50d7b74601eb6b3e1f00a3d3e45",
+      "pairs": [
+        {
+          "identical": 64,
+          "tokens_sha256": "fc70a4f1bfa72143e7672a23197a156da6093b414cd3974830a5bce856faa50e",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 19752507992,
+            "ttft_s": 47.194249708,
+            "decode_tps": 19.734972884307016,
+            "peak_rss_bytes": 8364720128
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 6955500600,
+            "ttft_s": 48.01041625,
+            "decode_tps": 19.360198945060173,
+            "peak_rss_bytes": 129105920
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                98,
+                98
+              ],
+              "gpu_busy_pct": 0
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                96,
+                98
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "fc70a4f1bfa72143e7672a23197a156da6093b414cd3974830a5bce856faa50e",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 19754555992,
+            "ttft_s": 46.649532791,
+            "decode_tps": 19.854892253330146,
+            "peak_rss_bytes": 8366768128
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 6946980848,
+            "ttft_s": 47.068490625,
+            "decode_tps": 19.458699893992566,
+            "peak_rss_bytes": 123027456
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                98,
+                97
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                98,
+                99
+              ],
+              "gpu_busy_pct": 100
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "fc70a4f1bfa72143e7672a23197a156da6093b414cd3974830a5bce856faa50e",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 19752671832,
+            "ttft_s": 46.677202334,
+            "decode_tps": 19.86092675442291,
+            "peak_rss_bytes": 8364851200
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 6946882640,
+            "ttft_s": 47.263811833,
+            "decode_tps": 19.45173133917063,
+            "peak_rss_bytes": 122830848
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                95,
+                95
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                94
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "fc70a4f1bfa72143e7672a23197a156da6093b414cd3974830a5bce856faa50e",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 19752639064,
+            "ttft_s": 46.698616208,
+            "decode_tps": 19.904419294491017,
+            "peak_rss_bytes": 8364834816
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 6946636832,
+            "ttft_s": 47.084667833,
+            "decode_tps": 19.467296737570727,
+            "peak_rss_bytes": 122716160
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                98,
+                98
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                97,
+                98
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        },
+        {
+          "identical": 64,
+          "tokens_sha256": "fc70a4f1bfa72143e7672a23197a156da6093b414cd3974830a5bce856faa50e",
+          "recall": true,
+          "mlx": {
+            "phys_footprint_peak_bytes": 19751754328,
+            "ttft_s": 46.667536958,
+            "decode_tps": 19.839736654263813,
+            "peak_rss_bytes": 8364032000
+          },
+          "oscilla": {
+            "phys_footprint_peak_bytes": 6954861576,
+            "ttft_s": 47.175523041,
+            "decode_tps": 19.39149712861561,
+            "peak_rss_bytes": 130957312
+          },
+          "before": {
+            "mlx": {
+              "cpu_idle_pct": [
+                94,
+                99
+              ],
+              "gpu_busy_pct": 100
+            },
+            "oscilla": {
+              "cpu_idle_pct": [
+                98,
+                96
+              ],
+              "gpu_busy_pct": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "mlx": {
+          "ttft_s": 46.677202334,
+          "decode_tps": 19.854892253330146,
+          "peak_bytes": 19754555992,
+          "peak_rss_bytes": 8366768128
+        },
+        "oscilla": {
+          "ttft_s": 47.175523041,
+          "decode_tps": 19.45173133917063,
+          "peak_bytes": 6955500600,
+          "peak_rss_bytes": 130957312
+        },
+        "speed_ratio": 0.9796946309747969,
+        "footprint_ratio": 0.3520960229537312
+      }
+    }
+  },
+  "streaming": true,
+  "follow_up": {
+    "reused": 16388,
+    "identical": 1,
+    "recall": true,
+    "first_text_s": 0.172547292,
+    "latency_pass": true
+  }
+}

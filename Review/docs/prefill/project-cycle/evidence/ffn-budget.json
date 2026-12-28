@@ -1,0 +1,43 @@
+{
+  "hot_helper_down_useful_tops": 31.307278695216404,
+  "lengths": {
+    "8192": {
+      "chunks": 4,
+      "clean_s": 8.395052792,
+      "target_s": 3.618446175,
+      "ffn_command_share_pct": 67.94375923350907,
+      "ffn_union_s": 5.864848706,
+      "down_union_s": 1.909263457,
+      "down_useful_tops": 29.825278474431098,
+      "down_zero_cost_floor_s": 6.54134452481013,
+      "saved_s_if_down_reaches_hot_helper": 0.08774943641673634,
+      "saved_s_if_down_takes_10pct_less": 0.18537082671898697,
+      "saved_s_if_ffn_takes_1pct_less": 0.05694195053213136,
+      "ffn_rate_multiple_to_target": 6.205608994717645,
+      "padding_rows": 1
+    },
+    "32704": {
+      "chunks": 16,
+      "clean_s": 46.975356,
+      "target_s": 19.539422200000004,
+      "ffn_command_share_pct": 48.83651742604425,
+      "ffn_union_s": 22.37270045,
+      "down_union_s": 7.431495871,
+      "down_useful_tops": 30.593192205063666,
+      "down_zero_cost_floor_s": 39.211586053962506,
+      "saved_s_if_down_reaches_hot_helper": 0.17708352377386044,
+      "saved_s_if_down_takes_10pct_less": 0.7763769946037488,
+      "saved_s_if_ffn_takes_1pct_less": 0.2337301969624002,
+      "ffn_rate_multiple_to_target": null,
+      "padding_rows": 65
+    }
+  },
+  "per_chunk_layer": {
+    "logical_read_bytes": 5704253440,
+    "output_panels": 80,
+    "old_vec4_terms": 713031680,
+    "new_vec8_terms": 356515840,
+    "max_added_scratch_bytes": 225280
+  },
+  "scope": "Duration scenarios assign shared intervals to the chosen stage and scale by clean/profile. The hot helper uses repeated operands. Source-level vector counts exclude final speculative prefetch. These figures do not measure instruction issue, physical bandwidth or hardware peak."
+}

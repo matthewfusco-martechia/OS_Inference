@@ -1,0 +1,438 @@
+{
+  "binary": "c7aa920971f46a8eb68a963a01361104935e6b00bde080cf1c8437b9a169ef25",
+  "device": "Apple M5 Pro",
+  "minimum_saving": 0.03,
+  "minimum_wins": 6,
+  "parameters": {
+    "accumulator": "fp32",
+    "cases": [
+      {
+        "capacity": 2560,
+        "lengths": [
+          8193
+        ],
+        "name": "8192-1-equal",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "equal",
+        "seed": 24791,
+        "sessions": 1
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8201
+        ],
+        "name": "8192-1-staggered",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "staggered",
+        "seed": 24984,
+        "sessions": 1
+      },
+      {
+        "capacity": 8704,
+        "lengths": [
+          8201
+        ],
+        "name": "8192-1-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 8192,
+        "scenario": "unrelated",
+        "seed": 25177,
+        "sessions": 1
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8193,
+          8193
+        ],
+        "name": "8192-2-equal",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "equal",
+        "seed": 25370,
+        "sessions": 2
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8201,
+          8255
+        ],
+        "name": "8192-2-staggered",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "staggered",
+        "seed": 25563,
+        "sessions": 2
+      },
+      {
+        "capacity": 8704,
+        "lengths": [
+          8201,
+          8255
+        ],
+        "name": "8192-2-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 8192,
+        "scenario": "unrelated",
+        "seed": 25756,
+        "sessions": 2
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8193,
+          8193,
+          8193,
+          8193
+        ],
+        "name": "8192-4-equal",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "equal",
+        "seed": 25949,
+        "sessions": 4
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8201,
+          8255,
+          8194,
+          8227
+        ],
+        "name": "8192-4-staggered",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "staggered",
+        "seed": 26142,
+        "sessions": 4
+      },
+      {
+        "capacity": 8704,
+        "lengths": [
+          8201,
+          8255,
+          8194,
+          8227
+        ],
+        "name": "8192-4-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 8192,
+        "scenario": "unrelated",
+        "seed": 26335,
+        "sessions": 4
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8193,
+          8193,
+          8193,
+          8193,
+          8193,
+          8193,
+          8193,
+          8193
+        ],
+        "name": "8192-8-equal",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "equal",
+        "seed": 26528,
+        "sessions": 8
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          8201,
+          8255,
+          8194,
+          8227,
+          8193,
+          8236,
+          8209,
+          8247
+        ],
+        "name": "8192-8-staggered",
+        "pitch": 6144,
+        "prefix": 6144,
+        "prompt": 8192,
+        "scenario": "staggered",
+        "seed": 26721,
+        "sessions": 8
+      },
+      {
+        "capacity": 8704,
+        "lengths": [
+          8201,
+          8255,
+          8194,
+          8227,
+          8193,
+          8236,
+          8209,
+          8247
+        ],
+        "name": "8192-8-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 8192,
+        "scenario": "unrelated",
+        "seed": 26914,
+        "sessions": 8
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32705
+        ],
+        "name": "32704-1-equal",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "equal",
+        "seed": 27107,
+        "sessions": 1
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32713
+        ],
+        "name": "32704-1-staggered",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "staggered",
+        "seed": 27300,
+        "sessions": 1
+      },
+      {
+        "capacity": 32768,
+        "lengths": [
+          32713
+        ],
+        "name": "32704-1-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 32704,
+        "scenario": "unrelated",
+        "seed": 27493,
+        "sessions": 1
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32705,
+          32705
+        ],
+        "name": "32704-2-equal",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "equal",
+        "seed": 27686,
+        "sessions": 2
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32713,
+          32767
+        ],
+        "name": "32704-2-staggered",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "staggered",
+        "seed": 27879,
+        "sessions": 2
+      },
+      {
+        "capacity": 32768,
+        "lengths": [
+          32713,
+          32767
+        ],
+        "name": "32704-2-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 32704,
+        "scenario": "unrelated",
+        "seed": 28072,
+        "sessions": 2
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32705,
+          32705,
+          32705,
+          32705
+        ],
+        "name": "32704-4-equal",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "equal",
+        "seed": 28265,
+        "sessions": 4
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32713,
+          32767,
+          32706,
+          32739
+        ],
+        "name": "32704-4-staggered",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "staggered",
+        "seed": 28458,
+        "sessions": 4
+      },
+      {
+        "capacity": 32768,
+        "lengths": [
+          32713,
+          32767,
+          32706,
+          32739
+        ],
+        "name": "32704-4-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 32704,
+        "scenario": "unrelated",
+        "seed": 28651,
+        "sessions": 4
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32705,
+          32705,
+          32705,
+          32705,
+          32705,
+          32705,
+          32705,
+          32705
+        ],
+        "name": "32704-8-equal",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "equal",
+        "seed": 28844,
+        "sessions": 8
+      },
+      {
+        "capacity": 2560,
+        "lengths": [
+          32713,
+          32767,
+          32706,
+          32739,
+          32705,
+          32748,
+          32721,
+          32759
+        ],
+        "name": "32704-8-staggered",
+        "pitch": 30720,
+        "prefix": 30660,
+        "prompt": 32704,
+        "scenario": "staggered",
+        "seed": 29037,
+        "sessions": 8
+      },
+      {
+        "capacity": 32768,
+        "lengths": [
+          32713,
+          32767,
+          32706,
+          32739,
+          32705,
+          32748,
+          32721,
+          32759
+        ],
+        "name": "32704-8-unrelated",
+        "pitch": 0,
+        "prefix": 0,
+        "prompt": 32704,
+        "scenario": "unrelated",
+        "seed": 29230,
+        "sessions": 8
+      }
+    ],
+    "language": "3.1",
+    "math": "relaxed",
+    "methods": [
+      "separate",
+      "grouped_or_fallback"
+    ],
+    "order": [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "output": "bf16",
+    "partials": "bf16",
+    "shape": {
+      "cache_bits": 4,
+      "group_size": 64,
+      "head_dimension": 128,
+      "heads": 40,
+      "kv_heads": 8,
+      "layers": 1
+    }
+  },
+  "policy": "Consider a real decode test only if both equal and staggered shapes pass for the same length and session count. No speed credit on fallbacks.",
+  "ram": 51539607552,
+  "schema": 1,
+  "scripts": {
+    "../context_capacity.py": "6df7765e45d072b37ec7910f9cde8e01ceaed385d15f70bd3ba0d83e528161ef",
+    "campaign.py": "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e",
+    "grouped_decode.metal": "503e99e470cac9a28be1d0d41df7c9293b1783c7bbf5469eb01e034fb6a9a0be",
+    "grouped_decode.mm": "16ab122a40247010a33ccb2b0087df4ebc7ec1057acf46b29a9d38b905cb538f",
+    "grouped_decode_run.py": "3eede8ba633ddc1def2a0afd562db41fa0644419880b031be67c5a3183eefac8",
+    "grouped_decode_stage.py": "7c5b69fd791fae2885dcf6f0fec79f94ba0e7d2a9bfa77970bc51ddebb7dbeb8",
+    "support.py": "44577168cb5936ff7b20f0a2dfa3c9f86338138e5ee9a9b8814b8d4ceb89dc51"
+  },
+  "source": "4539501e7818943afca43ce5df6c6f8480b70422524c8f9aa5448972f31922af",
+  "stage": "1641cd920850d8b07093ff538cb4111fb78d6191821c6a01b85ae6556353d70d",
+  "validation": "Stock contiguous oracle, mutated final private V, all intermediate and final bits"
+}

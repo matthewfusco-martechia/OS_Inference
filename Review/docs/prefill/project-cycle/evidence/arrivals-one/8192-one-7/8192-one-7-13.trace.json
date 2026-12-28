@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "54bf714864e06917c3a813488a47f763c966aa7e7e3f840827fa34b77d3e50d5",
+  "command": [
+    "chat-alone",
+    "ticket"
+  ],
+  "elapsed_s": 2.239584125,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8671364128,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19808256,
+          "dirty_bytes": 328041504,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367772704,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8545453088
+        },
+        "mapped file": {
+          "clean_bytes": 4325376,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4325376,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.787285
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19808256,
+          "dirty_bytes": 328041504,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367772704,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8412562464
+        },
+        "mapped file": {
+          "clean_bytes": 4325376,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4325376,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.570092
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.239593267440796
+}

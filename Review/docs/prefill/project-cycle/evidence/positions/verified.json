@@ -1,0 +1,793 @@
+{
+  "plan_sha256": "963ee0e8ef7ce485d0f3a7e145dd95876a21770fd8cdbffd810e34ec34f04a90",
+  "evidence_sha256": "2dcc871dd10a8c3aa621e7513ee9671a824be3b36171b316c1a8801eeab3660a",
+  "parent_evidence": "099417f0434a1b576f143b686058cdafd8a9c7d354e4921d149c57255bfe1762",
+  "prior_all_documents": {
+    "questions": 32,
+    "exact": 24,
+    "bare_codes": 29,
+    "kinds": {
+      "other_station": 5,
+      "target": 24,
+      "malformed": 1,
+      "multiple_runs": 2
+    },
+    "stops": {
+      "im_end": 31,
+      "limit": 1
+    }
+  },
+  "originals": [
+    {
+      "document": "dictionary",
+      "rotation": 0,
+      "labels": [
+        "Birch",
+        "Elm",
+        "Maple"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "e90ea22d1a7d43c26926fe4a8f53f1033794b1be5f1a492396b1c12d97121e80",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "5e685bfb2fe158c27d27abefb6b4fc8fdf5723efbfbbd58518ab5d4c7d9d1cdd",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "3ced4ead11bfbdc43e7a6de6f2113b5420bd5e0ca99a7f6485d1470d3b9defcc",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "72df3dd2287a1d2e2c25460699d1e4103709a26b8827704cec51104a71843687",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "f7eadd813a6e73275d3f648b2a473edd2e6e3b79e8bf4b09e498f9c85056af58",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "list",
+          "ids_sha256": "e90ea22d1a7d43c26926fe4a8f53f1033794b1be5f1a492396b1c12d97121e80",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        }
+      ],
+      "singles": [
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 22858
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Oak",
+          "matched_position": 27424
+        },
+        {
+          "station": "Birch",
+          "position": 5242,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Birch",
+          "matched_position": 5242
+        },
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 22858
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": true,
+        "middle_to_late": true,
+        "outcome": "both",
+        "elm_exact": false,
+        "middle_exact": false
+      },
+      "list_positions": 0,
+      "list_exact": false
+    },
+    {
+      "document": "logbook",
+      "rotation": 0,
+      "labels": [
+        "Birch",
+        "Elm",
+        "Maple"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "5bd4d1c7e7a83f2dcc3cfe4741fa73fee05f85a591e92dbcfa0b64e335f3171e",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "1e93cd80531b89f505284e260e29585601d18a814584fc50c1f06a6ed540187f",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "40366090aed267523c9c746db309a0bdd5812c0c8c6d532c4a65517e9bc4fa66",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "9de3481327a929875f66ac78158d6a82f0572d6cb5b43297f05d98a7d27d63af",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "110a25a311fee2f815c2ff1984fa345b07b835579911bc5ec09ea2f0991a7a88",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        },
+        {
+          "name": "list",
+          "ids_sha256": "5bd4d1c7e7a83f2dcc3cfe4741fa73fee05f85a591e92dbcfa0b64e335f3171e",
+          "different_ids": 0,
+          "first_difference": null,
+          "same_visible": true
+        }
+      ],
+      "singles": [
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 22858
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Oak",
+          "matched_position": 27424
+        },
+        {
+          "station": "Birch",
+          "position": 5243,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Birch",
+          "matched_position": 5243
+        },
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 22858
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": true,
+        "middle_to_late": true,
+        "outcome": "both",
+        "elm_exact": false,
+        "middle_exact": false
+      },
+      "list_positions": 4,
+      "list_exact": false
+    }
+  ],
+  "trials": [
+    {
+      "document": "dictionary",
+      "rotation": 1,
+      "labels": [
+        "Elm",
+        "Maple",
+        "Birch"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "27061e5a8a90c052dd87e700f7b64aec472761d1be694dc9f76062cd2785ae70",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "47cc21ceeaa23cf6b40e49a21353f65cc0bc0564d3fd2f9c3a3cdbf7651e9835",
+          "different_ids": 38,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "51ed1c3f2f33c3356ae23a18f55284e622c5303005fb0a2f3e8b4f0c369e4982",
+          "different_ids": 52,
+          "first_difference": 11,
+          "same_visible": true
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "228042b542becfd33c3aea8fb3bc3d8e04068c04aae468799ec415963f1a4d8e",
+          "different_ids": 55,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "8c957ec1a9f3f93008a9791d1cf096956a618ba3b63ae0427606184c467ee6a5",
+          "different_ids": 58,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "list",
+          "ids_sha256": "27061e5a8a90c052dd87e700f7b64aec472761d1be694dc9f76062cd2785ae70",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        }
+      ],
+      "singles": [
+        {
+          "station": "Elm",
+          "position": 5242,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Elm",
+          "matched_position": 5242
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Oak",
+          "matched_position": 27424
+        },
+        {
+          "station": "Birch",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Birch",
+          "matched_position": 22858
+        },
+        {
+          "station": "Maple",
+          "position": 14050,
+          "region": "middle",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 14050
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": false,
+        "middle_to_late": false,
+        "outcome": "neither",
+        "elm_exact": true,
+        "middle_exact": true
+      },
+      "list_positions": 8,
+      "list_exact": true
+    },
+    {
+      "document": "dictionary",
+      "rotation": 2,
+      "labels": [
+        "Maple",
+        "Birch",
+        "Elm"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "e60309fda000d65a3c7be00bf853ed5eb7563ef2464464f3eb9a51432542a24e",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "1eefc15f1890a6eef6fa3c3c0610602ce5d39622dc3e883e281290c4e837815d",
+          "different_ids": 38,
+          "first_difference": 11,
+          "same_visible": true
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "8cdfcc8db7b6e96b24538accee17ac362b702c43a370f1f59b270ad2d780c830",
+          "different_ids": 53,
+          "first_difference": 11,
+          "same_visible": true
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "d92c376c8e28b0ce377c44916288ff022c2eadd1f20c675d82818ff61d8b2509",
+          "different_ids": 56,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "41b7e321fd0651c8c205ea440a28e155eb85d7720bd3a4f35f089f38ef99fb23",
+          "different_ids": 43,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "list",
+          "ids_sha256": "e60309fda000d65a3c7be00bf853ed5eb7563ef2464464f3eb9a51432542a24e",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        }
+      ],
+      "singles": [
+        {
+          "station": "Elm",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Elm",
+          "matched_position": 22858
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Oak",
+          "matched_position": 27424
+        },
+        {
+          "station": "Birch",
+          "position": 14050,
+          "region": "middle",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Birch",
+          "matched_position": 14050
+        },
+        {
+          "station": "Maple",
+          "position": 5242,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Maple",
+          "matched_position": 5242
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": false,
+        "middle_to_late": false,
+        "outcome": "neither",
+        "elm_exact": true,
+        "middle_exact": true
+      },
+      "list_positions": 8,
+      "list_exact": true
+    },
+    {
+      "document": "logbook",
+      "rotation": 2,
+      "labels": [
+        "Maple",
+        "Birch",
+        "Elm"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "42f7f6bd3d01c5dbd1208c440f93c1c731125b48742b7de3bf6b71c02cc2344b",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "8f3f6433da2d4ae49ed81cce0f76539148bf5320fbeb00ed873b355d03aca90c",
+          "different_ids": 60,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "4fe9818d25dd2c3dcf8f45ddd6aa3c60e2fed4577cda053c728b241ae617f03e",
+          "different_ids": 56,
+          "first_difference": 6,
+          "same_visible": false
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "f2755daf424a7f30be0ae6af6949387f3f21480acece9b2ec032b59960fc432f",
+          "different_ids": 64,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "8b92cd8ecc7c01793e224963221e841c7c92c444bfca4df69bea046cb55e0f0f",
+          "different_ids": 20,
+          "first_difference": 44,
+          "same_visible": true
+        },
+        {
+          "name": "list",
+          "ids_sha256": "42f7f6bd3d01c5dbd1208c440f93c1c731125b48742b7de3bf6b71c02cc2344b",
+          "different_ids": 61,
+          "first_difference": 0,
+          "same_visible": false
+        }
+      ],
+      "singles": [
+        {
+          "station": "Maple",
+          "position": 5243,
+          "region": "beginning",
+          "kind": "multiple_runs",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 10,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "malformed",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 7,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        },
+        {
+          "station": "Birch",
+          "position": 14050,
+          "region": "middle",
+          "kind": "malformed",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 7,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        },
+        {
+          "station": "Elm",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Elm",
+          "matched_position": 22858
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": false,
+        "middle_to_late": false,
+        "outcome": "neither",
+        "elm_exact": true,
+        "middle_exact": false
+      },
+      "list_positions": 3,
+      "list_exact": false
+    },
+    {
+      "document": "logbook",
+      "rotation": 1,
+      "labels": [
+        "Elm",
+        "Maple",
+        "Birch"
+      ],
+      "original_comparison": [
+        {
+          "name": "list",
+          "ids_sha256": "95e13f498c683e372a767a06d3dc885e914be502e5a8a0658ec5864af76484b2",
+          "different_ids": 62,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Maple",
+          "ids_sha256": "9f20c489b138e8122e92866f1e90f3f19298ac35c8eeaf4e8f4bb3e94cfd73bd",
+          "different_ids": 64,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Oak",
+          "ids_sha256": "63cb7f2d6e591329aa0655f1e8e543b8c27d628a61567dfae56e5e82c8ce9c8b",
+          "different_ids": 57,
+          "first_difference": 4,
+          "same_visible": false
+        },
+        {
+          "name": "Birch",
+          "ids_sha256": "9b3bb2039e45aa0230285533b307cf1cedb06f826839788b762cde2e80ce7a15",
+          "different_ids": 35,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "Elm",
+          "ids_sha256": "21fb4e1a316207e4369fe1d7bafc756e2c70615ae2b42628430580ed7b874252",
+          "different_ids": 63,
+          "first_difference": 0,
+          "same_visible": false
+        },
+        {
+          "name": "list",
+          "ids_sha256": "95e13f498c683e372a767a06d3dc885e914be502e5a8a0658ec5864af76484b2",
+          "different_ids": 62,
+          "first_difference": 0,
+          "same_visible": false
+        }
+      ],
+      "singles": [
+        {
+          "station": "Maple",
+          "position": 14050,
+          "region": "middle",
+          "kind": "multiple_runs",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 17,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "malformed",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 7,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        },
+        {
+          "station": "Birch",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "matched_label": "Birch",
+          "matched_position": 22858
+        },
+        {
+          "station": "Elm",
+          "position": 5243,
+          "region": "beginning",
+          "kind": "multiple_runs",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 10,
+          "stop": "im_end",
+          "matched_label": null,
+          "matched_position": null
+        }
+      ],
+      "pattern": {
+        "elm_to_maple": false,
+        "middle_to_late": false,
+        "outcome": "neither",
+        "elm_exact": false,
+        "middle_exact": false
+      },
+      "list_positions": 4,
+      "list_exact": false
+    }
+  ],
+  "changed": {
+    "layouts": 4,
+    "patterns": {
+      "neither": 4
+    },
+    "elm_to_maple": 0,
+    "middle_to_late": 0,
+    "by_station": {
+      "Birch": {
+        "count": 4,
+        "exact": 3,
+        "nonbare": 1
+      },
+      "Elm": {
+        "count": 4,
+        "exact": 3,
+        "nonbare": 1
+      },
+      "Maple": {
+        "count": 4,
+        "exact": 2,
+        "nonbare": 2
+      },
+      "Oak": {
+        "count": 4,
+        "exact": 2,
+        "nonbare": 2
+      }
+    },
+    "by_position": {
+      "5242": {
+        "count": 2,
+        "exact": 2,
+        "nonbare": 0
+      },
+      "5243": {
+        "count": 2,
+        "exact": 0,
+        "nonbare": 2
+      },
+      "14050": {
+        "count": 4,
+        "exact": 2,
+        "nonbare": 2
+      },
+      "22858": {
+        "count": 4,
+        "exact": 4,
+        "nonbare": 0
+      },
+      "27424": {
+        "count": 4,
+        "exact": 2,
+        "nonbare": 2
+      }
+    },
+    "oak_all_ids_unchanged": 0
+  },
+  "new_processes": 4,
+  "changed_layout_singles": 16,
+  "matched_fresh_reused_ids": 256,
+  "oak": {
+    "dictionary": {
+      "identical_ids": false,
+      "identical_visible": true
+    },
+    "logbook": {
+      "identical_ids": false,
+      "identical_visible": false
+    }
+  },
+  "release_qualified": false,
+  "scope": "Historical controls and two seen documents, with fixed physical codes. Moving labels changes context. Absolute position, code, neighboring text and chunk remain linked. Birch and Oak have prior correct answers. Neither is a neutral standard."
+}

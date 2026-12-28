@@ -1,0 +1,272 @@
+diff --git a/docs/prefill/project-verification/safety-replay.md b/docs/prefill/project-verification/safety-replay.md
+index 165695ca11d786a520b54f20649052e4e136cc98..3c7903df817ceeb8fbadc5d46963a81f8cde39fd 100644
+--- a/docs/prefill/project-verification/safety-replay.md
++++ b/docs/prefill/project-verification/safety-replay.md
+@@ -8,6 +8,25 @@ The default 2,560 MiB KV limit still applies. In the 32,704-token case, a partia
+ 
+ Preserve all historical evidence under its original executable digest. Follow the [pilot instructions](README.md) with new build and result directories. Run separate reports for each probe build, including serial and parallel fingerprint variants. Never combine earlier controls with a new probe.
+ 
++Before timing, set `OSCILLA_MODEL_DIR` to the registered checkpoint and `probe` to the new executable. Run outside active measurements. Keep the sidecar and its printed pin separately, outside the sealed evidence directory.
++
++```bash
++sidecar=.build/project/v6-registration.json
++pin=$(python3 -I -B -S scripts/project/registration.py register "$sidecar" --binary "$probe")
++echo "$pin"
++```
++
++After the campaign, use `dir` for its phase directory root. Supply each completed phase to link its original five-file plan to the probe.
++
++```bash
++python3 -I -B -S scripts/project/registration.py verify "$sidecar" --binary "$probe" --pin "$pin" \
++    --phase "$dir/8192-controls" "$dir/32704-controls"
++python3 -I -B -S scripts/project/registration.py replay "$sidecar" --pin "$pin" \
++    --phase "$dir/8192-controls" "$dir/32704-controls"
++```
++
++Registration and live verification read all ten checkpoint inputs. Offline replay checks the external pin, the ten expected digests in lease order and any supplied phase plans. It does not open the executable or checkpoint. These checks cannot attest to the contents of the running process. Continue to verify the results separately.
++
+ * At both 8,192 and 32,704 tokens, repeat `controls`, `restart`, `repeat`, `miss` and `edits` for storage claims. Saving and loading now require a live checkpoint lease. Extra checks before token delivery can affect timings. The miss phase exercises absent and damaged entries and a width mismatch.
+ * Repeat `cancel` and `isolation` to check branch preservation and rejected cross-project access. For a complete campaign also repeat `agents`, `reverse`, `short`, `chat-forward` and `chat-reverse`. A partial campaign covers only the measured cases.
+ * The ordinary CLI is unchanged. Its acceptance gates remain separate. The pilot does not qualify a production host. That host must supply an authorization lease for live checks, serialize opt-out with active requests and publication, revoke all readers, enforce immutable model inputs and retry failed deletion.
+diff --git a/scripts/project/registration.py b/scripts/project/registration.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..655f53d2746f2982b47432d09520e7fdee56ce5e
+--- /dev/null
++++ b/scripts/project/registration.py
+@@ -0,0 +1,132 @@
++"""Supplement the original five-file hardware plan with all ten lease inputs.
++
++Register before timing. Retain the printed SHA-256 outside the sidecar and
++verify again after the run. Replay checks only the pinned metadata and optional
++phase plans. It cannot prove that a particular binary or machine produced a run.
++"""
++from argparse import ArgumentParser
++from contextlib import ExitStack
++from hashlib import sha256
++import os
++from pathlib import Path
++import re
++import runpy
++import stat
++
++
++HERE = Path(__file__).resolve().parent
++chat = runpy.run_path(str(HERE / "chat.py"))
++classic = chat["classic"]
++parse, check, compact = (classic[k] for k in ("parse", "check", "compact"))
++PROFILE = classic["work"]["prior"]["PROFILE"]
++PHASES = {**classic["PHASES"], **chat["ORDERS"]}
++EXTRA = {
++    "tokenizer_config.json": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0",
++    "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
++    "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
++    "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
++    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
++}
++INPUTS = {**PROFILE, **EXTRA}
++ORDER = ["config.json", "tokenizer.json", *EXTRA, "model.safetensors.index.json",
++         "model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"]
++
++
++def registration(binary):
++    check(type(binary) is str and re.fullmatch("[0-9a-f]{64}", binary) and binary != "0"*64, "probe digest")
++    check(len(ORDER) == len(INPUTS) == 10 and set(ORDER) == INPUTS.keys(), "lease inventory")
++    # Match CheckpointLease.fingerprint() including big-endian frame lengths.
++    frames = b"".join((32).to_bytes(4, "big") + bytes.fromhex(INPUTS[k]) for k in ORDER)
++    return dict(schema=1, binary_sha256=binary, inputs_sha256=INPUTS, order=ORDER,
++                checkpoint_sha256=sha256(frames).hexdigest(), driver_sha256=classic["DRIVER"],
++                manifest_sha256=classic["verify"]["MANIFEST_PIN"],
++                execution="qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1")
++
++
++def stamp(st):
++    check(stat.S_ISREG(st.st_mode) and st.st_size > 0, "missing or empty input")
++    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
++
++
++def inspect(model, binary):
++    # Keep descriptors open through the final pathname checks. Never serialize
++    # the local filesystem stamps, names of parent folders or executable path.
++    with ExitStack() as stack:
++        files = {}
++        for name, path in [("probe", binary)] + [(k, model/k) for k in ORDER]:
++            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
++            fh = stack.enter_context(os.fdopen(fd, "rb"))
++            files[name] = path, fh, stamp(os.fstat(fd))
++        hashes = {}
++        for name, (_, fh, _) in files.items():
++            h = sha256()
++            while block := fh.read(4 << 20):
++                h.update(block)
++            hashes[name] = h.hexdigest()
++            if name != "probe":
++                check(hashes[name] == INPUTS[name], "wrong lease input " + name)
++        for path, fh, initial in files.values():
++            check(stamp(os.fstat(fh.fileno())) == initial == stamp(path.stat()), "input changed")
++        return registration(hashes["probe"])
++
++
++def encode(data):
++    return (compact(data) + "\n").encode()
++
++
++def register(sidecar, model, binary):
++    raw = encode(inspect(model, binary))
++    with sidecar.open("xb") as f:
++        f.write(raw)
++    return sha256(raw).hexdigest()
++
++
++def replay(sidecar, pin, phases=(), *, model=None, binary=None):
++    raw = sidecar.read_bytes()
++    check(sha256(raw).hexdigest() == pin, "wrong sidecar pin")
++    data = registration(parse(raw)["binary_sha256"])
++    check(encode(data) == raw, "wrong lease registration")
++    check((binary is None) == (model is None), "incomplete live check")
++    if model is not None:
++        check(inspect(model, binary) == data, "different binary or checkpoint")
++    plans = {}
++    for folder in phases:
++        plan_bytes = (folder / "plan.json").read_bytes()
++        plan = parse(plan_bytes)
++        n, phase = plan["size"], plan["phase"]
++        check(type(n) is int and n in (8192, 32704) and phase in PHASES and
++              folder.name == f"{n}-{phase}" and folder.name not in plans, "wrong phase")
++        wanted = dict(phase=phase, size=n, schedule=PHASES[phase], platform=classic["HOST"],
++                      driver_sha256=data["driver_sha256"], binary_sha256=data["binary_sha256"],
++                      manifest_sha256=data["manifest_sha256"], model=PROFILE,
++                      cache_policy="warm files, new process for each command")
++        check(compact(plan) == compact(wanted), "phase does not match registration")
++        plans[folder.name] = sha256(plan_bytes).hexdigest()
++    return dict(sidecar_sha256=pin, binary_sha256=data["binary_sha256"],
++                checkpoint_sha256=data["checkpoint_sha256"], checked_live_inputs=model is not None,
++                checked_plan_sha256=plans)
++
++
++if __name__ == "__main__":
++    p = ArgumentParser(description=__doc__)
++    modes = p.add_subparsers(dest="mode", required=True)
++    for name in ("register", "verify", "replay"):
++        cmd = modes.add_parser(name)
++        cmd.add_argument("sidecar", type=Path)
++        if name != "replay":
++            cmd.add_argument("--binary", type=Path, required=True)
++        if name != "register":
++            cmd.add_argument("--pin", required=True)
++            cmd.add_argument("--phase", type=Path, action="extend", nargs="+", default=[])
++    args = p.parse_args()
++    os.umask(0o077)
++    try:
++        live = {} if args.mode == "replay" else dict(model=Path(os.environ["OSCILLA_MODEL_DIR"]),
++                                                     binary=args.binary)
++        if args.mode == "register":
++            print(register(args.sidecar, **live))
++        else:
++            print(compact(replay(args.sidecar, args.pin, args.phase, **live)))
++    except (ValueError, KeyError, TypeError, OSError, RecursionError) as error:
++        # Never print exception arguments from untrusted plans or local paths.
++        raise SystemExit("Registration failed (" + type(error).__name__ + ")") from None
+diff --git a/scripts/project/registration_test.py b/scripts/project/registration_test.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..59568fb538fd6d03480a33b436ee18e12d525b10
+--- /dev/null
++++ b/scripts/project/registration_test.py
+@@ -0,0 +1,98 @@
++"""Synthetic, offline registration tests. No model files or hardware are used."""
++from hashlib import sha256
++from pathlib import Path
++import runpy
++import subprocess
++import sys
++import tempfile
++import unittest
++from unittest.mock import patch
++
++
++tool = Path(__file__).with_name("registration.py")
++api = runpy.run_path(str(tool))
++probe = sha256(b"synthetic probe").hexdigest()
++checkpoint = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
++
++
++class RegistrationTests(unittest.TestCase):
++    def setUp(self):
++        base = tempfile.TemporaryDirectory()
++        self.addCleanup(base.cleanup)
++        self.folder = Path(base.name)
++        self.sidecar = self.folder / "metadata.json"
++
++    def write(self, data):
++        raw = api["encode"](data)
++        self.sidecar.write_bytes(raw)
++        return sha256(raw).hexdigest()
++
++    def test_replay_and_phase_binding(self):
++        info = api["registration"](probe)
++        self.assertEqual(info["checkpoint_sha256"], checkpoint)
++        pin = self.write(info)
++        plans = []
++        for n, phase in [(8192, "controls"), (32704, "chat-forward")]:
++            folder = self.folder / f"{n}-{phase}"
++            folder.mkdir()
++            plan = dict(size=n, phase=phase, binary_sha256=probe, driver_sha256=info["driver_sha256"],
++                        model=api["PROFILE"], manifest_sha256=info["manifest_sha256"],
++                        platform=api["classic"]["HOST"], schedule=api["PHASES"][phase],
++                        cache_policy="warm files, new process for each command")
++            (folder / "plan.json").write_bytes(api["encode"](plan))
++            plans.append(folder)
++        result = api["replay"](self.sidecar, pin, plans)
++        self.assertFalse(result["checked_live_inputs"])
++        self.assertEqual(set(result["checked_plan_sha256"]), {p.name for p in plans})
++        with self.assertRaises(ValueError):
++            api["replay"](self.sidecar, pin, plans * 2)
++        for edit in (dict(binary_sha256="a"*64), dict(model=api["INPUTS"]), dict(schedule=[])):
++            (folder / "plan.json").write_bytes(api["encode"]({**plan, **edit}))
++            with self.assertRaises(ValueError):
++                api["replay"](self.sidecar, pin, plans)
++
++    def test_validate_registration_even_with_a_new_pin(self):
++        for field in [*api["EXTRA"], "order", "checkpoint_sha256", "execution", "unregistered"]:
++            data = api["parse"](api["encode"](api["registration"](probe)))
++            if field in api["EXTRA"]:
++                data["inputs_sha256"][field] = "a"*64
++            elif field == "order":
++                data[field].reverse()
++            else:
++                data[field] = "a"*64
++            with self.assertRaises(ValueError):
++                api["replay"](self.sidecar, self.write(data))
++
++    def test_live_reread(self):
++        # Exercise descriptor hashing with only tiny, synthetic inputs.
++        sample = {k: sha256(k.encode()).hexdigest() for k in api["ORDER"]}
++        binary = self.folder / "probe"
++        binary.write_bytes(b"synthetic probe")
++        for name in sample:
++            (self.folder / name).write_bytes(name.encode())
++        with patch.dict(api["INPUTS"], sample):
++            pin = api["register"](self.sidecar, self.folder, binary)
++            live = dict(binary=binary, model=self.folder)
++            self.assertTrue(api["replay"](self.sidecar, pin, **live)["checked_live_inputs"])
++            with self.assertRaises(FileExistsError):
++                api["register"](self.sidecar, self.folder, binary)
++            for item in [binary] + [self.folder / k for k in sample]:
++                original = item.read_bytes()
++                item.write_bytes(b"changed")
++                with self.assertRaises(ValueError):
++                    api["replay"](self.sidecar, pin, **live)
++                item.write_bytes(original)
++            self.assertNotIn(str(self.folder).encode(), self.sidecar.read_bytes())
++
++    def test_private_errors_and_pin(self):
++        self.write(api["registration"](probe))
++        for path in [self.sidecar, self.folder / "not-present"]:
++            result = subprocess.run([sys.executable, "-I", "-B", "-S", str(tool), "replay",
++                                     str(path), "--pin", "0"*64], capture_output=True, text=True)
++            self.assertNotEqual(result.returncode, 0)
++            self.assertIn("Registration failed", result.stderr)
++            self.assertNotIn(str(self.folder), result.stdout + result.stderr)
++
++
++if __name__ == "__main__":
++    unittest.main()

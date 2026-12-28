@@ -1,0 +1,1305 @@
+{
+  "direct": {
+    "mlx": {
+      "api": "iterator",
+      "gen_len": 128,
+      "mlx_swift_lm_commit": "f7184693987515412daf57f0fc2f4e2066a57524",
+      "prefill_step": 2048,
+      "prompt_len": 42,
+      "token_ids": [
+        73594,
+        12669,
+        198,
+        1499,
+        19496,
+        1159,
+        5765,
+        11,
+        12256,
+        11,
+        3990,
+        3962,
+        11,
+        53123,
+        198,
+        1499,
+        15302,
+        13,
+        13683,
+        1159,
+        38446,
+        198,
+        474,
+        19905,
+        271,
+        51,
+        284,
+        3990,
+        3962,
+        492,
+        51,
+        1305,
+        42,
+        284,
+        3990,
+        3962,
+        492,
+        42,
+        4610,
+        1040,
+        6018,
+        510,
+        262,
+        4210,
+        1955,
+        369,
+        93889,
+        10592,
+        1140,
+        14442,
+        262,
+        707,
+        1304,
+        2327,
+        3804,
+        721,
+        11,
+        1376,
+        25,
+        730,
+        11,
+        897,
+        25,
+        350,
+        982,
+        286,
+        656,
+        4735,
+        25,
+        730,
+        284,
+        1376,
+        198,
+        286,
+        656,
+        2824,
+        25,
+        350,
+        284,
+        897,
+        198,
+        286,
+        656,
+        28991,
+        25,
+        12256,
+        677,
+        1955,
+        660,
+        284,
+        2240,
+        198,
+        286,
+        656,
+        4529,
+        25,
+        12256,
+        677,
+        1955,
+        660,
+        284,
+        2240,
+        271,
+        1040,
+        44550,
+        5459,
+        1777,
+        3189,
+        3629,
+        53277,
+        11,
+        350,
+        22165,
+        262,
+        3190,
+        262,
+        444,
+        36003,
+        320,
+        81816,
+        40996,
+        12199,
+        8,
+        6500,
+        8129,
+        1667,
+        264,
+        93889
+      ]
+    },
+    "ours": {
+      "api": "native",
+      "gen_len": 128,
+      "mlx_swift_lm_commit": "f7184693987515412daf57f0fc2f4e2066a57524",
+      "prefill_step": 2048,
+      "prompt_len": 42,
+      "token_ids": [
+        73594,
+        12669,
+        198,
+        1499,
+        19496,
+        1159,
+        5765,
+        11,
+        12256,
+        11,
+        3990,
+        3962,
+        11,
+        53123,
+        198,
+        1499,
+        15302,
+        13,
+        13683,
+        1159,
+        38446,
+        198,
+        474,
+        19905,
+        271,
+        51,
+        284,
+        3990,
+        3962,
+        492,
+        51,
+        1305,
+        42,
+        284,
+        3990,
+        3962,
+        492,
+        42,
+        4610,
+        1040,
+        6018,
+        510,
+        262,
+        4210,
+        1955,
+        369,
+        93889,
+        10592,
+        1140,
+        14442,
+        262,
+        707,
+        1304,
+        2327,
+        3804,
+        721,
+        11,
+        1376,
+        25,
+        730,
+        11,
+        897,
+        25,
+        350,
+        982,
+        286,
+        656,
+        4735,
+        25,
+        730,
+        284,
+        1376,
+        198,
+        286,
+        656,
+        2824,
+        25,
+        350,
+        284,
+        897,
+        198,
+        286,
+        656,
+        28991,
+        25,
+        12256,
+        677,
+        1955,
+        660,
+        284,
+        2240,
+        198,
+        286,
+        656,
+        4529,
+        25,
+        12256,
+        677,
+        1955,
+        660,
+        284,
+        2240,
+        271,
+        1040,
+        44550,
+        5459,
+        1777,
+        3189,
+        3629,
+        53277,
+        11,
+        350,
+        22165,
+        262,
+        3190,
+        262,
+        444,
+        36003,
+        320,
+        81816,
+        40996,
+        12199,
+        8,
+        6500,
+        8129,
+        1667,
+        264,
+        93889
+      ]
+    }
+  },
+  "driver": "dbb6a2e72cdf40174600d372c1b3785efcde3228e586e655cd2d212b280a9e59",
+  "first": {
+    "OscillaEngineTests": {
+      "CheckpointTests testRejectsParentPathInIndex": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsTensorThatExtendsPastMapping": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsTruncatedShape": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnalignedShard": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnexpectedArchitecture": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnsupportedHeadLayoutBeforeGPU": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      }
+    },
+    "OscillaKernelsTests": {
+      "AttentionPolicyTests testRoutingMirrorsMLX": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "AttentionRowsTests testDiagnosticLargerTilesIdentity": {
+        "elapsed_s": 0.001,
+        "status": "skipped"
+      },
+      "AttentionRowsTests testDiagnosticTileTiming": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "AttentionRowsTests testTilesBitIdenticalMixed": {
+        "elapsed_s": 26.778,
+        "status": "passed"
+      },
+      "AttentionRowsTests testTilesBitIdenticalRelaxed": {
+        "elapsed_s": 26.608,
+        "status": "passed"
+      },
+      "AttentionRowsTests testTilesBitIdenticalSafe": {
+        "elapsed_s": 26.778,
+        "status": "passed"
+      },
+      "DecodePlanTests testPlanBitIdenticalToRound1ForEveryK": {
+        "elapsed_s": 0.003,
+        "status": "skipped"
+      },
+      "HandoffCopyTests testEngineGPUHandoffEqualsHostHandoff": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "HandoffCopyTests testKernelMatchesHostTransposeAndStopsAtN": {
+        "elapsed_s": 0.019,
+        "status": "passed"
+      },
+      "HandoffCopyTests testKernelPositionMajorSource": {
+        "elapsed_s": 0.004,
+        "status": "passed"
+      },
+      "Integration58Tests testRunnerSelection": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "Integration58Tests testVerifyRunnerSpecAcrossTwoPassThreshold": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "Integration58Tests testVerifyRunnerSpecIdenticalToPlainGreedy": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "Integration58Tests testVerifyRunnerSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "Integration58Tests testVerifyRunnerSpecOnHeadMajorStorageInPlace": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "Integration58Tests testVerifyRunnerWideRowsWithTiles": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testDrafterFingerprintsMatchOfflineModel": {
+        "elapsed_s": 0.2,
+        "status": "passed"
+      },
+      "LongDraftTests testLookupKindEqualsPromptLookupAndPrefixProperty": {
+        "elapsed_s": 0.021,
+        "status": "passed"
+      },
+      "LongDraftTests testLookupLongExtendsPastHistoryEnd": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testMapAnchorsOnTwelveTokenKey": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testMinMatchGatesDraftsAndChunkCost": {
+        "elapsed_s": 0.007,
+        "status": "passed"
+      },
+      "LongDraftTests testOverlapCopy": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testPolicyWidthsAndGates": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "LongDraftTests testWideAcceptAndTrim": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideAcrossTwoPassThreshold": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideRowsBitIdenticalToOneRowPath": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideSpecIdenticalToPlainGreedy": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideSpecIdenticalWithMinMatchAndChunkCost": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "LongDraftTests testWideSpecOnHeadMajorStorageInPlace": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testArgmaxOnMLXLogitsAndTies": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testAttentionGQA": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testElementwise": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testEmbedding": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testFullForwardLogitsMatchMLXSingleStep": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testQMVAllProjectionsAndHead": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testRMSNormAllUses": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testRoPE": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testWholeLayerMatchesMLX": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testMultiMatrixRowsBitIdenticalAndVSlots": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testSingleMatrixRowsBitIdenticalToDecodeKernel": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testWeightTilePolicy": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testQwen3_4BLayer1PostNormMatchesMLX": {
+        "elapsed_s": 0.009,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D1024": {
+        "elapsed_s": 0.007,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2048": {
+        "elapsed_s": 0.009,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2560": {
+        "elapsed_s": 0.012,
+        "status": "passed"
+      },
+      "SpecDecodeTests testDrafterProposesFollowersOfLongestMatch": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalAcrossTwoPassThreshold": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testSpecIdenticalAdaptiveOnRollbackPrompts": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testSpecIdenticalOnHeadMajorStorageInPlace": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testSpecIdenticalToPlainGreedyHeavyRollback": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testSpecIdenticalToPlainGreedyRepetitive": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecDecodeTests testWidthPolicyPrefersPlainWhenAcceptanceIsLow": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testAdaptive2StateCarriesAcrossSegments": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecPolicyTests testContinuationPredicate": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testCostTablesReproduceTheFit": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenDraftsAreAlwaysWrong": {
+        "elapsed_s": 0.085,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenRegimeFlips": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "SpecPolicyTests testIdenticalDecisionsForIdenticalTraces": {
+        "elapsed_s": 0.005,
+        "status": "passed"
+      },
+      "SpecPolicyTests testLuckyHitDoesNotOpenWideWidths": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testRecoversAfterOneMiss": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "SpecPolicyTests testSpecIdenticalWithAdaptive2": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRelaxedBisectTests testBisectVerifyVsPlanLayer0": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testByteCheckCatchesMisaddressedK": {
+        "elapsed_s": 0.002,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testDiagnosticVerifyCost": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testDiagnosticWeightTileCost": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testQMVGridRowsBitIdenticalToOneRowDispatches": {
+        "elapsed_s": 0.001,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testQMVMultiGridRowsBitIdenticalAndVSlots": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testRopeMrowHeadStride": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalHeadMajorInPlace": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalWithRowsOnGridOff": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRowsGridTests testWideRowsBitIdentical": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testAcceptOnGPU": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testRowsBitIdenticalToOneRowPath": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testTrimIsExactAndCopyFree": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "WeightMappingTests testAlignedTensorsBecomeWordViews": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testBalloonStopsAtCapAndReleases": {
+        "elapsed_s": 0.03,
+        "status": "passed"
+      },
+      "WeightMappingTests testMapSwitchParsing": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testMappingAccessorsAndResidencyBothFlags": {
+        "elapsed_s": 0.023,
+        "status": "passed"
+      },
+      "WeightMappingTests testResidencyOfAnonymousMemoryAndCounters": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnalignedFileRefusedByEngineAndRejectedByPlan": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnviewableTensorsAreRejectedWithAReason": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testWholeArrayLimits": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "ZeroCopyKVTests testHeadMajorPlanBitIdenticalToPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopyKVTests testHeadMajorRound1StepBitIdenticalToPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testPlainDecodeAcrossStorageGrowth": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecAcrossStorageGrowth": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecNearContextLimit": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecRollbackHeadMajorEqualsPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      }
+    },
+    "OscillaRuntimeTests": {
+      "BuildTraceTests testMidPrefillCancelAndRetry_differsFromNoEvent": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testMidStreamCancelRetry_lastPromptTokenAlone": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testPlainReplay_identicalCallSequencesGiveEqualTraces": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testRejectedToolCall_trimThenExtend_noReset": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testReset_emptiesEffectiveKeepsLog": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testTrim_dropsLaterCallsAndMarksStraddlingCallTruncated": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testZeroTokenForward_isIgnored": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelAfterStopToken_keepsStop": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelAtFirstToken_withInFlightStep_isTrimmed": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelBeforeFirstToken_retryPrefillsOneToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelThenDifferentUserMessage_trimsGenerationPromptAndPartialReply": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testDivergenceAtLastToken_trimsOne": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testDivergenceAtTokenZero_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testEmptyPrompt_rebuildsInsteadOfTrapping": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testHazard_zeroOffsetWithNonEmptyLedger_isNotARebuild": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testPromptIsStrictPrefixOfLedger_keepsLastPromptTokenToPrefill": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testProperty_ledgerEqualsCacheContents_andPrefillIsMinimal": {
+        "elapsed_s": 0.113,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testReconcile_cacheShorterThanPrompt_isInvalidAndClears": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testTwoCancelsInARow_thenRetry": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testUntrimmableCache_fallsBackToRebuild": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testApplied_setsLedgerToReusedPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testCancelThenNextTurn_reusesPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testLCP_cases": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_divergence_trimsToLCP": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_emptyCache_prefillsAll": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_extension_appendsSuffixOnly": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_identicalPrompt_keepsOneTokenToPrefill": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_noCommonPrefix_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_offsetMismatch_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_promptShorterThanLedgerPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_trimBeyondLimit_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cacheShorterThanPrompt_invalid": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cacheShorterThanRecorded_commitsWhatCacheHolds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cancelBeforeAnyToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cancel_inFlightTokenIsExcess": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_normal_includesFedStopToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testMidPrefillCancel_thenRetryOrDifferentPrompt_ledgerMatchesCache": {
+        "elapsed_s": 0.043,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testStress_shuffledStarts_randomCancels_FIFO_mutualExclusion": {
+        "elapsed_s": 0.019,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testWaitUntilServed_waitsForUnstartedEarlierTickets": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "TurnGateTests testCancelAfterFinish_doesNotHitNextTurn": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testCancelBeforeStart_skipsOnlyThatTurn": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testFIFO_regardlessOfTaskStartOrder": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testWaitUntilServed": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      }
+    },
+    "OscillaSDKTests": {
+      "OscillaSessionParameterTests testCheckCacheParameters_refusesEachParameterByName": {
+        "elapsed_s": 0.002,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testConfigureGeneration_refusesEachParameter_andLeavesStateUntouched": {
+        "elapsed_s": 0.002,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testInit_refusesEachParameter": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testTurnCancelledBeforePrefill_emitsFinalStats": {
+        "elapsed_s": 0.081,
+        "status": "passed"
+      }
+    }
+  },
+  "kernels": {
+    "OscillaKernelsTests": {
+      "AttentionPolicyTests testRoutingMirrorsMLX": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "AttentionRowsTests testDiagnosticLargerTilesIdentity": {
+        "elapsed_s": 149.856,
+        "status": "passed"
+      },
+      "AttentionRowsTests testDiagnosticTileTiming": {
+        "elapsed_s": 19.357,
+        "status": "passed"
+      },
+      "AttentionRowsTests testTilesBitIdenticalMixed": {
+        "elapsed_s": 27.707,
+        "status": "passed"
+      },
+      "AttentionRowsTests testTilesBitIdenticalRelaxed": {
+        "elapsed_s": 27.252,
+        "status": "passed"
+      },
+      "AttentionRowsTests testTilesBitIdenticalSafe": {
+        "elapsed_s": 27.288,
+        "status": "passed"
+      },
+      "DecodePlanTests testPlanBitIdenticalToRound1ForEveryK": {
+        "elapsed_s": 11.978,
+        "status": "passed"
+      },
+      "HandoffCopyTests testEngineGPUHandoffEqualsHostHandoff": {
+        "elapsed_s": 1.14,
+        "status": "passed"
+      },
+      "HandoffCopyTests testKernelMatchesHostTransposeAndStopsAtN": {
+        "elapsed_s": 0.018,
+        "status": "passed"
+      },
+      "HandoffCopyTests testKernelPositionMajorSource": {
+        "elapsed_s": 0.004,
+        "status": "passed"
+      },
+      "Integration58Tests testRunnerSelection": {
+        "elapsed_s": 0.016,
+        "status": "passed"
+      },
+      "Integration58Tests testVerifyRunnerSpecAcrossTwoPassThreshold": {
+        "elapsed_s": 20.494,
+        "status": "passed"
+      },
+      "Integration58Tests testVerifyRunnerSpecIdenticalToPlainGreedy": {
+        "elapsed_s": 27.978,
+        "status": "passed"
+      },
+      "Integration58Tests testVerifyRunnerSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 43.63,
+        "status": "passed"
+      },
+      "Integration58Tests testVerifyRunnerSpecOnHeadMajorStorageInPlace": {
+        "elapsed_s": 11.687,
+        "status": "passed"
+      },
+      "Integration58Tests testVerifyRunnerWideRowsWithTiles": {
+        "elapsed_s": 5.26,
+        "status": "passed"
+      },
+      "LongDraftTests testDrafterFingerprintsMatchOfflineModel": {
+        "elapsed_s": 0.202,
+        "status": "passed"
+      },
+      "LongDraftTests testLookupKindEqualsPromptLookupAndPrefixProperty": {
+        "elapsed_s": 0.021,
+        "status": "passed"
+      },
+      "LongDraftTests testLookupLongExtendsPastHistoryEnd": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testMapAnchorsOnTwelveTokenKey": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testMinMatchGatesDraftsAndChunkCost": {
+        "elapsed_s": 0.007,
+        "status": "passed"
+      },
+      "LongDraftTests testOverlapCopy": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testPolicyWidthsAndGates": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LongDraftTests testWideAcceptAndTrim": {
+        "elapsed_s": 1.718,
+        "status": "passed"
+      },
+      "LongDraftTests testWideAcrossTwoPassThreshold": {
+        "elapsed_s": 18.375,
+        "status": "passed"
+      },
+      "LongDraftTests testWideRowsBitIdenticalToOneRowPath": {
+        "elapsed_s": 8.502,
+        "status": "passed"
+      },
+      "LongDraftTests testWideSpecIdenticalToPlainGreedy": {
+        "elapsed_s": 57.028,
+        "status": "passed"
+      },
+      "LongDraftTests testWideSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 28.333,
+        "status": "passed"
+      },
+      "LongDraftTests testWideSpecIdenticalWithMinMatchAndChunkCost": {
+        "elapsed_s": 10.483,
+        "status": "passed"
+      },
+      "LongDraftTests testWideSpecOnHeadMajorStorageInPlace": {
+        "elapsed_s": 13.664,
+        "status": "passed"
+      },
+      "NativeKernelTests testArgmaxOnMLXLogitsAndTies": {
+        "elapsed_s": 0.037,
+        "status": "passed"
+      },
+      "NativeKernelTests testAttentionGQA": {
+        "elapsed_s": 0.013,
+        "status": "passed"
+      },
+      "NativeKernelTests testElementwise": {
+        "elapsed_s": 0.005,
+        "status": "passed"
+      },
+      "NativeKernelTests testEmbedding": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "NativeKernelTests testFullForwardLogitsMatchMLXSingleStep": {
+        "elapsed_s": 0.141,
+        "status": "passed"
+      },
+      "NativeKernelTests testQMVAllProjectionsAndHead": {
+        "elapsed_s": 0.042,
+        "status": "passed"
+      },
+      "NativeKernelTests testRMSNormAllUses": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "NativeKernelTests testRoPE": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "NativeKernelTests testWholeLayerMatchesMLX": {
+        "elapsed_s": 0.013,
+        "status": "passed"
+      },
+      "QMMRowsTests testMultiMatrixRowsBitIdenticalAndVSlots": {
+        "elapsed_s": 4.581,
+        "status": "passed"
+      },
+      "QMMRowsTests testSingleMatrixRowsBitIdenticalToDecodeKernel": {
+        "elapsed_s": 7.456,
+        "status": "passed"
+      },
+      "QMMRowsTests testWeightTilePolicy": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testQwen3_4BLayer1PostNormMatchesMLX": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D1024": {
+        "elapsed_s": 0.005,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2048": {
+        "elapsed_s": 0.007,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2560": {
+        "elapsed_s": 0.01,
+        "status": "passed"
+      },
+      "SpecDecodeTests testDrafterProposesFollowersOfLongestMatch": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalAcrossTwoPassThreshold": {
+        "elapsed_s": 9.258,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalAdaptiveOnRollbackPrompts": {
+        "elapsed_s": 3.331,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalOnHeadMajorStorageInPlace": {
+        "elapsed_s": 20.477,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalToPlainGreedyHeavyRollback": {
+        "elapsed_s": 17.291,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalToPlainGreedyRepetitive": {
+        "elapsed_s": 38.513,
+        "status": "passed"
+      },
+      "SpecDecodeTests testSpecIdenticalUnderForcedRollback": {
+        "elapsed_s": 15.457,
+        "status": "passed"
+      },
+      "SpecDecodeTests testWidthPolicyPrefersPlainWhenAcceptanceIsLow": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testAdaptive2StateCarriesAcrossSegments": {
+        "elapsed_s": 2.001,
+        "status": "passed"
+      },
+      "SpecPolicyTests testContinuationPredicate": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testCostTablesReproduceTheFit": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenDraftsAreAlwaysWrong": {
+        "elapsed_s": 0.087,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenRegimeFlips": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "SpecPolicyTests testIdenticalDecisionsForIdenticalTraces": {
+        "elapsed_s": 0.005,
+        "status": "passed"
+      },
+      "SpecPolicyTests testLuckyHitDoesNotOpenWideWidths": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testRecoversAfterOneMiss": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "SpecPolicyTests testSpecIdenticalWithAdaptive2": {
+        "elapsed_s": 8.361,
+        "status": "passed"
+      },
+      "VerifyRelaxedBisectTests testBisectVerifyVsPlanLayer0": {
+        "elapsed_s": 2.059,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testByteCheckCatchesMisaddressedK": {
+        "elapsed_s": 12.036,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testDiagnosticVerifyCost": {
+        "elapsed_s": 59.174,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testDiagnosticWeightTileCost": {
+        "elapsed_s": 188.112,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testQMVGridRowsBitIdenticalToOneRowDispatches": {
+        "elapsed_s": 0.279,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testQMVMultiGridRowsBitIdenticalAndVSlots": {
+        "elapsed_s": 0.171,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testRopeMrowHeadStride": {
+        "elapsed_s": 0.038,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalHeadMajorInPlace": {
+        "elapsed_s": 102.047,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalPositionMajor": {
+        "elapsed_s": 102.121,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testRowsBitIdenticalWithRowsOnGridOff": {
+        "elapsed_s": 50.986,
+        "status": "passed"
+      },
+      "VerifyRowsGridTests testWideRowsBitIdentical": {
+        "elapsed_s": 91.878,
+        "status": "passed"
+      },
+      "VerifyTests testAcceptOnGPU": {
+        "elapsed_s": 0.217,
+        "status": "passed"
+      },
+      "VerifyTests testRowsBitIdenticalToOneRowPath": {
+        "elapsed_s": 3.707,
+        "status": "passed"
+      },
+      "VerifyTests testTrimIsExactAndCopyFree": {
+        "elapsed_s": 0.877,
+        "status": "passed"
+      },
+      "WeightMappingTests testAlignedTensorsBecomeWordViews": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testBalloonStopsAtCapAndReleases": {
+        "elapsed_s": 0.031,
+        "status": "passed"
+      },
+      "WeightMappingTests testMapSwitchParsing": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testMappingAccessorsAndResidencyBothFlags": {
+        "elapsed_s": 0.024,
+        "status": "passed"
+      },
+      "WeightMappingTests testResidencyOfAnonymousMemoryAndCounters": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnalignedFileRefusedByEngineAndRejectedByPlan": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnviewableTensorsAreRejectedWithAReason": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testWholeArrayLimits": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "ZeroCopyKVTests testHeadMajorPlanBitIdenticalToPositionMajor": {
+        "elapsed_s": 14.897,
+        "status": "passed"
+      },
+      "ZeroCopyKVTests testHeadMajorRound1StepBitIdenticalToPositionMajor": {
+        "elapsed_s": 1.07,
+        "status": "passed"
+      },
+      "ZeroCopySpecKVTests testPlainDecodeAcrossStorageGrowth": {
+        "elapsed_s": 2.303,
+        "status": "passed"
+      },
+      "ZeroCopySpecKVTests testSpecAcrossStorageGrowth": {
+        "elapsed_s": 2.451,
+        "status": "passed"
+      },
+      "ZeroCopySpecKVTests testSpecNearContextLimit": {
+        "elapsed_s": 2.736,
+        "status": "passed"
+      },
+      "ZeroCopySpecKVTests testSpecRollbackHeadMajorEqualsPositionMajor": {
+        "elapsed_s": 14.361,
+        "status": "passed"
+      }
+    }
+  },
+  "quick": {
+    "14b": {
+      "coding": 128,
+      "digest": "713945f5bb7e52b67f37a541f65f06c92b309e89a9e5d9218fd7764989605e26",
+      "hidden": 5120,
+      "identical": 1,
+      "layers": 40,
+      "prompt_sha256": "771244ad483670e3198f5e62c72a49f2f5c36ed9a8f700b806fa438199c93b5e",
+      "prompt_tokens": 42,
+      "reuse": 65
+    },
+    "4b": {
+      "coding": 128,
+      "digest": "6f7c159bd3794388aa43fdb7333b9f0cbe2c1a0b24f63ca80995f3a933b17261",
+      "hidden": 2560,
+      "identical": 1,
+      "layers": 36,
+      "prompt_sha256": "771244ad483670e3198f5e62c72a49f2f5c36ed9a8f700b806fa438199c93b5e",
+      "prompt_tokens": 42,
+      "reuse": 65
+    }
+  },
+  "raw_log_sha256": [
+    "7d1e76a70caed28705152491eaa18655b164e8cec7e9703b7dc6ebed2837d74f",
+    "cf704f4023013fb543726559a4f455ee9644d7661cc1bb962084fa6fcf1e4a20",
+    "ae6daf7b1eb461e48bab392cf1869f379e758676255472baffe4320ba91ffa8f"
+  ],
+  "revision": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+  "schema": 1,
+  "steps": {
+    "build": 6,
+    "build-bench": 7,
+    "build-oscilla": 12,
+    "cpp-14b": 12,
+    "cpp-4b": 5,
+    "same-as-mlx": 4,
+    "unit-tests": 84
+  },
+  "tiles": {
+    "mixed head-major one-pass": {
+      "equal": 632,
+      "total": 864
+    },
+    "mixed head-major two-pass": {
+      "equal": 1704,
+      "total": 4224
+    },
+    "mixed position-major one-pass": {
+      "equal": 650,
+      "total": 864
+    },
+    "mixed position-major two-pass": {
+      "equal": 1698,
+      "total": 4224
+    },
+    "safe head-major one-pass": {
+      "equal": 864,
+      "total": 864
+    },
+    "safe head-major two-pass": {
+      "equal": 4224,
+      "total": 4224
+    },
+    "safe position-major one-pass": {
+      "equal": 864,
+      "total": 864
+    },
+    "safe position-major two-pass": {
+      "equal": 4224,
+      "total": 4224
+    }
+  }
+}

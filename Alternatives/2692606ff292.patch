@@ -1,0 +1,365 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 2fdfbf1cca06b8a9e9e1aeb1c9f7afc5e49b767b..13e11e03ce5031fdf79ab27ab325e38b278abae0 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -310,8 +310,11 @@ package final class ProjectReader {
+     package func auditBranch(scope: String, agent: Int) throws -> (activeTokens: Int, cacheSHA256: String) {
+         try enter(scope)
+         defer { lane.unlock() }
++        try authorization?.requireActive(owner: owner)
+         guard let branch = branches[agent] else { throw EngineError("No committed branch") }
+-        return (branch.prefixUsed + branch.privateRows, try branch.digest(project))
++        let digest = try branch.digest(project)
++        try authorization?.requireActive(owner: owner)
++        return (branch.prefixUsed + branch.privateRows, digest)
+     }
+ 
+     private func plan(_ prompt: [UInt32], shareable: Int) throws -> ProjectPlan {
+@@ -357,6 +360,7 @@ package final class ProjectReader {
+         try authorization.authorize(records, owner: scope)
+         guard let p = project else { return }
+         for chunk in 0..<(p.ids.count / p.width) {
++            try authorization.requireActive(owner: owner)
+             let ids = Array(p.ids[(chunk * p.width)..<((chunk + 1) * p.width)])
+             for layer in 0..<40 {
+                 try Task.checkCancellation()
+@@ -369,7 +373,7 @@ package final class ProjectReader {
+                 try records.write(chunk, ids, layer, data)
+             }
+         }
+-        try authorization.validate()
++        try authorization.authorize(records, owner: owner)
+     }
+ 
+     /// A miss terminates the prefix at the preceding complete chunk. Any
+@@ -387,6 +391,7 @@ package final class ProjectReader {
+         var candidate: ProjectMapping?
+         var complete = 0
+         chunks: for chunk in 0..<(spec.authorized / spec.width) {
++            try authorization.requireActive(owner: owner)
+             let ids = Array(prompt[(chunk * spec.width)..<((chunk + 1) * spec.width)])
+             for layer in 0..<40 {
+                 try Task.checkCancellation()
+@@ -405,8 +410,7 @@ package final class ProjectReader {
+             }
+             complete += spec.width
+         }
+-        try Task.checkCancellation()
+-        try authorization.validate()
++        try authorization.authorize(records, owner: owner)
+         if complete > 0, let p = candidate {
+             try p.seal(completed: complete)
+             project = p
+@@ -434,6 +438,7 @@ package final class ProjectReader {
+                                 onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
+         func checkpoint() throws {
+             if Task.isCancelled || cancelled() { throw CancellationError() }
++            try self.authorization?.requireActive(owner: self.owner)
+         }
+         try checkpoint()
+         let spec = try plan(prompt, shareable: shareable)
+@@ -553,9 +558,12 @@ package final class ProjectReader {
+         let buffers = try tail.buffers(tensors)
+         try checkpoint()
+         var generated: [UInt32] = []
+-        var stopped = false
++        var stopped: Error?
+         let sink = TokenSink { token in
+-            if Task.isCancelled || cancelled() { stopped = true; return false }
++            // Stop scheduling callbacks, then let the native lane drain before
++            // surfacing the failure. Never commit a stopped branch.
++            do { try checkpoint() }
++            catch { stopped = error; return false }
+             generated.append(token)
+             return onToken(token)
+         }
+@@ -568,7 +576,7 @@ package final class ProjectReader {
+             }, Unmanaged.passUnretained(sink).toOpaque())
+         }
+         guard ok else { throw EngineError() }
+-        if stopped { throw CancellationError() }
++        if let stopped { throw stopped }
+         try checkpoint()
+         let branch = ProjectBranch(history: Array(prompt.dropFirst(shared)) + generated, prefixUsed: shared,
+                                    capacity: tail.capacity, tensors: tensors)
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+index caff41e8a0324bc7fb3394005de21e080b8f9b41..110d6ca8e177c515f1ebb49b62bd5f4e73632011 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+@@ -30,10 +30,24 @@ package protocol ProjectAuthorization: AnyObject {
+ package enum ProjectAccessError: Error { case mismatched, revoked, nonempty, deferForMemory }
+ 
+ extension ProjectAuthorization {
+-    func authorize(_ records: any ProjectRecords, owner: String) throws {
++    // The caller holds the reader lane. Reset and forget must remain possible
++    // even after revocation or replacement of a checkpoint input.
++    func requireActive(owner: String) throws {
++        try Task.checkCancellation()
+         try validate()
+-        guard owner.utf8.elementsEqual(scope.utf8),
+-              owner.utf8.elementsEqual(records.recordScope.utf8),
+-              try archiveBinding() == records.recordBinding else { throw ProjectAccessError.mismatched }
++        guard !owner.isEmpty, owner.utf8.elementsEqual(scope.utf8) else {
++            throw ProjectAccessError.mismatched
++        }
++        try Task.checkCancellation()
++    }
++
++    func authorize(_ records: any ProjectRecords, owner: String) throws {
++        try requireActive(owner: owner)
++        guard owner.utf8.elementsEqual(records.recordScope.utf8) else {
++            throw ProjectAccessError.mismatched
++        }
++        let binding = try archiveBinding()
++        guard !binding.isEmpty, binding == records.recordBinding else { throw ProjectAccessError.mismatched }
++        try requireActive(owner: owner)
+     }
+ }
+diff --git a/Research/ProjectSession/AppleArchive.swift b/Research/ProjectSession/AppleArchive.swift
+index 452167e84fff8c7d7f85409609ca89db274f18ac..94a12d79b0862b3c3cce2ccee8281baf91122cb8 100644
+--- a/Research/ProjectSession/AppleArchive.swift
++++ b/Research/ProjectSession/AppleArchive.swift
+@@ -182,6 +182,7 @@ final class ProjectArchive: ProjectRecords {
+             throw ArchiveError.incomplete
+         }
+         stopped = true
++        try Task.checkCancellation()
+         switch os_project_publish(file) {
+         case 1: return
+         case 2: throw ArchiveError.durabilityUnknown
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 630fda7c4b4caf74015be8923745b98de0ff52a8..285bd252f823de03d3af5f292e4a181064f57c0a 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -125,8 +125,8 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         else { throw EngineError("Missing initial case") }
+         let primary = try ProjectIdentity(account: "synthetic", project: first.project,
+                                           model: Data(repeating: 0, count: 32), execution: profile)
+-        let lease = useDisk ? try? CheckpointLease(directory: modelPath, account: "synthetic",
+-                                                   project: first.project, execution: profile) : nil
++        let lease = try useDisk ? CheckpointLease(directory: modelPath, account: "synthetic",
++                                                  project: first.project, execution: profile) : nil
+         // Permit measured comparison of three full private histories on this
+         // 48 GiB development machine. The ordinary API has a lower KV budget.
+         let experimentalLimit: UInt64 = 6 << 30
+@@ -212,12 +212,11 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+                 }
+                 let runner = project!
+                 if loading, let key, let storage {
+-                    var restore = Clock()
++                    guard let lease else { throw ArchiveError.unavailable }
++                    let identity = try lease.identity()
++                    result["fingerprint_s"] = clock.seconds
++                    let restore = Clock()
+                     do {
+-                        guard let lease else { throw ArchiveError.unavailable }
+-                        let identity = try lease.identity()
+-                        result["fingerprint_s"] = clock.seconds
+-                        restore = Clock()
+                         let archive = try ProjectArchive(folder: storage, policy: .optedIn, identity: identity,
+                                                          budget: budget, keys: key)
+                         result["restored_tokens"] = try runner.restorePrefix(prompt, scope: scope,
+@@ -228,8 +227,15 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+                             result["route"] = "fallback"
+                             result["reason"] = "no compatible prefix"
+                         }
+-                    } catch is CancellationError { throw CancellationError() }
+-                    catch {
++                    } catch {
++                        // A missing or rejected archive can be recomputed. A
++                        // stale model, denied request or deferral cannot.
++                        switch error {
++                        case ArchiveError.unavailable, ArchiveError.invalid, ArchiveError.incomplete,
++                             ArchiveError.keyUnavailable, is CryptoKitError: break
++                        default: throw error
++                        }
++                        try lease.requireActive(owner: scope)
+                         try runner.reset(scope: scope)
+                         result["route"] = "fallback"
+                         result["reason"] = "archive unavailable or rejected"
+@@ -268,6 +274,7 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+                                                          budget: budget, keys: key,
+                                                          save: (used.width, used.sharedTokens / used.width))
+                         try runner.exportPrefix(scope: scope, to: archive)
++                        try lease.authorize(archive, owner: scope)
+                         try archive.commit()
+                         result["archive_write_bytes"] = archive.transferred
+                         result["write_s"] = write.seconds
+diff --git a/docs/prefill/project-verification/safety-replay.md b/docs/prefill/project-verification/safety-replay.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..165695ca11d786a520b54f20649052e4e136cc98
+--- /dev/null
++++ b/docs/prefill/project-verification/safety-replay.md
+@@ -0,0 +1,13 @@
++# Rechecking project sessions after the lease change
++
++Run `bash tests/project/check_safety.sh` on a development Mac. The test uses synthetic host metadata and the real KV admission planner. It checks scope bytes, changed inputs, revocation, cancellation and deferral. It never opens model weights or a Keychain item.
++
++The default 2,560 MiB KV limit still applies. In the 32,704-token case, a partial hit on one 2,044-token chunk can retain a 30,720-row mapping. Generating 64 tokens takes a 31,232-row private allocation. With the 2,560-row chat reserve, the planner needs 2,835 MiB. Defer the turn. A separate fresh retry can fit after a full reset and a successful authorization check. A model change requires discarding the reader. Keep reset and forget available for cleanup.
++
++## Hardware evidence
++
++Preserve all historical evidence under its original executable digest. Follow the [pilot instructions](README.md) with new build and result directories. Run separate reports for each probe build, including serial and parallel fingerprint variants. Never combine earlier controls with a new probe.
++
++* At both 8,192 and 32,704 tokens, repeat `controls`, `restart`, `repeat`, `miss` and `edits` for storage claims. Saving and loading now require a live checkpoint lease. Extra checks before token delivery can affect timings. The miss phase exercises absent and damaged entries and a width mismatch.
++* Repeat `cancel` and `isolation` to check branch preservation and rejected cross-project access. For a complete campaign also repeat `agents`, `reverse`, `short`, `chat-forward` and `chat-reverse`. A partial campaign covers only the measured cases.
++* The ordinary CLI is unchanged. Its acceptance gates remain separate. The pilot does not qualify a production host. That host must supply an authorization lease for live checks, serialize opt-out with active requests and publication, revoke all readers, enforce immutable model inputs and retry failed deletion.
+diff --git a/tests/project/ProjectSafetyTests.swift b/tests/project/ProjectSafetyTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..0496eee558ed88ab6d8c6c42fd280a6de017dd96
+--- /dev/null
++++ b/tests/project/ProjectSafetyTests.swift
+@@ -0,0 +1,132 @@
++// Host authorization and allocation tests with synthetic metadata only.
++// Run with bash tests/project/check_safety.sh. No checkpoint, archive or GPU.
++import Foundation
++
++private enum Failure: Error { case unexpected, changedInput }
++private enum Rejection { case mismatch, revoked, cancelled, changedInput }
++
++private func require(_ ok: Bool, line: Int = #line) throws {
++    if !ok {
++        print("Unexpected project safety result at line \(line)")
++        throw Failure.unexpected
++    }
++}
++
++private func rejects(_ expected: Rejection, line: Int = #line, _ operation: () throws -> Void) throws {
++    do { try operation() }
++    catch ProjectAccessError.mismatched where expected == .mismatch { return }
++    catch ProjectAccessError.revoked where expected == .revoked { return }
++    catch Failure.changedInput where expected == .changedInput { return }
++    catch is CancellationError where expected == .cancelled { return }
++    try require(false, line: line)
++}
++
++private final class Lease: ProjectAuthorization {
++    var scope = "fixture"
++    let directory = URL(fileURLWithPath: ".")
++    let shards: [ProjectSource] = []
++    var active = true, changed = false
++    var binding = Data(repeating: 5, count: 32)
++    var onBind: (() -> Void)?
++    var checks = 0
++
++    func validate() throws {
++        checks += 1
++        guard active else { throw ProjectAccessError.revoked }
++        guard !changed else { throw Failure.changedInput }
++    }
++    func archiveBinding() throws -> Data {
++        onBind?()
++        return binding
++    }
++    func revoke() { active = false }
++}
++
++private final class Records: ProjectRecords {
++    var recordScope = "fixture"
++    var recordBinding = Data(repeating: 5, count: 32)
++    func read(_ chunk: Int, _ ids: [UInt32], _ layer: Int) throws -> Data? { throw Failure.unexpected }
++    func write(_ chunk: Int, _ ids: [UInt32], _ layer: Int, _ bytes: Data) throws { throw Failure.unexpected }
++}
++
++private func authorization() throws {
++    let lease = Lease(), records = Records()
++    func check() throws { try lease.authorize(records, owner: "fixture") }
++    try check()
++    records.recordScope = "foreign"
++    try rejects(.mismatch, check)
++    records.recordScope = "fixture"
++    records.recordBinding[0] = 4
++    try rejects(.mismatch, check)
++    records.recordBinding = Data()
++    lease.binding = Data()
++    try rejects(.mismatch, check)
++    lease.binding = Data(repeating: 5, count: 32)
++    records.recordBinding = lease.binding
++    // Swift strings compare equal under canonical equivalence, scope bytes do not.
++    lease.scope = "Caf\u{e9}"
++    try rejects(.mismatch) { try lease.requireActive(owner: "Cafe\u{301}") }
++    lease.scope = "fixture"
++    try check()
++    lease.changed = true
++    try rejects(.changedInput) { try lease.requireActive(owner: "fixture") }
++    try rejects(.changedInput, check)
++    lease.changed = false
++    // A binding resolution may take time. Revalidate before handing over data.
++    lease.onBind = { [weak lease] in lease?.revoke() }
++    try rejects(.revoked, check)
++    try rejects(.revoked) { try lease.requireActive(owner: "fixture") }
++}
++
++private func cancellation() async throws {
++    try await Task {
++        let lease = Lease(), records = Records()
++        try lease.authorize(records, owner: "fixture")
++        // Cancellation after the last transfer must still prevent publication.
++        withUnsafeCurrentTask { $0?.cancel() }
++        let before = lease.checks
++        try rejects(.cancelled) { try lease.authorize(records, owner: "fixture") }
++        try require(lease.checks == before)
++    }.value
++    try await Task {
++        let lease = Lease(), records = Records()
++        lease.onBind = { withUnsafeCurrentTask { $0?.cancel() } }
++        try rejects(.cancelled) { try lease.authorize(records, owner: "fixture") }
++    }.value
++}
++
++private func partialRestore() throws {
++    let mib: UInt64 = 1 << 20, row: UInt64 = 46080
++    var r = OscProjectBudgetInput(), b = OscProjectBudget()
++    r.work = OSC_KV_RESTORE
++    r.page_bytes = 16384
++    r.ceiling_bytes = 2560 * mib
++    r.chat_reserve_bytes = 2560 * row
++    r.prompt_tokens = 32704
++    r.candidate_rows = 30660
++    try require(osc_project_budget(&r, &b) && b.candidate_bytes == 30720 * row)
++    // Only the first complete chunk matched. Retaining a shorter active
++    // prefix does not reduce the size of the allocated mapping.
++    r.held_prefix_bytes = b.candidate_bytes
++    r.work = OSC_KV_RUN
++    r.shared_rows = 2044
++    r.candidate_rows = 0
++    r.output_limit = 64
++    try require(!osc_project_budget(&r, &b))
++    try require(b.tail_bytes == 31232 * row && b.required_bytes == 2835 * mib)
++    r.shared_rows = 0
++    try require(!osc_project_budget(&r, &b) && b.required_bytes > r.ceiling_bytes)
++    // A host may start over only after releasing the previous mapping and
++    // authorizing the new request. The admission ceiling stays unchanged.
++    r.held_prefix_bytes = 0
++    try require(osc_project_budget(&r, &b) && b.tail_bytes == 32768 * row)
++}
++
++@main private struct ProjectSafetyTests {
++    static func main() async throws {
++        try authorization()
++        try await cancellation()
++        try partialRestore()
++        print("PASS project scope, input drift, revocation, cancellation and partial-restore admission")
++    }
++}
+diff --git a/tests/project/check_safety.sh b/tests/project/check_safety.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..17c99ec7bd0f80cebd8de78b1fd33353c4c75497
+--- /dev/null
++++ b/tests/project/check_safety.sh
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# Isolated host-only test. All compiler output goes into a disposable directory.
++set -euo pipefail
++umask 077
++ulimit -c 0
++cd "$(dirname "$0")/../.."
++out=$(mktemp -d)
++trap 'rm -rf "$out"' EXIT
++core=Sources/OscillaEngine
++clang++ -std=c++17 -Wall -Wextra -Werror -I "$core/include" -c "$core/ProjectBudget.cpp" -o "$out/budget.o"
++swiftc -swift-version 5 -package-name BaselineBench -parse-as-library -module-cache-path "$out/Modules" \
++    -import-objc-header "$core/include/OscillaProjectBudget.h" \
++    Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift \
++    tests/project/ProjectSafetyTests.swift "$out/budget.o" -lc++ -o "$out/safety"
++"$out/safety"

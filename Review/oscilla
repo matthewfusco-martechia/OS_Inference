@@ -1,0 +1,20 @@
+#!/bin/bash
+# Thin launcher over the local Release build.
+set -eu
+root="$(cd "$(dirname "$0")" && pwd)"
+export HF_HUB_OFFLINE=1
+if [[ ${1:-} == auto ]]; then
+    shift
+    selector="$root/.build/first-read/oscilla"
+    if [[ ! -x "$selector" ]]; then
+        echo "Install the first-read selector with scripts/first_read/m5_dispatch.py --link-cli first." >&2
+        exit 1
+    fi
+    exec "$selector" "$@"
+fi
+bin="$root/Apps/BaselineBench/.build/xcode/Build/Products/Release/oscilla"
+if [[ ! -x "$bin" ]]; then
+    echo "Build the Mac command with scripts/check.sh first." >&2
+    exit 1
+fi
+exec "$bin" "$@"

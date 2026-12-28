@@ -1,0 +1,53 @@
+{
+  "base": "0771ea38851b0d985e8f996ffb1c15c5da61319b",
+  "passed": [
+    "project prefix geometry, streaming, isolation, cancellation, drain and chat admission",
+    "allocation tests and 16 simulated scenarios",
+    "project scope, input drift, revocation, deletion retry, cancellation and partial-restore admission",
+    "native publication identity, length, permissions, quota, rollback and directory sync",
+    "96 offline storage checks",
+    "448 project lengths against the pinned balanced ranges",
+    "offline project checks. Hardware, identity entitlements and the Mac milestone remain separate.",
+    "Metal pipelines 27 Apple M5 Pro",
+    "C++ error propagation",
+    "checkpoint 40 layers 40960 context 2 shards 1007 tensors"
+  ],
+  "patch_sha256": "86fa0362048b1364e7c8d4b4d2b77309fe07a68575e0fe2e568708a3fb1db4fb",
+  "probe_sha256": "f5bd06a2ed919783886fa2577ae93d8617f4cd5c9e18c575c8313f3571827ea7",
+  "python_cases": [
+    4,
+    7,
+    5,
+    4,
+    3,
+    8
+  ],
+  "receipt": {
+    "agent_active": 2051,
+    "agent_ids": [
+      220,
+      16
+    ],
+    "agent_sha256": "f26a2ed795d809bd42925672f361bcf075e6931bf97c624ee4166caca38b63ee",
+    "chat_active": 42,
+    "chat_ids": [
+      22,
+      15
+    ],
+    "chat_sha256": "748e246a314dced0f5ae05e7415f7857fe061d971a719b0834926d14cdee92cb",
+    "contract": "intentional-stop-and-cancellation",
+    "schema": 1,
+    "service_rows": [
+      1025,
+      1025
+    ],
+    "state_checks": 6
+  },
+  "revision": "625f87118665f65e4315b0594b01ecfc8264515f",
+  "scope": "Separate probe. The app was not built or changed. Timing not assessed.",
+  "sidecar_sha256": "8c6c78f52b7b1e9e130d4313e25d56a989f39f14259feab1904495ddf862028f",
+  "warnings": {
+    "duplicate_rpath": true,
+    "generic_pointer": true
+  }
+}

@@ -1,0 +1,351 @@
+{
+  "revision": "f00d709",
+  "archive_sha256": "c88e58645724fca120da3988e3319625b3a10b06896cad4f27f06216a0938bca",
+  "checked_files": 72,
+  "summary_sha256": "1c876ecbe89226a2047ed96dda7349f52f42d0416aa08e958f9ef2c696c9f8a0",
+  "lengths": {
+    "8192": {
+      "power": "Battery Power",
+      "original_s": 9.0461154375,
+      "current_s": 8.030479771,
+      "target_s": 3.618446175,
+      "gap_s": 4.412033596,
+      "current_peak_gib": 9.529679484665394,
+      "saved_pct": 11.227312690370471,
+      "candidate_wins": 0,
+      "comparisons": 2,
+      "candidate_matched_predictions": 128,
+      "matching_cache_audits": 1,
+      "qualified": [],
+      "documents": {
+        "dictionary": {
+          "prompt_sha256": "887661c06a442b13ea74033cc8c9d286e40233a7c79b7399e0e051d21fa09314",
+          "tokens_sha256": "90def302aaf7e60d5eacadba465253217ec4a0130085460d0d271bf58500f4e1",
+          "answer": "723166 978833 184677 928531 279133 465320 405751 470487",
+          "benchmark_correct": 8,
+          "benchmark_exact": true,
+          "visible_tokens": 55,
+          "output_limit_reached": false,
+          "diagnostic": {
+            "slots": [
+              {
+                "expected": "723166",
+                "observed": "723166",
+                "kind": "correct",
+                "station": "Cedar",
+                "record_offset": 2455
+              },
+              {
+                "expected": "978833",
+                "observed": "978833",
+                "kind": "correct",
+                "station": "Elm",
+                "record_offset": 3510
+              },
+              {
+                "expected": "184677",
+                "observed": "184677",
+                "kind": "correct",
+                "station": "Alder",
+                "record_offset": 264
+              },
+              {
+                "expected": "928531",
+                "observed": "928531",
+                "kind": "correct",
+                "station": "Oak",
+                "record_offset": 6834
+              },
+              {
+                "expected": "279133",
+                "observed": "279133",
+                "kind": "correct",
+                "station": "Pine",
+                "record_offset": 7889
+              },
+              {
+                "expected": "465320",
+                "observed": "465320",
+                "kind": "correct",
+                "station": "Birch",
+                "record_offset": 1320
+              },
+              {
+                "expected": "405751",
+                "observed": "405751",
+                "kind": "correct",
+                "station": "Maple",
+                "record_offset": 5699
+              },
+              {
+                "expected": "470487",
+                "observed": "470487",
+                "kind": "correct",
+                "station": "Hazel",
+                "record_offset": 4644
+              }
+            ],
+            "extra_runs": [],
+            "counts": {
+              "correct": 8
+            },
+            "numeric_only": true,
+            "malformed_runs": 0,
+            "correct_anywhere": 8
+          }
+        },
+        "logbook": {
+          "prompt_sha256": "1a3dc6256bbe3990acf7357563f43d2f39d70fa807e061311d38498ff4bdd286",
+          "tokens_sha256": "1c90102fc642bb58d03dfe65b2da154dc8f662b1173e9162525ed37c909ebfde",
+          "answer": "741690 689471 909149 729895 872743 310661 962232 373929",
+          "benchmark_correct": 7,
+          "benchmark_exact": false,
+          "visible_tokens": 55,
+          "output_limit_reached": false,
+          "diagnostic": {
+            "slots": [
+              {
+                "expected": "741690",
+                "observed": "741690",
+                "kind": "correct",
+                "station": "Pine",
+                "record_offset": 7889
+              },
+              {
+                "expected": "689471",
+                "observed": "689471",
+                "kind": "correct",
+                "station": "Oak",
+                "record_offset": 6834
+              },
+              {
+                "expected": "909149",
+                "observed": "909149",
+                "kind": "correct",
+                "station": "Alder",
+                "record_offset": 265
+              },
+              {
+                "expected": "729895",
+                "observed": "729895",
+                "kind": "correct",
+                "station": "Elm",
+                "record_offset": 3510
+              },
+              {
+                "expected": "872743",
+                "observed": "872743",
+                "kind": "correct",
+                "station": "Maple",
+                "record_offset": 5699
+              },
+              {
+                "expected": "310661",
+                "observed": "310661",
+                "kind": "correct",
+                "station": "Cedar",
+                "record_offset": 2456
+              },
+              {
+                "expected": "962232",
+                "observed": "962232",
+                "kind": "correct",
+                "station": "Hazel",
+                "record_offset": 4645
+              },
+              {
+                "expected": "395308",
+                "observed": "373929",
+                "kind": "wrong_code",
+                "station": "Birch",
+                "record_offset": 1321
+              }
+            ],
+            "extra_runs": [],
+            "counts": {
+              "correct": 7,
+              "wrong_code": 1
+            },
+            "numeric_only": true,
+            "malformed_runs": 0,
+            "correct_anywhere": 7
+          }
+        }
+      }
+    },
+    "32704": {
+      "power": "Battery Power",
+      "original_s": 48.8485555,
+      "current_s": 43.518528188,
+      "target_s": 19.539422200000004,
+      "gap_s": 23.979105987999993,
+      "current_peak_gib": 10.957505255937576,
+      "saved_pct": 10.911330452750041,
+      "candidate_wins": 0,
+      "comparisons": 6,
+      "candidate_matched_predictions": 384,
+      "matching_cache_audits": 3,
+      "qualified": [],
+      "documents": {
+        "dictionary": {
+          "prompt_sha256": "05cc91505cbdbc8eefd908023cd56bf20d99f31c1b14151d63fc11845f406d69",
+          "tokens_sha256": "e90ea22d1a7d43c26926fe4a8f53f1033794b1be5f1a492396b1c12d97121e80",
+          "answer": "8610593 593423 725260 854069 381690 785881 699181 861026",
+          "benchmark_correct": 0,
+          "benchmark_exact": false,
+          "visible_tokens": 56,
+          "output_limit_reached": false,
+          "diagnostic": {
+            "slots": [
+              {
+                "expected": "861026",
+                "observed": "8610593",
+                "kind": "malformed",
+                "station": "Elm",
+                "record_offset": 14050
+              },
+              {
+                "expected": "593423",
+                "observed": "593423",
+                "kind": "correct",
+                "station": "Alder",
+                "record_offset": 1000
+              },
+              {
+                "expected": "725260",
+                "observed": "725260",
+                "kind": "correct",
+                "station": "Pine",
+                "record_offset": 31665
+              },
+              {
+                "expected": "854069",
+                "observed": "854069",
+                "kind": "correct",
+                "station": "Oak",
+                "record_offset": 27424
+              },
+              {
+                "expected": "381690",
+                "observed": "381690",
+                "kind": "correct",
+                "station": "Birch",
+                "record_offset": 5242
+              },
+              {
+                "expected": "785881",
+                "observed": "785881",
+                "kind": "correct",
+                "station": "Hazel",
+                "record_offset": 18616
+              },
+              {
+                "expected": "699181",
+                "observed": "699181",
+                "kind": "correct",
+                "station": "Cedar",
+                "record_offset": 9809
+              },
+              {
+                "expected": "710593",
+                "observed": "861026",
+                "kind": "other_requested_code",
+                "station": "Maple",
+                "record_offset": 22858
+              }
+            ],
+            "extra_runs": [],
+            "counts": {
+              "malformed": 1,
+              "correct": 6,
+              "other_requested_code": 1
+            },
+            "numeric_only": true,
+            "malformed_runs": 1,
+            "correct_anywhere": 7
+          }
+        },
+        "logbook": {
+          "prompt_sha256": "229f084a4246613c7c7df4507b2611fca60e984d61174e853deb91239f88b1b8",
+          "tokens_sha256": "5bd4d1c7e7a83f2dcc3cfe4741fa73fee05f85a591e92dbcfa0b64e335f3171e",
+          "answer": "Hazel: 509424  \nCedar: 241796  \nMaple: 509424  \nPIne: 664816  \nOak: 492476  \nAlder: 70769",
+          "benchmark_correct": 4,
+          "benchmark_exact": false,
+          "visible_tokens": 64,
+          "output_limit_reached": true,
+          "diagnostic": {
+            "slots": [
+              {
+                "expected": "475100",
+                "observed": "509424",
+                "kind": "other_requested_code",
+                "station": "Hazel",
+                "record_offset": 18617
+              },
+              {
+                "expected": "241796",
+                "observed": "241796",
+                "kind": "correct",
+                "station": "Cedar",
+                "record_offset": 9809
+              },
+              {
+                "expected": "509424",
+                "observed": "509424",
+                "kind": "correct",
+                "station": "Maple",
+                "record_offset": 22858
+              },
+              {
+                "expected": "664816",
+                "observed": "664816",
+                "kind": "correct",
+                "station": "Pine",
+                "record_offset": 31665
+              },
+              {
+                "expected": "492476",
+                "observed": "492476",
+                "kind": "correct",
+                "station": "Oak",
+                "record_offset": 27424
+              },
+              {
+                "expected": "707697",
+                "observed": "70769",
+                "kind": "unfinished_prefix",
+                "station": "Alder",
+                "record_offset": 1001
+              },
+              {
+                "expected": "284226",
+                "observed": null,
+                "kind": "absent",
+                "station": "Birch",
+                "record_offset": 5243
+              },
+              {
+                "expected": "777874",
+                "observed": null,
+                "kind": "absent",
+                "station": "Elm",
+                "record_offset": 14050
+              }
+            ],
+            "extra_runs": [],
+            "counts": {
+              "other_requested_code": 1,
+              "correct": 4,
+              "unfinished_prefix": 1,
+              "absent": 2
+            },
+            "numeric_only": false,
+            "malformed_runs": 1,
+            "correct_anywhere": 4
+          }
+        }
+      }
+    }
+  },
+  "scope": "Saved M5 Pro trials. Each document is scored once per length. A wrong slot or partial code is observable. The records cannot establish what caused it or what the model would have generated with a larger budget."
+}

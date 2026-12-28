@@ -1,0 +1,444 @@
+{
+  "command": [
+    "bash",
+    "scripts/check.sh",
+    "--strict"
+  ],
+  "elapsed_ns": 36568330958,
+  "first": {
+    "OscillaEngineTests": {
+      "CheckpointTests testRejectsParentPathInIndex": {
+        "elapsed_s": 0.006,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsTensorThatExtendsPastMapping": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsTruncatedShape": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnalignedShard": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnexpectedArchitecture": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "CheckpointTests testRejectsUnsupportedHeadLayoutBeforeGPU": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      }
+    },
+    "OscillaKernelsTests": {
+      "AttentionPolicyTests testRoutingMirrorsMLX": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "DecodePlanTests testPlanBitIdenticalToRound1ForEveryK": {
+        "elapsed_s": 0.002,
+        "status": "skipped"
+      },
+      "HandoffCopyTests testEngineGPUHandoffEqualsHostHandoff": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "HandoffCopyTests testKernelMatchesHostTransposeAndStopsAtN": {
+        "elapsed_s": 0.027,
+        "status": "passed"
+      },
+      "HandoffCopyTests testKernelPositionMajorSource": {
+        "elapsed_s": 0.004,
+        "status": "passed"
+      },
+      "NativeKernelTests testArgmaxOnMLXLogitsAndTies": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testAttentionGQA": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testElementwise": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testEmbedding": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testFullForwardLogitsMatchMLXSingleStep": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testQMVAllProjectionsAndHead": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testRMSNormAllUses": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testRoPE": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "NativeKernelTests testWholeLayerMatchesMLX": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testMultiMatrixRowsBitIdenticalAndVSlots": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testSingleMatrixRowsBitIdenticalToDecodeKernel": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "QMMRowsTests testWeightTilePolicy": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testQwen3_4BLayer1PostNormMatchesMLX": {
+        "elapsed_s": 0.011,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D1024": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2048": {
+        "elapsed_s": 0.01,
+        "status": "passed"
+      },
+      "Qwen3_4BIdentityTests testRMSNormMixedMatchesMLX_D2560": {
+        "elapsed_s": 0.012,
+        "status": "passed"
+      },
+      "SpecPolicyTests testAdaptive2StateCarriesAcrossSegments": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "SpecPolicyTests testContinuationPredicate": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testCostTablesReproduceTheFit": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenDraftsAreAlwaysWrong": {
+        "elapsed_s": 0.09,
+        "status": "passed"
+      },
+      "SpecPolicyTests testGuardBoundsLossWhenRegimeFlips": {
+        "elapsed_s": 0.008,
+        "status": "passed"
+      },
+      "SpecPolicyTests testIdenticalDecisionsForIdenticalTraces": {
+        "elapsed_s": 0.005,
+        "status": "passed"
+      },
+      "SpecPolicyTests testLuckyHitDoesNotOpenWideWidths": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "SpecPolicyTests testRecoversAfterOneMiss": {
+        "elapsed_s": 0.001,
+        "status": "passed"
+      },
+      "SpecPolicyTests testSpecIdenticalWithAdaptive2": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyRelaxedBisectTests testBisectVerifyVsPlanLayer0": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testAcceptOnGPU": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testRowsBitIdenticalToOneRowPath": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "VerifyTests testTrimIsExactAndCopyFree": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "WeightMappingTests testAlignedTensorsBecomeWordViews": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testBalloonStopsAtCapAndReleases": {
+        "elapsed_s": 0.032,
+        "status": "passed"
+      },
+      "WeightMappingTests testMapSwitchParsing": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testMappingAccessorsAndResidencyBothFlags": {
+        "elapsed_s": 0.024,
+        "status": "passed"
+      },
+      "WeightMappingTests testResidencyOfAnonymousMemoryAndCounters": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnalignedFileRefusedByEngineAndRejectedByPlan": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testUnviewableTensorsAreRejectedWithAReason": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "WeightMappingTests testWholeArrayLimits": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "ZeroCopyKVTests testHeadMajorPlanBitIdenticalToPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopyKVTests testHeadMajorRound1StepBitIdenticalToPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testPlainDecodeAcrossStorageGrowth": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecAcrossStorageGrowth": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecNearContextLimit": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      },
+      "ZeroCopySpecKVTests testSpecRollbackHeadMajorEqualsPositionMajor": {
+        "elapsed_s": 0.0,
+        "status": "skipped"
+      }
+    },
+    "OscillaRuntimeTests": {
+      "BuildTraceTests testMidPrefillCancelAndRetry_differsFromNoEvent": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testMidStreamCancelRetry_lastPromptTokenAlone": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testPlainReplay_identicalCallSequencesGiveEqualTraces": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testRejectedToolCall_trimThenExtend_noReset": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testReset_emptiesEffectiveKeepsLog": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testTrim_dropsLaterCallsAndMarksStraddlingCallTruncated": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "BuildTraceTests testZeroTokenForward_isIgnored": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelAfterStopToken_keepsStop": {
+        "elapsed_s": 0.004,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelAtFirstToken_withInFlightStep_isTrimmed": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelBeforeFirstToken_retryPrefillsOneToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testCancelThenDifferentUserMessage_trimsGenerationPromptAndPartialReply": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testDivergenceAtLastToken_trimsOne": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testDivergenceAtTokenZero_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testEmptyPrompt_rebuildsInsteadOfTrapping": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testHazard_zeroOffsetWithNonEmptyLedger_isNotARebuild": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testPromptIsStrictPrefixOfLedger_keepsLastPromptTokenToPrefill": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testProperty_ledgerEqualsCacheContents_andPrefillIsMinimal": {
+        "elapsed_s": 0.113,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testReconcile_cacheShorterThanPrompt_isInvalidAndClears": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testTwoCancelsInARow_thenRetry": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "LedgerAdversarialReviewTests testUntrimmableCache_fallsBackToRebuild": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testApplied_setsLedgerToReusedPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testCancelThenNextTurn_reusesPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testLCP_cases": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_divergence_trimsToLCP": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_emptyCache_prefillsAll": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_extension_appendsSuffixOnly": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_identicalPrompt_keepsOneTokenToPrefill": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_noCommonPrefix_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_offsetMismatch_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_promptShorterThanLedgerPrefix": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testPlan_trimBeyondLimit_rebuilds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cacheShorterThanPrompt_invalid": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cacheShorterThanRecorded_commitsWhatCacheHolds": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cancelBeforeAnyToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_cancel_inFlightTokenIsExcess": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TokenLedgerTests testReconcile_normal_includesFedStopToken": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testMidPrefillCancel_thenRetryOrDifferentPrompt_ledgerMatchesCache": {
+        "elapsed_s": 0.043,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testStress_shuffledStarts_randomCancels_FIFO_mutualExclusion": {
+        "elapsed_s": 0.017,
+        "status": "passed"
+      },
+      "TurnGateReviewTests testWaitUntilServed_waitsForUnstartedEarlierTickets": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "TurnGateTests testCancelAfterFinish_doesNotHitNextTurn": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testCancelBeforeStart_skipsOnlyThatTurn": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testFIFO_regardlessOfTaskStartOrder": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "TurnGateTests testWaitUntilServed": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      }
+    },
+    "OscillaSDKTests": {
+      "OscillaSessionParameterTests testCheckCacheParameters_refusesEachParameterByName": {
+        "elapsed_s": 0.002,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testConfigureGeneration_refusesEachParameter_andLeavesStateUntouched": {
+        "elapsed_s": 0.003,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testInit_refusesEachParameter": {
+        "elapsed_s": 0.0,
+        "status": "passed"
+      },
+      "OscillaSessionParameterTests testTurnCancelledBeforePrefill_emitsFinalStats": {
+        "elapsed_s": 0.04,
+        "status": "passed"
+      }
+    }
+  },
+  "outputs_sha256": "6b5778ded384e12803befbaf2bdfb1c71f355a332cd950f4fcc7b28441b6438f",
+  "power": [
+    "AC Power",
+    "AC Power"
+  ],
+  "revision": "888664cc3d97e8681d0f29c0c21ce7994b4ffa1b",
+  "schema": 1,
+  "script": "1ec4249a7c3f7d00dca6d40b459b2616738dc8b1aae8830835edbee02efaf98d",
+  "steps": {
+    "build": 4,
+    "build-bench": 6,
+    "build-oscilla": 4,
+    "cpp-14b": 12,
+    "cpp-4b": 5,
+    "same-as-mlx": 3,
+    "unit-tests": 3
+  },
+  "stock_sha256": "698bddcdb46af82fc0dbd19cad1e93e8bded0ed00dfc08d36d676a5aca3b77c7",
+  "summary": "7 passed, 0 failed, 0 not run",
+  "swapouts": 0,
+  "wall_ns": 36568444000,
+  "warm": true
+}

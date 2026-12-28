@@ -1,0 +1,45 @@
+{
+  "n": 32704,
+  "pin": "d3e1f75bda07615f069bf31442c5636c3217a649a78bd83050f6bf6338c6bc41",
+  "power": "AC Power",
+  "clean_s": 46.975356,
+  "prior_goal_s": 19.539422200000004,
+  "clean_gap_to_prior_goal_s": 27.435933799999994,
+  "historical_attention_command_s": 15.981071871,
+  "conversion_command_s": 0.272186578,
+  "command_sum_ceiling_s": 16.253258449,
+  "overlap_adjusted_union_s": 16.253258449,
+  "logical_dense_bytes": 44079599616,
+  "max_logical_dense_pair_bytes": 133951488,
+  "extra_dense_bytes": 0,
+  "extra_conversions": 0,
+  "historical_tile_visits": 407693520,
+  "fully_visible_tile_visits": 405500160,
+  "sensitivity": [
+    {
+      "conversion_time_factor": 1,
+      "extra_conversion_s": 0.0,
+      "break_even_attention_saved_pct": 0.0,
+      "conditional_net_s_at_five_pct": 0.79905359355
+    },
+    {
+      "conversion_time_factor": 1.25,
+      "extra_conversion_s": 0.0680466445,
+      "break_even_attention_saved_pct": 0.4257952473355722,
+      "conditional_net_s_at_five_pct": 0.7310069490500001
+    },
+    {
+      "conversion_time_factor": 1.5,
+      "extra_conversion_s": 0.136093289,
+      "break_even_attention_saved_pct": 0.8515904946711444,
+      "conditional_net_s_at_five_pct": 0.6629603045500001
+    },
+    {
+      "conversion_time_factor": 2,
+      "extra_conversion_s": 0.272186578,
+      "break_even_attention_saved_pct": 1.703180989342289,
+      "conditional_net_s_at_five_pct": 0.52686701555
+    }
+  ],
+  "scope": "The optimistic ceiling deletes all identified history attention and conversion commands while holding other work fixed. It is not observed savings. Logical storage and tile visits do not measure traffic or cache efficiency."
+}

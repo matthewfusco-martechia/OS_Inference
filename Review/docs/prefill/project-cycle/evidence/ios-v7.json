@@ -1,0 +1,50 @@
+{
+  "artifacts": {
+    "OscillaEngine.o": {
+      "bytes": 146816,
+      "minos": "17.0",
+      "platform": "IOS",
+      "sdk": "27.2",
+      "sha256": "dbfd76593bc35249b9bd69877986fcb85f044729e6601f2445707e14ae004f47"
+    },
+    "OscillaKernels.o": {
+      "bytes": 220064,
+      "minos": "17.0",
+      "platform": "IOS",
+      "sdk": "27.2",
+      "sha256": "33931787a9b6a776231900f948bc0856147fb4876ea71b290298352bd162a215"
+    },
+    "OscillaSessionKit.o": {
+      "bytes": 363328,
+      "minos": "17.0",
+      "platform": "IOS",
+      "sdk": "27.2",
+      "sha256": "569d2286bba5296ef6b92ae92fe82c8593cf552532c7c7881ec6f314184fbfb5"
+    },
+    "OscillaSessionKit.swiftmodule/arm64-apple-ios.swiftmodule": {
+      "bytes": 123976,
+      "sha256": "c6f1861a58492f864fcafa84c2b9d27dbc2827c51d86e745cb2e87079131fd78"
+    }
+  },
+  "compiler": [
+    "Xcode 27.2",
+    "Build version 27B52"
+  ],
+  "diagnostics": {
+    "dependency_cpp17": 130,
+    "metal_context_pointer": 1,
+    "other": 0
+  },
+  "log_sha256": "bb8bbf6176d303f82a724382fdb5016c2fd261c89b69fcb72705a2278fcfc31d",
+  "revision": "32e6b3b17b69e7575e9b793b388c6d5a978afe4d",
+  "schema": 1,
+  "settings": {
+    "architecture": "arm64",
+    "configuration": "Release",
+    "deployed": false,
+    "execution": false,
+    "platform": "IOS",
+    "scheme": "OscillaSessionKit",
+    "signing": false
+  }
+}

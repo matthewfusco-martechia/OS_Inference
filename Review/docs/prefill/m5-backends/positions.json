@@ -1,0 +1,215 @@
+{
+  "device": "Apple M5 Pro",
+  "plan_sha256": "6e0f908177b19f3bf200540ab47a1242db817ffb34b14c1ffc56f863581dd505",
+  "lengths": {
+    "8192": {
+      "original": {
+        "mean_s": 9.1363547605,
+        "median_s": 9.124494917,
+        "median_decode_tps": 29.14237509489206,
+        "sampled_peak_gib": 9.500077478587627,
+        "strict_answers_of_4": 1,
+        "legacy_of_21": 9,
+        "positional_of_21": 14,
+        "same_visible_as_original": 4,
+        "same_predictions_as_original": 256,
+        "first_token_s": {
+          "dictionary": 9.143376667,
+          "logbook": 9.105613167,
+          "program": 9.033164417,
+          "routing": 9.263264791
+        },
+        "win_count": 4,
+        "original_wait_reduction_pct_vs_arm": 0.0
+      },
+      "os": {
+        "mean_s": 39.669159844,
+        "median_s": 38.934920563,
+        "median_decode_tps": 29.23701566254438,
+        "sampled_peak_gib": 8.907350175082684,
+        "strict_answers_of_4": 1,
+        "legacy_of_21": 15,
+        "positional_of_21": 15,
+        "same_visible_as_original": 1,
+        "same_predictions_as_original": 89,
+        "first_token_s": {
+          "dictionary": 43.017265833,
+          "logbook": 39.890577959,
+          "program": 37.789532417,
+          "routing": 37.979263167
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 76.96862046882528
+      },
+      "mlx": {
+        "mean_s": 11.90541134375,
+        "median_s": 11.753827812499999,
+        "median_decode_tps": 28.185081968306275,
+        "sampled_peak_gib": 11.763175018131733,
+        "strict_answers_of_4": 0,
+        "legacy_of_21": 10,
+        "positional_of_21": 13,
+        "same_visible_as_original": 0,
+        "same_predictions_as_original": 123,
+        "first_token_s": {
+          "dictionary": 12.740387417,
+          "logbook": 11.373602333,
+          "program": 11.762657792,
+          "routing": 11.744997833
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 23.258806464538296
+      },
+      "llama": {
+        "mean_s": 13.97334209375,
+        "median_s": 13.938330687499999,
+        "median_decode_tps": 26.065960748754915,
+        "sampled_peak_gib": 9.111549079418182,
+        "strict_answers_of_4": 2,
+        "legacy_of_21": 19,
+        "positional_of_21": 19,
+        "same_visible_as_original": 1,
+        "same_predictions_as_original": 86,
+        "first_token_s": {
+          "dictionary": 13.992108666,
+          "logbook": 13.866973458,
+          "program": 14.149733542,
+          "routing": 13.884552709
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 34.61582276307033
+      }
+    },
+    "32704": {
+      "original": {
+        "mean_s": 49.135890291500004,
+        "median_s": 49.173394479,
+        "median_decode_tps": 23.092702511340313,
+        "sampled_peak_gib": 10.746644049882889,
+        "strict_answers_of_4": 1,
+        "legacy_of_21": 14,
+        "positional_of_21": 14,
+        "same_visible_as_original": 4,
+        "same_predictions_as_original": 256,
+        "first_token_s": {
+          "dictionary": 48.968574791,
+          "logbook": 48.549891333,
+          "program": 49.378214167,
+          "routing": 49.646880875
+        },
+        "win_count": 4,
+        "original_wait_reduction_pct_vs_arm": 0.0
+      },
+      "os": {
+        "mean_s": 222.260244781,
+        "median_s": 222.4539182915,
+        "median_decode_tps": 22.661978741277693,
+        "sampled_peak_gib": 11.242327265441418,
+        "strict_answers_of_4": 1,
+        "legacy_of_21": 13,
+        "positional_of_21": 13,
+        "same_visible_as_original": 2,
+        "same_predictions_as_original": 186,
+        "first_token_s": {
+          "dictionary": 218.991390708,
+          "logbook": 222.745591958,
+          "program": 222.162244625,
+          "routing": 225.141751833
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 77.89263197297603
+      },
+      "mlx": {
+        "mean_s": 76.72569860375,
+        "median_s": 76.7836405205,
+        "median_decode_tps": 20.10097067426225,
+        "sampled_peak_gib": 14.968360044062138,
+        "strict_answers_of_4": 0,
+        "legacy_of_21": 14,
+        "positional_of_21": 14,
+        "same_visible_as_original": 0,
+        "same_predictions_as_original": 135,
+        "first_token_s": {
+          "dictionary": 76.344973291,
+          "logbook": 76.63582525,
+          "program": 76.990540083,
+          "routing": 76.931455791
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 35.95901870472058
+      },
+      "llama": {
+        "mean_s": 85.83294731225,
+        "median_s": 85.7834605625,
+        "median_decode_tps": 18.883219453666953,
+        "sampled_peak_gib": 10.342018701136112,
+        "strict_answers_of_4": 2,
+        "legacy_of_21": 18,
+        "positional_of_21": 18,
+        "same_visible_as_original": 2,
+        "same_predictions_as_original": 173,
+        "first_token_s": {
+          "dictionary": 86.049628166,
+          "logbook": 85.81040175,
+          "program": 85.756519375,
+          "routing": 85.715239958
+        },
+        "win_count": 0,
+        "original_wait_reduction_pct_vs_arm": 42.75404511888714
+      }
+    }
+  },
+  "changes": [
+    {
+      "index": 5,
+      "n": 8192,
+      "task": "logbook",
+      "arm": "mlx",
+      "legacy": 1,
+      "positional": 6,
+      "correct_by_position": [
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 6,
+      "n": 8192,
+      "task": "logbook",
+      "arm": "original",
+      "legacy": 1,
+      "positional": 6,
+      "correct_by_position": [
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "index": 14,
+      "n": 8192,
+      "task": "routing",
+      "arm": "mlx",
+      "legacy": 2,
+      "positional": 0,
+      "correct_by_position": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "scoring": "Whitespace-separated fields in the requested positions. Extra text fails strict match."
+}

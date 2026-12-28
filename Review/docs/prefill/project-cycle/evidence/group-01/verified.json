@@ -1,0 +1,1112 @@
+{
+  "schema": 1,
+  "device": "Apple M5 Pro",
+  "partition_class": "s",
+  "registered_cases": 24,
+  "timed_commands": 384,
+  "verified_words": {
+    "partial_bf16_words": 2359296000,
+    "reduction_fp32_words": 36864000,
+    "output_bf16_words": 9216000
+  },
+  "counts": {
+    "denials": 160,
+    "verified_batches": 480,
+    "independent_oracles": 138,
+    "grouped_dispatches": 120,
+    "fallback_dispatches": 120,
+    "fallback_sessions": 340
+  },
+  "next_tests": [
+    "8192-4",
+    "32704-4",
+    "32704-8"
+  ],
+  "eligible_for_release": false,
+  "elapsed_s": 2.9884923330973834,
+  "scope": "One synthetic attention layer per command. CPU staging and packed state creation are outside command intervals. Payload and scratch traffic are logical counts. No engine speedup, aggregate token rate or isolation guarantee follows.",
+  "rows": [
+    {
+      "name": "8192-1-equal",
+      "blocks": 256,
+      "route": "singleton",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 2049,
+        "logical_shared_storage_bytes": 9438336,
+        "allocated_cache_bytes": 10027008,
+        "separate_kv_payload_bytes": 9438336,
+        "candidate_kv_payload_bytes": 9438336,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 167792640,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 463.3125,
+        "median_host_us": 639.4585,
+        "gpu_range_us": [
+          462.5,
+          469.25
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 463.4585,
+        "median_host_us": 631.083,
+        "gpu_range_us": [
+          462.708,
+          465.083
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "8192-1-staggered",
+      "blocks": 256,
+      "route": "singleton",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 2057,
+        "logical_shared_storage_bytes": 9447552,
+        "allocated_cache_bytes": 10027008,
+        "separate_kv_payload_bytes": 9447552,
+        "candidate_kv_payload_bytes": 9447552,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 167956480,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 463.771,
+        "median_host_us": 633.9585,
+        "gpu_range_us": [
+          462.75,
+          465.5
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 463.8125,
+        "median_host_us": 631.3335,
+        "gpu_range_us": [
+          462.875,
+          466.0
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "8192-1-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 8201,
+        "logical_shared_storage_bytes": 9447552,
+        "allocated_cache_bytes": 10027008,
+        "separate_kv_payload_bytes": 9447552,
+        "candidate_kv_payload_bytes": 9447552,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 167956480,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 463.625,
+        "median_host_us": 634.729,
+        "gpu_range_us": [
+          462.625,
+          464.708
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 463.875,
+        "median_host_us": 633.0835,
+        "gpu_range_us": [
+          461.708,
+          465.542
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "8192-2-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 4098,
+        "logical_shared_storage_bytes": 11798784,
+        "allocated_cache_bytes": 12976128,
+        "separate_kv_payload_bytes": 18876672,
+        "candidate_kv_payload_bytes": 11798784,
+        "avoided_kv_payload_bytes": 7077888,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 2048,
+        "expanded_shared_write_and_read_bytes": 150994944,
+        "group_barriers": 49152,
+        "score_and_value_ops": 335585280,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 327.521,
+        "median_host_us": 476.833,
+        "gpu_range_us": [
+          325.958,
+          455.75
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 325.896,
+        "median_host_us": 476.271,
+        "gpu_range_us": [
+          323.792,
+          449.542
+        ]
+      },
+      "median_duration_saving": 0.004961513918191551,
+      "median_paired_saving": 0.002612818083804369,
+      "paired_wins": 6,
+      "local_signal": false
+    },
+    {
+      "name": "8192-2-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 4168,
+        "logical_shared_storage_bytes": 11879424,
+        "allocated_cache_bytes": 12976128,
+        "separate_kv_payload_bytes": 18957312,
+        "candidate_kv_payload_bytes": 11879424,
+        "avoided_kv_payload_bytes": 7077888,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 2048,
+        "expanded_shared_write_and_read_bytes": 150994944,
+        "group_barriers": 49152,
+        "score_and_value_ops": 337018880,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 247.229,
+        "median_host_us": 395.0415,
+        "gpu_range_us": [
+          236.583,
+          247.958
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 245.4165,
+        "median_host_us": 392.854,
+        "gpu_range_us": [
+          244.417,
+          246.917
+        ]
+      },
+      "median_duration_saving": 0.007331259682318847,
+      "median_paired_saving": 0.008255036835202345,
+      "paired_wins": 7,
+      "local_signal": false
+    },
+    {
+      "name": "8192-2-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 20,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 16456,
+        "logical_shared_storage_bytes": 18957312,
+        "allocated_cache_bytes": 20054016,
+        "separate_kv_payload_bytes": 18957312,
+        "candidate_kv_payload_bytes": 18957312,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 337018880,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 597.4585,
+        "median_host_us": 754.208,
+        "gpu_range_us": [
+          595.875,
+          851.875
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 596.625,
+        "median_host_us": 756.209,
+        "gpu_range_us": [
+          595.417,
+          823.417
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "8192-4-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 8196,
+        "logical_shared_storage_bytes": 16519680,
+        "allocated_cache_bytes": 18874368,
+        "separate_kv_payload_bytes": 37753344,
+        "candidate_kv_payload_bytes": 16519680,
+        "avoided_kv_payload_bytes": 21233664,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 4096,
+        "expanded_shared_write_and_read_bytes": 251658240,
+        "group_barriers": 24576,
+        "score_and_value_ops": 671170560,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 519.4585,
+        "median_host_us": 680.1255,
+        "gpu_range_us": [
+          442.583,
+          525.75
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 467.104,
+        "median_host_us": 648.0835,
+        "gpu_range_us": [
+          419.667,
+          497.292
+        ]
+      },
+      "median_duration_saving": 0.10078668459559326,
+      "median_paired_saving": 0.05336033456954975,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "8192-4-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 8301,
+        "logical_shared_storage_bytes": 16640640,
+        "allocated_cache_bytes": 18874368,
+        "separate_kv_payload_bytes": 37874304,
+        "candidate_kv_payload_bytes": 16640640,
+        "avoided_kv_payload_bytes": 21233664,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 4096,
+        "expanded_shared_write_and_read_bytes": 251658240,
+        "group_barriers": 24576,
+        "score_and_value_ops": 673320960,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 358.5,
+        "median_host_us": 513.437,
+        "gpu_range_us": [
+          355.5,
+          1153.125
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 338.8545,
+        "median_host_us": 497.896,
+        "gpu_range_us": [
+          336.458,
+          1076.083
+        ]
+      },
+      "median_duration_saving": 0.0547991631799164,
+      "median_paired_saving": 0.05332261585630288,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "8192-4-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 40,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 32877,
+        "logical_shared_storage_bytes": 37874304,
+        "allocated_cache_bytes": 40108032,
+        "separate_kv_payload_bytes": 37874304,
+        "candidate_kv_payload_bytes": 37874304,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 673320960,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 453.0,
+        "median_host_us": 934.771,
+        "gpu_range_us": [
+          424.125,
+          1660.667
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 450.5415,
+        "median_host_us": 921.604,
+        "gpu_range_us": [
+          422.959,
+          1302.5
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "8192-8-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 16392,
+        "logical_shared_storage_bytes": 25961472,
+        "allocated_cache_bytes": 30670848,
+        "separate_kv_payload_bytes": 75506688,
+        "candidate_kv_payload_bytes": 25961472,
+        "avoided_kv_payload_bytes": 49545216,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 8192,
+        "expanded_shared_write_and_read_bytes": 452984832,
+        "group_barriers": 12288,
+        "score_and_value_ops": 1342341120,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 2439.1045,
+        "median_host_us": 2621.1665,
+        "gpu_range_us": [
+          2097.75,
+          3235.0
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 2374.2915,
+        "median_host_us": 2548.521,
+        "gpu_range_us": [
+          1635.0,
+          3015.792
+        ]
+      },
+      "median_duration_saving": 0.026572457227642454,
+      "median_paired_saving": 0.06574742626913188,
+      "paired_wins": 5,
+      "local_signal": false
+    },
+    {
+      "name": "8192-8-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 16610,
+        "logical_shared_storage_bytes": 26212608,
+        "allocated_cache_bytes": 30670848,
+        "separate_kv_payload_bytes": 75757824,
+        "candidate_kv_payload_bytes": 26212608,
+        "avoided_kv_payload_bytes": 49545216,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 8192,
+        "expanded_shared_write_and_read_bytes": 452984832,
+        "group_barriers": 12288,
+        "score_and_value_ops": 1346805760,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 824.5415,
+        "median_host_us": 1196.2495,
+        "gpu_range_us": [
+          763.125,
+          1693.667
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 790.521,
+        "median_host_us": 1348.6665,
+        "gpu_range_us": [
+          696.125,
+          875.25
+        ]
+      },
+      "median_duration_saving": 0.041259900199080435,
+      "median_paired_saving": 0.06136006136006139,
+      "paired_wins": 7,
+      "local_signal": true
+    },
+    {
+      "name": "8192-8-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 80,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 65762,
+        "logical_shared_storage_bytes": 75757824,
+        "allocated_cache_bytes": 80216064,
+        "separate_kv_payload_bytes": 75757824,
+        "candidate_kv_payload_bytes": 75757824,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 1346805760,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 752.2915,
+        "median_host_us": 1394.187,
+        "gpu_range_us": [
+          736.5,
+          1177.375
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 744.7085,
+        "median_host_us": 1343.854,
+        "gpu_range_us": [
+          734.5,
+          1204.25
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-1-equal",
+      "blocks": 256,
+      "route": "singleton",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 2045,
+        "logical_shared_storage_bytes": 37676160,
+        "allocated_cache_bytes": 38338560,
+        "separate_kv_payload_bytes": 37676160,
+        "candidate_kv_payload_bytes": 37676160,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 669798400,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 685.0,
+        "median_host_us": 845.3545,
+        "gpu_range_us": [
+          683.083,
+          1596.917
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 684.8335,
+        "median_host_us": 839.375,
+        "gpu_range_us": [
+          683.583,
+          1595.375
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-1-staggered",
+      "blocks": 256,
+      "route": "singleton",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 2053,
+        "logical_shared_storage_bytes": 37685376,
+        "allocated_cache_bytes": 38338560,
+        "separate_kv_payload_bytes": 37685376,
+        "candidate_kv_payload_bytes": 37685376,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 669962240,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 684.146,
+        "median_host_us": 833.563,
+        "gpu_range_us": [
+          629.625,
+          685.0
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 683.875,
+        "median_host_us": 832.1665,
+        "gpu_range_us": [
+          682.75,
+          684.333
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-1-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 10,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 32713,
+        "logical_shared_storage_bytes": 37685376,
+        "allocated_cache_bytes": 37748736,
+        "separate_kv_payload_bytes": 37685376,
+        "candidate_kv_payload_bytes": 37685376,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 2703360,
+        "query_and_final_bytes": 20480,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 669962240,
+        "partial_bf16_words": 1310720,
+        "reduction_fp32_words": 20480,
+        "output_bf16_words": 5120
+      },
+      "separate": {
+        "median_gpu_us": 731.625,
+        "median_host_us": 889.979,
+        "gpu_range_us": [
+          349.375,
+          1489.5
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 776.479,
+        "median_host_us": 1131.6875,
+        "gpu_range_us": [
+          351.0,
+          1612.375
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-2-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 4090,
+        "logical_shared_storage_bytes": 40032000,
+        "allocated_cache_bytes": 41287680,
+        "separate_kv_payload_bytes": 75352320,
+        "candidate_kv_payload_bytes": 40032000,
+        "avoided_kv_payload_bytes": 35320320,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 2048,
+        "expanded_shared_write_and_read_bytes": 753500160,
+        "group_barriers": 245760,
+        "score_and_value_ops": 1339596800,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 656.604,
+        "median_host_us": 1282.4795,
+        "gpu_range_us": [
+          649.875,
+          1159.542
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 649.771,
+        "median_host_us": 1065.625,
+        "gpu_range_us": [
+          648.667,
+          1145.625
+        ]
+      },
+      "median_duration_saving": 0.010406576871295425,
+      "median_paired_saving": 0.005140178588788846,
+      "paired_wins": 5,
+      "local_signal": false
+    },
+    {
+      "name": "32704-2-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 4160,
+        "logical_shared_storage_bytes": 40112640,
+        "allocated_cache_bytes": 41287680,
+        "separate_kv_payload_bytes": 75432960,
+        "candidate_kv_payload_bytes": 40112640,
+        "avoided_kv_payload_bytes": 35320320,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 2048,
+        "expanded_shared_write_and_read_bytes": 753500160,
+        "group_barriers": 245760,
+        "score_and_value_ops": 1341030400,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 765.2915,
+        "median_host_us": 1146.4585,
+        "gpu_range_us": [
+          651.958,
+          949.75
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 819.4585,
+        "median_host_us": 1161.3955,
+        "gpu_range_us": [
+          648.167,
+          871.917
+        ]
+      },
+      "median_duration_saving": -0.07077956569490174,
+      "median_paired_saving": 0.009990167309418652,
+      "paired_wins": 6,
+      "local_signal": false
+    },
+    {
+      "name": "32704-2-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 20,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 65480,
+        "logical_shared_storage_bytes": 75432960,
+        "allocated_cache_bytes": 75497472,
+        "separate_kv_payload_bytes": 75432960,
+        "candidate_kv_payload_bytes": 75432960,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 5406720,
+        "query_and_final_bytes": 40960,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 1341030400,
+        "partial_bf16_words": 2621440,
+        "reduction_fp32_words": 40960,
+        "output_bf16_words": 10240
+      },
+      "separate": {
+        "median_gpu_us": 663.875,
+        "median_host_us": 870.729,
+        "gpu_range_us": [
+          662.0,
+          3034.708
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 663.625,
+        "median_host_us": 893.3535,
+        "gpu_range_us": [
+          660.875,
+          3079.25
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-4-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 8180,
+        "logical_shared_storage_bytes": 44743680,
+        "allocated_cache_bytes": 47185920,
+        "separate_kv_payload_bytes": 150704640,
+        "candidate_kv_payload_bytes": 44743680,
+        "avoided_kv_payload_bytes": 105960960,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 4096,
+        "expanded_shared_write_and_read_bytes": 1255833600,
+        "group_barriers": 122880,
+        "score_and_value_ops": 2679193600,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 1258.6875,
+        "median_host_us": 1429.646,
+        "gpu_range_us": [
+          1255.333,
+          1315.083
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 1183.1875,
+        "median_host_us": 1362.2295,
+        "gpu_range_us": [
+          1180.375,
+          1226.875
+        ]
+      },
+      "median_duration_saving": 0.059983117334525105,
+      "median_paired_saving": 0.058657825091739,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "32704-4-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 8285,
+        "logical_shared_storage_bytes": 44864640,
+        "allocated_cache_bytes": 47185920,
+        "separate_kv_payload_bytes": 150825600,
+        "candidate_kv_payload_bytes": 44864640,
+        "avoided_kv_payload_bytes": 105960960,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 4096,
+        "expanded_shared_write_and_read_bytes": 1255833600,
+        "group_barriers": 122880,
+        "score_and_value_ops": 2681344000,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 1284.354,
+        "median_host_us": 1708.729,
+        "gpu_range_us": [
+          1256.958,
+          2117.708
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 1203.5415,
+        "median_host_us": 1588.875,
+        "gpu_range_us": [
+          1181.5,
+          1267.542
+        ]
+      },
+      "median_duration_saving": 0.06292073680620758,
+      "median_paired_saving": 0.06576876037760704,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "32704-4-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 40,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 130925,
+        "logical_shared_storage_bytes": 150825600,
+        "allocated_cache_bytes": 150994944,
+        "separate_kv_payload_bytes": 150825600,
+        "candidate_kv_payload_bytes": 150825600,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 10813440,
+        "query_and_final_bytes": 81920,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 2681344000,
+        "partial_bf16_words": 5242880,
+        "reduction_fp32_words": 81920,
+        "output_bf16_words": 20480
+      },
+      "separate": {
+        "median_gpu_us": 1380.9375,
+        "median_host_us": 1541.0835,
+        "gpu_range_us": [
+          1319.5,
+          1427.0
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 1345.271,
+        "median_host_us": 1508.2915,
+        "gpu_range_us": [
+          1314.583,
+          1430.417
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    },
+    {
+      "name": "32704-8-equal",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 16360,
+        "logical_shared_storage_bytes": 54167040,
+        "allocated_cache_bytes": 58982400,
+        "separate_kv_payload_bytes": 301409280,
+        "candidate_kv_payload_bytes": 54167040,
+        "avoided_kv_payload_bytes": 247242240,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 8192,
+        "expanded_shared_write_and_read_bytes": 2260500480,
+        "group_barriers": 61440,
+        "score_and_value_ops": 5358387200,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 2487.0835,
+        "median_host_us": 3077.7495,
+        "gpu_range_us": [
+          2476.333,
+          2489.375
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 2328.8125,
+        "median_host_us": 2922.0415,
+        "gpu_range_us": [
+          2319.375,
+          2334.375
+        ]
+      },
+      "median_duration_saving": 0.0636371878949783,
+      "median_paired_saving": 0.06335150061743366,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "32704-8-staggered",
+      "blocks": 256,
+      "route": "grouped",
+      "fallback_dispatches": 0,
+      "fallback_sessions": 0,
+      "grouped_dispatches": 10,
+      "cost": {
+        "private_tokens": 16578,
+        "logical_shared_storage_bytes": 54418176,
+        "allocated_cache_bytes": 58982400,
+        "separate_kv_payload_bytes": 301660416,
+        "candidate_kv_payload_bytes": 54418176,
+        "avoided_kv_payload_bytes": 247242240,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 8192,
+        "expanded_shared_write_and_read_bytes": 2260500480,
+        "group_barriers": 61440,
+        "score_and_value_ops": 5362851840,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 2539.646,
+        "median_host_us": 3289.708,
+        "gpu_range_us": [
+          2510.625,
+          2561.917
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 2358.9375,
+        "median_host_us": 3075.271,
+        "gpu_range_us": [
+          2319.625,
+          2368.75
+        ]
+      },
+      "median_duration_saving": 0.0711549956174995,
+      "median_paired_saving": 0.07004736346189105,
+      "paired_wins": 8,
+      "local_signal": true
+    },
+    {
+      "name": "32704-8-unrelated",
+      "blocks": 256,
+      "route": "unrelated",
+      "fallback_dispatches": 10,
+      "fallback_sessions": 80,
+      "grouped_dispatches": 0,
+      "cost": {
+        "private_tokens": 261858,
+        "logical_shared_storage_bytes": 301660416,
+        "allocated_cache_bytes": 301989888,
+        "separate_kv_payload_bytes": 301660416,
+        "candidate_kv_payload_bytes": 301660416,
+        "avoided_kv_payload_bytes": 0,
+        "intermediate_bytes": 21626880,
+        "query_and_final_bytes": 163840,
+        "group_scratch_bytes": 0,
+        "expanded_shared_write_and_read_bytes": 0,
+        "group_barriers": 0,
+        "score_and_value_ops": 5362851840,
+        "partial_bf16_words": 10485760,
+        "reduction_fp32_words": 163840,
+        "output_bf16_words": 40960
+      },
+      "separate": {
+        "median_gpu_us": 2663.9375,
+        "median_host_us": 2847.0625,
+        "gpu_range_us": [
+          2652.083,
+          3144.25
+        ]
+      },
+      "candidate": {
+        "median_gpu_us": 2685.4375,
+        "median_host_us": 2869.9585,
+        "gpu_range_us": [
+          2648.75,
+          3071.333
+        ]
+      },
+      "median_duration_saving": null,
+      "median_paired_saving": null,
+      "paired_wins": null,
+      "local_signal": false
+    }
+  ],
+  "registration_sha256": "f786e91cf54e4c2cf028d335b9c1d66c8d876b2241f269dffde8ac1c2f0b05e8",
+  "evidence_sha256": "fe72fc16c1ba831c682e54c7fde77d4b6126bc96fe8a542ee8491f9b7f1db7b1"
+}

@@ -1,0 +1,55 @@
+{
+  "pin": "ca40d386298591b5f9062af6cf62c31234374ad9226202ddc82e21fe52ea6e7d",
+  "settings": {
+    "8192": "stream4",
+    "32704": "streamall"
+  },
+  "diagnostics": {
+    "8192": {
+      "ref": {
+        "ttft_s": 9.678625709,
+        "peak_gib": 9.500962890684605,
+        "matches": 64,
+        "same_cache": true
+      },
+      "stream2": {
+        "ttft_s": 9.458178584,
+        "peak_gib": 9.147401444613934,
+        "matches": 64,
+        "same_cache": true
+      },
+      "stream4": {
+        "ttft_s": 8.868189625,
+        "peak_gib": 9.176332019269466,
+        "matches": 64,
+        "same_cache": true
+      }
+    },
+    "32704": {
+      "stream4": {
+        "ttft_s": 47.9823685,
+        "peak_gib": 10.43643443286419,
+        "matches": 64,
+        "same_cache": true
+      },
+      "stream2": {
+        "ttft_s": 45.540854166,
+        "peak_gib": 10.356737688183784,
+        "matches": 64,
+        "same_cache": true
+      },
+      "streamall": {
+        "ttft_s": 44.164667167,
+        "peak_gib": 10.518052399158478,
+        "matches": 64,
+        "same_cache": true
+      },
+      "ref": {
+        "ttft_s": 49.086118792,
+        "peak_gib": 10.699052087962627,
+        "matches": 64,
+        "same_cache": true
+      }
+    }
+  }
+}

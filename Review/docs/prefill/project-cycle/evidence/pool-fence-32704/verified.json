@@ -1,0 +1,1938 @@
+{
+  "all_clear_peaks_below_12_gib": true,
+  "allocator_checks_matched": true,
+  "capacity_check": "capacity_sufficient_only",
+  "causality_established": false,
+  "complete_sampling": true,
+  "n": 32704,
+  "needed_bytes": 587517025,
+  "pairs": [
+    {
+      "baseline": 0,
+      "before_cache_bytes": [
+        1674850256,
+        1670655952
+      ],
+      "clear": 1,
+      "clear_released_bytes": 1670655952,
+      "clear_window_delta_ns": 13961208,
+      "phases": [
+        {
+          "command": "baseline",
+          "saved_bytes": 8634344,
+          "sequence": 0,
+          "ttft_delta_s": -0.589217167000001,
+          "visible_delta_s": -0.5892091260000001,
+          "wall_delta_s": -0.5985908759999958
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": -12058696,
+          "sequence": 1,
+          "ttft_delta_s": 0.007651749999999957,
+          "visible_delta_s": 0.007651666000000112,
+          "wall_delta_s": 0.008953166999999596
+        },
+        {
+          "command": "agent_b",
+          "saved_bytes": -163792,
+          "sequence": 2,
+          "ttft_delta_s": 0.011896290999999337,
+          "visible_delta_s": 0.011896790999999851,
+          "wall_delta_s": 0.01702599999999954
+        },
+        {
+          "command": "chat",
+          "saved_bytes": 8585264,
+          "sequence": 3,
+          "ttft_delta_s": -0.004636041999999563,
+          "visible_delta_s": -0.004634417000000113,
+          "wall_delta_s": 0.008613540999999003
+        },
+        {
+          "command": "edit_before",
+          "saved_bytes": 41680944,
+          "sequence": 4,
+          "ttft_delta_s": null,
+          "visible_delta_s": null,
+          "wall_delta_s": -0.008097666000000059
+        },
+        {
+          "command": "changed_width",
+          "saved_bytes": 33325104,
+          "sequence": 5,
+          "ttft_delta_s": null,
+          "visible_delta_s": null,
+          "wall_delta_s": -0.023325790999999985
+        },
+        {
+          "command": "edit_at",
+          "saved_bytes": 652738608,
+          "sequence": 6,
+          "ttft_delta_s": 0.2951597079999999,
+          "visible_delta_s": 0.2951595840000003,
+          "wall_delta_s": 0.29143949999999563
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": -540504,
+          "sequence": 7,
+          "ttft_delta_s": -0.010265375000000354,
+          "visible_delta_s": -0.010265500000000038,
+          "wall_delta_s": -0.008748959000000056
+        },
+        {
+          "command": "dropchat/edit_before",
+          "saved_bytes": 1429275416,
+          "sequence": 8,
+          "ttft_delta_s": 0.8132763329999975,
+          "visible_delta_s": 0.813277124999999,
+          "wall_delta_s": 0.8208777090000012
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": -147120,
+          "sequence": 9,
+          "ttft_delta_s": 0.015747582999999565,
+          "visible_delta_s": 0.015747833999999905,
+          "wall_delta_s": 0.024677249999999873
+        },
+        {
+          "command": "reset/changed_width",
+          "saved_bytes": 297107768,
+          "sequence": 10,
+          "ttft_delta_s": 0.42731741600000106,
+          "visible_delta_s": 0.42731754099999364,
+          "wall_delta_s": 0.4334332500000002
+        }
+      ],
+      "process_delta_s": 0.9225324169999851,
+      "process_saved_bytes": 966590632,
+      "target_saved_bytes": 1429275416
+    },
+    {
+      "baseline": 3,
+      "before_cache_bytes": [
+        1666461648,
+        1666461648
+      ],
+      "clear": 2,
+      "clear_released_bytes": 1666461648,
+      "clear_window_delta_ns": 13671125,
+      "phases": [
+        {
+          "command": "baseline",
+          "saved_bytes": 8863648,
+          "sequence": 0,
+          "ttft_delta_s": -0.44688691599999686,
+          "visible_delta_s": -0.4469072489999988,
+          "wall_delta_s": -0.4317720829999985
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": -11993184,
+          "sequence": 1,
+          "ttft_delta_s": -0.006064999000000348,
+          "visible_delta_s": -0.006064416000000072,
+          "wall_delta_s": -0.0070110830000000846
+        },
+        {
+          "command": "agent_b",
+          "saved_bytes": -196680,
+          "sequence": 2,
+          "ttft_delta_s": -0.004334417000000812,
+          "visible_delta_s": -0.00433400000000006,
+          "wall_delta_s": 0.015548416999999759
+        },
+        {
+          "command": "chat",
+          "saved_bytes": 11599800,
+          "sequence": 3,
+          "ttft_delta_s": 0.0058835830000001366,
+          "visible_delta_s": 0.005885291999999431,
+          "wall_delta_s": 0.022563166999999495
+        },
+        {
+          "command": "edit_before",
+          "saved_bytes": -147432,
+          "sequence": 4,
+          "ttft_delta_s": null,
+          "visible_delta_s": null,
+          "wall_delta_s": -0.0037575420000000026
+        },
+        {
+          "command": "changed_width",
+          "saved_bytes": 4046872,
+          "sequence": 5,
+          "ttft_delta_s": null,
+          "visible_delta_s": null,
+          "wall_delta_s": -0.007832249000000013
+        },
+        {
+          "command": "edit_at",
+          "saved_bytes": 593051672,
+          "sequence": 6,
+          "ttft_delta_s": -0.05332975000000317,
+          "visible_delta_s": -0.05332937500000057,
+          "wall_delta_s": -0.04675600000000202
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": 688248,
+          "sequence": 7,
+          "ttft_delta_s": 0.00515658299999977,
+          "visible_delta_s": 0.005155333999999456,
+          "wall_delta_s": 0.03344500000000039
+        },
+        {
+          "command": "dropchat/edit_before",
+          "saved_bytes": 1299219152,
+          "sequence": 8,
+          "ttft_delta_s": 0.26540970799999997,
+          "visible_delta_s": 0.26541058299999776,
+          "wall_delta_s": 0.2801214999999999
+        },
+        {
+          "command": "agent_a",
+          "saved_bytes": 803104,
+          "sequence": 9,
+          "ttft_delta_s": 0.01759249900000004,
+          "visible_delta_s": 0.017591291000000453,
+          "wall_delta_s": 0.08857849900000048
+        },
+        {
+          "command": "reset/changed_width",
+          "saved_bytes": -739524320,
+          "sequence": 10,
+          "ttft_delta_s": 0.535351250000005,
+          "visible_delta_s": 0.5353515839999972,
+          "wall_delta_s": 0.5276829169999999
+        }
+      ],
+      "process_delta_s": 0.383331792000007,
+      "process_saved_bytes": 836894840,
+      "target_saved_bytes": 1299219152
+    }
+  ],
+  "reference": {
+    "dropchat_edit_before": {
+      "above_or_equal": 2,
+      "missed": 0,
+      "peak_bytes": 13472418912,
+      "peak_offset_s": 2.944810541999999,
+      "samples": 45
+    },
+    "evidence_sha256": "86558cade07c46933528320a066194626afe2534fc4a8d98c58975661a0ce153",
+    "process": {
+      "command": [
+        "ceiling",
+        "baseline",
+        "agent_a",
+        "agent_b",
+        "chat",
+        "edit_before",
+        "changed_width",
+        "edit_at",
+        "agent_a",
+        "dropchat/edit_before",
+        "agent_a",
+        "reset/changed_width"
+      ],
+      "elapsed_s": 229.97671920800002,
+      "missed_polls": 0,
+      "other_missed_polls": 0,
+      "possible_exit_polls": 0,
+      "power": "AC Power",
+      "sampled_below_12_gib": false,
+      "sampled_peak_bytes": 13472418912,
+      "samples": 291,
+      "swapouts": 0,
+      "wall_s": 229.97716689109802
+    }
+  },
+  "release_qualified": false,
+  "repeated_peak_savings": true,
+  "runs": {
+    "00": {
+      "active_cache_checks": 9,
+      "deferred": 2,
+      "elapsed_s": 230.53537433300002,
+      "matched_ids": 576,
+      "mode": "baseline",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": false,
+        "sampled_peak_bytes": 13406997672,
+        "samples": 293
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 1,
+          "command": [
+            "ceiling",
+            "baseline",
+            "agent_a",
+            "agent_b",
+            "chat",
+            "edit_before",
+            "changed_width",
+            "edit_at",
+            "agent_a",
+            "dropchat/edit_before",
+            "agent_a",
+            "reset/changed_width"
+          ],
+          "elapsed_s": 230.53537433300002,
+          "longest_sample_gap_s": 0.8079620000000034,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 10990241784,
+                "peak_offset_s": 49.143397166999996,
+                "samples": 68
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 49.469139292,
+              "visible_s": 49.469200084,
+              "wall_s": 53.211232959
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11523999928,
+                "peak_offset_s": 3.330571874999997,
+                "samples": 10
+              },
+              "reused": 30660,
+              "sequence": 1,
+              "state": "complete",
+              "ttft_s": 4.205949417,
+              "visible_s": 4.2059612920000005,
+              "wall_s": 7.9178102500000005
+            },
+            {
+              "allocator": null,
+              "command": "agent_b",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11541727680,
+                "peak_offset_s": 3.588913292000001,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 2,
+              "state": "complete",
+              "ttft_s": 4.197736084000001,
+              "visible_s": 4.1977480840000005,
+              "wall_s": 8.35581825
+            },
+            {
+              "allocator": null,
+              "command": "chat",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11654220224,
+                "peak_offset_s": 3.7549551669999914,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 3,
+              "state": "complete",
+              "ttft_s": 4.21366375,
+              "visible_s": 4.213674959,
+              "wall_s": 8.829348167000001
+            },
+            {
+              "allocator": null,
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2768439840,
+                "peak_offset_s": 0.6313027080000069,
+                "samples": 1
+              },
+              "reused": null,
+              "sequence": 4,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.35940225
+            },
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2747517472,
+                "peak_offset_s": 0.25957320799999195,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 5,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3523957500000001
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8661952520,
+                  "cache": 803172304
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8661952520,
+                  "cache": 803172304
+                },
+                "boundary_after": {
+                  "active": 10856097800,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10856097800,
+                  "cache": 1576137288
+                },
+                "boundary_released_bytes": 1576137288,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 42
+              },
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12653152800,
+                "peak_offset_s": 3.04945687499999,
+                "samples": 42
+              },
+              "reused": 16352,
+              "sequence": 6,
+              "state": "complete",
+              "ttft_s": 28.685533792,
+              "visible_s": 28.685545958000002,
+              "wall_s": 33.384131708000005
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12439866536,
+                "peak_offset_s": 3.769556499999993,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 7,
+              "state": "complete",
+              "ttft_s": 4.220276625,
+              "visible_s": 4.220288458000001,
+              "wall_s": 8.876479375
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8543987720,
+                  "cache": 1674850256
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8543987720,
+                  "cache": 1674850256
+                },
+                "boundary_after": {
+                  "active": 10832504840,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10832504840,
+                  "cache": 2426057288
+                },
+                "boundary_released_bytes": 2426057288,
+                "cache_as_expected": true,
+                "matched": 14308,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 42
+              },
+              "command": "dropchat/edit_before",
+              "memory": {
+                "above_or_equal": 1,
+                "missed": 0,
+                "peak_bytes": 13406997672,
+                "peak_offset_s": 2.6910040829999957,
+                "samples": 46
+              },
+              "reused": 14308,
+              "sequence": 8,
+              "state": "complete",
+              "ttft_s": 31.883631583000003,
+              "visible_s": 31.883641666000003,
+              "wall_s": 36.114283416
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12416372024,
+                "peak_offset_s": 3.3948639579999735,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 9,
+              "state": "complete",
+              "ttft_s": 4.2083541250000005,
+              "visible_s": 4.208365916,
+              "wall_s": 8.409956125
+            },
+            {
+              "allocator": null,
+              "command": "reset/changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11659036976,
+                "peak_offset_s": 2.0741157919999864,
+                "samples": 68
+              },
+              "reused": 0,
+              "sequence": 10,
+              "state": "complete",
+              "ttft_s": 49.646146417000004,
+              "visible_s": 49.646158209000006,
+              "wall_s": 53.346663375000006
+            }
+          ],
+          "sampled_below_12_gib": false,
+          "sampled_peak_bytes": 13406997672,
+          "samples": 293,
+          "swapouts": 0,
+          "wall_s": 230.53610587120056
+        }
+      ]
+    },
+    "01": {
+      "active_cache_checks": 9,
+      "deferred": 2,
+      "elapsed_s": 231.45790675,
+      "matched_ids": 576,
+      "mode": "clear",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": true,
+        "sampled_peak_bytes": 12440407040,
+        "samples": 294
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "ceiling",
+            "baseline",
+            "agent_a",
+            "agent_b",
+            "chat",
+            "edit_before",
+            "changed_width",
+            "edit_at",
+            "agent_a",
+            "dropchat/edit_before",
+            "agent_a",
+            "reset/changed_width"
+          ],
+          "elapsed_s": 231.45790675,
+          "longest_sample_gap_s": 0.7985639999999989,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 10981607440,
+                "peak_offset_s": 48.288665249999994,
+                "samples": 67
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.879922125,
+              "visible_s": 48.879990958,
+              "wall_s": 52.612642083000004
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11536058624,
+                "peak_offset_s": 3.845740124999999,
+                "samples": 10
+              },
+              "reused": 30660,
+              "sequence": 1,
+              "state": "complete",
+              "ttft_s": 4.213601167,
+              "visible_s": 4.213612958000001,
+              "wall_s": 7.926763417
+            },
+            {
+              "allocator": null,
+              "command": "agent_b",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11541891472,
+                "peak_offset_s": 3.315244166999996,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 2,
+              "state": "complete",
+              "ttft_s": 4.209632375,
+              "visible_s": 4.209644875,
+              "wall_s": 8.37284425
+            },
+            {
+              "allocator": null,
+              "command": "chat",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11645634960,
+                "peak_offset_s": 3.467843375000001,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 3,
+              "state": "complete",
+              "ttft_s": 4.209027708000001,
+              "visible_s": 4.209040542,
+              "wall_s": 8.837961708
+            },
+            {
+              "allocator": null,
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2726758896,
+                "peak_offset_s": 1.1316529169999967,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 4,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.351304584
+            },
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2714192368,
+                "peak_offset_s": 0.0026232919999955584,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 5,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3290699590000001
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8661952520,
+                  "cache": 0
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8661952520,
+                  "cache": 769667024
+                },
+                "boundary_after": {
+                  "active": 10856097800,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10856097800,
+                  "cache": 794199304
+                },
+                "boundary_released_bytes": 794199304,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "clear",
+                "prompt_count": 32704,
+                "released_bytes": 769667024,
+                "schema": 1,
+                "window_ns": 6030875
+              },
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12000414192,
+                "peak_offset_s": 28.07281012499999,
+                "samples": 43
+              },
+              "reused": 16352,
+              "sequence": 6,
+              "state": "complete",
+              "ttft_s": 28.9806935,
+              "visible_s": 28.980705542000003,
+              "wall_s": 33.675571208
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12440407040,
+                "peak_offset_s": 4.071323957999994,
+                "samples": 12
+              },
+              "reused": 30660,
+              "sequence": 7,
+              "state": "complete",
+              "ttft_s": 4.21001125,
+              "visible_s": 4.210022958000001,
+              "wall_s": 8.867730416
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8543987720,
+                  "cache": 0
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8543987720,
+                  "cache": 1670655952
+                },
+                "boundary_after": {
+                  "active": 10832504840,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10832504840,
+                  "cache": 772703496
+                },
+                "boundary_released_bytes": 772703496,
+                "cache_as_expected": true,
+                "matched": 14308,
+                "mode": "clear",
+                "prompt_count": 32704,
+                "released_bytes": 1670655952,
+                "schema": 1,
+                "window_ns": 13961250
+              },
+              "command": "dropchat/edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11977722256,
+                "peak_offset_s": 32.05575045799998,
+                "samples": 47
+              },
+              "reused": 14308,
+              "sequence": 8,
+              "state": "complete",
+              "ttft_s": 32.696907916,
+              "visible_s": 32.696918791,
+              "wall_s": 36.935161125
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12416519144,
+                "peak_offset_s": 3.6492117079999957,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 9,
+              "state": "complete",
+              "ttft_s": 4.224101708,
+              "visible_s": 4.22411375,
+              "wall_s": 8.434633375
+            },
+            {
+              "allocator": null,
+              "command": "reset/changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11361929208,
+                "peak_offset_s": 1.5174074999999903,
+                "samples": 68
+              },
+              "reused": 0,
+              "sequence": 10,
+              "state": "complete",
+              "ttft_s": 50.073463833000005,
+              "visible_s": 50.07347575,
+              "wall_s": 53.780096625000006
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 12440407040,
+          "samples": 294,
+          "swapouts": 0,
+          "wall_s": 231.45867013931274
+        }
+      ]
+    },
+    "02": {
+      "active_cache_checks": 9,
+      "deferred": 2,
+      "elapsed_s": 231.814739042,
+      "matched_ids": 576,
+      "mode": "clear",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": true,
+        "sampled_peak_bytes": 12430740456,
+        "samples": 295
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "ceiling",
+            "baseline",
+            "agent_a",
+            "agent_b",
+            "chat",
+            "edit_before",
+            "changed_width",
+            "edit_at",
+            "agent_a",
+            "dropchat/edit_before",
+            "agent_a",
+            "reset/changed_width"
+          ],
+          "elapsed_s": 231.814739042,
+          "longest_sample_gap_s": 0.800578999999999,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 10970105944,
+                "peak_offset_s": 48.343284333,
+                "samples": 67
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 49.110354667,
+              "visible_s": 49.110406792000006,
+              "wall_s": 52.842332458
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11524606184,
+                "peak_offset_s": 3.6771008749999936,
+                "samples": 10
+              },
+              "reused": 30660,
+              "sequence": 1,
+              "state": "complete",
+              "ttft_s": 4.200318459,
+              "visible_s": 4.200330667,
+              "wall_s": 7.911573209
+            },
+            {
+              "allocator": null,
+              "command": "agent_b",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11533420920,
+                "peak_offset_s": 3.168020332999994,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 2,
+              "state": "complete",
+              "ttft_s": 4.202916083,
+              "visible_s": 4.202928583,
+              "wall_s": 8.376375792000001
+            },
+            {
+              "allocator": null,
+              "command": "chat",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11631266168,
+                "peak_offset_s": 3.2947653329999866,
+                "samples": 12
+              },
+              "reused": 30660,
+              "sequence": 3,
+              "state": "complete",
+              "ttft_s": 4.209613083000001,
+              "visible_s": 4.209627125,
+              "wall_s": 8.842550417
+            },
+            {
+              "allocator": null,
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2718255552,
+                "peak_offset_s": 0.9587134159999948,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 4,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3603992500000002
+            },
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2701494720,
+                "peak_offset_s": 0.5923818329999904,
+                "samples": 1
+              },
+              "reused": null,
+              "sequence": 5,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3541654170000001
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8661952520,
+                  "cache": 0
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8661952520,
+                  "cache": 769667024
+                },
+                "boundary_after": {
+                  "active": 10856097800,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10856097800,
+                  "cache": 794199304
+                },
+                "boundary_released_bytes": 794199304,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "clear",
+                "prompt_count": 32704,
+                "released_bytes": 769667024,
+                "schema": 1,
+                "window_ns": 5847417
+              },
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11991796160,
+                "peak_offset_s": 28.606366040999987,
+                "samples": 43
+              },
+              "reused": 16352,
+              "sequence": 6,
+              "state": "complete",
+              "ttft_s": 29.06559,
+              "visible_s": 29.065602041,
+              "wall_s": 33.759799125
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12430740456,
+                "peak_offset_s": 3.7648400829999815,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 7,
+              "state": "complete",
+              "ttft_s": 4.211853583,
+              "visible_s": 4.211865167,
+              "wall_s": 8.882495833
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8543987720,
+                  "cache": 0
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8543987720,
+                  "cache": 1666461648
+                },
+                "boundary_after": {
+                  "active": 10832504840,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10832504840,
+                  "cache": 772703496
+                },
+                "boundary_released_bytes": 772703496,
+                "cache_as_expected": true,
+                "matched": 14308,
+                "mode": "clear",
+                "prompt_count": 32704,
+                "released_bytes": 1666461648,
+                "schema": 1,
+                "window_ns": 13671167
+              },
+              "command": "dropchat/edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11968416144,
+                "peak_offset_s": 31.70633887499997,
+                "samples": 47
+              },
+              "reused": 14308,
+              "sequence": 8,
+              "state": "complete",
+              "ttft_s": 32.517061250000005,
+              "visible_s": 32.517073625,
+              "wall_s": 36.754478667
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12407163880,
+                "peak_offset_s": 3.4743822909999835,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 9,
+              "state": "complete",
+              "ttft_s": 4.223929791000001,
+              "visible_s": 4.223941208,
+              "wall_s": 8.470438791000001
+            },
+            {
+              "allocator": null,
+              "command": "reset/changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12257478624,
+                "peak_offset_s": 2.0929089999999917,
+                "samples": 69
+              },
+              "reused": 0,
+              "sequence": 10,
+              "state": "complete",
+              "ttft_s": 50.195698834000005,
+              "visible_s": 50.195710709000004,
+              "wall_s": 53.891135167
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 12430740456,
+          "samples": 295,
+          "swapouts": 0,
+          "wall_s": 231.81549882888794
+        }
+      ]
+    },
+    "03": {
+      "active_cache_checks": 9,
+      "deferred": 2,
+      "elapsed_s": 231.43140725,
+      "matched_ids": 576,
+      "mode": "baseline",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": false,
+        "sampled_peak_bytes": 13267635296,
+        "samples": 294
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 1,
+          "command": [
+            "ceiling",
+            "baseline",
+            "agent_a",
+            "agent_b",
+            "chat",
+            "edit_before",
+            "changed_width",
+            "edit_at",
+            "agent_a",
+            "dropchat/edit_before",
+            "agent_a",
+            "reset/changed_width"
+          ],
+          "elapsed_s": 231.43140725,
+          "longest_sample_gap_s": 0.8018619999999999,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 10978969592,
+                "peak_offset_s": 49.155312458000004,
+                "samples": 68
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 49.557241583,
+              "visible_s": 49.557314041000005,
+              "wall_s": 53.274104541
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11512613000,
+                "peak_offset_s": 3.2581407499999955,
+                "samples": 10
+              },
+              "reused": 30660,
+              "sequence": 1,
+              "state": "complete",
+              "ttft_s": 4.206383458,
+              "visible_s": 4.206395083,
+              "wall_s": 7.918584292
+            },
+            {
+              "allocator": null,
+              "command": "agent_b",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11533224240,
+                "peak_offset_s": 3.5156408749999954,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 2,
+              "state": "complete",
+              "ttft_s": 4.207250500000001,
+              "visible_s": 4.207262583,
+              "wall_s": 8.360827375000001
+            },
+            {
+              "allocator": null,
+              "command": "chat",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11642865968,
+                "peak_offset_s": 3.665260833000005,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 3,
+              "state": "complete",
+              "ttft_s": 4.203729500000001,
+              "visible_s": 4.2037418330000005,
+              "wall_s": 8.81998725
+            },
+            {
+              "allocator": null,
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2718108120,
+                "peak_offset_s": 1.3414543749999979,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 4,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3641567920000002
+            },
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 2705541592,
+                "peak_offset_s": 0.18189433299998825,
+                "samples": 2
+              },
+              "reused": null,
+              "sequence": 5,
+              "state": "deferred",
+              "ttft_s": null,
+              "visible_s": null,
+              "wall_s": 1.3619976660000002
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8661952520,
+                  "cache": 769667024
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8661952520,
+                  "cache": 769667024
+                },
+                "boundary_after": {
+                  "active": 10856097800,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10856097800,
+                  "cache": 1555214920
+                },
+                "boundary_released_bytes": 1555214920,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 41
+              },
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12584847832,
+                "peak_offset_s": 2.959353207999996,
+                "samples": 43
+              },
+              "reused": 16352,
+              "sequence": 6,
+              "state": "complete",
+              "ttft_s": 29.118919750000003,
+              "visible_s": 29.118931416000002,
+              "wall_s": 33.806555125
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12431428704,
+                "peak_offset_s": 3.2951213329999973,
+                "samples": 12
+              },
+              "reused": 30660,
+              "sequence": 7,
+              "state": "complete",
+              "ttft_s": 4.206697,
+              "visible_s": 4.206709833000001,
+              "wall_s": 8.849050833
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8543987720,
+                  "cache": 1666461648
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8543987720,
+                  "cache": 1666461648
+                },
+                "boundary_after": {
+                  "active": 10832504840,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10832504840,
+                  "cache": 2426057288
+                },
+                "boundary_released_bytes": 2426057288,
+                "cache_as_expected": true,
+                "matched": 14308,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 42
+              },
+              "command": "dropchat/edit_before",
+              "memory": {
+                "above_or_equal": 1,
+                "missed": 0,
+                "peak_bytes": 13267635296,
+                "peak_offset_s": 2.204557541999975,
+                "samples": 46
+              },
+              "reused": 14308,
+              "sequence": 8,
+              "state": "complete",
+              "ttft_s": 32.251651542000005,
+              "visible_s": 32.251663042000004,
+              "wall_s": 36.474357167
+            },
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12407966984,
+                "peak_offset_s": 3.353690042000011,
+                "samples": 11
+              },
+              "reused": 30660,
+              "sequence": 9,
+              "state": "complete",
+              "ttft_s": 4.206337292000001,
+              "visible_s": 4.206349917,
+              "wall_s": 8.381860292
+            },
+            {
+              "allocator": null,
+              "command": "reset/changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11517954304,
+                "peak_offset_s": 2.039088917000015,
+                "samples": 68
+              },
+              "reused": 0,
+              "sequence": 10,
+              "state": "complete",
+              "ttft_s": 49.660347584,
+              "visible_s": 49.66035912500001,
+              "wall_s": 53.36345225
+            }
+          ],
+          "sampled_below_12_gib": false,
+          "sampled_peak_bytes": 13267635296,
+          "samples": 294,
+          "swapouts": 0,
+          "wall_s": 231.43214988708496
+        }
+      ]
+    },
+    "controls": {
+      "active_cache_checks": 4,
+      "deferred": 0,
+      "elapsed_s": 209.07921450100002,
+      "matched_ids": 256,
+      "mode": "baseline",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": true,
+        "sampled_peak_bytes": 11540333600,
+        "samples": 265
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "baseline"
+          ],
+          "elapsed_s": 52.738017792,
+          "longest_sample_gap_s": 0.7934780000000003,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11540333600,
+                "peak_offset_s": 47.85603275,
+                "samples": 67
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.783986417,
+              "visible_s": 48.784050667,
+              "wall_s": 52.014786792
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11540333600,
+          "samples": 67,
+          "swapouts": 0,
+          "wall_s": 52.73818016052246
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "agent_a"
+          ],
+          "elapsed_s": 52.346006417000005,
+          "longest_sample_gap_s": 0.7938899999999975,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "agent_a",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11479434224,
+                "peak_offset_s": 48.334182791,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.871917166,
+              "visible_s": 48.871972875000004,
+              "wall_s": 52.099171750000004
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11479434224,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 52.34616684913635
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "agent_b"
+          ],
+          "elapsed_s": 51.989029292000005,
+          "longest_sample_gap_s": 0.7934509999999992,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "agent_b",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11487806544,
+                "peak_offset_s": 47.606847667,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.528857917,
+              "visible_s": 48.528920209000006,
+              "wall_s": 51.772168584000006
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11487806544,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 51.98918890953064
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "chat"
+          ],
+          "elapsed_s": 52.006161000000006,
+          "longest_sample_gap_s": 0.7887260000000005,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "chat",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11480433696,
+                "peak_offset_s": 47.559318665999996,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.549386583,
+              "visible_s": 48.549444166,
+              "wall_s": 51.7747875
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11480433696,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 52.006319761276245
+        }
+      ]
+    },
+    "edits": {
+      "active_cache_checks": 9,
+      "deferred": 0,
+      "elapsed_s": 411.39032875000004,
+      "matched_ids": 576,
+      "mode": "baseline",
+      "phase_memory": {
+        "missed_polls": 0,
+        "missing_memory": [],
+        "other_missed_polls": 0,
+        "possible_exit_polls": 0,
+        "sampled_below_12_gib": false,
+        "sampled_peak_bytes": 13871091144,
+        "samples": 522
+      },
+      "processes": [
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "edit_before"
+          ],
+          "elapsed_s": 52.043403542,
+          "longest_sample_gap_s": 0.7923789999999986,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11480384544,
+                "peak_offset_s": 47.542734708,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.55843325,
+              "visible_s": 48.558483416,
+              "wall_s": 51.796278458
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11480384544,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 52.043588161468506
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "edit_at"
+          ],
+          "elapsed_s": 51.975837417,
+          "longest_sample_gap_s": 0.7944690000000065,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11487822808,
+                "peak_offset_s": 47.587741541999996,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.517889834,
+              "visible_s": 48.517945167,
+              "wall_s": 51.747545667000004
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11487822808,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 51.97600293159485
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "edit_after"
+          ],
+          "elapsed_s": 51.997753583000005,
+          "longest_sample_gap_s": 0.795966,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "edit_after",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11488887816,
+                "peak_offset_s": 47.591114375,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.530161875000005,
+              "visible_s": 48.530219916,
+              "wall_s": 51.758981750000004
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11488887816,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 51.99792003631592
+        },
+        {
+          "at_or_above_limit": 0,
+          "command": [
+            "fresh",
+            "changed_width"
+          ],
+          "elapsed_s": 52.126392833000004,
+          "longest_sample_gap_s": 0.7901769999999999,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 11524523016,
+                "peak_offset_s": 48.337557833000005,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.660109500000004,
+              "visible_s": 48.660173958,
+              "wall_s": 51.913016458
+            }
+          ],
+          "sampled_below_12_gib": true,
+          "sampled_peak_bytes": 11524523016,
+          "samples": 66,
+          "swapouts": 0,
+          "wall_s": 52.12655997276306
+        },
+        {
+          "at_or_above_limit": 54,
+          "command": [
+            "shared",
+            "baseline",
+            "edit_before",
+            "edit_at",
+            "edit_after",
+            "changed_width"
+          ],
+          "elapsed_s": 203.246941375,
+          "longest_sample_gap_s": 0.7992959999999982,
+          "missed_polls": 0,
+          "other_missed_polls": 0,
+          "possible_exit_polls": 0,
+          "power": "AC Power",
+          "requests": [
+            {
+              "allocator": null,
+              "command": "baseline",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 10984228808,
+                "peak_offset_s": 48.411034583,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 0,
+              "state": "complete",
+              "ttft_s": 48.889674375000006,
+              "visible_s": 48.889738042000005,
+              "wall_s": 52.149641958000004
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 8426022920,
+                  "cache": 782249936
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 8426022920,
+                  "cache": 782249936
+                },
+                "boundary_after": {
+                  "active": 10714540040,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 10714540040,
+                  "cache": 1533719112
+                },
+                "boundary_released_bytes": 1533719112,
+                "cache_as_expected": true,
+                "matched": 14308,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 41
+              },
+              "command": "edit_before",
+              "memory": {
+                "above_or_equal": 0,
+                "missed": 0,
+                "peak_bytes": 12355258528,
+                "peak_offset_s": 2.548636665999993,
+                "samples": 45
+              },
+              "reused": 14308,
+              "sequence": 1,
+              "state": "complete",
+              "ttft_s": 31.506820041,
+              "visible_s": 31.506832583,
+              "wall_s": 34.795892916
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 9180997640,
+                  "cache": 887566288
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 9180997640,
+                  "cache": 887566288
+                },
+                "boundary_after": {
+                  "active": 11375142920,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 11375142920,
+                  "cache": 1672852040
+                },
+                "boundary_released_bytes": 1672852040,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 0
+              },
+              "command": "edit_at",
+              "memory": {
+                "above_or_equal": 2,
+                "missed": 0,
+                "peak_bytes": 13269879712,
+                "peak_offset_s": 3.132414416000003,
+                "samples": 40
+              },
+              "reused": 16352,
+              "sequence": 2,
+              "state": "complete",
+              "ttft_s": 28.694176166000002,
+              "visible_s": 28.694188916,
+              "wall_s": 31.99567675
+            },
+            {
+              "allocator": {
+                "active_stable": true,
+                "after": {
+                  "active": 9086625800,
+                  "cache": 1697034192
+                },
+                "authorized": 30660,
+                "before": {
+                  "active": 9086625800,
+                  "cache": 1697034192
+                },
+                "boundary_after": {
+                  "active": 11280771080,
+                  "cache": 0
+                },
+                "boundary_before": {
+                  "active": 11280771080,
+                  "cache": 2465280584
+                },
+                "boundary_released_bytes": 2465280584,
+                "cache_as_expected": true,
+                "matched": 16352,
+                "mode": "baseline",
+                "prompt_count": 32704,
+                "released_bytes": 0,
+                "schema": 1,
+                "window_ns": 42
+              },
+              "command": "edit_after",
+              "memory": {
+                "above_or_equal": 2,
+                "missed": 0,
+                "peak_bytes": 13871091144,
+                "peak_offset_s": 2.6838829160000017,
+                "samples": 41
+              },
+              "reused": 16352,
+              "sequence": 3,
+              "state": "complete",
+              "ttft_s": 28.674754208000003,
+              "visible_s": 28.674766541,
+              "wall_s": 31.963842958
+            },
+            {
+              "allocator": null,
+              "command": "changed_width",
+              "memory": {
+                "above_or_equal": 50,
+                "missed": 0,
+                "peak_bytes": 13209259464,
+                "peak_offset_s": 1.4426816659999986,
+                "samples": 66
+              },
+              "reused": 0,
+              "sequence": 4,
+              "state": "complete",
+              "ttft_s": 48.846978166,
+              "visible_s": 48.846989416,
+              "wall_s": 52.079771458
+            }
+          ],
+          "sampled_below_12_gib": false,
+          "sampled_peak_bytes": 13871091144,
+          "samples": 258,
+          "swapouts": 0,
+          "wall_s": 203.24758672714233
+        }
+      ]
+    }
+  },
+  "schema": 1,
+  "scope": "Serial audited commands with historical and fresh controls. Sampling can miss peaks. The pre-tail and first-boundary MLX counters are sequential reads, not process residency. Audit work and explicit releases are included. No throughput or release claim.",
+  "trial_qualified": true
+}

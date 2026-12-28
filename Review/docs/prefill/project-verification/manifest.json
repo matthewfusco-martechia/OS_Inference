@@ -1,0 +1,680 @@
+{
+  "schema": 1,
+  "profile_sha256": {
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268"
+  },
+  "cache_bits": 4,
+  "row_bytes": 46080,
+  "prefill_step": 2048,
+  "generation_limit": 64,
+  "cases": [
+    {
+      "name": "baseline",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/baseline.json",
+      "sha256": "05cc02989f4260066170adb39bb6a392f93e4ca114257f19cb8d2f5f3baddb77",
+      "width": 2048,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 6144,
+      "common_tokens": 8192,
+      "expected_reuse": 6144,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "agent_a",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/agent_a.json",
+      "sha256": "616d68883c41c9c02a3a6a9b219d30356ef0fd8638a071d8613277ac9539e1d9",
+      "width": 2048,
+      "project": "orchard",
+      "session": "agent_a",
+      "project_tokens": 6144,
+      "common_tokens": 6144,
+      "expected_reuse": 6144,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "839527"
+      ]
+    },
+    {
+      "name": "agent_b",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/agent_b.json",
+      "sha256": "9f8555d701b186d4a60beb63b738d359438fd9f49b9319bf8b208df098452a43",
+      "width": 2048,
+      "project": "orchard",
+      "session": "agent_b",
+      "project_tokens": 6144,
+      "common_tokens": 6144,
+      "expected_reuse": 6144,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "275943"
+      ]
+    },
+    {
+      "name": "chat",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/chat.json",
+      "sha256": "c2db9f1b7ed0fac2ce5acdc83f6f1b70fff111b8e49817f36bf741b8e105420e",
+      "width": 2048,
+      "project": "orchard",
+      "session": "chat",
+      "project_tokens": 6144,
+      "common_tokens": 6144,
+      "expected_reuse": 6144,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "461857"
+      ]
+    },
+    {
+      "name": "edit_before",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/edit_before.json",
+      "sha256": "0c11e1e6d5f8d117c0ba654a2d2a88d6d820471991a9fd3e9da81e920c4c5bc2",
+      "width": 2048,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 6144,
+      "common_tokens": 4095,
+      "expected_reuse": 2048,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "187216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "edit_at",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/edit_at.json",
+      "sha256": "0e9250931b8bd7262464bd0f50571ac5cd9f284b126bf48909a1cb961610c3de",
+      "width": 2048,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 6144,
+      "common_tokens": 4096,
+      "expected_reuse": 4096,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "417216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "edit_after",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/edit_after.json",
+      "sha256": "4ca20229db8bb38685fca900a1ce4b1fe2e774a79bf46e52f9c5d6b737076433",
+      "width": 2048,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 6144,
+      "common_tokens": 4097,
+      "expected_reuse": 4096,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "481216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "changed_width",
+      "size": 8192,
+      "length": 8224,
+      "path": "8192/changed_width.json",
+      "sha256": "98bf35911b82ffda37245d92ab26bcdce486b6f351f5cb4aedca51a884543b04",
+      "width": 1645,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 6144,
+      "common_tokens": 8136,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8175
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "unrelated",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/unrelated.json",
+      "sha256": "527bbdfa62c092a57c5f6cfbc7e640ce812338f93b1161eab3865c38666ef7bc",
+      "width": 2048,
+      "project": "willow",
+      "session": "visitor",
+      "project_tokens": 0,
+      "common_tokens": 5,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "521379",
+        "746815",
+        "396218",
+        "734961"
+      ]
+    },
+    {
+      "name": "foreign_scope",
+      "size": 8192,
+      "length": 8192,
+      "path": "8192/foreign_scope.json",
+      "sha256": "05cc02989f4260066170adb39bb6a392f93e4ca114257f19cb8d2f5f3baddb77",
+      "width": 2048,
+      "project": "willow",
+      "session": "owner",
+      "project_tokens": 0,
+      "common_tokens": 8192,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        614,
+        4095,
+        5836,
+        8143
+      ],
+      "expected": [
+        "215783",
+        "487216",
+        "963572",
+        "618452"
+      ]
+    },
+    {
+      "name": "chat_short",
+      "size": 8192,
+      "length": 128,
+      "path": "8192/chat_short.json",
+      "sha256": "e6c2e52e4087adeb7958facdee770381b7f351c6873730ad277c7ecfca44d97a",
+      "width": 127,
+      "project": "willow",
+      "session": "chat",
+      "project_tokens": 0,
+      "common_tokens": 3,
+      "expected_reuse": 0,
+      "field_names": [
+        "private"
+      ],
+      "fact_offsets": [
+        105
+      ],
+      "expected": [
+        "461857"
+      ]
+    },
+    {
+      "name": "baseline",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/baseline.json",
+      "sha256": "7cc157613709007b0c0d91db98203bc9ae09d4c9abc50eebe0f3acfd5ec6ad00",
+      "width": 2044,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 30660,
+      "common_tokens": 32704,
+      "expected_reuse": 30660,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "agent_a",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/agent_a.json",
+      "sha256": "52558da3ef355969ae5cbf86b9425cb0d6677e839a7cc6b01dd4362805ac1e23",
+      "width": 2044,
+      "project": "orchard",
+      "session": "agent_a",
+      "project_tokens": 30660,
+      "common_tokens": 30660,
+      "expected_reuse": 30660,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "839527"
+      ]
+    },
+    {
+      "name": "agent_b",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/agent_b.json",
+      "sha256": "541d71c0db95154ad460e0c92db3fea2292990133c277c617d750829e731a3b7",
+      "width": 2044,
+      "project": "orchard",
+      "session": "agent_b",
+      "project_tokens": 30660,
+      "common_tokens": 30660,
+      "expected_reuse": 30660,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "275943"
+      ]
+    },
+    {
+      "name": "chat",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/chat.json",
+      "sha256": "5d5f8b004688db62f2d94f61cdefe2ece88b6c0dada3a72519e6c03425ec31c0",
+      "width": 2044,
+      "project": "orchard",
+      "session": "chat",
+      "project_tokens": 30660,
+      "common_tokens": 30660,
+      "expected_reuse": 30660,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "461857"
+      ]
+    },
+    {
+      "name": "edit_before",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/edit_before.json",
+      "sha256": "e0a4798f7e6c6cc4a9e5fe5b95b98d2940f604226648cb58b53e4263da4d98bb",
+      "width": 2044,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 30660,
+      "common_tokens": 16351,
+      "expected_reuse": 14308,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "194512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "edit_at",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/edit_at.json",
+      "sha256": "c4ca0716cf6150969001778aa659f2fa8b3f568a05c900ad7208a2ac4471e885",
+      "width": 2044,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 30660,
+      "common_tokens": 16352,
+      "expected_reuse": 16352,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "614512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "edit_after",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/edit_after.json",
+      "sha256": "6a8c98f1b35d52b0942bb78eae3b0ab3b436b47f9029437f1b034cfd43e9c265",
+      "width": 2044,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 30660,
+      "common_tokens": 16353,
+      "expected_reuse": 16352,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "691512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "changed_width",
+      "size": 32704,
+      "length": 32736,
+      "path": "32704/changed_width.json",
+      "sha256": "b26ea5104369108fcf682f3d1193245b34135ed890e3ed2ac9d3a1ed1eded9e5",
+      "width": 2046,
+      "project": "orchard",
+      "session": "owner",
+      "project_tokens": 30660,
+      "common_tokens": 32648,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32687
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "unrelated",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/unrelated.json",
+      "sha256": "cc6377ea4957901c58031473e60f1d6a069ac2b539ee519f37b4a2a60fb55980",
+      "width": 2044,
+      "project": "willow",
+      "session": "visitor",
+      "project_tokens": 0,
+      "common_tokens": 5,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "521379",
+        "746815",
+        "396218",
+        "734961"
+      ]
+    },
+    {
+      "name": "foreign_scope",
+      "size": 32704,
+      "length": 32704,
+      "path": "32704/foreign_scope.json",
+      "sha256": "7cc157613709007b0c0d91db98203bc9ae09d4c9abc50eebe0f3acfd5ec6ad00",
+      "width": 2044,
+      "project": "willow",
+      "session": "owner",
+      "project_tokens": 0,
+      "common_tokens": 32704,
+      "expected_reuse": 0,
+      "field_names": [
+        "early",
+        "middle",
+        "late",
+        "private"
+      ],
+      "fact_offsets": [
+        3066,
+        16351,
+        29127,
+        32655
+      ],
+      "expected": [
+        "372841",
+        "694512",
+        "852376",
+        "618452"
+      ]
+    },
+    {
+      "name": "chat_short",
+      "size": 32704,
+      "length": 160,
+      "path": "32704/chat_short.json",
+      "sha256": "94031ac13a24bbea0fc7181a480e6f104f2b566f7ea6f4f5ef8bae54bc392391",
+      "width": 159,
+      "project": "willow",
+      "session": "chat",
+      "project_tokens": 0,
+      "common_tokens": 3,
+      "expected_reuse": 0,
+      "field_names": [
+        "private"
+      ],
+      "fact_offsets": [
+        137
+      ],
+      "expected": [
+        "461857"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,514 @@
+diff --git a/Research/ProjectSession/InteractiveContract.swift b/Research/ProjectSession/InteractiveContract.swift
+index d360ae97ab66b46ba7e890b20876fb10285448c0..b3cc1c27157a40ecb5b1b6c18dd952d8d0502c7e 100644
+--- a/Research/ProjectSession/InteractiveContract.swift
++++ b/Research/ProjectSession/InteractiveContract.swift
+@@ -12,6 +12,9 @@ private final class InteractiveRun {
+     let grants: [LiveGrant]
+     let cases: [Fixture]
+     let windows: [InteractiveWindow]
++    #if OS_PROJECT_HANDOFF
++    var handoff = false
++    #endif
+     private var jobs = [Int: LiveJob]()
+     private var passes = [Int: LivePass]()
+     private var enqueued = [Int: UInt64]()
+@@ -51,7 +54,7 @@ private final class InteractiveRun {
+                                 stops: InteractiveProducer.stops)
+         guard inbox.attach(windows[slot], to: job) else { throw LiveError.boundary }
+         #if OS_PROJECT_HANDOFF
+-        if slot == 0, ProcessInfo.processInfo.environment["OS_PROJECT_HANDOFF"] == "1" {
++        if slot == 0 && handoff {
+             guard inbox.handOffAfter(job, to: grants[1], from: grants[2]) else {
+                 inbox.cancel(job)
+                 throw LiveError.boundary
+@@ -81,20 +84,26 @@ private final class InteractiveRun {
+         let job = inbox.prepare(grant, ids, limit: 64, share: false, stops: stops)
+         let replied = now()
+         guard let receipt = inbox.receipt(job) else { throw LiveError.boundary }
++        try runDirect(job)
++        return InteractiveReply(receipt: receipt, submitted: submitted, replied: replied, separate: false)
++    }
++
++    private func runDirect(_ job: LiveJob) throws {
++        guard jobs[2] == nil, passes[2] == nil else {
++            inbox.cancel(job)
++            throw LiveError.boundary
++        }
+         jobs[2] = job
+         passes[2] = try reader.runLive(scope: scope, job: job) { [unowned self] job, event in
+             try self.observe(job, event)
+         }
+-        return InteractiveReply(receipt: receipt, submitted: submitted, replied: replied, separate: false)
++        guard passes[2]?.results[2] != nil else { throw LiveError.boundary }
+     }
+ 
+     private func deferred(_ answer: InteractiveReply) throws -> Bool {
+         guard answer.separate, let original = inbox.identify(answer.receipt),
+               let state = inbox.snapshot(original) else { throw LiveError.unbound }
+         if state.status == .served { return false }
+-        #if OS_PROJECT_HANDOFF
+-        if state.status == .queued && inbox.queuedBetweenAgents(original) { return false }
+-        #endif
+         guard state.status == .deferred, state.begin == nil, state.finished != nil,
+               state.ids.isEmpty, passes[2] == nil else { throw LiveError.boundary }
+         return true
+@@ -119,6 +128,23 @@ private final class InteractiveRun {
+ 
+     private func serve(_ producer: InteractiveProducer) throws -> (InteractiveReply, String) {
+         try agent(0)
++        #if OS_PROJECT_HANDOFF
++        if handoff {
++            // The live transfer handles the entire gap. Sampling the producer
++            // before B cannot establish that direct work actually ran.
++            try agent(1)
++            guard let answer = producer.take(wait: true), answer.separate,
++                  let last = jobs[1] else { throw LiveError.boundary }
++            switch inbox.resolve(answer.receipt, after: last, foreground: grants[2]) {
++            case .delivered(let original): return try delivered(answer, original)
++            case .direct(let authorized):
++                try runDirect(authorized)
++                return (answer, "after_b")
++            case .refused(let reason):
++                throw EngineError("Incomplete handoff foreground (\(reason.rawValue))")
++            }
++        }
++        #endif
+         let early = producer.take(wait: false)
+         if let early, try deferred(early) { try direct() }
+         try agent(1)
+@@ -130,9 +156,14 @@ private final class InteractiveRun {
+             return (answer, "after_b")
+         }
+         guard answer.separate, answer.receipt.status == .served,
+-              let original = inbox.identify(answer.receipt), let host = passes[2] else {
++              let original = inbox.identify(answer.receipt) else {
+             throw LiveError.boundary
+         }
++        return try delivered(answer, original)
++    }
++
++    private func delivered(_ answer: InteractiveReply, _ original: LiveJob) throws -> (InteractiveReply, String) {
++        guard let host = passes[2] else { throw LiveError.boundary }
+         jobs[2] = original
+         if host === passes[0] { return (answer, "agent_a") }
+         guard host === passes[1] else { throw LiveError.boundary }
+@@ -205,6 +236,9 @@ private final class InteractiveRun {
+ 
+ func interactiveContract(manifest: String, profile: String, emit: (Evidence) throws -> Void) async throws {
+     let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
++    #if OS_PROJECT_HANDOFF
++    guard ["0", "1"].contains(env["OS_PROJECT_HANDOFF"] ?? "0") else { throw LiveError.boundary }
++    #endif
+     let ack = env["OS_PROJECT_COMBINED_ACK"]
+     guard env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1", let model = env["OSCILLA_MODEL_DIR"],
+           env["OS_RESEARCH_ARCHIVE"] == nil, env["OS_PROBE_TIMING_ONLY"] == nil, ack == nil || ack == "1",
+@@ -233,10 +267,12 @@ func interactiveContract(manifest: String, profile: String, emit: (Evidence) thr
+         return grant
+     }
+     let trial = InteractiveRun(reader, scope, inbox, grants, cases, mode, value)
++    #if OS_PROJECT_HANDOFF
++    trial.handoff = env["OS_PROJECT_HANDOFF"] == "1"
++    #endif
+     let result = try trial.run(label: args[4], n: n)
+     #if OS_PROJECT_HANDOFF
+-    guard ["0", "1"].contains(env["OS_PROJECT_HANDOFF"] ?? "0") else { throw LiveError.boundary }
+-    if env["OS_PROJECT_HANDOFF"] == "1" {
++    if trial.handoff {
+         guard inbox.idle else { throw LiveError.boundary }
+         var extended = result
+         extended["between"] = inbox.handoffProof as Any
+diff --git a/Research/ProjectSession/LiveInbox.swift b/Research/ProjectSession/LiveInbox.swift
+index 11515678900eb172177f02380630831ac9201cd6..068ed7b7a88c4e2d8ed182738e5e3365453f7a5c 100644
+--- a/Research/ProjectSession/LiveInbox.swift
++++ b/Research/ProjectSession/LiveInbox.swift
+@@ -62,6 +62,12 @@ final class LiveJob: @unchecked Sendable {
+     #if OS_PROJECT_INTERACTIVE
+     fileprivate var window: InteractiveWindow?
+     #endif
++    #if OS_PROJECT_HANDOFF
++    fileprivate var emptyDrain: UInt64?
++    fileprivate weak var lateGrant: LiveGrant?
++    fileprivate weak var rejectedAfter: LiveJob?
++    fileprivate var transfer: [String: UInt64]?
++    #endif
+ 
+     fileprivate init(_ key: LiveKey, _ grant: LiveGrant, _ ids: [UInt32],
+                      _ limit: Int, _ cap: Int, _ stops: Set<UInt32>) {
+@@ -108,6 +114,7 @@ final class LiveInbox: @unchecked Sendable {
+     }
+     private var handoff: Handoff?
+     private var transferred: [String: UInt64]?
++    private weak var lateHost: LiveJob?
+ 
+     func handOffAfter(_ first: LiveJob, to next: LiveGrant, from sender: LiveGrant) -> Bool {
+         lock.withLock {
+@@ -130,6 +137,43 @@ final class LiveInbox: @unchecked Sendable {
+     func queuedBetweenAgents(_ item: LiveJob) -> Bool {
+         lock.withLock { handoff?.pending === item && item.state == .queued && valid(item.grant) }
+     }
++
++    enum Resolution {
++        case delivered(LiveJob)
++        case direct(LiveJob)
++        case refused(LiveStatus)
++    }
++
++    // Decide only after the two-turn lane returns. A deferral alone is
++    // insufficient: it could be abandonment of previously accepted work.
++    // Bind the one fresh direct attempt to the original grant and payload.
++    func resolve(_ receipt: LiveReceipt, after last: LiveJob, foreground: LiveGrant) -> Resolution {
++        lock.withLock {
++            let item = receipt.job
++            guard receipt.inbox === self, item.key === key, item.grant === foreground,
++                  foreground.slot == 2, valid(foreground) else { return .refused(.denied) }
++            guard last.key === key, last.slot == 1, last.state == .served,
++                  outer == nil, child == nil, waiting == nil, handoff == nil, !accepting
++            else { return .refused(.failed) }
++            switch item.state {
++            case .served:
++                guard item.transfer == transferred else { return .refused(.failed) }
++                return .delivered(item)
++            case .deferred:
++                guard item.rejectedAfter === last, lateHost === last, last.lateGrant === foreground,
++                      valid(last.grant),
++                      item.begin == nil, item.finished != nil,
++                      item.ids.isEmpty, let boundary = last.emptyDrain, item.received >= boundary,
++                      item.transfer == nil, transferred == nil else { return .refused(.deferred) }
++                lateHost = nil
++                let direct = LiveJob(key, foreground, item.prompt, item.limit, 0, item.stops)
++                outer = direct
++                return .direct(direct)
++            case .denied, .failed, .cancelled: return .refused(item.state)
++            case .queued, .running: return .refused(.failed)
++            }
++        }
++    }
+     #endif
+     private var nextLayer = 1, nextEnd = 0, width = 0
+     #if OS_PROJECT_DYNAMIC
+@@ -179,6 +223,7 @@ final class LiveInbox: @unchecked Sendable {
+         job.finished = DispatchTime.now().uptimeNanoseconds
+         if waiting === job { waiting = nil }
+         #if OS_PROJECT_HANDOFF
++        if status == .served, let proof = job.transfer { transferred = proof }
+         if let hold = handoff {
+             if hold.pending === job { handoff = nil }
+             if outer === job && (status != .served || hold.first !== job || hold.start == nil) {
+@@ -250,6 +295,7 @@ final class LiveInbox: @unchecked Sendable {
+             else if outer != nil { finish(job, .deferred) }
+             else {
+                 #if OS_PROJECT_HANDOFF
++                lateHost = nil
+                 if let hold = handoff, hold.next !== grant { discardHandoff() }
+                 #endif
+                 outer = job
+@@ -276,6 +322,9 @@ final class LiveInbox: @unchecked Sendable {
+                     hold.pending = job
+                     return job
+                 }
++                if !accepting, waiting == nil, child == nil, handoff == nil {
++                    job.rejectedAfter = lateHost
++                }
+                 #endif
+                 finish(job, .deferred)
+             }
+@@ -363,11 +412,15 @@ final class LiveInbox: @unchecked Sendable {
+             #endif
+             #if OS_PROJECT_HANDOFF
+             if let hold = handoff, hold.next === job.grant {
++                if hold.pending == nil, hold.start != nil, hold.first.state == .served,
++                   valid(hold.first.grant), valid(hold.sender) {
++                    job.lateGrant = hold.sender
++                }
+                 if let item = hold.pending, let start = hold.start, hold.first.state == .served,
+                    valid(hold.first.grant), valid(item.grant), item.grant === hold.sender,
+                    item.state == .queued, waiting == nil, child == nil {
+-                    transferred = ["start_ns": start, "received_ns": item.received,
+-                                   "admitted_ns": DispatchTime.now().uptimeNanoseconds]
++                    item.transfer = ["start_ns": start, "received_ns": item.received,
++                                     "admitted_ns": DispatchTime.now().uptimeNanoseconds]
+                     waiting = item
+                     hold.pending = nil
+                 }
+@@ -429,8 +482,12 @@ final class LiveInbox: @unchecked Sendable {
+             let time = DispatchTime.now().uptimeNanoseconds
+             let event = LivePoll(rows: rows, layer: layer, time: time)
+             #if OS_PROJECT_HANDOFF
+-            if layer == 0, waiting == nil, let hold = handoff, hold.first === job,
+-               valid(hold.next), valid(hold.sender) { hold.start = time }
++            if layer == 0, waiting == nil {
++                job.emptyDrain = time
++                if job.slot == 1, job.lateGrant != nil { lateHost = job }
++                if let hold = handoff, hold.first === job,
++                   valid(hold.next), valid(hold.sender) { hold.start = time }
++            }
+             #endif
+             guard let item = waiting else { return (event, nil) }
+             waiting = nil
+diff --git a/tests/project/Handoff.md b/tests/project/Handoff.md
+index b70f511a7c7b81f7bcb2519717f50f709fb42b93..132ae22391f0873cb292ece5d3dd457d322e8be0 100644
+--- a/tests/project/Handoff.md
++++ b/tests/project/Handoff.md
+@@ -4,7 +4,9 @@ The 32K asynchronous pilot traced a foreground request submitted after the last
+ 
+ The lane owner names three live grants and the exact A job. The offer opens only at A’s last empty post-drain poll. It closes on cancellation, denial, publication failure, grant revocation, owner abort or B’s admission. No state from either agent can be read by the sender. There is no timer, spin loop, extra thread join during service or arbitrary delay. A queued ticket carries no inference state. Only successful B admission transfers it to the active queue. A successful transfer requires the original receipt to be served at B’s first layer. Normal submissions after B opens use its existing polling path.
+ 
+-The change is limited to an authorized two-turn host with one chat ticket. If B is denied or the owner abandons the transition, an authorized, unclaimed ticket becomes deferred. A revoked ticket is denied. Neither event implies a successful answer. Product integration must choose and report a new direct dispatch for a deferred ticket or settle the outer request as incomplete. There is no automatic retry of cancelled, failed or already accepted work.
++The change is limited to an authorized two-turn host with one chat ticket. In the enabled route the host reads the producer response after B. An early observation that a ticket was queued gives no authority to retry it. If B is denied or the owner abandons the transition, an authorized, unclaimed ticket becomes deferred. A revoked ticket is denied. Cancellation, denial, abandoned handoff and consumer failure leave the command incomplete. The host reports failure and issues no success trace.
++
++Only a submission rejected outside the window after that exact B job's final empty poll may receive one fresh direct dispatch. Under the inbox lock the host checks the original grant, requires no prior claim or delivered IDs and consumes the opportunity. It copies the original private prompt, stop IDs and limit. Normal authorization and KV admission still apply. Revoking the foreground grant after this decision but before dispatch prevents the job starting. No child is retried after a claim, including on memory refusal. A transfer proof becomes visible only when that child publishes.
+ 
+ ## Checks
+ 
+@@ -16,6 +18,9 @@ cat Research/ProjectSession/{LiveInbox,InteractiveProducer}.swift \
+     -DOS_PROJECT_LIVE -DOS_PROJECT_DYNAMIC -DOS_PROJECT_INTERACTIVE \
+     -DOS_PROJECT_RELIABLE -DOS_PROJECT_HANDOFF -
+ python3 -I -B -S tests/project/check_handoff_test.py
++python3 -I -B -S tests/project/check_interactive_test.py
+ ~~~
+ 
+-For the private device probe use the supervised local build command with arguments "$XCODE" handoff handoff. Run the [same interactive command](Interactive.md). Set OS_PROJECT_HANDOFF=1 only in the candidate. The control preserves the original output. The candidate adds the between field. A null value delegates to the original checker. A transfer records the last empty poll, the original receipt and the handoff following admission, all on the monotonic clock. Replay with check_handoff.py and the same independent natural stop records. Failed handoffs and late requests remain in the data.
++The Swift tests use the actual inbox, producer and receipt resolver. They cover abandonment after observing an early queued receipt, cancellation and revocation racing B's admission, failures after pickup, stale and foreign grants, and single-use late fallback. The Python tests use invented clocks and payloads for both lengths, including a delayed direct chat that the original checker accepted despite its receipt falling inside the gap. They cannot establish native execution, actual latency, or device-level cancellation.
++
++For the private device probe use the supervised local build command with arguments "$XCODE" handoff handoff. Run the [same interactive command](Interactive.md). Set OS_PROJECT_HANDOFF=1 only in the candidate. The control preserves the original output. The candidate adds the between field. For a successful two-turn run, any receipt from A's final empty poll up to but excluding B's opening must have a proof. Replay requires the original receipt, transfer after admission, and pickup at B's first layer. A null proof is valid only without a crossing. A successful direct fallback must originate at or after B's final empty poll. Use check_handoff.py's verify(row, refs, run) function with the independent natural stop records. Retain all failed attempts separately from verified completions.
+diff --git a/tests/project/HandoffTests.swift b/tests/project/HandoffTests.swift
+index 1c11d12055e4f3168e7656b813097dd007bbab08..924350ecf2848763bd673dc31fec6ea8bac065c4 100644
+--- a/tests/project/HandoffTests.swift
++++ b/tests/project/HandoffTests.swift
+@@ -51,6 +51,15 @@ private struct Lane {
+         precondition(box.idle && box.snapshot(first)?.ids == [4] && box.snapshot(j)?.ids == [6])
+         return c
+     }
++    func emptyB(_ j: LiveJob) throws {
++        let (_, first) = try box.poll(j, rows: 1, layer: 40)
++        precondition(first == nil && box.deliver(j, 6) == 1)
++        let (_, last) = try box.poll(j, rows: 1, layer: 0)
++        precondition(last == nil)
++        try box.publish(j) {}
++        box.release(j, fallback: .failed)
++        precondition(box.idle)
++    }
+ }
+ 
+ private func phases() throws {
+@@ -71,11 +80,20 @@ private func phases() throws {
+         let claimed = try r.finish(b)
+         precondition(r.box.identify(ticket!) === claimed && ticket!.delivered == [8])
+         precondition((r.box.handoffProof == nil) == (phase == 3))
++        guard case .delivered(let job) = r.box.resolve(ticket!, after: b, foreground: r.chat) else {
++            fatalError("Lost original receipt")
++        }
++        precondition(job === claimed)
+         precondition(!ticket!.cancel())
+     }
+     let ordinary = try Lane(enabled: false)
+     try ordinary.settleA()
+     precondition(ordinary.sender.submit([5], limit: 1).status == .deferred && ordinary.box.idle)
++    let b = ordinary.startB()
++    try ordinary.open(b)
++    try ordinary.emptyB(b)
++    let late = ordinary.sender.submit([5], limit: 1)
++    refused(ordinary.box.resolve(late, after: b, foreground: ordinary.chat), .deferred)
+ }
+ 
+ private func earlyExits() throws {
+@@ -130,7 +148,137 @@ private func races() throws {
+     }
+ }
+ 
++private func refused(_ decision: LiveInbox.Resolution, _ expected: LiveStatus) {
++    guard case .refused(let actual) = decision else { fatalError("Unexpected delivery or direct retry") }
++    precondition(actual == expected)
++}
++
++private func abandoned() throws {
++    for action in 0...4 {
++        let r = try Lane()
++        try r.settleA()
++        let ticket = r.sender.submit([8], limit: 1)
++        precondition(r.box.queuedBetweenAgents(r.box.identify(ticket)!))
++        switch action {
++        case 0: precondition(r.box.revoke(r.a)) // After an early producer observation.
++        case 1: r.box.abandonHandoff()
++        case 2: precondition(ticket.cancel())
++        case 3: precondition(r.box.revoke(r.chat))
++        default: precondition(ticket.failConsumer())
++        }
++        let b = r.startB()
++        try r.open(b)
++        try r.emptyB(b)
++        let states: [LiveStatus] = [.deferred, .deferred, .cancelled, .denied, .failed]
++        refused(r.box.resolve(ticket, after: b, foreground: r.chat), states[action])
++        precondition(ticket.status == states[action] && ticket.delivered.isEmpty)
++        precondition(r.box.idle && r.box.handoffProof == nil && r.box.snapshot(b)?.status == .served)
++    }
++}
++
++private func withdrawnAfterClaim() throws {
++    for action in 0...3 {
++        let r = try Lane()
++        try r.settleA()
++        let ticket = r.sender.submit([3], limit: 2)
++        let b = r.startB()
++        try r.open(b)
++        let (_, picked) = try r.box.poll(b, rows: 1, layer: 40)
++        let child = picked!
++        precondition(ticket.status == .running && r.box.handoffProof == nil)
++        if action != 0 { precondition(r.box.deliver(child, 7) == 1) }
++        switch action {
++        case 0: r.box.release(child, fallback: .deferred)
++        case 1: precondition(ticket.cancel())
++        case 2: precondition(r.box.revoke(r.chat))
++        default: precondition(ticket.failConsumer())
++        }
++        precondition(r.box.deliver(child, 9) == nil)
++        do {
++            try r.box.publish(child) { fatalError("Published abandoned child") }
++            fatalError("Accepted abandoned child")
++        } catch is CancellationError {}
++        r.box.release(child, fallback: .failed)
++        precondition(r.box.deliver(b, 6) == 1)
++        try r.box.publish(b) {}
++        r.box.release(b, fallback: .failed)
++        let states: [LiveStatus] = [.deferred, .cancelled, .denied, .failed]
++        refused(r.box.resolve(ticket, after: b, foreground: r.chat), states[action])
++        precondition(r.box.idle && r.box.handoffProof == nil && ticket.status == states[action])
++    }
++}
++
++private func lateAfterBoth() throws {
++    for action in 0...3 {
++        let r = try Lane()
++        try r.settleA()
++        let b = r.startB()
++        try r.open(b)
++        try r.emptyB(b)
++        let late = r.sender.submit([3, 4], limit: 3, stops: [8])
++        let duplicate = r.sender.submit([2], limit: 1)
++        precondition(late.status == .deferred && duplicate.status == .deferred)
++        if action == 0 {
++            precondition(r.box.revoke(r.chat))
++            let fresh = r.box.issue(scope: "s", principal: "user", slot: 2)!
++            refused(r.box.resolve(late, after: b, foreground: r.chat), .denied)
++            refused(r.box.resolve(late, after: b, foreground: fresh), .denied)
++            let replacement = r.box.sender(fresh)!.submit([8], limit: 1)
++            refused(r.box.resolve(replacement, after: b, foreground: fresh), .deferred)
++        } else if action == 1 {
++            let other = try Lane()
++            refused(r.box.resolve(other.sender.submit([1], limit: 1), after: b, foreground: r.chat), .denied)
++            refused(r.box.resolve(late, after: b, foreground: other.chat), .denied)
++            let next = r.startB()
++            try r.open(next)
++            try r.emptyB(next)
++            refused(r.box.resolve(late, after: next, foreground: r.chat), .deferred)
++            refused(r.box.resolve(late, after: b, foreground: r.chat), .deferred)
++        } else {
++            guard case .direct(let job) = r.box.resolve(late, after: b, foreground: r.chat) else {
++                fatalError("Eligible late request refused")
++            }
++            precondition(job !== r.box.identify(late) && job.slot == 2 && job.shareable == 0)
++            precondition(job.prompt == [3,4] && job.limit == 3 && job.stops == [8])
++            if action == 2 {
++                precondition(r.box.begin(job) && r.box.deliver(job, 8) == 1)
++                try r.box.publish(job) {}
++                r.box.release(job, fallback: .failed)
++                refused(r.box.resolve(late, after: b, foreground: r.chat), .deferred)
++                refused(r.box.resolve(duplicate, after: b, foreground: r.chat), .deferred)
++            } else {
++                precondition(r.box.revoke(r.chat) && !r.box.begin(job))
++                precondition(r.box.snapshot(job)?.status == .denied)
++                refused(r.box.resolve(late, after: b, foreground: r.chat), .denied)
++            }
++        }
++        precondition(r.box.idle && late.delivered.isEmpty)
++    }
++}
++
++private func withdrawalRaces() throws {
++    for i in 0..<200 {
++        let r = try Lane()
++        try r.settleA()
++        let ticket = r.sender.submit([5], limit: 1)
++        let b = r.startB(), box = r.box, grant = r.chat, group = DispatchGroup()
++        let cancel = i.isMultiple(of: 2)
++        DispatchQueue.global().async(group: group) {
++            precondition(cancel ? ticket.cancel() : box.revoke(grant))
++        }
++        try r.open(b)
++        precondition(group.wait(timeout: .now() + 2) == .success)
++        try r.emptyB(b)
++        refused(box.resolve(ticket, after: b, foreground: grant), cancel ? .cancelled : .denied)
++        precondition(box.idle && ticket.delivered.isEmpty && box.handoffProof == nil)
++    }
++}
++
+ try phases()
+ try earlyExits()
+ try races()
+-print("PASS four handoff phases, disabled path, nine early exits and 200 two-sender races")
++try abandoned()
++try withdrawnAfterClaim()
++try lateAfterBoth()
++try withdrawalRaces()
++print("PASS four phases, disabled path, nine exits, 13 transfer/refusal cases and 400 races")
+diff --git a/tests/project/check_handoff.py b/tests/project/check_handoff.py
+index bbe2ea3ea0f1821d4730c62d05e5169b5e3ea08d..cbe52cb03e52959ffde4633bf5115ae8529f9589 100644
+--- a/tests/project/check_handoff.py
++++ b/tests/project/check_handoff.py
+@@ -33,7 +33,23 @@ def verify(row,refs,run):
+     event = dict(row)
+     proof = event.pop("between")
+     if proof is None:
+-        return I["verify"](event,refs,run)
++        report = I["verify"](event,refs,run)
++        # A failed transfer must not be scored as ordinary deferred work.
++        # The enabled two-turn host serves gap arrivals on the original
++        # receipt. Direct fallback exists only after B's final empty poll.
++        if event["mode"] != "alone":
++            a,b = event["agent_a"],event["agent_b"]
++            last = a["polls"][-1]
++            present = event["received_ns"]
++            if event["route"] != "agent_a":
++                demand(last["layer"] == 0 and last["at_ns"] <= present,
++                       "missing A terminal opportunity")
++                demand(present >= b["opened_ns"],"missing receipt for gap arrival")
++            if event["disposition"] == "deferred":
++                final = b["polls"][-1]
++                demand(event["route"] == "after_b" and final["layer"] == 0 and present >= final["at_ns"],
++                       "unauthorized direct retry")
++        return report
+     keys(proof,"start_ns received_ns admitted_ns")
+     demand(event["route"]=="agent_b" and event["disposition"]=="served","incorrect handoff recipient")
+     a,b,c = (event[k] for k in ("agent_a","agent_b","chat"))
+diff --git a/tests/project/check_handoff_test.py b/tests/project/check_handoff_test.py
+index 36bd666db2f58b39f281389450d31627c52a4bb9..5dd91ef1260be5409c3d592b1e1574a9c44907e8 100644
+--- a/tests/project/check_handoff_test.py
++++ b/tests/project/check_handoff_test.py
+@@ -52,6 +52,27 @@ class Handoff(unittest.TestCase):
+                 r,refs = example(n,*case)
+                 self.assertEqual(M["I"]["verify"](r,refs,"p"),M["verify"](dict(r,between=None),refs,"p"))
+ 
++    def test_gap_cannot_disappear(self):
++        for n in (8192, 32704):
++            for route in ("before_b", "after_b"):
++                with self.subTest(n=n, route=route):
++                    # Keep the original delayed ticket clocks. The replacement
++                    # chat was dispatched separately on the other receipt.
++                    r, refs = example(n, route, "deferred", "missed")
++                    t = r["signal_ns"]
++                    r.update(submit_ns=t+1, received_ns=t+2, outcome_ns=t+3, reply_ns=t+4)
++                    r["chat"]["enqueued_ns"] = t+1
++                    self.assertLess(r["received_ns"], r["agent_b"]["opened_ns"])
++                    self.assertEqual(M["I"]["verify"](r, refs, "p")["phase"], "deferred")
++                    with self.assertRaises(ValueError):
++                        M["verify"](dict(r, between=None), refs, "p")
++            r, refs = example(n, "after_b", "deferred", "missed")
++            t = r["agent_b"]["opened_ns"]
++            r.update(submit_ns=t-1, received_ns=t, outcome_ns=t+1, reply_ns=t+2)
++            r["chat"]["enqueued_ns"] = t-1
++            with self.assertRaises(ValueError):
++                M["verify"](dict(r, between=None), refs, "p")
++
+ 
+ if __name__=="__main__":
+     unittest.main()

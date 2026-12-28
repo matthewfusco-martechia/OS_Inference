@@ -1,0 +1,449 @@
+{
+  "assumptions": "Scale profile intervals by clean/profile. Credit standalone packed fusion only on exclusive time in the conservative scenario. Optimistic arithmetic uses the square proxy medians on padded shapes with no exposed overhead, assigning all overlap to the FFN. No guaranteed savings or hardware peak inferred.",
+  "clocks": "Host submit, queue throttle and command clocks are distinct. A block envelope includes internal gaps. The host and GPU time origins differ.",
+  "decision": "No device trial for one 64-row owner streaming 272 hidden slices.",
+  "inputs_sha256": "76587f9c65037e020b114e19a5c17eb0d8428ab4253e88de09ca3d3dcaf61aae",
+  "lengths": {
+    "32704": {
+      "clean_ttft_s": 46.975356,
+      "measured_clocks": {
+        "activation": {
+          "command_exclusive_ns": 0,
+          "command_sum_ns": 0,
+          "command_union_ns": 0,
+          "commands": 0,
+          "host_open_wait_union_ns": 0,
+          "host_submit_union_ns": 0,
+          "overlap_other_ns": 0
+        },
+        "all": {
+          "command_exclusive_ns": 44792800220,
+          "command_sum_ns": 45811416598,
+          "command_union_ns": 44792800220,
+          "commands": 5577,
+          "host_open_wait_union_ns": 44353717854,
+          "host_submit_union_ns": 286888486,
+          "overlap_other_ns": 0
+        },
+        "down": {
+          "command_exclusive_ns": 7244980288,
+          "command_sum_ns": 7431495871,
+          "command_union_ns": 7431495871,
+          "commands": 624,
+          "host_open_wait_union_ns": 526954235,
+          "host_submit_union_ns": 23145950,
+          "overlap_other_ns": 186515583
+        },
+        "ffn": {
+          "block_union_ns_by_percentile": {
+            "10": 34317167,
+            "50": 36059417,
+            "90": 37070375
+          },
+          "command_exclusive_ns": 21822594783,
+          "command_sum_ns": 22372700450,
+          "command_union_ns": 22372700450,
+          "commands": 1248,
+          "gpu_envelope_union_ns": 22373123078,
+          "host_envelope_union_ns": 592206172,
+          "host_open_wait_union_ns": 3397173833,
+          "host_submit_union_ns": 56111196,
+          "overlap_other_ns": 550105667
+        },
+        "gate_up": {
+          "command_exclusive_ns": 14577614495,
+          "command_sum_ns": 14941204579,
+          "command_union_ns": 14941204579,
+          "commands": 624,
+          "host_open_wait_union_ns": 2870219598,
+          "host_submit_union_ns": 32965246,
+          "overlap_other_ns": 363590084
+        }
+      },
+      "modeled_channel_streaming": {
+        "activation_slice_bf16_bytes": 8192,
+        "all_partial_spills_bytes": 14157332766720,
+        "boundaries": 271,
+        "fp32_words_per_lane_128_threads": 2560,
+        "groups_per_chunk_if_one_owner": 32,
+        "min_retained_pct_to_break_even": 74.54422295346703,
+        "net_added_device_bytes_if_all_spilled": 10553473701888,
+        "private_fp32_bytes_per_64_rows": 1310720,
+        "removed_device_bytes": 3603859064832,
+        "two_owners_mac_multiplier": 1.6666666666666667
+      },
+      "modeled_control": {
+        "activated_tensor_read_bytes": 44404918272,
+        "activated_write_bytes": 44404918272,
+        "affine_mul_add_ops": 10678362439680,
+        "bf16_down_panel_load_bytes": 3559454146560,
+        "bf16_input_panel_load_bytes": 7118908293120,
+        "bf16_rhs_conversions": 5339181219840,
+        "bf16_rhs_scratch_load_bytes": 42713449758720,
+        "bf16_rhs_scratch_store_bytes": 10678362439680,
+        "blocks": 624,
+        "code_load_bytes": 2669590609920,
+        "decoded_coefficients": 5339181219840,
+        "dense_affine_groups": 2607022080,
+        "down_output_write_bytes": 13060270080,
+        "down_threadgroups": 1597440,
+        "exposed_tensor_writes_bytes": 57465188352,
+        "gate_up_intermediate_read_bytes": 0,
+        "gate_up_intermediate_write_bytes": 0,
+        "gate_up_threadgroups": 10862592,
+        "input_tensor_reads_bytes": 13060270080,
+        "issued_shape_mac_ops": 683415196139520,
+        "k64_steps": 1303511040,
+        "metadata_distinct_per_tile_bytes": 333698826240,
+        "metadata_lane_load_bytes": 667397652480,
+        "mma_16x32x16_calls": 41712353280,
+        "optional_final_prefetch_bytes": 102072582144,
+        "packed_rhs_once_bytes": 93852794880,
+        "packed_words": 667397652480,
+        "padded_rows": 1277952,
+        "raw_device_read_bytes": 14015350702080,
+        "rows": 1275417,
+        "swiglu_elements": 22246588416,
+        "threadgroup_barriers": 1315971072,
+        "useful_mac_ops": 682059544657920
+      },
+      "profile_ttft_s": 44.964903208,
+      "prompt_window_ns": 44964875083,
+      "route": "m5attnl",
+      "scenarios": {
+        "conservative_fusion_only": {
+          "estimated_ttft_s": 46.975356,
+          "saved_pct": 0.0,
+          "saved_s": 0.0
+        },
+        "historical_targets": {
+          "30pct": {
+            "required_ffn_speedup": 2.2067396559885553,
+            "required_padded_tops": 67.40891284879628,
+            "ttft_s": 34.193988850000004
+          },
+          "60pct": {
+            "required_ffn_speedup": null,
+            "required_padded_tops": null,
+            "ttft_s": 19.539422200000004
+          }
+        },
+        "hot_helper_sensitivity": {
+          "estimated_ttft_s": 49.62523364959583,
+          "saved_pct": -5.640995354236014,
+          "saved_s": -2.6498776495958287
+        },
+        "measured_command_useful_tops": 30.486241309234533,
+        "optimistic_ffn_proxy_s": 21.25992102,
+        "optimistic_no_exposed_overhead": {
+          "estimated_ttft_s": 45.81282242060097,
+          "saved_pct": 2.4747733245470833,
+          "saved_s": 1.1625335793990277
+        },
+        "packed_synthetic_fusion_ratio": 1.0,
+        "packed_synthetic_wall_ms_per_block": {
+          "fragments": 34.44485884375,
+          "fused": 34.45117415625,
+          "separate": 34.92705035416667
+        },
+        "zero_ffn_floor_s": 23.602336303759976
+      }
+    },
+    "8192": {
+      "clean_ttft_s": 8.395052792,
+      "measured_clocks": {
+        "activation": {
+          "command_exclusive_ns": 130510372,
+          "command_sum_ns": 130510372,
+          "command_union_ns": 130510372,
+          "commands": 156,
+          "host_open_wait_union_ns": 210165288,
+          "host_submit_union_ns": 9049285,
+          "overlap_other_ns": 0
+        },
+        "all": {
+          "command_exclusive_ns": 8529632125,
+          "command_sum_ns": 8631916709,
+          "command_union_ns": 8529632125,
+          "commands": 1521,
+          "host_open_wait_union_ns": 8374035971,
+          "host_submit_union_ns": 109369761,
+          "overlap_other_ns": 0
+        },
+        "down": {
+          "command_exclusive_ns": 1879816915,
+          "command_sum_ns": 1909263457,
+          "command_union_ns": 1909263457,
+          "commands": 156,
+          "host_open_wait_union_ns": 31099790,
+          "host_submit_union_ns": 4952874,
+          "overlap_other_ns": 29446542
+        },
+        "ffn": {
+          "block_union_ns_by_percentile": {
+            "10": 36050250,
+            "50": 37692667,
+            "90": 38979375
+          },
+          "command_exclusive_ns": 5786916039,
+          "command_sum_ns": 5864848706,
+          "command_union_ns": 5864848706,
+          "commands": 468,
+          "gpu_envelope_union_ns": 5867037539,
+          "host_envelope_union_ns": 267742671,
+          "host_open_wait_union_ns": 872643662,
+          "host_submit_union_ns": 20956873,
+          "overlap_other_ns": 77932667
+        },
+        "gate_up": {
+          "command_exclusive_ns": 3776588752,
+          "command_sum_ns": 3825074877,
+          "command_union_ns": 3825074877,
+          "commands": 156,
+          "host_open_wait_union_ns": 631378584,
+          "host_submit_union_ns": 6954714,
+          "overlap_other_ns": 48486125
+        }
+      },
+      "modeled_channel_streaming": {
+        "activation_slice_bf16_bytes": 8192,
+        "all_partial_spills_bytes": 3545935011840,
+        "boundaries": 271,
+        "fp32_words_per_lane_128_threads": 2560,
+        "groups_per_chunk_if_one_owner": 32,
+        "min_retained_pct_to_break_even": 73.33642000197318,
+        "net_added_device_bytes_if_all_spilled": 2600461793280,
+        "private_fp32_bytes_per_64_rows": 1310720,
+        "removed_device_bytes": 945473218560,
+        "two_owners_mac_multiplier": 1.6666666666666667
+      },
+      "modeled_control": {
+        "activated_tensor_read_bytes": 11121936384,
+        "activated_write_bytes": 11121936384,
+        "affine_mul_add_ops": 2669590609920,
+        "bf16_down_panel_load_bytes": 889863536640,
+        "bf16_input_panel_load_bytes": 1779727073280,
+        "bf16_rhs_conversions": 1334795304960,
+        "bf16_rhs_scratch_load_bytes": 10678362439680,
+        "bf16_rhs_scratch_store_bytes": 2669590609920,
+        "blocks": 156,
+        "code_load_bytes": 667397652480,
+        "decoded_coefficients": 1334795304960,
+        "dense_affine_groups": 651755520,
+        "down_output_write_bytes": 3271157760,
+        "down_threadgroups": 399360,
+        "exposed_tensor_writes_bytes": 36636966912,
+        "gate_up_intermediate_read_bytes": 22243872768,
+        "gate_up_intermediate_write_bytes": 22243872768,
+        "gate_up_threadgroups": 2715648,
+        "input_tensor_reads_bytes": 6542315520,
+        "issued_shape_mac_ops": 170853799034880,
+        "k64_steps": 325877760,
+        "metadata_distinct_per_tile_bytes": 83424706560,
+        "metadata_lane_load_bytes": 166849413120,
+        "mma_16x32x16_calls": 10428088320,
+        "optional_final_prefetch_bytes": 25518145536,
+        "packed_rhs_once_bytes": 23463198720,
+        "packed_words": 166849413120,
+        "padded_rows": 319488,
+        "raw_device_read_bytes": 3526081548288,
+        "rows": 319449,
+        "swiglu_elements": 5560968192,
+        "threadgroup_barriers": 328992768,
+        "useful_mac_ops": 170832942858240
+      },
+      "profile_ttft_s": 8.6466505,
+      "prompt_window_ns": 8646637208,
+      "route": "m5extended",
+      "scenarios": {
+        "conservative_fusion_only": {
+          "estimated_ttft_s": 8.317292944319517,
+          "saved_pct": 0.9262579951204474,
+          "saved_s": 0.07775984768048234
+        },
+        "historical_targets": {
+          "30pct": {
+            "required_ffn_speedup": 1.5680340592182849,
+            "required_padded_tops": 45.67970794531318,
+            "ttft_s": 6.332280806249999
+          },
+          "60pct": {
+            "required_ffn_speedup": 6.205608994717649,
+            "required_padded_tops": 180.78077120520572,
+            "ttft_s": 3.618446175
+          }
+        },
+        "hot_helper_sensitivity": {
+          "estimated_ttft_s": 8.689090242505303,
+          "saved_pct": -3.502508653495359,
+          "saved_s": -0.2940374505053037
+        },
+        "measured_command_useful_tops": 29.128277884384353,
+        "optimistic_ffn_proxy_s": 5.314980255,
+        "optimistic_no_exposed_overhead": {
+          "estimated_ttft_s": 7.861184252407672,
+          "saved_pct": 6.359323196884159,
+          "saved_s": 0.5338685395923272
+        },
+        "packed_synthetic_fusion_ratio": 0.9861601082464967,
+        "packed_synthetic_wall_ms_per_block": {
+          "fragments": 34.433157916666666,
+          "fused": 34.44927416666667,
+          "separate": 34.9327395
+        },
+        "zero_ffn_floor_s": 2.7008577387868637
+      }
+    }
+  },
+  "mac_ops": "A multiply and an accumulation count as two operations. Rates exclude affine, SwiGLU and conversion work. Null goals are impossible even at zero FFN cost.",
+  "schema": 1,
+  "scope": "Single AC clean/profile pair per length. Multirow FFN only, layers 0 through 38. Other work remains charged. The clean path has no per-stage timestamps.",
+  "single_block_by_rows": {
+    "2043": {
+      "activated_tensor_read_bytes": 71129088,
+      "activated_write_bytes": 71129088,
+      "affine_mul_add_ops": 17112760320,
+      "bf16_down_panel_load_bytes": 5704253440,
+      "bf16_input_panel_load_bytes": 11408506880,
+      "bf16_rhs_conversions": 8556380160,
+      "bf16_rhs_scratch_load_bytes": 68451041280,
+      "bf16_rhs_scratch_store_bytes": 17112760320,
+      "blocks": 1,
+      "code_load_bytes": 4278190080,
+      "decoded_coefficients": 8556380160,
+      "dense_affine_groups": 4177920,
+      "down_output_write_bytes": 20920320,
+      "down_threadgroups": 2560,
+      "exposed_tensor_writes_bytes": 92049408,
+      "gate_up_intermediate_read_bytes": 0,
+      "gate_up_intermediate_write_bytes": 0,
+      "gate_up_threadgroups": 17408,
+      "input_tensor_reads_bytes": 20920320,
+      "issued_shape_mac_ops": 1095216660480,
+      "k64_steps": 2088960,
+      "metadata_distinct_per_tile_bytes": 534773760,
+      "metadata_lane_load_bytes": 1069547520,
+      "mma_16x32x16_calls": 66846720,
+      "optional_final_prefetch_bytes": 163577856,
+      "packed_rhs_once_bytes": 150405120,
+      "packed_words": 1069547520,
+      "padded_rows": 2048,
+      "raw_device_read_bytes": 22460497920,
+      "rows": 2043,
+      "swiglu_elements": 35651584,
+      "threadgroup_barriers": 2108928,
+      "useful_mac_ops": 1092542791680
+    },
+    "2044": {
+      "activated_tensor_read_bytes": 71163904,
+      "activated_write_bytes": 71163904,
+      "affine_mul_add_ops": 17112760320,
+      "bf16_down_panel_load_bytes": 5704253440,
+      "bf16_input_panel_load_bytes": 11408506880,
+      "bf16_rhs_conversions": 8556380160,
+      "bf16_rhs_scratch_load_bytes": 68451041280,
+      "bf16_rhs_scratch_store_bytes": 17112760320,
+      "blocks": 1,
+      "code_load_bytes": 4278190080,
+      "decoded_coefficients": 8556380160,
+      "dense_affine_groups": 4177920,
+      "down_output_write_bytes": 20930560,
+      "down_threadgroups": 2560,
+      "exposed_tensor_writes_bytes": 92094464,
+      "gate_up_intermediate_read_bytes": 0,
+      "gate_up_intermediate_write_bytes": 0,
+      "gate_up_threadgroups": 17408,
+      "input_tensor_reads_bytes": 20930560,
+      "issued_shape_mac_ops": 1095216660480,
+      "k64_steps": 2088960,
+      "metadata_distinct_per_tile_bytes": 534773760,
+      "metadata_lane_load_bytes": 1069547520,
+      "mma_16x32x16_calls": 66846720,
+      "optional_final_prefetch_bytes": 163577856,
+      "packed_rhs_once_bytes": 150405120,
+      "packed_words": 1069547520,
+      "padded_rows": 2048,
+      "raw_device_read_bytes": 22460497920,
+      "rows": 2044,
+      "swiglu_elements": 35651584,
+      "threadgroup_barriers": 2108928,
+      "useful_mac_ops": 1093077565440
+    },
+    "2047": {
+      "activated_tensor_read_bytes": 71268352,
+      "activated_write_bytes": 71268352,
+      "affine_mul_add_ops": 17112760320,
+      "bf16_down_panel_load_bytes": 5704253440,
+      "bf16_input_panel_load_bytes": 11408506880,
+      "bf16_rhs_conversions": 8556380160,
+      "bf16_rhs_scratch_load_bytes": 68451041280,
+      "bf16_rhs_scratch_store_bytes": 17112760320,
+      "blocks": 1,
+      "code_load_bytes": 4278190080,
+      "decoded_coefficients": 8556380160,
+      "dense_affine_groups": 4177920,
+      "down_output_write_bytes": 20961280,
+      "down_threadgroups": 2560,
+      "exposed_tensor_writes_bytes": 234766336,
+      "gate_up_intermediate_read_bytes": 142536704,
+      "gate_up_intermediate_write_bytes": 142536704,
+      "gate_up_threadgroups": 17408,
+      "input_tensor_reads_bytes": 41922560,
+      "issued_shape_mac_ops": 1095216660480,
+      "k64_steps": 2088960,
+      "metadata_distinct_per_tile_bytes": 534773760,
+      "metadata_lane_load_bytes": 1069547520,
+      "mma_16x32x16_calls": 66846720,
+      "optional_final_prefetch_bytes": 163577856,
+      "packed_rhs_once_bytes": 150405120,
+      "packed_words": 1069547520,
+      "padded_rows": 2048,
+      "raw_device_read_bytes": 22603034624,
+      "rows": 2047,
+      "swiglu_elements": 35634176,
+      "threadgroup_barriers": 2108928,
+      "useful_mac_ops": 1094681886720
+    },
+    "2048": {
+      "activated_tensor_read_bytes": 71303168,
+      "activated_write_bytes": 71303168,
+      "affine_mul_add_ops": 17112760320,
+      "bf16_down_panel_load_bytes": 5704253440,
+      "bf16_input_panel_load_bytes": 11408506880,
+      "bf16_rhs_conversions": 8556380160,
+      "bf16_rhs_scratch_load_bytes": 68451041280,
+      "bf16_rhs_scratch_store_bytes": 17112760320,
+      "blocks": 1,
+      "code_load_bytes": 4278190080,
+      "decoded_coefficients": 8556380160,
+      "dense_affine_groups": 4177920,
+      "down_output_write_bytes": 20971520,
+      "down_threadgroups": 2560,
+      "exposed_tensor_writes_bytes": 234881024,
+      "gate_up_intermediate_read_bytes": 142606336,
+      "gate_up_intermediate_write_bytes": 142606336,
+      "gate_up_threadgroups": 17408,
+      "input_tensor_reads_bytes": 41943040,
+      "issued_shape_mac_ops": 1095216660480,
+      "k64_steps": 2088960,
+      "metadata_distinct_per_tile_bytes": 534773760,
+      "metadata_lane_load_bytes": 1069547520,
+      "mma_16x32x16_calls": 66846720,
+      "optional_final_prefetch_bytes": 163577856,
+      "packed_rhs_once_bytes": 150405120,
+      "packed_words": 1069547520,
+      "padded_rows": 2048,
+      "raw_device_read_bytes": 22603104256,
+      "rows": 2048,
+      "swiglu_elements": 35651584,
+      "threadgroup_barriers": 2108928,
+      "useful_mac_ops": 1095216660480
+    }
+  },
+  "sources": {
+    "generated_fusion": "8f8e2ef7837d9520a2540598f55def929783859cdfe077a687c4c1ea9dfc5c29",
+    "generated_packed": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+    "packed_wrapper": "2e55b64c0f896d4508e151156c7d6341d876995b0e3d1bfdcccb9839b12e6f5f"
+  },
+  "traffic": "Source-level bytes and shape counts. Device expressions exclude the optional terminal LHS prefetch. Tensor, lane and threadgroup counts overlap conceptually. No measured DRAM traffic, instruction counts, bandwidth or unpack durations."
+}

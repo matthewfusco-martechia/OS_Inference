@@ -1,0 +1,105 @@
+#!/bin/bash
+# Replay with a tokenizer, local research tree and standard Python tools. No inference.
+set -euo pipefail
+umask 077
+ulimit -c 0
+cd "$(dirname "$0")/../.."
+: "${TOKENIZER:?Set TOKENIZER to the local pinned Qwen3 tokenizer.json}"
+: "${PYTHON:=python3}"
+: "${1:?Pass the expected SHA-256 of the second catalog}"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+pin=$1
+shift
+if [[ "$#" -gt 1 || ( "$#" == 1 && "$1" != "--tests" ) ]]; then
+  echo "usage: bash scripts/project/second_review.sh CATALOG_HASH [--tests]" >&2
+  exit 64
+fi
+L=Research/ProjectLiveCheck
+R=Research/ProjectOutcomes
+if [[ $# == 1 ]]; then
+  swift=()
+  stage=()
+  producer=()
+  prefix_sources=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    : "${PB:?Set PB to the pinned private pbench source directory}"
+    swift=(--swift)
+    stage=(--stage)
+    producer=(--parent "$PB")
+    prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
+    "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
+    "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
+    "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
+    "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
+  fi
+  for f in Research/ProjectPathCheck/test_pairs.py Research/ProjectPathCheck/test_prefix.py Research/ProjectAC/test_controls.py Research/ProjectAmdahl/test_budget.py \
+           "$L"/check_*_test.py "$L"/test_windows.py "$R"/test_*.py;do
+    case "$f" in */check_reliable_test.py|*/check_warm_test.py|*/check_boundaries_test.py) continue;; esac
+    echo "$f"
+    "$PYTHON" -I -B -S "$f"
+  done
+  for f in Research/Project{DeviceMatrix,Palette,DualStream}/test_probe.py;do
+    echo "$f"
+    "$PYTHON" -I -B -S "$f"
+  done
+  "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
+  "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
+  "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py
+  "$PYTHON" -I -B -S Research/ProjectExactCodes/proof.py | cmp - Research/ProjectExactCodes/report.json
+  for f in Research/ProjectPathCheck/{test_packet,test_staged}.py "$L"/{test_contract,test_dynamic_contract,test_sender}.py Research/ProjectCombinedCheck/test_study.py;do
+    echo "$f"
+    "$PYTHON" -I -B "$f" "$TOKENIZER"
+  done
+  "$PYTHON" -I -B -S "$L/check_reliable_test.py" --refs docs/prefill/project-cycle/evidence/stop-8192
+  "$PYTHON" -I -B -S "$L/check_warm_test.py" --evidence docs/prefill/project-cycle/evidence
+  "$PYTHON" -I -B -S "$L/check_boundaries_test.py" --evidence docs/prefill/project-cycle/evidence
+  "$PYTHON" -I -B -S Research/ProjectPathCheck/test_service.py
+  "$PYTHON" -I -B -S Research/ProjectPathCheck/test_veto.py
+  "$PYTHON" -I -B -S Research/ProjectSenderDevice/test_device.py
+  "$PYTHON" -I -B -S Research/ProjectWarmEligibility/test_check.py
+  "$PYTHON" -I -B Research/ProjectPrefixCheck/test_check.py --tokenizer "$TOKENIZER" \
+    --sensitivity "$PWD/Research/ProjectPrefixSensitivity/sensitivity.py" \
+    ${prefix_sources[@]+"${prefix_sources[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPrefixSensitivity/test_sensitivity.py docs/prefill/project-cycle2/evidence/b-screen-32704-01
+  "$PYTHON" -I -B Research/ProjectStockMac/milestone_test.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectStockMac/test_receipt.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectPrefixRejection/test_reject.py --tokenizer "$TOKENIZER" \
+    --archive docs/prefill/project-cycle2/evidence/b-cross-32704-01-rejected/data
+  "$PYTHON" -I -B -S Research/ProjectAdmissionReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectConditionalReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPanelReview/review_test.py
+  "$PYTHON" -I -B -S Research/ProjectAnswerHistory/history_test.py --archive docs/prefill/project-cycle2/evidence/k32-02
+  "$PYTHON" -I -B -S Research/ProjectRecoveryReview/test_review.py --k32 docs/prefill/project-cycle2/evidence/k32-02
+  "$PYTHON" -I -B -S Research/ProjectActiveKV/logical_test.py ${swift[@]+"${swift[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectActiveKV/audit_test.py
+  "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
+  "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
+    --screen docs/prefill/project-cycle2/evidence/k32-02/data \
+    da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \
+    ed4ac870c7ed7b1753d124b7f8c05eb6dbac3fe9561593b44a933926e150421b
+  "$PYTHON" -I -B Research/ProjectMatchedHistory/test_matched.py --tokenizer "$TOKENIZER" \
+    --screen docs/prefill/project-cycle2/evidence/k32-02/data \
+    da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \
+    ed4ac870c7ed7b1753d124b7f8c05eb6dbac3fe9561593b44a933926e150421b \
+    ${swift[@]+"${swift[@]}"} ${stage[@]+"${stage[@]}"}
+  "$PYTHON" -I -B Research/ProjectSchemaStop/schema_test.py --tokenizer "$TOKENIZER" \
+    ${swift[@]+"${swift[@]}"} ${stage[@]+"${stage[@]}"}
+  "$PYTHON" -I -B Research/ProjectQueryRecovery/recovery_test.py --tokenizer "$TOKENIZER" \
+    --first docs/prefill/project-cycle2/evidence/first-01/data
+  for f in Research/Project{NativeRange,Selective,FirstDifference}/*_test.py;do
+    echo "$f"
+    "$PYTHON" -I -B "$f" --tokenizer "$TOKENIZER"
+  done
+fi
+"$PYTHON" -I -B -S Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/stock/data --suite-only \
+  --pin 14f8e886e8cba765e68bbae9f64578f32898b4001fa4a516dea54563af170643
+"$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
+  --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
+"$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
+  a239c5fc2b4afa3175bc31ea65647e859a0c928b1f7eaee852e320ae16debf0f
+"$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
+"$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

@@ -1,0 +1,136 @@
+{
+  "32704": {
+    "calibration_stream2_peak_gib": 10.356737688183784,
+    "clean_peak_gib": 10.941895492374897,
+    "clean_s": 46.975356,
+    "conversion_ns": 145877002,
+    "ffn_ns": 11181083701,
+    "historical_target_reachable": {
+      "30": false,
+      "60": false
+    },
+    "history_ns": 8659643086,
+    "live_bf16_dense_pair_max_bytes": 133951488,
+    "max_mlx_growth_bytes": 455040508,
+    "min_paired_saving_pct": 6.958525763710129,
+    "observed_headroom_bytes": 1136131064,
+    "pairs": 312,
+    "perfect_overlap": {
+      "exclusive_wait_s": 39.05727088681727,
+      "exclusive_wait_saved_pct": 16.85582779443487,
+      "extra_us_per_pair": 0,
+      "paired_saved_pct": 39.097237325412095,
+      "shared_tops": null,
+      "union_wait_saved_pct": 17.251634803123867
+    },
+    "profile_s": 44.964903208,
+    "rate_sensitivity": [
+      {
+        "exclusive_wait_s": 47.17103401310256,
+        "exclusive_wait_saved_pct": -0.41655461451439985,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": -0.9662020056969306,
+        "shared_tops": 28.350865512778658,
+        "union_wait_saved_pct": -0.4263361119251042
+      },
+      {
+        "exclusive_wait_s": 46.04698581350576,
+        "exclusive_wait_saved_pct": 1.9762919657154572,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 4.584026186681447,
+        "shared_tops": 30,
+        "union_wait_saved_pct": 2.0226990731435595
+      },
+      {
+        "exclusive_wait_s": 44.71483282887972,
+        "exclusive_wait_saved_pct": 4.812146971531788,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 11.161816226721204,
+        "shared_tops": 32.22150018081081,
+        "union_wait_saved_pct": 4.925145367184754
+      },
+      {
+        "exclusive_wait_s": 44.874068776529526,
+        "exclusive_wait_saved_pct": 4.473169343241323,
+        "extra_us_per_pair": 500,
+        "paired_saved_pct": 10.375554706794352,
+        "shared_tops": 32.22150018081081,
+        "union_wait_saved_pct": 4.578207897188358
+      }
+    ],
+    "required_pair_tops": 30.765626167207444,
+    "reserved_live_state_bytes": 113025024,
+    "selected_exclusive_ns": 19385517828,
+    "selected_union_ns": 19840726787,
+    "serial_pair_useful_tops": 28.624792143995567,
+    "window_ns": 44964875083,
+    "work_ops": 567936680263680
+  },
+  "8192": {
+    "calibration_stream2_peak_gib": 9.147401444613934,
+    "clean_peak_gib": 9.529450602829456,
+    "clean_s": 8.395052792,
+    "conversion_ns": 42674291,
+    "ffn_ns": 2887901916,
+    "historical_target_reachable": {
+      "30": false,
+      "60": false
+    },
+    "history_ns": 754724955,
+    "live_bf16_dense_pair_max_bytes": 33550336,
+    "max_mlx_growth_bytes": 1213119900,
+    "min_paired_saving_pct": 7.238290900046825,
+    "observed_headroom_bytes": 2652732216,
+    "pairs": 78,
+    "perfect_overlap": {
+      "exclusive_wait_s": 7.674140091860632,
+      "exclusive_wait_saved_pct": 8.587351598626702,
+      "extra_us_per_pair": 0,
+      "paired_saved_pct": 20.719249643947403,
+      "shared_tops": null,
+      "union_wait_saved_pct": 8.67187528275352
+    },
+    "profile_s": 8.6466505,
+    "rate_sensitivity": [
+      {
+        "exclusive_wait_s": 8.369074207410213,
+        "exclusive_wait_saved_pct": 0.30945111643065326,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 0.7466324000231093,
+        "shared_tops": 28.260087789892083,
+        "union_wait_saved_pct": 0.31249698547624566
+      },
+      {
+        "exclusive_wait_s": 8.168783875897239,
+        "exclusive_wait_saved_pct": 2.6952649579330985,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 6.503037272740745,
+        "shared_tops": 30,
+        "union_wait_saved_pct": 2.721793943188442
+      },
+      {
+        "exclusive_wait_s": 7.944495507055666,
+        "exclusive_wait_saved_pct": 5.366938077788961,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 12.949153016524878,
+        "shared_tops": 32.22150018081081,
+        "union_wait_saved_pct": 5.419763838281612
+      },
+      {
+        "exclusive_wait_s": 7.981748277245881,
+        "exclusive_wait_saved_pct": 4.923191372280274,
+        "extra_us_per_pair": 500,
+        "paired_saved_pct": 11.878497103055118,
+        "shared_tops": 32.22150018081081,
+        "union_wait_saved_pct": 4.9716494175422214
+      }
+    ],
+    "required_pair_tops": 30.237787865631223,
+    "reserved_live_state_bytes": 113246208,
+    "selected_exclusive_ns": 3583706704,
+    "selected_union_ns": 3618980454,
+    "serial_pair_useful_tops": 28.049088818177776,
+    "window_ns": 8646637208,
+    "work_ops": 102172364636160
+  }
+}

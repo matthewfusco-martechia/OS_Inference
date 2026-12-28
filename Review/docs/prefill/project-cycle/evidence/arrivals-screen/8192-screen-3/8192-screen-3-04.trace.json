@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "54bf714864e06917c3a813488a47f763c966aa7e7e3f840827fa34b77d3e50d5",
+  "command": [
+    "chat-control",
+    "ticket"
+  ],
+  "elapsed_s": 2.2603171250000003,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8709981288,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19693568,
+          "dirty_bytes": 367428712,
+          "reclaimable_bytes": 19152896,
+          "resident_bytes": 406275176,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8592688232
+        },
+        "mapped file": {
+          "clean_bytes": 4210688,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4210688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.784263
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 19693568,
+          "dirty_bytes": 367428712,
+          "reclaimable_bytes": 19152896,
+          "resident_bytes": 406275176,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8544502888
+        },
+        "mapped file": {
+          "clean_bytes": 4210688,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4210688,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.574109
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.2603209018707275
+}

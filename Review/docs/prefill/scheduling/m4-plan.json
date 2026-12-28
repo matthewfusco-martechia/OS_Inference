@@ -1,0 +1,366 @@
+{
+  "builds": {
+    "32704": {
+      "attention": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "m4schedule/attention-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "audit-attention": {
+        "binary": "7ebccbd7e3ade3ce5a468b4acd4089820e6c3abf2c61fe25a6e9226aa96cf51d",
+        "build": "m4schedule/audit-attention-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "audit-combined": {
+        "binary": "7ebccbd7e3ade3ce5a468b4acd4089820e6c3abf2c61fe25a6e9226aa96cf51d",
+        "build": "m4schedule/audit-combined-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "f2a695b2dce11197e88145a8e0e2b63cbc67848aaf09d6b4f439581e33ca4a12"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "audit-current": {
+        "binary": "7ebccbd7e3ade3ce5a468b4acd4089820e6c3abf2c61fe25a6e9226aa96cf51d",
+        "build": "m4schedule/audit-current-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "audit-matrix": {
+        "binary": "7ebccbd7e3ade3ce5a468b4acd4089820e6c3abf2c61fe25a6e9226aa96cf51d",
+        "build": "m4schedule/audit-matrix-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "f2a695b2dce11197e88145a8e0e2b63cbc67848aaf09d6b4f439581e33ca4a12"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "combined": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "m4schedule/combined-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "f2a695b2dce11197e88145a8e0e2b63cbc67848aaf09d6b4f439581e33ca4a12"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "current": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "m4schedule/current-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      },
+      "matrix": {
+        "binary": "5bccf9a8153e6fa472faa374cb08a732a9840bd673087ed3f2be405d9785ffe7",
+        "build": "m4schedule/matrix-32704",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "f2a695b2dce11197e88145a8e0e2b63cbc67848aaf09d6b4f439581e33ca4a12"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "768",
+          "OS_DAY_PLAN": "attnclip",
+          "OS_FF_DELAY_DOWN": "1",
+          "OS_FF_RESIDUAL": "1",
+          "OS_FF_SCRATCH_MIB": "112",
+          "OS_FF_SPEED": "pair",
+          "OS_FF_TAIL_BLOCKS": "3"
+        }
+      }
+    },
+    "8192": {
+      "attention": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "m4schedule/attention-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "audit-attention": {
+        "binary": "e3b0e85ddc02752342c3aef3bf145765c2e84a2b19482ec19508428c056111d7",
+        "build": "m4schedule/audit-attention-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "audit-combined": {
+        "binary": "e3b0e85ddc02752342c3aef3bf145765c2e84a2b19482ec19508428c056111d7",
+        "build": "m4schedule/audit-combined-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "14f5187033e2af4d90298269e0eabca68bf35ab58baa9ef285c957a9e65f96ee"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "audit-current": {
+        "binary": "e3b0e85ddc02752342c3aef3bf145765c2e84a2b19482ec19508428c056111d7",
+        "build": "m4schedule/audit-current-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "audit-matrix": {
+        "binary": "e3b0e85ddc02752342c3aef3bf145765c2e84a2b19482ec19508428c056111d7",
+        "build": "m4schedule/audit-matrix-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "14f5187033e2af4d90298269e0eabca68bf35ab58baa9ef285c957a9e65f96ee"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "combined": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "m4schedule/combined-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "5d753a77e13d6f02e31ce26aba3927f642d0ff0714b1795187f914f6bc1fae43",
+          "gemm.h": "14f5187033e2af4d90298269e0eabca68bf35ab58baa9ef285c957a9e65f96ee"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "current": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "m4schedule/current-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "310320bc80a3af60a5112dbe0d3de050fbe1e4ae4f2bb5285f5e8274e478c9f1"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      },
+      "matrix": {
+        "binary": "c4cc1bba95bafa8f6a2f296ff60666d896bbc64b4acb84dada1ec87142718bd7",
+        "build": "m4schedule/matrix-8192",
+        "headers": {
+          "attention.h": "f66a95b49a062e964ca972579adedabc374c283e9ea1bbc3fa8bff55365191c9",
+          "attention.inc": "3ccd05b99d707bc10cb23d0ce5cdf13ff33ff601a018033c28bb609d8a27c1de",
+          "gemm.h": "14f5187033e2af4d90298269e0eabca68bf35ab58baa9ef285c957a9e65f96ee"
+        },
+        "settings": {
+          "OS_DAY_CACHE": "1472",
+          "OS_DAY_PLAN": "attnrectc",
+          "OS_FF_DOWN": "2496",
+          "OS_FF_GATE": "5376",
+          "OS_FF_SPEED": "split"
+        }
+      }
+    }
+  },
+  "expected": {
+    "audit-32704": {
+      "active_bytes": 1507000320,
+      "cache_allocated_bytes": 1557135360,
+      "cache_sha256": "6437c9ec2cee0a7cbfaf246d5f92597c22fef6944c276e3567dfd16990338a99",
+      "document": "dictionary",
+      "id_digest": "d09bb2f34064020a6e122646acbfe5e51d5df7651fef3573a74968cfdae14fcc",
+      "prompt_sha256": "05cc91505cbdbc8eefd908023cd56bf20d99f31c1b14151d63fc11845f406d69",
+      "seed": 523649717,
+      "tokens_sha256": "ee7ae79440c24c4eda344a984d7b87aad1127c79168696d817cd2515ed6cf920"
+    },
+    "audit-8192": {
+      "active_bytes": 377487360,
+      "cache_allocated_bytes": 448266240,
+      "cache_sha256": "aa8a1a45fd8dee3171415db9918708132e70f0bee3fb682f0a69d545f27b9654",
+      "document": "dictionary",
+      "id_digest": "9a3f35d0aee8add0de2333eb3c8f4ee654ec0368bbe17e134d3ebc85e7c24ef8",
+      "prompt_sha256": "887661c06a442b13ea74033cc8c9d286e40233a7c79b7399e0e051d21fa09314",
+      "seed": 523625205,
+      "tokens_sha256": "27cab667e7e7aee21047085bb5423f76e215062d57f94fa3fdfb22bcc247d8c3"
+    },
+    "dictionary-32704": {
+      "cache_allocated_bytes": 1557135360,
+      "document": "dictionary",
+      "id_digest": "d09bb2f34064020a6e122646acbfe5e51d5df7651fef3573a74968cfdae14fcc",
+      "prompt_sha256": "05cc91505cbdbc8eefd908023cd56bf20d99f31c1b14151d63fc11845f406d69",
+      "seed": 523649717,
+      "tokens_sha256": "ee7ae79440c24c4eda344a984d7b87aad1127c79168696d817cd2515ed6cf920"
+    },
+    "dictionary-8192": {
+      "cache_allocated_bytes": 448266240,
+      "document": "dictionary",
+      "id_digest": "9a3f35d0aee8add0de2333eb3c8f4ee654ec0368bbe17e134d3ebc85e7c24ef8",
+      "prompt_sha256": "887661c06a442b13ea74033cc8c9d286e40233a7c79b7399e0e051d21fa09314",
+      "seed": 523625205,
+      "tokens_sha256": "27cab667e7e7aee21047085bb5423f76e215062d57f94fa3fdfb22bcc247d8c3"
+    },
+    "logbook-32704": {
+      "cache_allocated_bytes": 1557135360,
+      "document": "logbook",
+      "id_digest": "8768664fc484e57b4005a97b89f6f270ad59611bb6e4755fb1190d288c1d5516",
+      "prompt_sha256": "229f084a4246613c7c7df4507b2611fca60e984d61174e853deb91239f88b1b8",
+      "seed": 523649910,
+      "tokens_sha256": "0eb7296239c434c82d3c0dd9324b33c845696121a7dfbdd1d8946f23b659ecd8"
+    },
+    "logbook-8192": {
+      "cache_allocated_bytes": 448266240,
+      "document": "logbook",
+      "id_digest": "51a7066c797bc1aa4d8e2b52e483fe3d8351f23439dda955789ed4e4e1fd9371",
+      "prompt_sha256": "1a3dc6256bbe3990acf7357563f43d2f39d70fa807e061311d38498ff4bdd286",
+      "seed": 523625398,
+      "tokens_sha256": "1777bf19f2dc4bc064e2829ec0df5f7cd40dc15fed2b84b879d4c7907d93cfcd"
+    }
+  },
+  "header_sources": {
+    "schedule_m4_attention.py": "5804b374234088742597d069b38ea994dd102b1753c37fac96576d771c5215fd",
+    "schedule_m4_matrix.py": "f2f07c956d08a742ae634fe539455d64e360ece3cfcae4e4d1b9b0b11c82da0e"
+  },
+  "job_sha256": "15ea8df4cd8e5f44ca6b053bf8fc4c871ab6948c7b1e8c81efaccf28a16c7c5b",
+  "jobs": [
+    "audit-current-8192",
+    "audit-matrix-8192",
+    "audit-attention-8192",
+    "audit-combined-8192",
+    "dictionary-current-8192",
+    "dictionary-matrix-8192",
+    "dictionary-attention-8192",
+    "dictionary-combined-8192",
+    "logbook-combined-8192",
+    "logbook-attention-8192",
+    "logbook-matrix-8192",
+    "logbook-current-8192",
+    "audit-current-32704",
+    "audit-matrix-32704",
+    "audit-attention-32704",
+    "audit-combined-32704",
+    "dictionary-current-32704",
+    "dictionary-matrix-32704",
+    "dictionary-attention-32704",
+    "dictionary-combined-32704",
+    "logbook-combined-32704",
+    "logbook-attention-32704",
+    "logbook-matrix-32704",
+    "logbook-current-32704"
+  ],
+  "runner_sha256": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921"
+}

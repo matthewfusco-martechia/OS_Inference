@@ -1,0 +1,75 @@
+{
+  "attempted": 2,
+  "binary_sha256": "4633de709fc0c4cce7be1d38854cae4bb9abdf63bcf7bc345729329e8872a22f",
+  "command": [
+    "chat-alone",
+    "ticket"
+  ],
+  "elapsed_s": 2.250135958,
+  "missed": [],
+  "power_end": "AC Power",
+  "power_start": "AC Power",
+  "sampled_peak_bytes": 8671331360,
+  "samples": [
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20004864,
+          "dirty_bytes": 327828512,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367756320,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8545453088
+        },
+        "mapped file": {
+          "clean_bytes": 4341760,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4341760,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 0.785581
+    },
+    {
+      "rows": {
+        "IOKit": {
+          "clean_bytes": 0,
+          "dirty_bytes": 81920,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 81920,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 65536
+        },
+        "TOTAL": {
+          "clean_bytes": 20004864,
+          "dirty_bytes": 327828512,
+          "reclaimable_bytes": 19922944,
+          "resident_bytes": 367756320,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8412562464
+        },
+        "mapped file": {
+          "clean_bytes": 4341760,
+          "dirty_bytes": 0,
+          "reclaimable_bytes": 0,
+          "resident_bytes": 4341760,
+          "swapped_or_compressed_bytes": 0,
+          "wired_bytes": 8307916800
+        }
+      },
+      "seconds": 1.568805
+    }
+  ],
+  "swapouts": 0,
+  "wall_s": 2.250141143798828
+}

@@ -1,0 +1,317 @@
+{
+  "status": "rejected_diagnostic_only",
+  "eligible": false,
+  "strict_failure": "dictionary-gpu-8192 sampled peak",
+  "pin": "d80943921845eaf51d9a5bd2674e7ca76ffc66cbcd33ee51681811e566ec0aa6",
+  "scope": "Retained failed timing pair for investigation only. Command timestamps include overlap. Tensor bytes are logical, not measured memory traffic. A final zero or null footprint poll may reflect child exit. No trial is promoted.",
+  "monitor": {
+    "dictionary-current-8192": {
+      "raw_polls": 8,
+      "positive": 8,
+      "missed_s": [],
+      "zero_total_s": [],
+      "max_positive_interval_s": 1.266,
+      "positive_peak_bytes": 10232366352,
+      "ttft_plus_decode_s": 10.588148709,
+      "last_positive_s": 9.678,
+      "compact_matches_raw": true
+    },
+    "dictionary-gpu-8192": {
+      "raw_polls": 9,
+      "positive": 8,
+      "missed_s": [],
+      "zero_total_s": [
+        10.924
+      ],
+      "max_positive_interval_s": 1.2640000000000002,
+      "positive_peak_bytes": 11207018344,
+      "ttft_plus_decode_s": 10.680574833,
+      "last_positive_s": 9.659,
+      "compact_matches_raw": true
+    },
+    "dictionary-current-32704": {
+      "raw_polls": 41,
+      "positive": 40,
+      "missed_s": [
+        51.238
+      ],
+      "zero_total_s": [],
+      "max_positive_interval_s": 1.2680000000000007,
+      "positive_peak_bytes": 11747902496,
+      "ttft_plus_decode_s": 50.893504125,
+      "last_positive_s": 49.974,
+      "compact_matches_raw": true
+    },
+    "dictionary-gpu-32704": {
+      "raw_polls": 39,
+      "positive": 39,
+      "missed_s": [],
+      "zero_total_s": [],
+      "max_positive_interval_s": 1.267000000000003,
+      "positive_peak_bytes": 17341924768,
+      "ttft_plus_decode_s": 49.453084542,
+      "last_positive_s": 48.777,
+      "compact_matches_raw": true
+    }
+  },
+  "lengths": {
+    "8192": {
+      "clean_s": 8.32208075,
+      "profile_s": 8.438921333,
+      "prompt_window_s": 8.438907916,
+      "clean_peak_gib": 9.529633775353432,
+      "profile_peak_gib": 10.437349177896976,
+      "instrumented_delta_pct": 1.4039828080255168,
+      "prior_goal_s": 3.618446175,
+      "required_vs_clean_pct": 56.51993433252856,
+      "commands": 1521,
+      "matched_predictions": 64,
+      "peak_bytes": {
+        "initial_mlx": 8307960456,
+        "mlx": 10537964140,
+        "observed_active": 9219532836,
+        "observed_cached": 531070986,
+        "observed_device_allocated": 17863606272
+      },
+      "host": {
+        "covered_s": 0.118094253,
+        "gaps_s": 8.170596247,
+        "largest_gap_ms": 30.250583,
+        "span_s": 8.2886905,
+        "trailing_s": 0.150217416,
+        "open_including_throttle_s": 8.122985604
+      },
+      "gpu": {
+        "covered_s": 8.291845088,
+        "gaps_s": 0.011176287,
+        "largest_gap_ms": 2.093292,
+        "span_s": 8.303021375,
+        "sum_s": 8.404529463,
+        "overlap_s": 0.112684375
+      },
+      "public_counters": {
+        "counter_sets": 1,
+        "dispatch_sampling": false,
+        "stage_sampling": true,
+        "traffic_counter_names": 0
+      },
+      "stages": {
+        "input": {
+          "count": 156,
+          "gpu_ns": 86854543,
+          "submit_ns": 12225749,
+          "logical_output_bytes": 3271157760,
+          "command_share_pct": 1.0334254092673172
+        },
+        "qkv": {
+          "count": 156,
+          "gpu_ns": 766949756,
+          "submit_ns": 18366332,
+          "logical_output_bytes": 4579620864,
+          "command_share_pct": 9.125433605491068
+        },
+        "cacheWrite": {
+          "count": 156,
+          "gpu_ns": 86731711,
+          "submit_ns": 18357876,
+          "logical_output_bytes": 3056701440,
+          "command_share_pct": 1.0319639116244002
+        },
+        "attention": {
+          "count": 156,
+          "gpu_ns": 1086426249,
+          "submit_ns": 14415125,
+          "logical_output_bytes": 3271157760,
+          "command_share_pct": 12.926675476394841
+        },
+        "output": {
+          "count": 156,
+          "gpu_ns": 547481831,
+          "submit_ns": 10253089,
+          "logical_output_bytes": 3271157760,
+          "command_share_pct": 6.5141282853516955
+        },
+        "post": {
+          "count": 156,
+          "gpu_ns": 77678163,
+          "submit_ns": 8637545,
+          "logical_output_bytes": 3271157760,
+          "command_share_pct": 0.9242416644735367
+        },
+        "gateUp": {
+          "count": 156,
+          "gpu_ns": 3699869833,
+          "submit_ns": 7923748,
+          "logical_output_bytes": 22243872768,
+          "command_share_pct": 44.022331640197855
+        },
+        "activation": {
+          "count": 156,
+          "gpu_ns": 145481545,
+          "submit_ns": 6930455,
+          "logical_output_bytes": 11121936384,
+          "command_share_pct": 1.730989767368491
+        },
+        "down": {
+          "count": 156,
+          "gpu_ns": 1846409792,
+          "submit_ns": 5685331,
+          "logical_output_bytes": 3271157760,
+          "command_share_pct": 21.96922266890267
+        },
+        "expansion": {
+          "count": 117,
+          "gpu_ns": 60646040,
+          "submit_ns": 15299003,
+          "logical_output_bytes": 2944241664,
+          "command_share_pct": 0.7215875709281215
+        }
+      },
+      "command_shares_pct": {
+        "input": 1.0334254092673172,
+        "qkv": 9.125433605491068,
+        "cacheWrite": 1.0319639116244002,
+        "attention": 12.926675476394841,
+        "output": 6.5141282853516955,
+        "post": 0.9242416644735367,
+        "gateUp": 44.022331640197855,
+        "activation": 1.730989767368491,
+        "down": 21.96922266890267,
+        "expansion": 0.7215875709281215,
+        "projections": 81.63111619994329,
+        "ffn": 67.72254407646902,
+        "input_post": 1.957667073740854
+      },
+      "power": "Battery Power",
+      "max_abs_clock_gap_s": 3.936351276934147e-05,
+      "projected_temporary_bytes": 6542315520,
+      "logical_store_plus_read_bytes": 13084631040,
+      "input_post_output_down_command_sum_s": 2.558424329
+    },
+    "32704": {
+      "clean_s": 47.966915167,
+      "profile_s": 46.612917,
+      "prompt_window_s": 46.612879041,
+      "clean_peak_gib": 10.941086798906326,
+      "profile_peak_gib": 16.150926023721695,
+      "instrumented_delta_pct": -2.8227751613502106,
+      "prior_goal_s": 19.539422200000004,
+      "required_vs_clean_pct": 59.264792968294486,
+      "commands": 5577,
+      "matched_predictions": 64,
+      "peak_bytes": {
+        "initial_mlx": 8308059016,
+        "mlx": 16846525292,
+        "observed_active": 10366937394,
+        "observed_cached": 501776426,
+        "observed_device_allocated": 18926764032
+      },
+      "host": {
+        "covered_s": 0.395777782,
+        "gaps_s": 45.873613926,
+        "largest_gap_ms": 66.101167,
+        "span_s": 46.269391708,
+        "trailing_s": 0.343487333,
+        "open_including_throttle_s": 45.688408373
+      },
+      "gpu": {
+        "covered_s": 46.285930546,
+        "gaps_s": 0.034583287,
+        "largest_gap_ms": 2.464917,
+        "span_s": 46.320513833,
+        "sum_s": 47.207221962,
+        "overlap_s": 0.921291416
+      },
+      "public_counters": {
+        "counter_sets": 1,
+        "dispatch_sampling": false,
+        "stage_sampling": true,
+        "traffic_counter_names": 0
+      },
+      "stages": {
+        "input": {
+          "count": 624,
+          "gpu_ns": 568208123,
+          "submit_ns": 21306209,
+          "logical_output_bytes": 13060270080,
+          "command_share_pct": 1.2036466019063474
+        },
+        "qkv": {
+          "count": 624,
+          "gpu_ns": 3172844083,
+          "submit_ns": 45804909,
+          "logical_output_bytes": 18284378112,
+          "command_share_pct": 6.721098914810148
+        },
+        "cacheWrite": {
+          "count": 624,
+          "gpu_ns": 870573171,
+          "submit_ns": 110611829,
+          "logical_output_bytes": 41759397888,
+          "command_share_pct": 1.8441525148435507
+        },
+        "attention": {
+          "count": 624,
+          "gpu_ns": 16719524624,
+          "submit_ns": 44291703,
+          "logical_output_bytes": 13060270080,
+          "command_share_pct": 35.41730254209531
+        },
+        "output": {
+          "count": 624,
+          "gpu_ns": 2225052553,
+          "submit_ns": 55018983,
+          "logical_output_bytes": 13060270080,
+          "command_share_pct": 4.713373209698893
+        },
+        "post": {
+          "count": 624,
+          "gpu_ns": 278638166,
+          "submit_ns": 24973343,
+          "logical_output_bytes": 13060270080,
+          "command_share_pct": 0.5902447854785715
+        },
+        "gateUp": {
+          "count": 624,
+          "gpu_ns": 15309849835,
+          "submit_ns": 45260260,
+          "logical_output_bytes": 44404918272,
+          "command_share_pct": 32.43116031552088
+        },
+        "down": {
+          "count": 624,
+          "gpu_ns": 7708564419,
+          "submit_ns": 31853834,
+          "logical_output_bytes": 13060270080,
+          "command_share_pct": 16.329205783820743
+        },
+        "expansion": {
+          "count": 585,
+          "gpu_ns": 353966988,
+          "submit_ns": 16656712,
+          "logical_output_bytes": 44079599616,
+          "command_share_pct": 0.7498153318255623
+        }
+      },
+      "command_shares_pct": {
+        "input": 1.2036466019063474,
+        "qkv": 6.721098914810148,
+        "cacheWrite": 1.8441525148435507,
+        "attention": 35.41730254209531,
+        "output": 4.713373209698893,
+        "post": 0.5902447854785715,
+        "gateUp": 32.43116031552088,
+        "down": 16.329205783820743,
+        "expansion": 0.7498153318255623,
+        "projections": 60.19483822385066,
+        "ffn": 48.76036609934162,
+        "input_post": 1.793891387384919
+      },
+      "power": "Battery Power",
+      "max_abs_clock_gap_s": 0.00016197655349969864,
+      "projected_temporary_bytes": 26120540160,
+      "logical_store_plus_read_bytes": 52241080320,
+      "input_post_output_down_command_sum_s": 10.780463261
+    }
+  }
+}

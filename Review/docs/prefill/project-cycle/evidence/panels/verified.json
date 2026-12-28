@@ -1,0 +1,129 @@
+{
+  "status": "replayed",
+  "n": 32704,
+  "pin": "5521b8ddd801a3a7aa934abc5304ebf64edffa317b7180a699963338747e318a",
+  "power": "AC Power",
+  "max_abs_clock_gap_s": 0.00029348768293857574,
+  "max_poll_interval_s": 1.2989999999999995,
+  "samples": 224,
+  "active_cache_and_fallback_match": true,
+  "microprobe": {
+    "sha256": "250d62d2fc2c8aeae008dc7fbd5b2919cc7ba18700a72f979c28d9f9d55e8079",
+    "shapes": 18,
+    "exact": true,
+    "long_shapes": {
+      "shapes": 15,
+      "rounds": 120,
+      "exact_by_method": {
+        "resident": true,
+        "panels": true
+      },
+      "median_us": {
+        "resident": 26583.4375,
+        "panels": 25843.188
+      },
+      "sum_median_ms": {
+        "resident": 400.1731475,
+        "panels": 391.0877915
+      },
+      "max_growth_bytes": {
+        "resident": 154877964,
+        "panels": 154877964
+      },
+      "max_excess_over_output_bytes": {
+        "resident": 133957644,
+        "panels": 133957644
+      },
+      "vs_resident": {
+        "panels": {
+          "saved_pct": 2.2703562337350482,
+          "median_saved_pct": 2.7846267060082055,
+          "worst_saved_pct": 1.0610715177768382,
+          "faster_shapes": 15,
+          "faster_rounds": 119
+        }
+      },
+      "vs_panels": {
+        "resident": {
+          "saved_pct": -2.3230988533683234,
+          "median_saved_pct": -2.8643892541431035,
+          "worst_saved_pct": -4.3016448099082325,
+          "faster_shapes": 0,
+          "faster_rounds": 1
+        }
+      }
+    }
+  },
+  "timed": {
+    "original": {
+      "mean_s": 49.263846541999996,
+      "peak_gib": 10.699052065610886,
+      "matched_predictions": 128,
+      "fields_correct": 4
+    },
+    "current": {
+      "mean_s": 43.854316625500005,
+      "peak_gib": 10.950058944523335,
+      "matched_predictions": 128,
+      "fields_correct": 4
+    },
+    "candidate": {
+      "mean_s": 43.686703292000004,
+      "peak_gib": 10.949448682367802,
+      "matched_predictions": 128,
+      "fields_correct": 4
+    }
+  },
+  "candidate_vs_current": {
+    "current_s": 43.854316625500005,
+    "candidate_s": 43.686703292000004,
+    "saved_pct": 0.3822048692067363,
+    "peak_gib": 10.949448682367802,
+    "under_12_gib": true,
+    "faster_on": 1,
+    "cache_match": true,
+    "fidelity": true,
+    "matched_predictions": 128,
+    "eligible": false,
+    "pairs": {
+      "dictionary": {
+        "current_s": 43.982748417,
+        "candidate_s": 44.005312084,
+        "current_first_text_s": 43.982803792,
+        "candidate_first_text_s": 44.005367459,
+        "current_gib": 10.942017540335655,
+        "candidate_gib": 10.940598607063293,
+        "matched_predictions": 64,
+        "archived_matches": 64,
+        "current_archived_matches": 64,
+        "saved_s": -0.02256366700000001
+      },
+      "logbook": {
+        "current_s": 43.725884834,
+        "candidate_s": 43.3680945,
+        "current_first_text_s": 43.72593775,
+        "candidate_first_text_s": 43.368150542,
+        "current_gib": 10.950058944523335,
+        "candidate_gib": 10.949448682367802,
+        "matched_predictions": 64,
+        "archived_matches": 64,
+        "current_archived_matches": 64,
+        "saved_s": 0.3577903340000006
+      }
+    },
+    "audit": {
+      "active_bytes": 1507000320,
+      "cache_match": true,
+      "current_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+      "candidate_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+      "archived_sha256": "629024860751d58380f52f57b018e389079b38a8fb1a4fa4b0471f63900bb4c0",
+      "matched_predictions": 64,
+      "archived_matches": 64,
+      "current_archived_matches": 64,
+      "current_vs_timed": 64,
+      "candidate_vs_timed": 64
+    }
+  },
+  "eligible_for_repetition": false,
+  "scope": "32K dictionary and logbook in reversed arm orders. Separate dictionary cache audits include the original MLX path in the unset-mode candidate binary."
+}

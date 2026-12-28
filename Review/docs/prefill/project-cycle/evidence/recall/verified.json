@@ -1,0 +1,549 @@
+{
+  "plan_sha256": "80f2a851f338468a90d7cb5abf639a5d908b858e9fc583f93e2b08cf95e7405f",
+  "evidence_sha256": "099417f0434a1b576f143b686058cdafd8a9c7d354e4921d149c57255bfe1762",
+  "stage": "questions",
+  "documents": [
+    {
+      "index": 0,
+      "document": "dictionary",
+      "split": "archive",
+      "list_positions": 0,
+      "list_exact": false,
+      "singles": [
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "malformed"
+        },
+        {
+          "station": "Alder",
+          "position": 1000,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Pine",
+          "position": 31665,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Birch",
+          "position": 5242,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Hazel",
+          "position": 18616,
+          "region": "middle",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Cedar",
+          "position": 9809,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "other_station"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "document": "logbook",
+      "split": "archive",
+      "list_positions": 4,
+      "list_exact": false,
+      "singles": [
+        {
+          "station": "Hazel",
+          "position": 18617,
+          "region": "middle",
+          "kind": "malformed",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 7,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "other_station"
+        },
+        {
+          "station": "Cedar",
+          "position": 9809,
+          "region": "beginning",
+          "kind": "multiple_runs",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 10,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Pine",
+          "position": 31665,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Alder",
+          "position": 1001,
+          "region": "beginning",
+          "kind": "multiple_runs",
+          "other_station": null,
+          "exact": false,
+          "bare_code": false,
+          "visible_ids": 64,
+          "stop": "limit",
+          "split": "archive",
+          "prior_digit_run": "unfinished_prefix"
+        },
+        {
+          "station": "Birch",
+          "position": 5243,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "absent"
+        },
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "archive",
+          "prior_digit_run": "absent"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "document": "dictionary",
+      "split": "held_out",
+      "list_positions": 8,
+      "list_exact": true,
+      "singles": [
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Hazel",
+          "position": 18616,
+          "region": "middle",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Cedar",
+          "position": 9809,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Pine",
+          "position": 31665,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Alder",
+          "position": 1000,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Birch",
+          "position": 5242,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "document": "logbook",
+      "split": "held_out",
+      "list_positions": 8,
+      "list_exact": true,
+      "singles": [
+        {
+          "station": "Pine",
+          "position": 31665,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Maple",
+          "position": 22858,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Birch",
+          "position": 5243,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Elm",
+          "position": 14050,
+          "region": "middle",
+          "kind": "other_station",
+          "other_station": "Maple",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Hazel",
+          "position": 18617,
+          "region": "middle",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Oak",
+          "position": 27424,
+          "region": "end",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Cedar",
+          "position": 9809,
+          "region": "beginning",
+          "kind": "other_station",
+          "other_station": "Hazel",
+          "exact": false,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        },
+        {
+          "station": "Alder",
+          "position": 1001,
+          "region": "beginning",
+          "kind": "target",
+          "other_station": null,
+          "exact": true,
+          "bare_code": true,
+          "visible_ids": 6,
+          "stop": "im_end",
+          "split": "held_out",
+          "prior_digit_run": "correct"
+        }
+      ]
+    }
+  ],
+  "total": {
+    "questions": 32,
+    "exact": 24,
+    "bare_codes": 29,
+    "kinds": {
+      "other_station": 5,
+      "target": 24,
+      "malformed": 1,
+      "multiple_runs": 2
+    },
+    "stops": {
+      "im_end": 31,
+      "limit": 1
+    }
+  },
+  "by_region": {
+    "beginning": {
+      "questions": 12,
+      "exact": 9,
+      "bare_codes": 10,
+      "kinds": {
+        "target": 9,
+        "multiple_runs": 2,
+        "other_station": 1
+      },
+      "stops": {
+        "im_end": 11,
+        "limit": 1
+      }
+    },
+    "middle": {
+      "questions": 8,
+      "exact": 3,
+      "bare_codes": 7,
+      "kinds": {
+        "other_station": 4,
+        "target": 3,
+        "malformed": 1
+      },
+      "stops": {
+        "im_end": 8
+      }
+    },
+    "end": {
+      "questions": 12,
+      "exact": 12,
+      "bare_codes": 12,
+      "kinds": {
+        "target": 12
+      },
+      "stops": {
+        "im_end": 12
+      }
+    }
+  },
+  "by_prior_split": {
+    "archive": {
+      "questions": 16,
+      "exact": 11,
+      "bare_codes": 13,
+      "kinds": {
+        "other_station": 2,
+        "target": 11,
+        "malformed": 1,
+        "multiple_runs": 2
+      },
+      "stops": {
+        "im_end": 15,
+        "limit": 1
+      }
+    },
+    "held_out": {
+      "questions": 16,
+      "exact": 13,
+      "bare_codes": 16,
+      "kinds": {
+        "target": 13,
+        "other_station": 3
+      },
+      "stops": {
+        "im_end": 16
+      }
+    }
+  },
+  "checked_ids": {
+    "fresh_list_vs_wording": 256,
+    "reused_list_vs_fresh": 256
+  },
+  "release_qualified": false,
+  "scope": "Previously evaluated documents. An easier single-code task changes retrieval and output demand. No evidence of an engine or general quality improvement."
+}

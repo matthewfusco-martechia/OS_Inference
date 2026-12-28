@@ -1,0 +1,255 @@
+{
+  "best_hot_median_tops": 32.93003164891489,
+  "shape": "qk_chain4096",
+  "method": "persistent",
+  "long_panel_linear_saving_s": 0.35432888400000184,
+  "lengths": {
+    "8192": {
+      "clean_ac_s": 8.395052792,
+      "original_battery_s": 9.0461154375,
+      "targets": {
+        "30": {
+          "target_s": 6.332280806249999,
+          "gap_s": 2.0627719857500004,
+          "bare_minimum_tops": 37.55775542175958,
+          "by_stage": {
+            "projections": {
+              "required_speedup": [
+                1.4276655571001824,
+                1.4365293848300271
+              ],
+              "required_useful_tops": [
+                43.75171142771907,
+                44.65851261042533
+              ]
+            },
+            "causal_attention": {
+              "required_speedup": [
+                null,
+                null
+              ],
+              "required_useful_tops": [
+                null,
+                null
+              ]
+            },
+            "combined": {
+              "required_speedup": [
+                1.3488748544463767,
+                1.3547174766177186
+              ],
+              "required_useful_tops": [
+                40.22335005772225,
+                40.896972228703376
+              ]
+            },
+            "feed_forward": {
+              "required_speedup": [
+                1.5680340592182849,
+                1.580121580135277
+              ],
+              "required_useful_tops": [
+                47.04297452667272,
+                48.04402882854191
+              ]
+            }
+          }
+        },
+        "60": {
+          "target_s": 3.618446175,
+          "gap_s": 4.776606617,
+          "bare_minimum_tops": 65.72607198807925,
+          "by_stage": {
+            "projections": {
+              "required_speedup": [
+                3.264336463454836,
+                3.3745826424984555
+              ],
+              "required_useful_tops": [
+                100.03764974350712,
+                104.90829013760222
+              ]
+            },
+            "causal_attention": {
+              "required_speedup": [
+                null,
+                null
+              ],
+              "required_useful_tops": [
+                null,
+                null
+              ]
+            },
+            "combined": {
+              "required_speedup": [
+                2.4932462723612487,
+                2.5401360109267985
+              ],
+              "required_useful_tops": [
+                74.34842251133715,
+                76.68305287931055
+              ]
+            },
+            "feed_forward": {
+              "required_speedup": [
+                6.205608994717645,
+                6.673445399138623
+              ],
+              "required_useful_tops": [
+                186.17599799237135,
+                202.90793263798574
+              ]
+            }
+          }
+        }
+      },
+      "combined_useful_ops": 237826253783040,
+      "proxy_weights": {
+        "down17408": 56944314286080,
+        "proj5120": 154084615127040,
+        "pv_chain4096": 13398662184960,
+        "qk_chain4096": 13398662184960
+      },
+      "observed_proxy_tops": {
+        "helper": 28.24642787552443,
+        "persistent": 28.80275814316122
+      },
+      "fixed_s": [
+        0.41963918287081725,
+        0.5170274800851207
+      ],
+      "seconds_at_best_hot_rate": {
+        "no_other_work": 7.2221690011912525,
+        "fixed_costs": [
+          7.64180818406207,
+          7.739196481276373
+        ]
+      },
+      "gate_tops": 40.896972228703376
+    },
+    "32704": {
+      "clean_ac_s": 46.975356,
+      "original_battery_s": 48.8485555,
+      "targets": {
+        "30": {
+          "target_s": 34.19398885,
+          "gap_s": 12.781367150000001,
+          "bare_minimum_tops": 37.13129876911919,
+          "by_stage": {
+            "projections": {
+              "required_speedup": [
+                1.795494149155141,
+                1.8265767871925516
+              ],
+              "required_useful_tops": [
+                52.43875155252024,
+                54.48771034797056
+              ]
+            },
+            "causal_attention": {
+              "required_speedup": [
+                4.192647412044271,
+                4.512039699474579
+              ],
+              "required_useful_tops": [
+                106.69072851633894,
+                117.36406366129953
+              ]
+            },
+            "combined": {
+              "required_speedup": [
+                1.3890596504099189,
+                1.4008749049238893
+              ],
+              "required_useful_tops": [
+                38.64815691737192,
+                39.82185305880806
+              ]
+            },
+            "feed_forward": {
+              "required_speedup": [
+                2.206739655988557,
+                2.2759738405308436
+              ],
+              "required_useful_tops": [
+                64.39595159303519,
+                68.09053573489474
+              ]
+            }
+          }
+        },
+        "60": {
+          "target_s": 19.539422200000004,
+          "gap_s": 27.435933799999994,
+          "bare_minimum_tops": 64.97977284595855,
+          "by_stage": {
+            "projections": {
+              "required_speedup": [
+                20.421774917223367,
+                34.936639723883346
+              ],
+              "required_useful_tops": [
+                596.4332335194006,
+                1042.1776511964865
+              ]
+            },
+            "causal_attention": {
+              "required_speedup": [
+                null,
+                null
+              ],
+              "required_useful_tops": [
+                null,
+                null
+              ]
+            },
+            "combined": {
+              "required_speedup": [
+                2.5076858728874636,
+                2.592417055717324
+              ],
+              "required_useful_tops": [
+                69.77197637713444,
+                73.69312612929699
+              ]
+            },
+            "feed_forward": {
+              "required_speedup": [
+                null,
+                null
+              ],
+              "required_useful_tops": [
+                null,
+                null
+              ]
+            }
+          }
+        }
+      },
+      "combined_useful_ops": 1269667216097280,
+      "proxy_weights": {
+        "down17408": 227353181552640,
+        "proj5120": 615190961848320,
+        "pv_chain4096": 213561536348160,
+        "qk_chain4096": 213561536348160
+      },
+      "observed_proxy_tops": {
+        "helper": 29.218152953140066,
+        "persistent": 29.654058084263898
+      },
+      "fixed_s": [
+        1.3420415032798587,
+        2.3103089463485347
+      ],
+      "seconds_at_best_hot_rate": {
+        "no_other_work": 38.556513690417844,
+        "fixed_costs": [
+          39.8985551936977,
+          40.86682263676638
+        ]
+      },
+      "gate_tops": 39.82185305880806
+    }
+  },
+  "scope": "Compare frozen battery targets to AC dictionary planning estimates only. Each pair assigns shared GPU intervals to selected then fixed work. Null means even deleting the selected stage is insufficient. Applying the fastest repeated-operand shape to all arithmetic and extending the panel medians across 39 layers are thought experiments."
+}

@@ -1,0 +1,1288 @@
+"""Build the local engineering report from a digest-checked, fully replayed catalog."""
+from argparse import ArgumentParser
+from hashlib import sha256
+from html import escape
+import json
+from pathlib import Path
+from statistics import median
+import runpy
+
+HERE = Path(__file__).resolve().parent
+B = runpy.run_path(str(HERE/"catalog.py"))
+ROOT = B["EVIDENCE"].parent
+RECOVERY = runpy.run_path(str(HERE.parent/"ProjectRecoveryReview/review.py"))
+HISTORY = runpy.run_path(str(HERE.parent/"ProjectAnswerHistory/history.py"))
+LABEL = {"00":"Serial","10":"Share history","01":"Prioritize chat","11":"Both enabled"}
+LENGTH = {8192:"8K",32704:"32K"}
+PREFIX = runpy.run_path(str(HERE.parent/"ProjectPrefixSensitivity/sensitivity.py"))
+ACCOUNT = runpy.run_path(str(HERE/"occupancy.py"))
+HANDOFF = {"live":"After generation","dynamic":"During generation"}
+
+
+def checked(path,pin):
+    data = path.read_bytes()
+    if sha256(data).hexdigest()!=pin:
+        raise ValueError("Changed measurement "+str(path))
+    return json.loads(data)
+
+
+def load(pin,base=ROOT):
+    catalog = checked(base/"catalog.json",pin)["studies"]
+    bank = {}
+    for name,registration in catalog.items():
+        if not B["NAME"].fullmatch(name):
+            raise ValueError("Unsafe study name")
+        path = base/"evidence"/name
+        meta = checked(path/"index.json",registration["stamp"])
+        kind = meta["study"]["kind"]
+        if kind!=registration["kind"] or registration["stopped"]!=meta["study"]["stopped"]:
+            raise ValueError("Trial type changed")
+        summary = checked(path/"summary.json",meta["summary_sha256"])
+        full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="selective" and full["plan_sha256"]==RECOVERY["PLAN"]:
+            def raw(key):
+                return checked(path/"data"/key,meta["files"][key])
+            plan=raw("plan.json")
+            traces=[raw(f"{i:02}.trace.json") for i in range(len(plan["jobs"]))]
+            summary=dict(summary,recovery_intervals=RECOVERY["intervals"](plan,traces),
+                         answer_history=HISTORY["review"](path))
+        if kind=="interactive" and summary["profile"]=="pilot":
+            compute = runpy.run_path(str(HERE/"opportunities.py"))["examine"]
+            replay = []
+            for i in (2,4):
+                f = f"{i:02}.json"
+                trial = checked(path/"data"/f,meta["files"][f])
+                row, = trial["events"]
+                replay.append(compute(row))
+            summary = dict(summary,opportunities=replay)
+        if kind=="prefix" and registration["stamp"]==PREFIX["INDEX"]:
+            analysis=PREFIX["review"](path)
+            if analysis["advance"]!=summary["advance"]:
+                raise ValueError("Independent prefix timing check disagrees")
+            summary=dict(summary,host_control=analysis)
+        if kind=="projections":
+            clean = []
+            for i in range(2,14):
+                f=f"{i:02}.json"
+                trial=checked(path/"data"/f,meta["files"][f])
+                clean.append((trial["started_ns"],trial["ended_ns"]))
+            gaps=[(t2-t1)*1e-9 for (_,t1),(t2,_) in zip(clean[::2],clean[1::2],strict=True)]
+            if min(gaps)<0:
+                raise ValueError("overlap between paired readers")
+            summary=dict(summary,pair_gaps_s=gaps)
+        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","prefix-check") and summary["profile"]!="audit":
+            parts = []
+            for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
+                f=f"{i:02}.json"
+                item=checked(path/"data"/f,meta["files"][f])
+                parts.append((item["started_ns"],item["ended_ns"]))
+            if len(parts)%2:
+                raise ValueError("sender trial has an unpaired process")
+            gaps=[(c-b)/1e9 for (a,b),(c,d) in zip(parts[::2],parts[1::2],strict=True)]
+            if not gaps or min(gaps)<0:
+                raise ValueError("overlap or missing paired sender processes")
+            summary=dict(summary,pair_gaps_s=gaps)
+        def read_clock(key):
+            if kind=="follow-up" and key=="rows.jsonl":
+                raw=(path/"data"/key).read_bytes()
+                if sha256(raw).hexdigest()!=meta["files"][key]:
+                    raise ValueError("Changed follow-up clocks")
+                return list(map(json.loads,raw.splitlines()))
+            return checked(path/"data"/key,meta["files"][key])
+        account=ACCOUNT["summarize"](kind,meta["files"],read_clock)
+        bank[name]=(kind,dict(summary,occupancy=account),full)
+    diagnostic={name:(s,r) for name,(kind,s,r) in bank.items() if kind=="panel" and r["phase"]=="diagnostic"}
+    if diagnostic:
+        checker=runpy.run_path(str(HERE.parent/"ProjectPanelReview/review.py"))["analyze"]
+        def record(key):
+            p=base/"evidence"/key
+            idx=checked(p/"index.json",catalog[key]["stamp"])
+            return (p/"data",idx["study"]["pin"],idx["study"]["evidence"],p/"verified.json",idx["report_sha256"])
+        base_key,=[key for key,(_,full) in diagnostic.items() if full["qualification"]=={} and full["complete"]]
+        for key,(summary,full) in diagnostic.items():
+            pair=record(key) if key!=base_key else None
+            summary["by_name"]=checker(record(base_key),pair,not full["complete"])
+    matched=[(name,s,r) for name,(kind,s,r) in bank.items()
+             if kind=="matched-history" and r["complete"] and not r["failures"]]
+    structured=[(name,r) for name,(kind,s,r) in bank.items()
+                if kind=="schema" and r["complete"] and not r["failures"]]
+    if matched:
+        review=runpy.run_path(str(HERE.parent/"ProjectConditionalReview/review.py"))["review"]
+        extra={}
+        if structured:
+            (key,info),=structured
+            path=base/"evidence"/key
+            index=checked(path/"index.json",catalog[key]["stamp"])
+            trial="05.result.json"
+            ids=checked(path/"data"/trial,index["files"][trial])["token_ids"]
+            extra=dict(schema=info,schema_on_ids=ids)
+        for key,summary,full in matched:
+            summary["history_check"]=review(base/"evidence/k32-02",matched=full,**extra)
+    if "k32-02" in bank:
+        inputs={}
+        labels={"repeat":"repeat","fast-k32":"fast","native-width":"native","active-kv":"active"}
+        for key,(kind,_,full) in bank.items():
+            if kind not in labels or catalog[key]["stopped"] or full.get("failures"):
+                continue
+            if kind=="active-kv" and not full.get("same_profile_repeatable"):
+                continue
+            label=labels[kind]
+            if label in inputs:
+                raise ValueError("more than one completed width study")
+            inputs[label]=(base/"evidence"/key,catalog[key]["stamp"])
+        verifier=runpy.run_path(str(HERE.parent/"ProjectWidthReview/review.py"))["review"]
+        bank["k32-02"][1]["width_check"]=verifier(base/"evidence/k32-02",**inputs)
+    def order(named):
+        name,(_,s,r) = named
+        return (s.get("n",r.get("n",0)),name)
+    return dict(sorted(bank.items(),key=order))
+
+
+def table(head,rows,caption="",chosen=None):
+    top = "".join('<th scope="col">'+x+'</th>' for x in head)
+    body = []
+    for idx,row in enumerate(rows):
+        if len(row)!=len(head):
+            raise ValueError("Column mismatch")
+        style = ' class="chosen"' if chosen is not None and idx==chosen else ""
+        body.append('<tr'+style+'><th scope="row">'+row[0]+'</th>'+
+                    "".join("<td>"+s+"</td>" for s in row[1:])+"</tr>")
+    cap = "<caption>"+caption+"</caption>" if caption else ""
+    return '<div class="scroll"><table>'+cap+'<thead><tr>'+top+'</tr></thead><tbody>'+"".join(body)+'</tbody></table></div>'
+
+
+def bars(title,values,display,best=None):
+    top = max(t for _,t in values)
+    if not top>0 or any(t<0 for _,t in values):
+        raise ValueError("Bad domain")
+    out = ["<div><h3>"+title+"</h3>"]
+    for k,(key,x) in enumerate(values):
+        style = "group highlight" if k==best else "group"
+        out.append(f'<div class="{style}"><div class="line"><span>{key}</span><span>{display(x)}</span></div>'
+                   f'<div class="track" aria-hidden="true"><span style="width:{100*x/top:.5f}%"></span></div></div>')
+    return "".join(out)+"</div>"
+
+
+def wait(t):
+    return f"{t:,.1f} ms" if t<1000 else f"{t/1000:.2f} s"
+
+
+def delta(saved):
+    tone = "positive" if saved>=0 else "negative"
+    return f'<span class="{tone}">{-saved:+.2f}%</span>'.replace(">-",">−")
+
+
+def link(name,title="View measurements"):
+    return f'<a href="evidence/{name}/verified.json">{escape(title)}</a>'
+
+
+def section(key,index,title,content):
+    return f'<section id="{key}"><div class="tag">{index}</div><h2>{title}</h2>'+content+'</section>'
+
+
+def explain_mode(cell,details=False):
+    rows = cell["mode"]
+    ordered = [(LABEL[k],rows[k]) for k in LABEL]
+    out = []
+    if not details:
+        out.append('<div class="flex">'+bars("Arrival to visible chat",[(k,t["visible_chat_ms"]) for k,t in ordered],
+                                             wait,3)+bars("Time until the last output",[(k,t["last_output_s"])
+                                             for k,t in ordered],lambda x:f"{x:.2f} s",3)+'</div>')
+    cols = ["Setting","Chat","Last output","Retained KV","Peak sample","Deferred"]
+    values = [[k,wait(t["visible_chat_ms"]),f'{t["last_output_s"]:.2f} s',f'{t["retained_cache_mib"]:,.1f} MiB',
+               f'{t["peak_sampled_gib"]:.3f} GiB',"Yes" if t["deferred"] else "No"] for k,t in ordered]
+    if details:
+        out.append(table(cols,values,chosen=3))
+    else:
+        out.append('<details><summary>Memory, deferrals and exact times</summary>'+table(cols,values,chosen=3)+'</details>')
+    saving = cell["retained_cache_saving_mib"]
+    if saving is None:
+        held = ("The unshared queue retired A before retrying B. The two modes keep different histories, "
+                "so the retained bytes cannot establish a memory saving.")
+    elif saving:
+        held = f'Both histories survived. Sharing saved <strong>{saving:,.1f} MiB</strong> of retained cache.'
+    else:
+        held = "These queues retained the same cache allocation."
+    out.append(f'<p class="kicker">Compared with serial service, the change in time to the last output was '
+               f'{delta(cell["joint_completion_saved_pct"])}. {held} '
+               f'{cell["exact_out_of_three"]} of 3 responses were correct in each setting.</p>')
+    return "".join(out)
+
+
+def queues(bank):
+    out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
+           'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
+           'The clock starts after model loading. Each setting below has one observation per document length.</p>']
+    for name,(kind,s,r) in bank.items():
+        if kind!="combined" or r["profile"]!="smoke":
+            continue
+        m = s["matches"]
+        cell, = s["cells"].values()
+        n = r["n"]
+        out.append(f'<div class="panel"><div class="line"><strong class="value">{LENGTH[n]} project</strong>'
+                   f'<span class="meta">{n:,} input tokens · {link(name)}</span></div>')
+        out.append(explain_mode(cell))
+        out.append(f'<p class="caption">Across the full pilot, {m["predictions"]:,} loaded predictions and '
+                   f'{m["active_caches"]:,} active cache states matched independent controls. '
+                   'The pilot includes forced continuations, cancellation and natural stopping.</p></div>')
+    for name,(kind,s,r) in bank.items():
+        if kind!="combined" or r["profile"]!="screen":
+            continue
+        n = LENGTH[r["n"]]
+        for key,cell in s["cells"].items():
+            b,t,at = key.split(".")
+            rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
+            title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
+            out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
+    return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
+
+
+def allocations():
+    inspect=runpy.run_path(str(HERE.parent/"ProjectAdmissionReview/review.py"))["review"]
+    rows=[]
+    for n in (8192,32704):
+        reviewed=inspect(n)
+        for entry in reviewed["loaded"]:
+            if entry["forced"] or entry["trigger"]!="read-250":
+                continue
+            refused=entry["refusal"]
+            label=LABEL[str(int(entry["sharing"]))+str(int(entry["priority"]))]
+            rows.append([LENGTH[n],label,"B + chat" if refused else "A + B + chat",
+                         f'{entry["active_unique_mib"]:,.1f}',f'{entry["capacity_at_audit_mib"]:,.1f}',
+                         f'{entry["max_admitted_with_reserve_mib"]:,.1f}',
+                         f'{refused["required_mib"]:,.1f}' if refused else "—",
+                         str(entry["chat_samples"])])
+    third=reviewed["third_agent_plan_only"]
+    return ('<details><summary>Which agents kept their histories?</summary>'+
+            table(["Length","Policy","Retained","Active MiB","Capacity MiB","Reserved peak MiB",
+                   "Refused MiB","Chat samples"],rows,
+                  "Pilot with private chat at 250 ms. Active counts shared rows once. Capacity includes "
+                  "padding. Reserved peak adds space for a new chat when admitting background work. "
+                  "Refused is the requirement of a deferred request. Samples count observations inside chat.")+
+            '<p>At 8K both policies retained the same sessions. Sharing saved 270 MiB. At 32K the '
+            'independent reader had to release A before admitting B under the 2,560 MiB cache budget. '
+            'The rejected attempt produced no output. Only sharing kept both histories. Neither release '
+            'window contained a memory sample.</p>'
+            f'<p>A third matching 32K agent would require {third["matching_add_mib"]:,.1f} MiB for the '
+            f'combined reservation. An unrelated agent would require {third["unmatched_add_mib"]:,.1f} MiB '
+            'and must wait. These are estimates for a future host. The reader has two background slots. '
+            '<a href="README.md">Review memory accounting</a>.</p></details>')
+
+
+def probes(bank):
+    labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
+              "producers":"Dedicated weight unpacking"}
+    vals = []
+    for name,(kind,s,r) in bank.items():
+        if kind not in labels:
+            continue
+        values = []
+        for n in ("8192","32704"):
+            entry = s["lengths"][n]
+            arm = "block" if kind=="device" else "all"
+            gain = entry["saved_pct"] if kind=="overlap" else entry["stats"][arm]["saved_pct"]
+            values.append(delta(gain))
+        advance = s["advance"] if kind=="overlap" else s["advance_primary"]
+        exact = s["exact"] if kind=="overlap" else s["primary_exact"]
+        verdict = "Next test" if advance else "Reject"
+        if kind=="producers":
+            exact=s["all_exact"]
+            if advance:
+                verdict="Test "+", ".join(LENGTH[n] for n in s["advance_lengths"])
+        vals.append([link(name,labels[kind]),*values,"Yes" if exact else "No",verdict])
+    return table(["Registered experiment","8K time","32K time","Exact","Decision"],vals,
+                 "Change versus the packed control. Negative values mean less time. The stream test times "
+                 "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
+
+
+def resident_cost(times):
+    study=checked(HERE.parent/"ProjectAttentionBudget/report.json",
+                  "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27")
+    if abs(times["mean_current_s"]-study["ac_current_s"])>1e-8:
+        raise ValueError("different AC control for attention estimate")
+    cases=study["transferred_scenarios"]
+    rows=[]
+    for key in ("inclusive","exclusive"):
+        cost=cases[key]
+        rows.append([key.title(),f'{cost["resident_s"]:.2f} s',
+                     f'{cost["goals"]["30"]["required_multiplier"]:.2f}×',
+                     f'{cost["at_hot_helper_rate_s"]:.2f} s',
+                     f'{cost["deleting_resident_floor_s"]:.2f} s'])
+    return ('<details><summary>Could faster attention alone reach the goal?</summary>'+
+            table(["32K estimate","Resident attention","Rate needed for 30%","At measured helper rates",
+                   "If this step took zero time"],rows,
+                  "Only later chunks that attend to earlier tokens are varied. Inclusive counts all their "
+                  "command time. Exclusive removes overlap with other commands.")+
+            f'<p>An earlier trace recorded {study["resident_calls"]} resident calls, including softmax. '
+            'The helper estimate assumes the matrix work runs as fast as isolated operations and '
+            'charges nothing for softmax. Even deleting this attention step leaves more than the '
+            f'{times["targets"]["60"]["target_s"]:.2f} s goal. These are scenarios based on prior traces.</p></details>')
+
+
+def fresh(bank):
+    out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
+           'the timer. The goal is 60% less time than the original route at each length.</p>']
+    found = False
+    for name,(kind,s,r) in bank.items():
+        if kind!="ac":
+            continue
+        found = True
+        speeds=[]
+        for n,v in sorted(s["timings"].items(),key=lambda entry:int(entry[0])):
+            case=s["scenario"]["lengths"][n]
+            order=case["observed_saving_by_order_pct"]
+            for pct in ("30","60"):
+                goal=case["estimates"][pct]
+                def band(key):
+                    lo,hi=sorted(goal[key]["required_multiplier"])
+                    return f'{lo:.3f}–{hi:.3f}×'
+                speeds.append([LENGTH[int(n)],pct+"%",f'{goal["goal_s"]:.3f} s',f'{goal["gap_s"]:.3f} s',
+                               f'{goal["further_current_cut_pct"]:.1f}%',band("projections"),band("combined")])
+            original,current = v["mean_original_s"],v["mean_current_s"]
+            required = v["targets"]["60"]["target_s"]
+            lo,hi = v["leave_one_pair_out_range_pct"]
+            out.append(bars(LENGTH[int(n)]+" first token", [("Original",original),("Current",current),
+                     ("60% goal",required)],lambda t:f"{t:.3f} s",1))
+            out.append(f'<p>Mean wait changed by {delta(v["ratio_of_means_saved_pct"])}. '
+                       f'Omitting one pair at a time gives {lo:.1f}% to {hi:.1f}% less wait. '
+                       f'The current reader won {case["paired_wins"]} of 4 pairs. Wait fell by '
+                       f'{order["original_first"]:.1f}% with the original first and '
+                       f'{order["current_first"]:.1f}% in reverse order. Peak samples were '
+                       f'{v["peak_gib"]["original"]:.2f} GiB and {v["peak_gib"]["current"]:.2f} GiB respectively. '
+                       f'The two documents scored {v["correct_fields"]} of {v["total_fields_per_panel"]} '
+                       f'fields. {link(name)}</p>')
+        out.append('<details><summary>Which work has to get faster?</summary>'+
+                   table(["Length","Goal","Target","Still to save","Cut remaining wait","Projections only",
+                          "Projections + attention"],speeds,
+                         "Required speed multipliers hold every other stage constant. They use the range "
+                         "of measured command shares from a separate instrumented run. These estimates "
+                         "do not measure a new kernel or forecast a hardware limit.")+
+                   f'<p>All {r["timed_predictions"]:,} timed predictions and {r["cache_audits"]} '
+                   'separate active-history audits matched. The same incorrect answers still count '
+                   'as errors. The 32K retrieval study below uses a different question set.</p></details>')
+        out.append(resident_cost(s["timings"]["32704"]))
+        out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
+                   'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
+    if not found:
+        out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
+    out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
+               'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
+    out.append(packed(bank))
+    return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
+
+
+def safety(bank):
+    out = ['<p>A private sender can cancel a pending turn, revoke access or interrupt a decoder. Only completed '
+           'and authorized turns may replace earlier history. The reader still uses one GPU lane.</p>']
+    rows = []
+    for name,(kind,s,r) in bank.items():
+        if kind not in HANDOFF:
+            continue
+        m = r["process"]
+        rows.append([link(name,HANDOFF[kind]),str(r["secondary"]["attempted_jobs"]),f'{r["matched_ids"]:,}',
+                     str(r["exact_commits"]),str(r["nonpublications"]),f'{m["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    out.append(table(["Chat pickup","Attempts","IDs matched","Saved","Discarded","Peak sample"],rows))
+    for name,(kind,s,r) in bank.items():
+        if kind=="dynamic":
+            data = [[e["phase"].replace("_"," "),str(e["arrival"]),str(e["delivered_before_chat"]),
+                     str(e["delivered_after_chat"]),"Yes" if e["native_resumed"] else "No",
+                     escape(e["agent"])+" / "+escape(e["chat"])] for e in r["phases"]]
+            out.append('<p><strong>Five real continuations.</strong> When a request arrived after token 4, '
+                       'one outstanding prediction could still be in flight. The engine delivered token 5, '
+                       'drained the GPU queue and served chat. A successful continuation began with token 6. '
+                       'A stop or cancellation prevented a restart.</p>')
+            out.append('<details><summary>Inspect all eleven interruption cases</summary>'+
+                       table(["Case","Arrival ID","Before chat","After chat","Resumed","Agent / chat"],data,
+                             "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
+                             "Use these rows to verify ordering, not latency.")+'</details>')
+    faults=[]
+    for name,(kind,s,r) in bank.items():
+        if kind=="sender-device":
+            faults.append([link(name,LENGTH[s["n"]]),"Pass" if s["contract_verified"] else "Hold",
+                           str(s["matched_agent_ids"]),str(s["matched_agent_states"]),
+                           str(s["served_chats"]),str(s["cancelled_chats"]),str(s["failed_chats"]),
+                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    if faults:
+        out.append('<h3>Can both agents finish when a private chat fails?</h3>'+
+                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample"],
+                         faults,"Three real-model requests per length. Two interrupted chats stop after four "
+                         "deliveries. Neither may publish private state. A deliberate pause for the fault "
+                         "disqualifies the timings.")+
+                   '<p>The incoming chat has its own outcome. Reproducing an incorrect 32K agent answer '
+                   'remains a task failure.</p>')
+    out.append(transition(bank))
+    return section("safety","03  /  Cancellation and resume","Can the decoder give up its turn safely?","".join(out))
+
+
+def sensitivity(record):
+    if not record:
+        return ""
+    rows=[]
+    for label,group in (("All pairs",record["overall"]),("Stock first",record["by_first"]["stock"]),
+                        ("Resident first",record["by_first"]["resident"])):
+        rows.append([label,str(group["pairs"]),delta(group["a_pct"]),delta(group["b_pct"]),
+                     delta(group["half_scale_pct"]),delta(group["scaled_pct"])])
+    return ('<h3>How much of the 32K gain came from the reader?</h3>'
+            '<p>The unchanged first agent also ran faster in all six resident trials. '
+            'To test sensitivity to machine speed, multiply the second agent’s resident time by the '
+            'ratio of the first agent’s stock and resident times within each pair. '
+            'Half adjustment uses the square root of that ratio.</p>'+
+            table(["Order","Pairs","A unchanged","B observed","B half adjustment","B full adjustment"],rows,
+                  "Time changes relative to stock. A minus sign means a shorter wait.")+
+            f'<p>Assuming a proportional effect leaves {record["overall"]["scaled_pct"]:.3f}% less wait '
+            'on average. This assumption is unverified and the adjusted result changes sign by order. '
+            'The screen earned a new comparison. The speedup attributable to the kernel remains unknown.</p>')
+
+
+def packed(bank):
+    out = []
+    for name,(kind,s,r) in bank.items():
+        if kind=="prefix-rejection":
+            score=s["scores"]["agent_b"]
+            out.append('<h3>Shared attention follow-up stopped</h3>'
+                       f'<p>The first unshared B control returned {sum(score["correct"].values())} of '
+                       f'{len(score["correct"])} fields in the right positions. It added the word '
+                       '“ACTIVE” and a blank line, failing the required output format. No timing pair '
+                       'or word comparison ran. The initial shared-attention result remains uncertain. '
+                       +link(name,"Inspect the rejected control")+'</p>')
+            continue
+        if kind=="prefix-check":
+            b,adj=s["screen"]["b"],s["scaled"]
+            choice="Advance to further study" if s["advance"] else "Hold"
+            rows=[["Measured",delta(b["saved_pct"]),f'{b["wins"]} / 6',
+                   "Passed" if s["screen"]["advance"] else "Held"],
+                  ["Scaled by A",delta(adj["saved_pct"]),f'{adj["wins"]} / 6',
+                   "Passed" if adj["passes"] else "Held"]]
+            details=[["Private input "+str(j+1),delta(adj["raw_by_suffix"][str(j)]),
+                      delta(adj["by_suffix"][str(j)])] for j in range(3)]
+            out.append('<details><summary>32K · three new private prompts · '+choice+'</summary>'+
+                       table(["B first token","Time change","Wins","Decision"],rows,
+                             "Each prompt uses the same 30,660 authorized project rows. B’s measured wait "
+                             f'changed from {wait(b["original_ms"])} to {wait(b["resident_ms"])}. '
+                             "Scaling assumes A and B track host speed proportionally.")+
+                       table(["Input","Measured","Scaled by A"],details,
+                             "Two pairs per private input in opposite orders. Both decisions must pass.")+
+                       f'<p>A retained the known retrieval error. All {s["controls"]} private controls '
+                       f'answered correctly. Across {s["audits"]} audits {s["matched_words"]:,} words '
+                       f'matched. The {s["timed"]} timing runs had within-pair gaps of '
+                       f'{min(s["pair_gaps_s"]):.1f}–{max(s["pair_gaps_s"]):.1f} s. '
+                       f'The maximum sample reached {s["peak_gib"]:.3f} GiB. {link(name)}</p></details>')
+            continue
+        if kind=="prefix":
+            if s["profile"]=="audit":
+                out.append(f'<p>With 30,660 shared rows, {s["matched_words"]:,} key, value and attention '
+                           f'output words matched the stock calculation across 39 layers. '
+                           'The comparison itself is excluded from timing. '+link(name)+'</p>')
+            else:
+                fields = [("First agent","a"),("Second agent","b"),("B visible","visible"),
+                          ("B from admission","enqueued"),("Chat","intended"),("Last answer","finish")]
+                rows = [[label,wait(s[k]["original_ms"]),wait(s[k]["resident_ms"]),
+                         delta(s[k]["saved_pct"]),str(s[k]["wins"])+" / 6"] for label,k in fields]
+                out.append('<details><summary>32K · shared attention · '+
+                           ("Advance" if s["advance"] else "Hold")+'</summary>'+
+                           table(["Clock","Original","Resident","Time change","Wins"],rows,
+                                 "Only the second agent uses this Metal path. It starts from authorized history. "
+                                 "The first agent always reads the full prompt with the stock route.")+
+                           sensitivity(s.get("host_control"))+link(name)+'</details>')
+        if kind!="projections":
+            continue
+        a = s["fresh"]
+        rows = []
+        for label,k in [("Agent A · empty","fresh"),("Agent A · visible","visible"),("Agent B · shared","reused"),
+                        ("Chat while reading","user_during_prompt"),("Chat while generating","user_during_generation"),
+                        ("Last answer","finish_s")]:
+            v = s[k]
+            unit = 1 if k.startswith("user_") else 1e3
+            rows.append([label,wait(unit*v["stock_mean"]),wait(unit*v["packed_mean"]),delta(v["saved_pct"]),
+                         f'{v["wins"]} / {v["pairs"]}'])
+        outcome = "Eligible for new inputs" if s["advance"] else "Hold"
+        out.append('<details><summary>'+LENGTH[s["n"]]+' · seven Metal projections · '+outcome+'</summary>'+
+                   table(["Reader","Original","Metal","Time change","Wins"],rows,
+                         "Two arms of one project executable. The first agent reads the full prompt. "
+                         "The second uses verified public history. Only the six non-interrupted reads "
+                         "count toward the first-token result.")+
+                   f'<p>The first-token change was {delta(a["stock_first_pct"])} with the original first '
+                   f'and {delta(a["packed_first_pct"])} in reverse order. '
+                   f'Between the end of one arm and launch of the other, the queue waited '
+                   f'{min(s["pair_gaps_s"]):,.1f}–{max(s["pair_gaps_s"]):,.1f} seconds. '
+                   f'{s["predictions"]:,} predictions and {s["caches"]:,} active states matched. '
+                   f'The maximum memory sample was {s["sampled_peak_gib"]:.3f} GiB. '
+                   f'{link(name)}</p></details>')
+    return "".join(out)
+
+
+def transition(bank):
+    out = []
+    for name,(kind,s,r) in bank.items():
+        if kind=="reliable":
+            out.append(f'<h3>Fault injection</h3><p>Under a deliberately low 640 MiB history limit, '
+                       f'{s["stopped_producers"]} senders stopped on denied access or admission. '
+                       f'The reader settled {s["settled_faults"]} interrupted requests and recovered '
+                       f'{s["matches"]} independent results with {s["matched_ids"]} matching IDs. '
+                       f'{link(name,"Inspect failure cases")}</p>')
+        if kind not in ("handoff","transition"):
+            continue
+        rows = []
+        for k,label in (("old","Original"),("new","Handoff")):
+            v = s["late"][k]
+            rows.append([label,wait(v["mean_wait_ms"]),wait(v["elapsed_max_ms"]),
+                        str(v["transferred"]),str(v["after_b"]),str(v["accepted_by_b"])])
+        passed = "Screen passed" if s["advance"] else "Hold"
+        version = "initial transfer" if kind=="handoff" else "single-use retry"
+        out.append('<h3>'+LENGTH[s["n"]]+' · chat between agents · '+version+'</h3>'+
+                   table(["Policy","Mean wait","Worst","Transferred","After B","Served by B"],rows,
+                         "Four repeated late triggers per arm. A stops before token 64. "
+                         "The sender then submits in the gap or while B runs.")+
+                   f'<p>{passed}. {s["ordinary_on_time"]} of {s["ordinary"]} ordinary requests arrived in '
+                   'the intended stage. This comparison covers successful, authorized requests. '
+                   'Cancellation during the transition requires separate checks. '+link(name)+'</p>')
+    return "".join(out)
+
+
+def warm_breakdown(r):
+    panel=r["latency_review"]
+    if panel["target_met"] is not r["summary"]["target_met"]:
+        raise ValueError("disagreeing foreground clocks")
+    detail=panel["paired_components_ms"]
+    tail=panel["tail"]["intended"]
+    rows=[]
+    for key,label in (("submission","Submission"),("queue","In queue"),("service","Through first text")):
+        v=detail[key]
+        rows.append([label,wait(v["idle"]["mean_ms"]),wait(v["busy"]["mean_ms"]),
+                     f'{v["paired_delta"]["mean_ms"]:+.2f} ms',str(tail["largest_excess"].get(key,0))])
+    roles=panel["work"]["busy"]["roles"]
+    counts=", ".join(label+" "+str(roles[k]["exact"])+"/"+str(roles[k]["jobs"])
+                     for k,label in (("chat","Chat"),("agent_a","A"),("agent_b","B")))
+    others=sum(tail["largest_excess"].get(k,0) for k in ("no_excess","tie"))
+    return ('<details><summary>What delayed the slowest chats?</summary>'+
+            table(["Interval","Mean idle","Mean busy","Mean change","Largest increase"],rows,
+                  "The last column counts busy waits at or above p95, including ties at the cutoff. "
+                  "Each is compared with its own idle partner.")+
+            f'<p>{others} of {tail["at_or_above_p95"]} slow observations had no overall increase or '
+            f'a tied largest increase. Correct replies under load were {counts}. '
+            'A correct chat can coincide with an incorrect agent answer.</p></details>')
+
+
+def warmed(bank):
+    out = []
+    for name,(kind,s,r) in bank.items():
+        if kind=="veto":
+            rows=[]
+            for key,label in (("old","After token"),("recheck","Also before submission")):
+                for mode,work in (("alone","Idle"),("decode","Busy")):
+                    item=s["by_arm"][key][mode]
+                    m=item["means_ms"]
+                    rows.append([label,work,wait(m["queue"]),wait(m["submit"]),wait(m["intended"]),
+                                 wait(m["finish"]),str(item["discarded"])])
+            out.append('<details><summary>'+LENGTH[s["n"]]+' · checking for chat before GPU submission · '+
+                       ("Advance" if s["advance"] else "Hold")+'</summary>'+
+                       table(["Check","Load","Queue","Since submission","Since signal","Last output","Discarded"],rows,
+                             "Four arrivals per setting. Waits are averages. Discards count encoded predictions "
+                             "stopped before submission. No queued command can be stopped here.")+
+                       f'<p>The additional check saved {s["mean_scheduled_saved_ms"]:+.2f} ms on average '
+                       f'from the signal. It won {len(s["winning_ordinals"])} of four paired arrivals with a '
+                       f'verified interruption window. {len(s["memory_regressions"])} memory checks regressed. '
+                       f'{link(name)}</p></details>')
+            continue
+        if kind=="service":
+            rows=[]
+            for k,label in (("conventional","Separate waits"),("coalesced","One wait")):
+                for mode,work in (("alone","Idle"),("deadline","Busy")):
+                    item=s["by_arm"][k][mode]
+                    row=item["means_ms"]
+                    rows.append([label,work,wait(row["queue_ns"]),wait(row["private_ns"]),
+                                 wait(item["stages_ms"]["eval"]),wait(row["intended_ns"])])
+            out.append('<details><summary>'+LENGTH[s["n"]]+' · private chat evaluation · '+
+                       ("Advance" if s["advance"] else "Hold")+'</summary>'+
+                       table(["Schedule","Load","In queue","Service","Evaluation","Chat visible"],rows,
+                             "Four blocks per setting. Evaluation is part of private service. "
+                             "These means do not estimate a 95th percentile.")+
+                       f'<p>The difference in service time between busy and idle changed by '
+                       f'{-s["mean_service_excess_saved_ms"]:+.2f} ms. '
+                       f'{len(s["memory_regressions"])} memory checks regressed. {link(name)}</p></details>')
+            continue
+        if kind not in ("warm","boundaries"):
+            continue
+        length = LENGTH[s["n"]]+(" · more frequent polls" if kind=="boundaries" else "")
+        if kind=="boundaries" and s["profile"]=="screen":
+            columns=[]
+            for label,k in (("Ordinary","base"),("Extra polls","fine")):
+                v=s["means"][k]
+                columns.append([label,wait(v["queue_ms"]),wait(v["user_ms"]),
+                               f'{v["agent_a_s"]:.2f} s',f'{v["agent_b_s"]:.2f} s',f'{v["finish_s"]:.2f} s'])
+            out.append('<details><summary>'+length+' · '+("Advance" if s["advance"] else "Hold")+'</summary>'+
+                       table(["Reader","In queue","Chat visible","A first","B first","Last output"],columns,
+                             "Eight pairs during the first prompt chunk. Both readers use a two-token queue.")+
+                       f'<p>The extra opportunities served {s["extra_claims"]} requests. '
+                       f'Chat arrived sooner in {s["scheduled_wins"]} of eight comparisons. '
+                       f'The sampled peak was {s["peak_gib"]:.3f} GiB. {link(name)}</p></details>')
+            continue
+        if s["profile"]=="screen":
+            modes = []
+            for route,label in [("alone","Idle"),("deadline","Reading"),("decode","Generating")]:
+                for arm,q in (("two","2"),("one","1")):
+                    v = s["means"][arm][route]
+                    modes.append([label,q,str(v["n"]),wait(v["queue_ms"]),wait(v["pickup_ms"]),
+                                  wait(v["user_ms"]),wait(1e3*v["last_s"])])
+            choice = ("one pending prediction" if s["use_one_for_generation"] else "two pending predictions"
+                     ) if s["advance_generation"] else "hold for review"
+            out.append('<details><summary>'+length+' · warm queue depth · '+choice+'</summary>'+
+                    table(["Chat","Depth","Runs","Queue","Service","Scheduled","Last"],modes,
+                          "Mean waits with matching private preload and reset. Scheduled wait includes "
+                          "late submission. Last measures all work after admission.")+
+                    f'<p>One pending token saved {s["mean_wait_saved_ms"]:.1f} ms on average during generation. '
+                    f'It won {s["user_wins"]} of four arrivals. '
+                    f'Peak process RSS reached {s["lifetime_peak_rss_gib"]:.2f} GiB, including startup. '
+                    f'{link(name)}</p></details>')
+            continue
+        title = "while reading" if s["profile"]=="prompt" else "during generation"
+        rows = []
+        for label,k in [("Scheduled","from_intended_arrival"),("Submitted","from_submit")]:
+            v = s[k]
+            lo,hi = v["delete_ten_range"]
+            rows.append([label,wait(v["reference"]["p95_ms"]),wait(v["agents"]["p95_ms"]),
+                       f'{v["ratio"]:.3f}×',f'{v["alone_first"]["ratio"]:.3f}×',
+                       f'{v["agents_first"]["ratio"]:.3f}×',f'{lo:.3f}–{hi:.3f}×'])
+        outcome = "Passed" if s["target_met"] else "Outside target"
+        out.append('<div class="panel"><h3>'+length+' · '+title+' · '+outcome+'</h3>'+
+                   table(["Clock","Idle p95","Busy p95","Ratio","Idle first","Busy first","Omit 10"],rows,
+                         "100 matched pairs. Each ratio compares busy with idle. The limit is 1.10× for both "
+                         "clocks. Omit 10 drops one consecutive block of ten pairs at a time.")+
+                   f'<p>Foreground answers correct under load {s["exact_loaded_chat"]}/{s["loaded"]}. '
+                   f'All jobs correct under load {s["exact_loaded_all"]}/{s["total_loaded_all"]}. '
+                   f'The slowest background completion took {s["latest_background_s"]:.2f} s. '
+                   f'The workload produced {s["correct_per_minute"]:.2f} correct jobs per minute. '
+                   f'{link(name)}</p>'+warm_breakdown(r)+'</div>')
+    return ('<h3>Matched warm arrivals</h3><p>Each process runs a private warmup, clears the history and '
+            'starts a new session. These comparisons exclude startup. A short direct turn can finish '
+            'between process samples. The launch record also includes lifetime memory counters.</p>'+
+            "".join(out)) if out else ""
+
+
+def precision_clocks(r):
+    """Keep both orders visible even where pooling would conceal a loss."""
+    groups = [("Initial",r["latency"])]
+    if "prior_latency" in r:
+        groups = [("Initial",r["prior_latency"]),("Reverse",r["latency"]),("Pooled",r["both_orders"])]
+    rows = []
+    for label,times in groups:
+        for n in (8192,32704):
+            if str(n) not in times or not times[str(n)]:
+                continue
+            now=times[str(n)]
+            first=now["ttft_s"]
+            last=now["forced_completion_s"]
+            rows.append([label+" · "+LENGTH[n],str(first["pairs"]),f'{first["control_mean"]:.3f} s',
+                         f'{first["candidate_mean"]:.3f} s',delta(100*(1-first["candidate_over_control"])),
+                         delta(100*(1-last["candidate_over_control"]))])
+    if not rows:
+        return ""
+    note = ("The reverse run reproduces "+f'{r["forced_ids_checked_against_first"]:,}'+
+            " earlier predictions. "+("Both times held at both lengths in each order."
+                if r["repeat_screen_passed"] else "The full repeat gate did not pass.")) if "prior_latency" in r else ""
+    return (table(["Order","Pairs","Original first","Candidate first","First change","To 64 IDs"],rows,
+                  "First prediction and completion of 64 forced predictions. Times after the ordinary "
+                  "stop count only toward the forced measure. Negative changes mean less time.")+
+            ("<p>"+note+"</p>" if note else ""))
+
+
+def gaps(bank):
+    rows=[]
+    for name,(_,s,r) in bank.items():
+        if "pair_gaps_s" not in s:
+            continue
+        seconds=s["pair_gaps_s"]
+        rows.append([link(name,name),str(len(seconds)),f'{median(seconds):.1f} s',f'{max(seconds):.1f} s',
+                     str(sum(x>60 for x in seconds))])
+    if not rows:
+        return ""
+    return ('<details><summary>How closely were pairs measured?</summary>'+
+        table(["Study","Pairs","Median gap","Longest","Over 60 s"],rows,
+              "Time from one process ending to its partner starting, outside the service clocks. "
+              "The projection comparison uses only its clean first-read pairs. A long gap allows "
+              "temperature and other workloads to change. All recorded pairs remain in the results.")+'</details>')
+
+
+def fast_screen(name,r):
+    state = ("Passed the initial speed check" if r["faster_screen"] else
+             "Held for review" if r["complete"] else "Stopped before completion")
+    detail = ""
+    timed = [x for x in r["pairs"] if not x["audit"]]
+    if timed:
+        rows = []
+        for pair in timed:
+            a,b=(r["rows"][pair[k]] for k in ("reference_index","native_index"))
+            rows.append([escape(a["case"].replace("_"," ")),f'{a["ttft_s"]:.3f} s',f'{b["ttft_s"]:.3f} s',
+                         delta(100*(1-b["ttft_s"]/a["ttft_s"])),f'{pair["forced_saved_s"]:+.3f} s'])
+        detail = table(["Seen request","K32 control","K32 Metal","First change","Saved to ID 64"],rows,
+                       "Same binary with separate switches. Each pair starts with empty history. "
+                       "Audit launches are excluded from these times.")
+        times = r["timed_pair_metrics"]
+        first = times["ttft_s"]
+        last = times["forced_completion_s"]
+        detail += (f'<p>Mean first wait changed by {delta(100*(1-first["native_over_reference"]))}. '
+                   f'Time through all 64 predictions changed by {delta(100*(1-last["native_over_reference"]))}. '
+                   f'Metal won {r["ttft_wins"]} of {len(timed)} first waits. '
+                   'One observation per mode and case cannot establish stability.</p>')
+    if r["failures"]:
+        detail += '<p>First rejected attempt · '+escape(str(r["failures"][0])[:210])+'</p>'
+    return (f'<h3>32K · native Metal with smaller key groups</h3><p><strong>{state}</strong>. '
+            f'{r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched the earlier K32 outputs. '
+            f'Both cache checks matched in {r["matched_active_pairs"]} of {r["audit_pairs"]} audit pairs. '
+            'Preserving a known error still counts as an error. '+link(name)+'</p>'+detail)
+
+
+def recovery(name,kind,r):
+    if kind=="schema":
+        pairs=[]
+        for j,v in enumerate(r["pairs"]):
+            first,second=r["rows"][2*j:2*j+2]
+            baseline=first["unassisted"]
+            if first["unassisted"]!=second["unassisted"] or any(
+                    (x["case"],x["group"])!=(v["case"],v["group"]) for x in (first,second)):
+                raise ValueError("different schema anchor")
+            verified=v["verified"]
+            status=("Recovered" if v["recovered_last_field"] else "No recovery") if verified else "Rejected"
+            pairs.append([escape(v["case"].replace("_"," ")),escape(str(v["group"])),
+                          "Yes" if v["intervened"] else "No",str(baseline["correct"]),
+                          str(v["structured_correct"]) if verified else "Excluded",
+                          escape(v["final_slot"]) if verified else "Excluded",status])
+        if len(r["rows"])%2:
+            x=r["rows"][-1]
+            pairs.append([escape(x["case"].replace("_"," ")),escape(str(x["group"])),
+                          "—",str(x["unassisted"]["correct"]),"Excluded","Excluded","Incomplete pair"])
+        return ('<h3>Explicit eight-code output</h3>'+
+                table(["Seen logbook","Profile","Extra space","Prior","Structured","Last field","Result"],pairs,
+                      "This separate test can replace one early stop with a required space. The model must "
+                      "provide every digit. Prior is the earlier unassisted result. Its score stays unchanged.")+
+                '<p>'+("Stopped on a failed check. " if r["failures"] else "")+link(name)+'</p>')
+    if kind=="active-kv":
+        passed = "Repeated exactly" if r["same_profile_repeatable"] else "Failed or incomplete"
+        return ('<p><strong>'+escape(r["profile"].upper())+' state check · '+passed+'</strong>. '
+                f'{r["processes"]} fresh launches. This compares active plane digests within one cache format '
+                'and predictions against that same format. It does not qualify sharing or overturn a wrong answer. '
+                +link(name)+'</p>')
+    if kind=="intervention":
+        failures = [x for x in r["rows"] if x["failures"]]
+        if failures and failures[0]["phase"]=="direct":
+            failed = failures[0]
+            score = failed["score"]
+            return ('<p><strong>Stopped at the direct answer.</strong> The edited '+
+                    escape(score["station"])+" control in the "+escape(failed["document"])+
+                    f' emitted {score["visible_ids"]} visible IDs and failed the strict answer check. '
+                    'This leaves the proposed effect on a different record unresolved. '+link(name)+'</p>')
+        return '<p>'+link(name,"Single-digit edits and reversions")+'</p>'
+    if kind=="query":
+        values = [[escape(doc).title(),str(v["pairs"]),str(v["original"]),str(v["restated"]),
+                   str(v["original_misses_recovered"])] for doc,v in r["documents"].items()]
+        return ('<h3>Changing the question</h3>'+table(["Document","Pairs","Original","Restated","Recovered"],values,
+               "Exact answers on two previously seen documents. Wording changed while the engine stayed fixed.")+
+               '<p>'+("Eligible for a new diagnostic. " if r["eligible_for_new_diagnostic"] else
+                       "Held for review. ")+link(name)+'</p>')
+    if kind=="panel":
+        rows = [[escape(k),str(v["correct"])+' / '+str(v["fields"]),str(v["exact"])+' / '+str(v["prompts"])]
+                for k,v in r["totals"].items()]
+        diagnostic=r["phase"]=="diagnostic"
+        status=("Stopped at a failed check. " if r["failures"] else "")
+        if len(rows)>1:
+            status+=f'{len(r["pairs"])} matched questions. '
+        return (('<h3>Name and position</h3>' if diagnostic else '<h3>Reserved confirmation</h3>')+
+                table(["Profile","Correct fields","Exact answers"],rows,
+                 "Planned across four logbooks with four related questions each. Totals include completed trials only."
+                 if diagnostic else "Two lists and two separate project journals.")+
+                '<p>'+status+link(name,"View results by document")+'</p>')
+    result = r["long"]
+    title = "Native positions" if kind=="positions" else (
+            "Key groups of 32" if r["group_sizes"]["key"]==32 else "Value groups of 32")
+    if kind=="repeat":
+        title += " · reverse order"
+    status = "Stopped early" if not r["complete"] else (
+             "Seen quality check passed" if r["eligible_for_unseen"] else "Held for review")
+    data = [[a.title(),str(result[a]["correct"])+" / "+str(result["fields"]),
+             str(result[a]["exact"])+" / "+str(result["prompts"]),f'{result[a]["max_sampled_gib"]:.3f} GiB']
+            for a in ("control","candidate")]
+    seen = [p for p in r["pairs"] if p["n"]==32704]
+    rows = []
+    for pair in seen:
+        trial = pair["candidate"]
+        mark = pair["first_changed_index"]
+        rows.append([escape(pair["name"].replace("_"," ")),str(pair["control"]["correct_positions"]),
+                     str(trial["correct_positions"]),"Yes" if trial["format_ok"] else "No",
+                     "Yes" if trial["exact"] else "No","Same" if mark is None else str(mark+1),
+                     escape(", ".join(pair["lost"])) or "—",
+                     escape(", ".join("format" if k=="format_ok" else k.replace("_"," ")
+                                      for k in pair["lost_checks"])) or "—"])
+    detail = ""
+    if seen:
+        v = r["latency"]["32704"]["ttft_s"]
+        sensitivity = ""
+        if len(seen)>=3:
+            omitted=[]
+            for i in range(len(seen)):
+                denominator,numerator=(sum(x[k]["ttft_s"] for j,x in enumerate(seen) if j!=i)
+                                       for k in ("control","candidate"))
+                omitted.append(100*(numerator/denominator-1))
+            sensitivity=(f'Dropping each request in turn gives a change of {min(omitted):+.2f}% to '
+                         f'{max(omitted):+.2f}%. Median paired difference {median(v["deltas"]):+.3f} s. ')
+        detail = (f'<p>Mean first token {v["control_mean"]:.2f} s → {v["candidate_mean"]:.2f} s '
+                  f'({v["wins"]}/{v["pairs"]} shorter). {sensitivity}These timings are diagnostic. '
+                  'Different cache or position settings can change the answer.</p>'+
+                  table(["Question","Before","After","Format","Exact","First change","Lost fields","Lost checks"],rows,
+                        "Before and after count correct fields. Changes refer to the first differing "
+                        "prediction out of 64, including any forced after the natural stop."))
+    return ('<details><summary>'+title+' · '+status+'</summary>'+
+           table(["32K profile","Correct fields","Exact answers","Peak sample"],data)+detail+precision_clocks(r)+link(name)+'</details>')
+
+
+def native_widths(name,r):
+    release = ("Both means held under all timing checks." if r["no_mean_loss"] else
+               "A timing check did not hold." if r["complete"] else "Stopped before completing all pairs.")
+    rows=[]
+    for k,profile in r["profiles"].items():
+        def gib(key):
+            return f'{profile[key]/(1<<30):.3f} GiB' if profile[key] is not None else "—"
+        rows.append([escape(k.upper()),str(profile["processes"]),f'{profile["correct"]} / {profile["fields"]}',
+                     str(profile["strict"]),gib("allocation_bytes"),gib("sampled_peak_bytes")])
+    result=('<h3>32K · cache precision on the same Metal schedule</h3>'+
+            f'<p><strong>{release}</strong> {r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched '
+            'the earlier outputs for the corresponding precision. The two profiles can give different answers. '
+            'Timing runs omit physical cache audits. '+link(name)+'</p>'+
+            table(["Profile","Runs","Correct fields","Exact replies","Allocated KV","Peak sample"],rows,
+                  "The same eight seen requests were scheduled once per profile on the native path. "
+                  "The last unpaired measurement is excluded from timing."))
+    clocks=[]
+    for k,label in (("ttft_s","First ID"),("forced_completion_s","Through ID 64")):
+        if k not in r["clocks"]:
+            continue
+        measure=r["clocks"][k]
+        cases=[x["delta_pct"] for x in measure["omit"].values()]
+        leave=f'{min(cases):+.2f}% to {max(cases):+.2f}%' if cases else "—"
+        clocks.append([label,f'{measure["g64_mean"]:.3f} s',f'{measure["k32_mean"]:.3f} s',
+                       f'{measure["median_delta"]:+.3f} s',delta(-measure["delta_pct"]),leave])
+    if clocks:
+        result+=table(["Clock","G64","K32","Median change","Mean change","Omit one"],clocks,
+                      "Both means must hold overall, within each order and after dropping any one prompt.")
+    return result
+
+
+def issued_codes(history):
+    h=history["history"]
+    targets=history["distinct_targets"]
+    rows=[]
+    for label,key in (("Different digit after the same prefix","digit_vs_digit"),
+                      ("Word or digit at the start","non_digit_vs_digit"),
+                      ("Earlier answers already differed","after_divergence")):
+        c=history["cross_counts"][key]
+        rows.append([label,str(c["same_reply"]),str(c["another_reply"]),str(c["absent"]),str(h[key])])
+    return (f'<p>All {history["gains"]} gains came from {history["replies_with_gains"]} replies. '
+            f'For {h["after_divergence"]} gains, the readers had already generated different answers '
+            'before reaching that field. These are related outcomes within a reply. '
+            'The data cannot isolate a change in access to the middle of a document.</p>'
+            '<details><summary>Which codes did each reader print?</summary>'+
+            table(["First change","Same G64 reply","Other G64 reply only","Missing on G64","Gains"],rows,
+                  "A code counts here if the reader printed a standalone run of exactly six digits on a request "
+                  "for that code, in any position. Some requests ask for the same public data.")+
+            f'<p>Of {targets["requested"]} distinct requested codes, G64 printed {targets["g64"]} and '
+            f'K32 printed {targets["k32"]}. This check ignores order and gives no additional credit.</p></details>')
+
+
+def raw_fields(bank):
+    v=RECOVERY["review"](bank)
+    if not v["observed"]:
+        return ""
+    score=v["long"]
+    rows=[]
+    for label,arm in (("G64","control"),("K32","candidate")):
+        counts=score[arm]
+        values=[f'{counts[k]} / {counts["fields"]}' for k in ("frozen","raw_slot","anywhere")]
+        rows.append([label,*values,f'{counts["exact"]} / {counts["prompts"]}'])
+    time=score["ttft_s"]
+    order=time["by_order"]
+    elapsed=v["intervals"]["long"]
+    gap=f'{elapsed["median_s"]:.1f} s'
+    decision=v["decision"]
+    blockers="".join("<li>"+escape(msg)+"</li>" for msg in decision["blockers"])
+    status = "Eligible to request independent confirmation" if decision["confirmation_ready"] else "Confirmation blocked"
+    return ('<h3>What changed in the 32K answers?</h3>'+
+            table(["Cache","Original scorer","Correct raw slot","Present anywhere","Exact replies"],rows,
+                  "Eight previously seen synthetic prompts. The weights and prepared prompts match. K32 uses smaller key groups during prompt processing and generation. "
+                  "The original scoring rule determines the result.")+
+            '<p>Some G64 answers started with a seven-digit number. The scorer skips that number, shifting '
+            'later fields. Counting original slots keeps those positions. Counting each target anywhere '
+            'ignores order. Those two checks separate formatting and ordering effects from missing codes. '
+            'K32 still stopped after seven correct codes on the archived logbook. Elm was requested last.</p>'+
+            issued_codes(bank[v["study"]][1]["answer_history"])+
+            f'<p>The mean first wait changed by {time["delta_pct"]:+.2f}%, with {time["wins"]} wins in '
+            f'{time["pairs"]} comparisons. The median paired change was {time["median_delta_s"]:+.3f} s. '
+            f'G64 first gave {order["control_first"]["delta_pct"]:+.2f}%, K32 first '
+            f'{order["candidate_first"]["delta_pct"]:+.2f}%. The median gap from estimated exit to the next launch was {gap}, '
+            f'with {elapsed["over_60s"]} of eight gaps over a minute. Timing remains uncertain.</p>'
+            '<p><strong>'+status+'.</strong> The initial 8K pair was slower to the first ID and through '
+            '64 predictions. The decision requires both orders and both sizes to hold. A better average '
+            'cannot reverse an earlier loss. '+link(v["study"],"Inspect all paired responses")+'</p>'
+            '<details><summary>Outstanding checks under the original rules</summary><ul>'+blockers+
+            '</ul></details>')
+
+
+def by_name(detail):
+    rows=[]
+    for arm in detail["receipts"]:
+        col=[escape(arm.upper())]
+        for key in ("E0","E1","A0","A1"):
+            cases=[d[arm]["cells"][key] for d in detail["documents"] if key in d[arm]["cells"]]
+            # On a stopped candidate compare only the subset with observations in both arms.
+            if len(detail["receipts"])>1:
+                cases=[d[arm]["cells"][key] for d in detail["documents"] if key in d["matched"]]
+            col.append(str(sum(c["exact"] for c in cases))+" / "+str(len(cases)) if cases else "—")
+        rows.append(col)
+    return table(["Reader","Elm early","Elm late","Ash early","Ash late"],rows,
+                 "Same four texts per reader, one answer per request. In a paired study only questions "
+                 "with both outcomes appear here. Changing the name also changes the question. "
+                 "Moving the record changes its neighbors and distance to the end.")
+
+
+def history_changes(check):
+    if not check:
+        return ""
+    rows=[]
+    if not check["matched_checked"]:
+        raise ValueError("conditional proposals must be replayed before scoring")
+    for group,label in (("neither_changed","Neither"),("only_g64_changed","G64 only"),("both_changed","Both")):
+        v=check["partition"][group].values()
+        rows.append([label]+[str(sum(x[k] if x["decisions"] else 0 for x in v)) for k in ("decisions","g64_correct","k32_correct")])
+    return (table(["Changed history","Decisions","G64 correct","K32 correct"],rows,
+                  "Compare supplied prior IDs with each reader’s own earlier answer. "
+                  "Only seven decisions followed a correction to both readers. All seven concern the same "
+                  "final logbook field and stop.")+
+            ('<p>After the required space, structured K32 and the conditional test agreed on all '
+             'six greedy digits and the following stop. This checks consistency within one reply.</p>'
+             if check["continuation"] else ""))
+
+
+def known_prefix(name,r,check=None):
+    if not r["complete"] or r["failures"]:
+        return ('<h3>Answer prefix check stopped</h3><p>No conditional comparison qualifies. '+
+                link(name,"Review the interrupted diagnostic")+'</p>')
+    out=[]
+    for area,title in (("by_role","Every decision"),("after_first_correction","After the first correction")):
+        for key,label in (("first_digit","First digit"),("later_digit","Later digits"),
+                          ("separator","Separator"),("terminal","Final stop")):
+            items=[v[area][key] for v in r["pairs"] if key in v[area]]
+            counts=[sum(v[k] for v in items) for k in ("both","g64_only","k32_only","neither")]
+            if sum(counts):
+                out.append([title,label,*map(str,counts),str(sum(counts))])
+    anchors=sum(v["prior_ids_required"] for v in r["rows"])
+    return ('<h3>What happens with identical preceding text?</h3>'
+            f'<p>Both readers reproduced their own earlier choices across {anchors} checked predictions '
+            'before any correction to that reader. Each next prediction used the expected earlier digits '
+            'and spaces. The four selected replies had improved in the unassisted screen.</p>'+
+            table(["History","Decision","Both correct","G64 only","K32 only","Both wrong","Total"],out,
+                  "The second set is a subset after either reader first needed a correction. "
+                  "No supplied digit counts as a model prediction.")+history_changes(check)+
+            '<p>These conditional choices give no extra credit to free responses and do not establish '
+            'speed or identical cache contents. '+link(name,"Inspect each next prediction")+'</p>')
+
+
+def independent_widths(detail):
+    if not detail:
+        return ""
+    rows=[]
+    for key,label in (("screen","Initial"),("repeat","Reverse"),("active","Baseline cache audit"),
+                      ("fast","Native K32 vs its reference"),("native","Native widths")):
+        audit=detail[key]
+        if audit is None:
+            continue
+        rows.append([label,str(audit["processes"]),str(audit["ids_through_first_stop_or_limit"]),
+                     str(audit["ids_after_stop"]),str(audit["active_pairs"])])
+    post=sum(x["only_after_stop"] for x in detail["original_pairs"].values())
+    early=sum(x["through_stop_or_limit"] for x in detail["original_pairs"].values())
+    return ('<details><summary>What the 64-ID comparisons establish</summary>'+
+            table(["Completed check","Launches","Through stop or limit","After stop","Active pairs"],rows,
+                  "Every prediction is checked against its own precision and input. Repeated launches "
+                  "are never additional tasks. Active pairs compare only within the same audit.")+
+            f'<p>Of the nine initial G64 and K32 pairs, {post} diverged only after a shared stop and '
+            f'{early} differed earlier or without stopping. The cache audits cover separate prompts. '
+            'No active cache identity across studies was measured.</p></details>')
+
+
+def quality(bank):
+    out = [raw_fields(bank)]
+    out.append('<details><summary>Question-only intervention · retired</summary>'
+               '<p>The first dictionary miss persisted and the ninth request changed a previously wrong '
+               'Elm response into another wrong response. The next launch stopped during a resource check. '
+               'Only four pairs completed. These observations receive no timing or accuracy credit. '
+               '<a href="exclusions.json">See the excluded launch record</a>.</p></details>')
+    if "k32-02" in bank:
+        out.append(independent_widths(bank["k32-02"][1].get("width_check")))
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and r["profile"]=="smoke":
+            n = r["n"]
+            answers = []
+            for job in r["runs"][3:6]:
+                key,item = next(iter(job["tasks"].items()))
+                score = item["score"]
+                answers.append([key.replace("_"," ").capitalize(),str(item["emitted"]),
+                                str(sum(score["correct"].values()))+" / "+str(len(score["correct"])),
+                                "Correct" if score["exact"] else '<span class="rust">Incorrect</span>'])
+            out.append('<h3>'+LENGTH[n]+' independent answers</h3>'+
+                       table(["Turn","IDs emitted","Fields","Entire answer"],answers))
+    out.append('<p>The original 32K control has missed information in the middle of a document. Matching its '
+               'generated IDs can reproduce that error. Each quality test keeps the existing scoring rule, '
+               'including missing fields and malformed answers.</p>')
+    for name,(kind,s,r) in bank.items():
+        if kind=="matched-history":
+            out.append(known_prefix(name,r,s.get("history_check")))
+        if kind=="fast-k32":
+            out.append(fast_screen(name,r))
+        if kind=="native-width":
+            out.append(native_widths(name,r))
+        if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
+            out.append(recovery(name,kind,r))
+            if kind=="panel" and "by_name" in s:
+                out.append(by_name(s["by_name"]))
+    return section("quality","04  /  Retrieval","Do the answers remain correct?","".join(out))
+
+
+def senders(bank):
+    out = []
+    for name,(kind,s,r) in bank.items():
+        if kind=="interactive":
+            title = LENGTH[s["n"]]+" · "+s["profile"]
+            if s["profile"]=="pilot":
+                values = [[x["mode"]+" "+str(x["value"]),x["route"].replace("_"," "),
+                           (x["phase"] or "—").replace("_"," "),wait(x["intended_ns"]/1e6),
+                           wait(x["submit_ns"]/1e6)] for x in r["runs"]]
+                out.append('<details><summary>'+title+' · independent sender</summary>'+
+                           table(["Arrival","Reader","Phase","Intended wait","From submit"],values,
+                                 "Deadlines are milliseconds from admission. Decode signals are emitted token ordinals. "
+                                 "A missed signal after an ordinary stop is retained.")+link(name)+'</details>')
+                timing = []
+                for j,analysis in zip((8,16),s["opportunities"],strict=True):
+                    for job in ("agent_a","agent_b"):
+                        d = analysis[job]
+                        timing.append([job[-1].upper()+" · ID "+str(j),wait(d["first_ns"]/1e6),
+                                       wait(d["registered_p95_ns"]/1e6) if job=="agent_a" else "—",
+                                       wait(d["uniform"]["p95_ns"]/1e6),wait(d["uniform"]["worst_ns"]/1e6)])
+                out.append('<details><summary>'+LENGTH[s["n"]]+' · how long until the next chance to interrupt?</summary>'+
+                    table(["Reader · trace","First chance","Early p95","Uniform p95","Longest gap"],timing,
+                          "Modeled time to the next safe poll, from two observed reading schedules. "
+                          "Early uses the 100 planned A deadlines, 50–1,436 ms after opening. Uniform assumes "
+                          "an equally likely arrival at every instant while reading. Neither includes the time "
+                          "to answer. User p95 needs a separate live test.")+'</details>')
+            else:
+                v = s["from_intended_arrival"]
+                out.append('<h3>'+title+'</h3><p>Visible p95 was <strong>'+wait(v["reference"]["p95_ms"])+'</strong> '
+                           'alone and <strong>'+wait(v["agents"]["p95_ms"])+'</strong> while busy. '
+                           f'The ratio was {v["ratio"]:.3f}× over {s["loaded"]} matched pairs. '
+                           +("Passed" if s["target_met"] else "Did not pass")+" the registered test. "+link(name)+'</p>')
+    if out:
+        return ('<h3>Requests sent from another thread</h3><p>The producer signals a deadline or a token. '
+               'An intended wait includes any delay before the producer actually submits the request. '
+               'These direct controls include initial dispatch costs. The earliest memory sampler could miss '
+               'a short turn, so idle memory is excluded from comparisons.</p>'+"".join(out))
+    return ""
+
+
+def overview(bank):
+    rows=[]
+    first=[]
+    queued=[]
+    for name,(kind,s,r) in bank.items():
+        if kind=="ac":
+            for n in (8192,32704):
+                t=s["timings"][str(n)]
+                first.append([link(name,LENGTH[n]+" · new document"),"First prediction",
+                              wait(1e3*t["mean_original_s"]),wait(1e3*t["mean_current_s"]),
+                              delta(t["ratio_of_means_saved_pct"]),"4 pairs"])
+        if kind=="combined" and r["profile"]=="smoke":
+            cell,=s["cells"].values()
+            a,b=(cell["mode"][key] for key in ("00","11"))
+            rows.append([link(name,LENGTH[r["n"]]+" · shared project"),"Last output",
+                         wait(1e3*a["last_output_s"]),wait(1e3*b["last_output_s"]),
+                         delta(cell["joint_completion_saved_pct"]),"1 per mode"])
+        if kind in ("handoff","transition"):
+            old,new=(s["late"][key]["mean_wait_ms"] for key in ("old","new"))
+            title=" · first handoff" if kind=="handoff" else " · revised handoff"
+            queued.append([link(name,LENGTH[s["n"]]+title),"Late chat",wait(old),wait(new),
+                           delta(100*(1-new/old)),"4 per mode"])
+    return (table(["Comparison","Clock","Original","Candidate","Time change","Runs"],first+rows+queued,
+                  "A minus sign means a shorter wait. Only the first prediction with no reusable history "
+                  "counts toward the 60% target.")+
+            '<p class="caption">The first 32K agent reproduces an incorrect reference answer. '
+            'The chat and the second agent still answer correctly in the short shared-project pilot. '
+            'The experimental changes remain separate and disabled by default.</p>')
+
+
+def hours(bank):
+    ledger=ACCOUNT["combine"](bank)
+    if not ledger["groups"]:
+        return ""
+    body=[[name,str(n),f'{ns/60e9:.1f}'] for name,(n,ns) in ledger["groups"].items()]
+    return ('<h3>Measured process time</h3>'+
+            table(["Work","Measurements","Minutes"],body,
+                  "Includes model loading and recorded failures with complete clocks. "
+                  "Excludes builds, setup checks, excluded attempts, gaps, waiting and unrelated work.")+
+            f'<p>Measured processes took {ledger["total_ns"]/3.6e12:.2f} hours in total on the local M5 Pro. '
+            f'The {ledger["dated"]} timestamped intervals did not overlap. '
+            f'{ledger["undated"]} block measurements include elapsed time only. '
+            'The total describes process time. It does not measure GPU utilization or cloud billing.</p>')
+
+
+def standard(proof):
+    run=proof["comparison"]
+    summary=proof["summary"]
+    verdict="Standard gates met" if summary["stock_pass"] else "Held"
+    timing=[]
+    memory=[]
+    for key,label in (("coding_prompt","Code · 42"),("context_16k","16,384"),("context_32k","32,768")):
+        w=run["workloads"][key]
+        a,b=w["mlx"],w["oscilla"]
+        gate="No floor" if w["speed_pass"] is None else ("Pass" if w["speed_pass"] else "Miss")
+        timing.append([label,wait(1e3*a["ttft_s"]),wait(1e3*b["ttft_s"]),f'{a["decode_tps"]:.3f}',
+                      f'{b["decode_tps"]:.3f}',f'{w["speed_ratio"]:.4f}×',gate])
+        memory.append([label,f'{a["peak_bytes"]/2**30:.2f}',f'{b["peak_bytes"]/2**30:.2f}',
+                       f'{100*w["footprint_ratio"]:.1f}%',str(w["claimed_identical_ids"])])
+    sensitivity=proof["sensitivity"]
+    live=run["follow_up"]
+    busy=sum(row["prelaunch_gpu_above_15"] for row in sensitivity.values())
+    missing=sum(row["missing_prelaunch_gpu"] for row in sensitivity.values())
+    long=sensitivity["context_16k"]
+    right=summary["decoded"]["context_32k"]
+    facts=", ".join(map(escape,run["failures"]))
+    return ('<h3>Standard Qwen 14B versus MLX · '+verdict+'</h3>'
+            '<p>These runs use the aligned checkpoint and 16-bit history. The 32,768-token cargo prompt '
+            'is different from the 32,704-token project reader. Each row covers the same single prompt '
+            'five times. MLX ran first in each pair.</p>'+
+            table(["Input IDs","MLX first","OS first","MLX tok/s","OS tok/s","OS / MLX","Speed"],timing,
+                  "Median first prediction and generation rate. The minimum ratio of medians is 0.9700 "
+                  "for coding and 16K. No minimum is set at 32K.")+
+            table(["Input IDs","MLX GiB","OS GiB","OS / MLX","Matching IDs"],memory,
+                  "Largest process physical footprint across five runs. Clean mapped weights are excluded. "
+                  "The 16K footprint must be at most half the MLX footprint.")+
+            ('<p><strong>Failed checks</strong> · '+facts+'</p>' if facts else '')+
+            f'<p>Both readers matched on {summary["aligned_id_matches"]:,} predicted IDs. The live '
+            f'follow-up reused {live["reused"]:,} IDs. First text arrived in {wait(1e3*live["first_text_s"])}. '
+            f'The follow-up matched the fresh conversation over {live["identical"]} '
+            +("ID. " if live["identical"]==1 else "IDs. ")+
+            f'The 32K cargo answer was correct before the stop on {right["before_stop"]} of '
+            f'{right["n"]} repetitions. This single question cannot establish general retrieval quality.</p>'
+            f'<p>At 16K, {long["pairs_meeting_floor"]} of five individual pairs met the rate floor. '
+            f'Leaving out one pair at a time placed {long["omissions_meeting_floor"]} of five '
+            'ratios above or at the floor. The recorded decision always uses all five pairs. '
+            f'Of 30 pre-run GPU readings, {busy} exceeded 15% and {missing} were unavailable. '
+            'These snapshots cannot establish continuous idle conditions. '
+            '<a href="aligned/verified.json">Audit the ordinary comparison</a>.</p>')
+
+
+def follow_up_details(name,r):
+    first,middle,last=r["observations"]
+    if r["original_aligned_pass"] or r["original_gate_replaced"] or [
+            v["arm"] for v in (first,middle,last)]!=["phase","stock","phase"]:
+        raise ValueError("invalid diagnostic designation")
+    keys=[("assembled","Build prompt"),("matched","Validate and match"),("reserved","Reset KV"),
+          ("ready","Input and cache"),("prepared","Prepare model"),("graph","Build prediction graph"),
+          ("predicted","Evaluate and read prediction"),("cache","Evaluate 80 KV planes"),
+          ("buffers","Views and pointers"),("callback","First ID callback"),("visible","First text")]
+    rows=[]
+    for key,label in keys:
+        rows.append([label]+[f'{v["warm_ms"][key]:.3f} ms' for v in (first,last)])
+    rows.append(["First visible text"]+[f'{v["visible_ms"]:.3f} ms' for v in (first,last)])
+    return ('<details><summary>16K follow-up · three fresh processes</summary>'
+            f'<p>The unmodified middle run returned visible text in {middle["visible_ms"]:.1f} ms. '
+            'All three matched the same reply, reused 16,388 IDs and processed 26 more. '
+            'The original 424 ms miss still counts.</p>'+
+            table(["Host interval","Before stock","After stock"],rows,
+                  "Both outer runs recorded additional timestamps. The intervals end at visible text. "
+                  "Later generation and drain are excluded. Host times can include deferred GPU work.")+
+            '<p>These three observations cannot identify the original slowdown or establish a tail rate. '
+            +link(name,"Review the two turns and phase counters")+'</p></details>')
+
+
+def decode_probe(bank):
+    out=[]
+    for name,(kind,s,r) in bank.items():
+        if kind=="follow-up":
+            out.append(follow_up_details(name,r))
+            continue
+        if kind not in ("merge","shuffle"):
+            continue
+        outcome="Eligible to test" if r["allow_full_comparison"] else "Held"
+        label="Four-plane transpose" if kind=="merge" else "Transpose with SIMD shuffle"
+        if r["allow_full_comparison"]:
+            gate="This qualifies only for a separate matched decoder comparison."
+        elif r["saved_batch_us"]<100:
+            gate="The measured saving missed the 100 µs minimum per batch."
+        else:
+            gate="The consistency checks for a full run did not pass."
+        out.append(f'<details><summary>BF16 attention merge · {label} · {outcome}</summary>'
+              f'<p>The original and candidate kernels took {r["stock_batch_us"]:.2f} and '
+              f'{r["candidate_batch_us"]:.2f} µs per 40 dispatches. The candidate won {r["wins"]} of '
+              f'{r["pairs"]} pairs. All {r["compared_bf16"]:,} checked BF16 words matched across '
+              f'{r["positions"]} synthetic positions. Mean saving across position medians was '
+              f'{r["saved_batch_us"]:.2f} µs. {gate} This isolates one warm decode operation. '
+              'The original speed and follow-up failures stand. '
+              +link(name,"Inspect the timed batches")+'</p></details>')
+    return "".join(out)
+
+
+def fallback():
+    record=checked(ROOT/"stock/verified.json","14f8e886e8cba765e68bbae9f64578f32898b4001fa4a516dea54563af170643")
+    tests,tiles=record["checks"],record["tiles"]
+    rows=[[name,f'{tiles[mode]["equal"]:,}',f'{tiles[mode]["total"]:,}']
+          for mode,name in (("safe","Safe"),("mixed","Experimental mixed"))]
+    reference=checked(ROOT/"aligned/verified.json","c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f")
+    return (standard(reference)+'<h3>Standard engine checks</h3>'
+            f'<p>All {tests["strict_steps"]} build and comparison steps passed. The first suite passed '
+            f'{tests["initial_passed"]} tests and skipped {tests["initial_skipped"]} kernel cases. '
+            f'The follow-up passed all {tests["rechecked"]} kernels, covering '
+            f'{tests["distinct_tests_passed_across_both"]} distinct tests across both runs. '
+            'The 4B model matched MLX on 128 archived predictions. The short 14B C++ check kept a digest.</p>'+
+            table(["Arithmetic","Identical tiles","Checked"],rows,
+                  "These optional diagnostics compare four combinations of layout and pass count. "
+                  "The mixed variants differ and remain disabled. A passing suite does not certify them.")+
+            '<p><a href="stock/verified.json">Review the checks</a> or '
+            '<a href="stock/data/suite.json">inspect individual test outcomes</a>. '
+            'This separate regression suite contributes no first-read timings.</p>')
+
+
+def render(bank,pin):
+    title = "First reads, shared projects and chat latency"
+    style = (HERE/"report.css").read_text()
+    head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<meta name="color-scheme" content="light dark"><title>OS Inference · M5 Pro review</title>'
+            '<style>'+style+'</style></head><body><main>'
+            '<header><strong>Oscilla / OS Inference</strong><span>Research build · Apple M5 Pro · 48 GiB</span></header>'
+            '<h1>'+title+'</h1><p class="lead">Sharing a project reduces repeated reading. Giving chat priority '
+            'changes when the answer appears. These local experiments measure each effect independently '
+            'using Qwen3-14B 4-bit and synthetic documents.</p>'
+            '<nav aria-label="Experiments"><a href="#queue">Busy project</a><a href="#fresh">First read</a>'
+            '<a href="#safety">Interruption</a><a href="#quality">Answer quality</a><a href="#evidence">Evidence</a></nav>')
+    foot = section("evidence","05  /  Method","What these measurements cover",
+                   '<p>All measurements come from a local research host on external power. The user interface and '
+                   'app rendering are outside these clocks. The KV ledger counts retained attention state. '
+                   'Samples of process memory include much more and can miss brief peaks. A single comparison '
+                   'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
+                   "".join(link(name,name) for name in bank)+'</div>'+
+                   '<p><a href="OPERATIONS.md">Interrupted runs and preflight failures</a> have a '
+                   '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
+    footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
+              f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+            quality(bank)+foot+footer).encode()
+
+
+if __name__=="__main__":
+    q = ArgumentParser(description=__doc__)
+    q.add_argument("--pin",required=True)
+    q.add_argument("--check",action="store_true")
+    arg = q.parse_args()
+    bank = load(arg.pin)
+    content = render(bank,arg.pin)
+    dest = ROOT/"index.html"
+    if arg.check:
+        if dest.read_bytes()!=content:
+            raise ValueError("stale report")
+    else:
+        dest.write_bytes(content)
+    print(len(bank),"studies",len(content),"bytes",sha256(content).hexdigest())

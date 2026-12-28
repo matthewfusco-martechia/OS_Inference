@@ -1,0 +1,403 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 52de5a5083399950e7a519504616b17db3d37fd5..7e8d9ea00009a44e8b627b2bc2e450fbb383220d 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -253,6 +253,9 @@ package final class ProjectReader {
+     private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+     private var project: ProjectMapping?
+     private var branches: [Int: ProjectBranch] = [:]
++    #if OS_PROJECT_SERVICE
++    private(set) var measuredService: PrivateService?
++    #endif
+     #if OS_PROJECT_LIVE
+     private var liveInbox: LiveInbox?
+     private var liveBudget: ((OscProjectBudgetInput, OscProjectBudget, Bool) -> Void)?
+@@ -624,6 +627,24 @@ package final class ProjectReader {
+         let reserved = try admit(work, count: prompt.count, limit: limit,
+                                  shared: creating ? spec.authorized : matched,
+                                  candidate: creating ? spec.authorized : 0, paused: paused)
++        #if OS_PROJECT_SERVICE
++        // Instrument the measured direct or nested private turn only. The
++        // common preload and both agents still take the ordinary path.
++        let service: PrivateService?
++        func serviceMemory() -> [Int] {
++            [Memory.activeMemory, Memory.cacheMemory, Memory.peakMemory]
++        }
++        if agent == 2, case .live(let pass, let job) = serviceChat {
++            guard foreground, matched == 0, !creating, !reuse, audit, spec.width == 0,
++                  limit == 64, authorization != nil, liveInbox === pass.inbox,
++                  job.slot == agent, job.shareable == 0, measuredService == nil
++            else { throw LiveError.boundary }
++            service = try PrivateService(arm: PrivateArm.selected.get(), rows: prompt.count,
++                                         allocated: reserved, memory: serviceMemory)
++        } else {
++            service = nil
++        }
++        #endif
+         var mapping = matched > 0 ? project : nil
+         var shared = matched
+         var lastService = matched
+@@ -813,6 +834,9 @@ package final class ProjectReader {
+         try checkpoint()
+         let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
+                                    ordinary: prompt.count <= prefill.resolvedStepSize())
++        #if OS_PROJECT_SERVICE
++        try service?.allocated(pitch: tail.capacity, layers: tail.layers.count)
++        #endif
+         let rem: LMInput.Text
+         if spec.width == 0 {
+             // Original short-turn arithmetic, with private rows and no prefix lookup.
+@@ -820,6 +844,11 @@ package final class ProjectReader {
+                 input, cache: tail.layers, state: nil, prefill: prefill)
+             else { throw EngineError("Expected Qwen3 short prompt tokens") }
+             rem = final
++            #if OS_PROJECT_SERVICE
++            try service?.preparedPrompt(count: rem.tokens.size, empty: tail.layers.allSatisfy {
++                $0 is QuantizedKVCache && $0.offset == 0
++            })
++            #endif
+         } else {
+             for range in spec.ranges where range.lowerBound >= shared {
+                 try checkpoint()
+@@ -865,10 +894,29 @@ package final class ProjectReader {
+             model.nextTokenLogits(rem[text: .newAxis], cache: tail.layers, state: nil)
+         }
+         let prediction = argMax(output.logits[0, -1], axis: -1)
++        #if OS_PROJECT_SERVICE
++        let first: UInt32
++        let tensors: [MLXArray]
++        if let service {
++            (first, tensors) = try service.evaluate(
++                prediction, planes: { tail.layers.flatMap { $0.innerState() } },
++                eval: { eval($0) }, read: { $0.item(UInt32.self) })
++            guard tensors.count == 240, tail.layers.allSatisfy({ $0.offset == prompt.count })
++            else { throw EngineError("Incomplete prompt cache") }
++        } else {
++            eval(prediction)
++            first = prediction.item(UInt32.self)
++            tensors = try tail.evaluated(prompt.count)
++        }
++        #else
+         eval(prediction)
+         let first = prediction.item(UInt32.self)
+         let tensors = try tail.evaluated(prompt.count)
++        #endif
+         let buffers = try tail.buffers(tensors)
++        #if OS_PROJECT_SERVICE
++        service?.buffers(memory: serviceMemory)
++        #endif
+         try checkpoint()
+         var generated: [UInt32] = []
+         var stopped: Error?
+@@ -942,6 +990,9 @@ package final class ProjectReader {
+             trace.completed = DispatchTime.now().uptimeNanoseconds
+             if let failure = bridge.error { throw failure }
+         } else {
++            #if OS_PROJECT_SERVICE
++            service?.enteringNative()
++            #endif
+             ok = withExtendedLifetime((mapping, tensors, sink)) {
+                 osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
+                                      UInt32(spec.width), UInt32(shared), prompt, prompt.count,
+@@ -950,6 +1001,9 @@ package final class ProjectReader {
+                     Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
+                 }, Unmanaged.passUnretained(sink).toOpaque())
+             }
++            #if OS_PROJECT_SERVICE
++            service?.leftNative()
++            #endif
+         }
+         #else
+         let ok = withExtendedLifetime((mapping, tensors, sink)) {
+@@ -1017,6 +1071,9 @@ package final class ProjectReader {
+         branches[agent] = branch
+         #endif
+         let active = prompt.count + generated.count - 1
++        #if OS_PROJECT_SERVICE
++        if let service { measuredService = service }
++        #endif
+         let publicRows = project?.ids.count ?? 0
+         let allocated = branches.values.reduce(project?.allocated ?? 0) { $0 + $1.capacity * tokenBytes }
+         let privateBytes = branches.values.reduce(0) { $0 + $1.privateRows * tokenBytes }
+diff --git a/Research/ProjectSession/PrivateService.swift b/Research/ProjectSession/PrivateService.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a634eaa5730089bad62d65c34ee0259d68ccc1a8
+--- /dev/null
++++ b/Research/ProjectSession/PrivateService.swift
+@@ -0,0 +1,98 @@
++#if OS_PROJECT_SERVICE
++import Foundation
++
++enum PrivateArm: String, Sendable {
++    case conventional, coalesced
++
++    static let selected = Result {
++        try parse(ProcessInfo.processInfo.environment, command: CommandLine.arguments.dropFirst(3).first)
++    }
++
++    static func parse(_ env: [String: String], command: String?) throws -> PrivateArm {
++        guard command == "interactive", env["OS_PROJECT_COMBINED_ACK"] == "1",
++              env["OS_PROJECT_WARM"] == "1", env["OS_PROJECT_WARM_RING"] == "two",
++              let arm = env["OS_PROJECT_SERVICE"], let choice = PrivateArm(rawValue: arm)
++        else { throw LiveError.boundary }
++        return choice
++    }
++}
++
++// Only the authorized serial reader owns this clock. No arrays, callbacks or
++// token data are retained. All timestamps are absolute uptime nanoseconds.
++final class PrivateService {
++    let arm: PrivateArm
++    private let rows: Int
++    private let admitted = now()
++    private var tail, prepared, graph, item, ready, native, drained: UInt64?
++    private var starts = [UInt64](), ends = [UInt64](), counts = [Int]()
++    private var before = [Int](), after = [Int]()
++
++    init(arm: PrivateArm, rows: Int, allocated: UInt64, memory: () -> [Int]) throws {
++        guard [128,160].contains(rows), allocated == 512 * 46080 else { throw LiveError.boundary }
++        self.arm = arm
++        self.rows = rows
++        before = memory()
++    }
++
++    func allocated(pitch: Int, layers: Int) throws {
++        guard pitch == 512, layers == 40, tail == nil else { throw LiveError.boundary }
++        tail = now()
++    }
++
++    // Pinned f718469 LLMModel.prepare returns the complete prompt unchanged
++    // when the input fits in a single step. Never split off its last ID.
++    func preparedPrompt(count: Int, empty: Bool) throws {
++        guard tail != nil, prepared == nil, count == rows, empty else { throw LiveError.boundary }
++        prepared = now()
++    }
++
++    func evaluate<T>(_ prediction: T, planes: () -> [T], eval: ([T]) -> Void,
++                     read: (T) -> UInt32) throws -> (UInt32, [T]) {
++        guard prepared != nil, graph == nil else { throw LiveError.boundary }
++        graph = now()
++        func fence(_ values: [T]) {
++            counts.append(values.count)
++            starts.append(now())
++            eval(values)
++            ends.append(now())
++        }
++        let first: UInt32
++        let tensors: [T]
++        if arm == .coalesced {
++            tensors = planes()
++            guard tensors.count == 240 else { throw LiveError.boundary }
++            fence([prediction] + tensors)
++            first = read(prediction)
++            item = now()
++        } else {
++            fence([prediction])
++            first = read(prediction)
++            item = now()
++            tensors = planes()
++            guard tensors.count == 240 else { throw LiveError.boundary }
++            fence(tensors)
++        }
++        return (first, tensors)
++    }
++
++    func buffers(memory: () -> [Int]) {
++        ready = now()
++        after = memory()
++    }
++
++    func enteringNative() { native = now() }
++    func leftNative() { drained = now() }
++
++    func evidence(n: Int) throws -> Evidence {
++        guard (n == 8192 && rows == 128) || (n == 32704 && rows == 160),
++              let tail, let prepared, let graph, let item, let ready, let native, let drained,
++              counts == (arm == .conventional ? [1,240] : [241]),
++              before.count == 3, after.count == 3 else { throw LiveError.boundary }
++        return ["slot": 2, "forward_rows": rows, "pitch": 512, "eval_counts": counts,
++                "admitted_ns": admitted, "tail_ns": tail, "prepared_ns": prepared,
++                "graph_ns": graph, "eval_start_ns": starts, "eval_end_ns": ends,
++                "item_ns": item, "buffers_ns": ready, "native_ns": native, "drained_ns": drained,
++                "mlx_before_bytes": before, "mlx_after_bytes": after]
++    }
++}
++#endif
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index e102c65faaff48865a8231af9f27d8c451189b1a..e579fd4cb408cc87a5c60e062914bf7a7e93c5bc 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -97,6 +97,9 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         #if OS_PROJECT_INTERACTIVE
+         #if OS_PROJECT_WARM
+         _ = try WarmMode.selection.get()
++        #if OS_PROJECT_SERVICE
++        _ = try PrivateArm.selected.get()
++        #endif
+         #endif
+         #if OS_PROJECT_RELIABLE
+         if CommandLine.arguments.dropFirst(3).first == "reliable" {
+diff --git a/Research/ProjectSession/WarmControl.swift b/Research/ProjectSession/WarmControl.swift
+index 02b562aee38744390065beb281ad050a493827e3..3986dbfebaad9f3673f7ec6609cb36fe00f68520 100644
+--- a/Research/ProjectSession/WarmControl.swift
++++ b/Research/ProjectSession/WarmControl.swift
+@@ -28,12 +28,18 @@ private func watermarks() throws -> Evidence {
+ struct WarmControl {
+     let mode: WarmMode
+     let preload: Evidence
++    #if OS_PROJECT_SERVICE
++    private let source: ProjectReader
++    #endif
+ 
+     init(_ mode: WarmMode, reader: ProjectReader, lease: CheckpointLease,
+          chat: Fixture, n: Int) throws {
+         guard chat.slot == 2, chat.cap == 0, chat.width == 0,
+               chat.prompt.count == (n == 8192 ? 128 : 160) else { throw LiveError.boundary }
+         self.mode = mode
++        #if OS_PROJECT_SERVICE
++        source = reader
++        #endif
+         let reference = n == 8192
+             ? "5f6875deef01d0505096d45bfa116dcb4c61be904fd5dbad380696526f7b526a"
+             : "049039a092fcd537f86216f54b6f00ed57cb2a644f33a7dc1b1ae784f85549da"
+@@ -80,8 +86,19 @@ struct WarmControl {
+             "ring": mode.rawValue, "preload": proof, "before": before, "after": after,
+             "decoders": decoders,
+         ]
++        #if OS_PROJECT_SERVICE
++        let selected = try PrivateArm.selected.get()
++        guard let service = source.measuredService, service.arm == selected, mode == .two
++        else { throw LiveError.boundary }
++        var detail = report
++        detail["arm"] = selected.rawValue
++        detail["service"] = try service.evidence(n: n)
++        var line = Data("PROJECT_SERVICE ".utf8)
++        line.append(try JSONSerialization.data(withJSONObject: detail, options: [.sortedKeys]))
++        #else
+         var line = Data("PROJECT_WARM ".utf8)
+         line.append(try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]))
++        #endif
+         line.append(10)
+         return line
+     }
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 712de8ffc6b6513ffc17b3a56e232aca169754d3..bc48ee373bc08b7dd1de846b17c441cf8bb311ff 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -18,7 +18,7 @@ case "${3:-serial}" in
+     serial) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+     stop) swiftflags+=(-DOS_PROJECT_STOP "$src/StopContract.swift") ;;
+-    combined|live|dynamic|interactive|reliable|warm)
++    combined|live|dynamic|interactive|reliable|warm|service)
+         swiftflags+=(-DOS_PROJECT_COMBINED -Xcc -DOS_PROJECT_COMBINED -Xcc "-I$PWD/$core/include"
+                     "$src/StopContract.swift" "$src/CombinedPlan.swift" "$src/CombinedContract.swift")
+         if [[ "$3" != combined ]]; then
+@@ -28,17 +28,20 @@ case "${3:-serial}" in
+             swiftflags+=(-DOS_PROJECT_DYNAMIC -Xcc -DOS_PROJECT_DYNAMIC
+                         "$src/DynamicDecode.swift" "$src/DynamicContract.swift")
+         fi
+-        if [[ "$3" == interactive || "$3" == reliable || "$3" == warm ]]; then
++        if [[ "$3" == interactive || "$3" == reliable || "$3" == warm || "$3" == service ]]; then
+             swiftflags+=(-DOS_PROJECT_INTERACTIVE "$src/InteractiveProducer.swift" "$src/InteractiveContract.swift")
+         fi
+         if [[ "$3" == reliable ]]; then
+             swiftflags+=(-DOS_PROJECT_RELIABLE "$src/ReliableContract.swift")
+         fi
+-        if [[ "$3" == warm ]]; then
++        if [[ "$3" == warm || "$3" == service ]]; then
+             swiftflags+=(-DOS_PROJECT_WARM -Xcc -DOS_PROJECT_WARM
+                         "$src/WarmTrace.swift" "$src/WarmControl.swift")
++        fi
++        if [[ "$3" == service ]]; then
++            swiftflags+=(-DOS_PROJECT_SERVICE "$src/PrivateService.swift")
+         fi ;;
+-    *) echo "Select serial, parallel, stop, combined, live, dynamic, interactive, reliable or warm" >&2; exit 64 ;;
++    *) echo "Select serial, parallel, stop, combined, live, dynamic, interactive, reliable, warm or service" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"
+@@ -51,9 +54,9 @@ objs=()
+ for f in "$core"/*.cpp "$core"/*.mm "$core"/Metal/*.mm "$src"/ArchiveIO.cpp; do
+     obj="$out/$(basename "$f").o"
+     opts=(-fvisibility=hidden)
+-    if [[ "${3:-serial}" =~ ^(combined|live|dynamic|interactive|reliable|warm)$ ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
+-    if [[ "${3:-serial}" =~ ^(dynamic|interactive|reliable|warm)$ ]]; then opts+=(-DOS_PROJECT_DYNAMIC); fi
+-    if [[ "${3:-serial}" == warm ]]; then opts+=(-DOS_PROJECT_WARM -I"$src"); fi
++    if [[ "${3:-serial}" =~ ^(combined|live|dynamic|interactive|reliable|warm|service)$ ]]; then opts+=(-DOS_PROJECT_COMBINED); fi
++    if [[ "${3:-serial}" =~ ^(dynamic|interactive|reliable|warm|service)$ ]]; then opts+=(-DOS_PROJECT_DYNAMIC); fi
++    if [[ "${3:-serial}" == warm || "${3:-serial}" == service ]]; then opts+=(-DOS_PROJECT_WARM -I"$src"); fi
+     if [[ "$f" == *.mm ]]; then opts+=(-fobjc-arc); fi
+     clang++ -target arm64-apple-macos14.0 -O3 -std=c++17 -DNDEBUG -I"$core/include" \
+         "${opts[@]}" -c "$f" -o "$obj"
+diff --git a/tests/project/PrivateServiceTests.swift b/tests/project/PrivateServiceTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..691836798b61c69988cf2ffd631e1ac1696d019e
+--- /dev/null
++++ b/tests/project/PrivateServiceTests.swift
+@@ -0,0 +1,65 @@
++// Interpret after Research/ProjectSession/PrivateService.swift. No model.
++typealias Evidence = [String: Any]
++enum LiveError: Error { case boundary }
++func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
++
++func reject(_ f: () throws -> Void) {
++    do { try f(); fatalError("invalid service state") } catch {}
++}
++
++func test(_ rows: Int, _ arm: PrivateArm) throws {
++    let n = rows == 128 ? 8192 : 32704
++    let env = ["OS_PROJECT_WARM": "1", "OS_PROJECT_WARM_RING": "two",
++               "OS_PROJECT_COMBINED_ACK": "1", "OS_PROJECT_SERVICE": arm.rawValue]
++    let chosen = try PrivateArm.parse(env, command: "interactive")
++    precondition(chosen == arm)
++    for k in env.keys {
++        var invalid = env
++        invalid.removeValue(forKey: k)
++        reject { _ = try PrivateArm.parse(invalid, command: "interactive") }
++        invalid[k] = k == "OS_PROJECT_WARM_RING" ? "one" : "other"
++        reject { _ = try PrivateArm.parse(invalid, command: "interactive") }
++    }
++    reject { _ = try PrivateArm.parse(env, command: "live") }
++    func turn(_ r: Int, _ size: UInt64 = 23592960) throws -> PrivateService {
++        try PrivateService(arm: arm, rows: r, allocated: size, memory: { [1,2,3] })
++    }
++    reject { _ = try turn(rows - 1) }
++    reject { _ = try turn(rows, 0) }
++    let t = try turn(rows)
++    reject { _ = try t.evidence(n: n) }
++    reject { try t.preparedPrompt(count: rows, empty: true) }
++    reject { try t.allocated(pitch: 511, layers: 40) }
++    reject { try t.allocated(pitch: 512, layers: 39) }
++    try t.allocated(pitch: 512, layers: 40)
++    reject { try t.preparedPrompt(count: rows - 1, empty: true) }
++    reject { try t.preparedPrompt(count: rows, empty: false) }
++    try t.preparedPrompt(count: rows, empty: true)
++    let cache = Array(0..<240)
++    var calls = [[Int]]()
++    let result = try t.evaluate(-1, planes: { cache }, eval: { calls.append($0) }, read: {
++        precondition($0 == -1 && calls.count == 1)
++        return 19
++    })
++    precondition(result.0 == 19 && result.1 == cache)
++    precondition(calls == (arm == .conventional ? [[-1], cache] : [[-1] + cache]))
++    reject { _ = try t.evaluate(-1, planes: { cache }, eval: { _ in }, read: { _ in 0 }) }
++    t.buffers(memory: { [2,3,4] })
++    t.enteringNative()
++    reject { _ = try t.evidence(n: n) }
++    t.leftNative()
++    reject { _ = try t.evidence(n: n == 8192 ? 32704 : 8192) }
++    let evidence = try t.evidence(n: n)
++    precondition(evidence["eval_counts"] as? [Int] == calls.map(\.count))
++    precondition(JSONSerialization.isValidJSONObject(evidence))
++    let short = try turn(rows)
++    try short.allocated(pitch: 512, layers: 40)
++    try short.preparedPrompt(count: rows, empty: true)
++    reject { _ = try short.evaluate(-1, planes: { [1] }, eval: { _ in }, read: { _ in 0 }) }
++    print("PASS \(rows) rows \(arm.rawValue)")
++}
++
++for width in [128,160] {
++    try test(width, .conventional)
++    try test(width, .coalesced)
++}

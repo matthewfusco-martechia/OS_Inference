@@ -1,0 +1,1328 @@
+diff --git a/Sources/OscillaEngine/Backend.hpp b/Sources/OscillaEngine/Backend.hpp
+index 429fa67fe3b2ffb0bc22ff6146310b220bcdd8c4..744c27dfed80ff1deec1e46a7a0313c94788397d 100644
+--- a/Sources/OscillaEngine/Backend.hpp
++++ b/Sources/OscillaEngine/Backend.hpp
+@@ -13,6 +13,7 @@ inline void require(bool ok, const std::string& what) {
+ struct Mapping {
+     void *address;
+     size_t length, size;
++    uint64_t device = 0, inode = 0;
+     explicit Mapping(const char *path);
+     ~Mapping();
+     Mapping(const Mapping&) = delete;
+@@ -33,13 +34,25 @@ struct Checkpoint {
+ };
+ Checkpoint readCheckpoint(const char *path);
+ 
++struct ProjectKV {
++    const OscProjectView *planes;
++    uint32_t capacity, length;
++};
++void setProjectError(const std::exception& error);
++bool projectDecode(OscModel *model, const ProjectKV& prefix,
++                   const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                   size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
++                   OscEmit emit, void *context);
++
+ // One backend per session. The two queued steps use GPU feedback between steps.
+ // finish() waits for every outstanding write, including on early stop or errors.
+ class Backend {
+ public:
+     virtual ~Backend() = default;
+     virtual void setYarn(const float *frequencies) = 0;
+-    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) = 0;
++    virtual void prepareProject() = 0;
++    virtual void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed,
++                       const ProjectKV *project) = 0;
+     virtual void submit(uint32_t position, uint32_t step) = 0;
+     virtual uint32_t wait(uint32_t step) = 0;
+     virtual void finish() = 0;
+diff --git a/Sources/OscillaEngine/Engine.cpp b/Sources/OscillaEngine/Engine.cpp
+index 6e5d3547b9a45a75ff997edef83c574ef2cd9463..b1cbdb46d33e080d7b7ddea3f57c9f79c91be9e5 100644
+--- a/Sources/OscillaEngine/Engine.cpp
++++ b/Sources/OscillaEngine/Engine.cpp
+@@ -1,6 +1,7 @@
+ #include "Backend.hpp"
+ #include <algorithm>
+ #include <cmath>
++#include <cstring>
+ #include <fcntl.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+@@ -17,6 +18,8 @@ Mapping::Mapping(const char *path) {
+         throw std::runtime_error("Invalid shard or exceeds the MLX word view limit");
+     }
+     size = size_t(st.st_size);
++    device = uint64_t(st.st_dev);
++    inode = uint64_t(st.st_ino);
+     size_t page = size_t(getpagesize());
+     length = (size + page - 1) / page * page;
+     address = mmap(nullptr, length, PROT_READ, MAP_SHARED, fd, 0);
+@@ -29,9 +32,51 @@ struct OscModel {
+     Checkpoint weights;
+     std::unique_ptr<Backend> gpu;
+     std::vector<uint32_t> prefix;
++    bool projectPrepared = false, projectDecoding = false, yarnSet = false;
+ };
+ static thread_local std::string error;
+ 
++void oscilla::setProjectError(const std::exception& e) { error = e.what(); }
++
++bool osc_prepare_project(OscModel *m) {
++    try {
++        require(m && m->prefix.empty() && !m->projectDecoding && !m->projectPrepared,
++                "Expected an unused project session");
++        const auto& c = m->weights.config;
++        require(c.layers == 40 && c.heads == 40 && c.kv_heads == 8 &&
++                c.hidden == 5120 && c.intermediate == 17408 && c.yarn_factor == 4,
++                "Expected extended Qwen3-14B for project reuse");
++        m->gpu->prepareProject();
++        m->projectPrepared = true;
++        return true;
++    } catch (const std::exception& e) {
++        setProjectError(e);
++        return false;
++    }
++}
++
++bool osc_project_matches_source(const OscModel *m, size_t shard,
++                                uint64_t device, uint64_t inode, uint64_t bytes) {
++    if (!m || !m->projectPrepared || shard >= m->weights.files.size()) return false;
++    const auto& file = m->weights.files[shard];
++    return file && file->device == device && file->inode == inode && file->size == bytes;
++}
++
++bool osc_project_admit_chat(const OscModel *m, const char *owner, const char *scope,
++                            size_t background, size_t width, size_t completed,
++                            size_t *last, size_t chat, size_t limit, bool cancelled) {
++    if (!m || !m->projectPrepared || m->projectDecoding || cancelled || !owner || !*owner ||
++        !scope || std::strcmp(owner, scope) != 0 || !last || chat == 0 || chat > 2048 ||
++        limit == 0 || limit > 256 || background <= 2048 || background >= m->weights.config.context)
++        return false;
++    const size_t positions = background - 1;
++    const size_t chunks = (positions + 2047) / 2048;
++    if (width != (positions + chunks - 1) / chunks || *last >= completed ||
++        completed > positions || (completed != positions && completed % width != 0)) return false;
++    *last = completed;
++    return true;
++}
++
+ OscModel *osc_open(const char *directory, const char *kernels) {
+     try {
+         require(directory && kernels, "Missing model directory or kernels");
+@@ -50,10 +95,12 @@ OscConfig osc_config(const OscModel *m) { return m->weights.config; }
+ bool osc_set_yarn(OscModel *m, const float *freqs, size_t count) {
+     try {
+         require(m && m->weights.config.yarn_factor > 1 && freqs && count == 64 &&
+-                m->prefix.empty() && std::all_of(freqs, freqs + count, [](float f) {
++                m->prefix.empty() && !m->projectDecoding && !(m->projectPrepared && m->yarnSet) &&
++                std::all_of(freqs, freqs + count, [](float f) {
+                     return f > 0 && std::isfinite(f);
+                 }), "Invalid YaRN frequency table");
+         m->gpu->setYarn(freqs);
++        m->yarnSet = true;
+         return true;
+     } catch (const std::exception& e) {
+         error = e.what();
+@@ -81,15 +128,19 @@ size_t osc_reusable(const OscModel *m, const uint32_t *prompt, size_t count) {
+     return std::mismatch(m->prefix.begin(), m->prefix.begin() + limit, prompt).first - m->prefix.begin();
+ }
+ 
+-bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+-                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
+-                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++static bool generate(OscModel *m, const uint32_t *prompt, size_t count,
++                     const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                     uint32_t first, uint32_t limit, OscEmit emit, void *context,
++                     const ProjectKV *project) {
+     try {
+         require(m && prompt && count && limit && emit, "Missing generation input");
+         auto c = m->weights.config;
+-        require(capacity <= 262144 && count <= capacity && limit <= capacity - count &&
++        const size_t reused = project ? project->length : 0;
++        require(capacity <= 262144 && reused < count && count - reused <= capacity &&
++                limit <= capacity - (count - reused) &&
+                 count + limit <= c.context, "Request exceeds the cache or model context");
+         const bool packed = kvCount == 6 * c.layers;
++        require(!project || (packed && m->prefix.empty()), "Expected a dedicated affine4 session");
+         require(kv && (packed || kvCount == 2 * c.layers), "Unexpected KV buffer count");
+         const size_t rows = size_t(c.kv_heads) * capacity;
+         for (size_t i = 0; i < kvCount; ++i) {
+@@ -98,10 +149,10 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+         }
+         require(first < c.vocab && std::all_of(prompt, prompt + count,
+                 [c](uint32_t t) { return t < c.vocab; }), "Token outside vocabulary");
+-        m->prefix.assign(prompt, prompt + count);
++        if (!project) m->prefix.assign(prompt, prompt + count);
+         if (!emit(context, first) || limit == 1) return true;
+         auto& gpu = *m->gpu;
+-        gpu.begin(kv, capacity, first, packed);
++        gpu.begin(kv, capacity, first, packed, project);
+         uint32_t queued = 0, previous = first;
+         for (uint32_t i = 0; i < limit - 1; ++i) {
+             while (queued < limit - 1 && queued < i + 2) {
+@@ -111,7 +162,7 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+             uint32_t token = gpu.wait(i);
+             require(token < c.vocab, "Invalid greedy token");
+             // The prediction itself has no cache row until the next step consumes it.
+-            m->prefix.push_back(previous);
++            if (!project) m->prefix.push_back(previous);
+             previous = token;
+             if (!emit(context, token)) break;
+         }
+@@ -126,3 +177,30 @@ bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
+         return false;
+     }
+ }
++
++bool osc_generate(OscModel *m, const uint32_t *prompt, size_t count,
++                  const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                  uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++    if (m && m->projectPrepared) {
++        error = "Use the dedicated project route on this model";
++        return false;
++    }
++    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, nullptr);
++}
++
++bool oscilla::projectDecode(OscModel *m, const ProjectKV& prefix, const uint32_t *prompt,
++                            size_t count, const OscBuffer *kv, size_t kvCount, uint32_t capacity,
++                            uint32_t first, uint32_t limit, OscEmit emit, void *context) {
++    // Reject callbacks that try to reenter before touching the GPU or the
++    // outer request's command ring. A normal request drains before return.
++    if (!m || !m->projectPrepared || m->projectDecoding) {
++        error = "Project decoder is unavailable";
++        return false;
++    }
++    m->projectDecoding = true;
++    struct Reset {
++        OscModel *model;
++        ~Reset() { model->projectDecoding = false; }
++    } reset{m};
++    return generate(m, prompt, count, kv, kvCount, capacity, first, limit, emit, context, &prefix);
++}
+diff --git a/Sources/OscillaEngine/Metal/MetalBackend.mm b/Sources/OscillaEngine/Metal/MetalBackend.mm
+index 44eb3da512e18ef610f59f25ab9e7cd5ddb30f36..1e4ab8e390d28e14a96381d8e1f3849d2ac8d7c3 100644
+--- a/Sources/OscillaEngine/Metal/MetalBackend.mm
++++ b/Sources/OscillaEngine/Metal/MetalBackend.mm
+@@ -3,6 +3,7 @@
+ #include "../Backend.hpp"
+ #include "WideNorm.hpp"
+ #include "LongContext.hpp"
++#include "ProjectAttention.hpp"
+ #include <array>
+ #include <cmath>
+ #include <unistd.h>
+@@ -39,6 +40,7 @@ struct Params {
+     float eps, base, scale;
+     uint32_t capacity;
+     float gain;
++    uint32_t prefix, pitch, privatePosition;
+ };
+ static_assert(sizeof(Params) <= 256);
+ MTLSize size(NSUInteger x, NSUInteger y = 1, NSUInteger z = 1) { return MTLSizeMake(x,y,z); }
+@@ -64,12 +66,13 @@ class MetalBackend final : public Backend {
+     id<MTLDevice> device;
+     id<MTLCommandQueue> queue;
+     char gpu;
+-    std::vector<Buffer> files, cache;
++    std::vector<Buffer> files, cache, projectCache;
+     std::vector<Layer> layers;
+     Matrix embeddings, output;
+     Ref finalNorm;
+     Pipeline embed, embedNorm, norm, wide, multi, matvec, qk, rope, onePass, pass1, pass2, silu, argmax;
+     Pipeline yarn, append4, attention4, attention4GQA5;
++    Pipeline project4, project4GQA5;
+     bool packedCache = false;
+     Buffer frequencies, valueRow;
+     Buffer x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf, logits;
+@@ -131,7 +134,7 @@ class MetalBackend final : public Backend {
+         defaults = {0, 0, -1, 0, d, mid, qd, 128, c.heads, c.heads / c.kv_heads, 128, 0,
+                     {qd,qd + kd}, {mid,2*mid}, {128,0}, 0, 1, 0, c.vocab,
+                     c.epsilon, std::log2(c.theta), 1.0f / std::sqrt(128.0f), 0,
+-                    1.0f + 0.1f * std::log(c.yarn_factor)};
++                    1.0f + 0.1f * std::log(c.yarn_factor), 0, 0, 0};
+     }
+     void compile(const char *source) {
+         NSString *code = [NSString stringWithUTF8String:source];
+@@ -205,8 +208,46 @@ public:
+         frequencies = allocate(64 * sizeof(float));
+         memcpy(frequencies.contents, freqs, 64 * sizeof(float));
+     }
+-    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed) override {
++    void prepareProject() override {
++        if (project4 && project4GQA5) return;
++        @autoreleasepool {
++            MTLCompileOptions *opts = [MTLCompileOptions new];
++            opts.languageVersion = MTLLanguageVersion3_1;
++            if (@available(macOS 15.0, iOS 18.0, *)) opts.mathMode = MTLMathModeRelaxed;
++            else opts.fastMathEnabled = NO;
++            NSString *prelude = @"#include <metal_stdlib>\n#include <metal_simdgroup>\nusing namespace metal;\n";
++            NSString *text = [prelude stringByAppendingString:[NSString stringWithUTF8String:longContext]];
++            text = [text stringByAppendingString:[NSString stringWithUTF8String:projectAttention]];
++            NSError *err = nil;
++            auto lib = [device newLibraryWithSource:text options:opts error:&err];
++            if (!lib) throw std::runtime_error(err.localizedDescription.UTF8String ?: "Project Metal failed");
++            auto pipeline = [&](NSString *name) {
++                auto fn = [lib newFunctionWithName:name];
++                require(fn != nil, "Missing project attention kernel");
++                NSError *failure = nil;
++                auto p = [device newComputePipelineStateWithFunction:fn error:&failure];
++                if (!p) throw std::runtime_error(failure.localizedDescription.UTF8String ?: "Project pipeline failed");
++                return p;
++            };
++            project4 = pipeline(@"osc_project_attention4");
++            project4GQA5 = pipeline(@"osc_project_attention4_gqa5");
++        }
++    }
++    void begin(const OscBuffer *kv, uint32_t capacity, uint32_t first, bool packed,
++               const ProjectKV *project) override {
+         require(c.yarn_factor == 1.0f || frequencies != nil, "Missing YaRN frequencies");
++        if (project && project->length) {
++            require(packed && project4 && project4GQA5 && project->length <= project->capacity,
++                    "Unprepared project decode");
++            for (uint32_t i = 0; i < 6*c.layers; ++i) {
++                const auto& plane = project->planes[i];
++                // Metal's no-copy constructor lacks a const overload. These
++                // buffers are mapped read-only and never bound to append4.
++                projectCache.push_back(wrap(const_cast<void *>(plane.data), plane.bytes));
++            }
++            defaults.prefix = project->length;
++            defaults.pitch = project->capacity;
++        }
+         packedCache = packed;
+         for (uint32_t i = 0; i < (packed ? 6 : 2)*c.layers; ++i)
+             cache.push_back(wrap(kv[i].data, kv[i].bytes));
+@@ -236,6 +277,8 @@ public:
+             cb = nil;
+         }
+         cache.clear();
++        projectCache.clear();
++        defaults.prefix = defaults.pitch = 0;
+         if (!failure.empty()) throw std::runtime_error(failure);
+     }
+ };
+@@ -246,6 +289,7 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
+         auto *p = reinterpret_cast<Params *>((char *)parameters.contents + 256*s);
+         *p = defaults;
+         p->position = position;
++        p->privatePosition = position - p->prefix;
+         p->count = position + 1;
+         p->next = (s+1) % ring;
+         p->blocks = attentionBlocks(gpu, p->count, p->gqa);
+@@ -299,12 +343,22 @@ void MetalBackend::submit(uint32_t position, uint32_t step) {
+                          size(1,c.heads+c.kv_heads),size(64));
+             if (packedCache) {
+                 dispatch(append4, {keys,values,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],
+-                    cache[j+5],PARAM(capacity),PARAM(position)},size(c.kv_heads*2,2),size(32));
++                    cache[j+5],PARAM(capacity),p->prefix ? PARAM(privatePosition) : PARAM(position)},
++                    size(c.kv_heads*2,2),size(32));
+                 const bool share = p->gqa == 5 && p->count >= 8192;
+-                dispatch(share ? attention4GQA5 : attention4,
+-                    {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
+-                     partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
+-                    size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                if (p->prefix) {
++                    dispatch(share ? project4GQA5 : project4,
++                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
++                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale),
++                         projectCache[j],projectCache[j+1],projectCache[j+2],projectCache[j+3],
++                         projectCache[j+4],projectCache[j+5],PARAM(prefix),PARAM(pitch)},
++                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                } else {
++                    dispatch(share ? attention4GQA5 : attention4,
++                        {qr,cache[j],cache[j+1],cache[j+2],cache[j+3],cache[j+4],cache[j+5],
++                         partials,sums,maxima,PARAM(count),PARAM(capacity),PARAM(scale)},
++                        size(c.kv_heads,1,p->blocks),size(32,share ? 1 : p->gqa));
++                }
+             } else if (!p->blocks) {
+                 dispatch(onePass, {qr,keys,values,att,PARAM(gqa),PARAM(count),PARAM(headStride),
+                     PARAM(stride),PARAM(scale),PARAM(zero)}, size(c.heads),size(1024));
+diff --git a/Sources/OscillaEngine/Metal/ProjectAttention.hpp b/Sources/OscillaEngine/Metal/ProjectAttention.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c913f645a2ecba8b9e8b27f51ae03c1b89b2a328
+--- /dev/null
++++ b/Sources/OscillaEngine/Metal/ProjectAttention.hpp
+@@ -0,0 +1,96 @@
++#pragma once
++// Opt-in sibling kernels for one immutable project prefix and a writable
++// private suffix. Compile after LongContext.hpp to reuse osc_unpack4. Keep
++// the standard decoder's entry points, source and compilation untouched.
++static const char *projectAttention = R"metal(
++// Online softmax over interleaved token partitions. Read packed keys and
++// values directly and use the existing BF16 pass two for the final merge.
++kernel void osc_project_attention4(
++    device const bfloat *query [[buffer(0)]],
++    device const ushort *kc [[buffer(1)]], device const bfloat *ks [[buffer(2)]],
++    device const bfloat *kb [[buffer(3)]], device const ushort *vc [[buffer(4)]],
++    device const bfloat *vs [[buffer(5)]], device const bfloat *vb [[buffer(6)]],
++    device bfloat *partials [[buffer(7)]], device float *sums [[buffer(8)]],
++    device float *maxima [[buffer(9)]], constant uint& length [[buffer(10)]],
++    constant uint& capacity [[buffer(11)]], constant float& scale [[buffer(12)]],
++    device const ushort *pkc [[buffer(13)]], device const bfloat *pks [[buffer(14)]],
++    device const bfloat *pkb [[buffer(15)]], device const ushort *pvc [[buffer(16)]],
++    device const bfloat *pvs [[buffer(17)]], device const bfloat *pvb [[buffer(18)]],
++    constant uint& prefix [[buffer(19)]], constant uint& pitch [[buffer(20)]],
++    uint3 grid [[threadgroups_per_grid]], uint3 group [[threadgroup_position_in_grid]],
++    uint3 shape [[threads_per_threadgroup]], uint3 tid [[thread_position_in_threadgroup]]) {
++    uint head = group.x * shape.y + tid.y;
++    uint slot = head * grid.z + group.z;
++    uint lane = tid.x;
++    float4 q;
++    for (uint j = 0; j < 4; ++j) q[j] = scale * float(query[128*head + 4*lane + j]);
++    float4 acc = 0;
++    float sum = 0, peak = -numeric_limits<float>::max();
++    for (uint t = group.z; t < length; t += grid.z) {
++        const bool project = t < prefix;
++        uint index = project ? group.x * pitch + t : group.x * capacity + (t - prefix);
++        float4 key = osc_unpack4(project ? pkc : kc, project ? pks : ks, project ? pkb : kb, index, lane);
++        float4 val = osc_unpack4(project ? pvc : vc, project ? pvs : vs, project ? pvb : vb, index, lane);
++        float score = simd_sum(dot(q, key));
++        float next = max(peak, score);
++        float prev = fast::exp(peak - next), weight = fast::exp(score - next);
++        acc = acc * prev + val * weight;
++        sum = sum * prev + weight;
++        peak = next;
++    }
++    if (lane == 0) { sums[slot] = sum; maxima[slot] = peak; }
++    for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[j]);
++}
++
++// Qwen3-14B has five query heads for each KV head. One SIMD group loads and
++// unpacks each cache row once and updates five independent softmax states.
++// Keep the partition order and the pass-two layout of the generic kernel.
++kernel void osc_project_attention4_gqa5(
++    device const bfloat *query [[buffer(0)]],
++    device const ushort *kc [[buffer(1)]], device const bfloat *ks [[buffer(2)]],
++    device const bfloat *kb [[buffer(3)]], device const ushort *vc [[buffer(4)]],
++    device const bfloat *vs [[buffer(5)]], device const bfloat *vb [[buffer(6)]],
++    device bfloat *partials [[buffer(7)]], device float *sums [[buffer(8)]],
++    device float *maxima [[buffer(9)]], constant uint& length [[buffer(10)]],
++    constant uint& capacity [[buffer(11)]], constant float& scale [[buffer(12)]],
++    device const ushort *pkc [[buffer(13)]], device const bfloat *pks [[buffer(14)]],
++    device const bfloat *pkb [[buffer(15)]], device const ushort *pvc [[buffer(16)]],
++    device const bfloat *pvs [[buffer(17)]], device const bfloat *pvb [[buffer(18)]],
++    constant uint& prefix [[buffer(19)]], constant uint& pitch [[buffer(20)]],
++    uint3 grid [[threadgroups_per_grid]], uint3 group [[threadgroup_position_in_grid]],
++    uint lane [[thread_index_in_simdgroup]]) {
++    const uint block = group.z;
++    const uint count = grid.z;
++    const uint head = group.x * 5;
++    float4 q[5], acc[5];
++    float sum[5], peak[5];
++    #pragma clang loop unroll(full)
++    for (uint i = 0; i < 5; ++i) {
++        for (uint j = 0; j < 4; ++j) q[i][j] = scale * float(query[128*(head+i) + 4*lane + j]);
++        sum[i] = 0;
++        peak[i] = -numeric_limits<float>::max();
++        acc[i] = 0;
++    }
++    for (uint t = block; t < length; t += count) {
++        const bool project = t < prefix;
++        uint index = project ? group.x * pitch + t : group.x * capacity + (t - prefix);
++        float4 key = osc_unpack4(project ? pkc : kc, project ? pks : ks, project ? pkb : kb, index, lane);
++        float4 val = osc_unpack4(project ? pvc : vc, project ? pvs : vs, project ? pvb : vb, index, lane);
++        #pragma clang loop unroll(full)
++        for (uint i = 0; i < 5; ++i) {
++            float score = simd_sum(dot(q[i], key));
++            float next = max(peak[i], score);
++            float prev = fast::exp(peak[i] - next), weight = fast::exp(score - next);
++            acc[i] = acc[i] * prev + val * weight;
++            sum[i] = sum[i] * prev + weight;
++            peak[i] = next;
++        }
++    }
++    #pragma clang loop unroll(full)
++    for (uint i = 0; i < 5; ++i) {
++        uint slot = (head+i) * count + block;
++        if (lane == 0) { sums[slot] = sum[i]; maxima[slot] = peak[i]; }
++        for (uint j = 0; j < 4; ++j) partials[128*slot + 4*lane + j] = bfloat(acc[i][j]);
++    }
++}
++)metal";
+diff --git a/Sources/OscillaEngine/ProjectBudget.cpp b/Sources/OscillaEngine/ProjectBudget.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecb478b7b49019e8d0152f2f4e473da5fa46b0c9
+--- /dev/null
++++ b/Sources/OscillaEngine/ProjectBudget.cpp
+@@ -0,0 +1,71 @@
++#include "OscillaProjectBudget.h"
++
++namespace {
++constexpr uint64_t row = 40 * 8 * 2 * (64 + 4 + 4);
++constexpr uint32_t context = 131072, step = 2048;
++
++// All row counts have already been bounded by context.
++uint64_t allocation(uint32_t rows, uint32_t alignment) {
++    return uint64_t((rows + alignment - 1) / alignment) * alignment * row;
++}
++bool add(uint64_t a, uint64_t b, uint64_t& out) {
++    if (b > UINT64_MAX - a) return false;
++    out = a + b;
++    return true;
++}
++} // namespace
++
++bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *result) {
++    if (!result) return false;
++    *result = {};
++    if (!request) return false;
++    const auto& r = *request;
++    const uint32_t n = r.prompt_tokens, page = r.page_bytes;
++    if (!r.ceiling_bytes || r.chat_reserve_bytes > r.ceiling_bytes ||
++        (page != 4096 && page != 8192 && page != 16384) || !n || n >= context ||
++        r.output_limit > context - n || (!r.output_limit && r.work != OSC_KV_RESTORE) ||
++        r.shared_rows >= n || r.candidate_rows >= n) return false;
++
++    const uint32_t positions = n - 1;
++    if (n <= step) {
++        if (r.shared_rows || r.candidate_rows) return false;
++    } else {
++        const uint32_t pieces = (positions + step - 1) / step;
++        const uint32_t width = (positions + pieces - 1) / pieces;
++        if (r.shared_rows % width || r.candidate_rows % width) return false;
++    }
++    // Every scale plane stores four bytes per head and row across eight heads.
++    const uint32_t prefixAlign = page / (8 * 4);
++    OscProjectBudget next{};
++    switch (r.work) {
++    case OSC_KV_RUN:
++        if (r.candidate_rows || allocation(r.shared_rows, prefixAlign) > r.held_prefix_bytes)
++            return false;
++        break;
++    case OSC_KV_CREATE:
++        if (!r.candidate_rows || r.candidate_rows != r.shared_rows) return false;
++        next.chunk_bytes = step * row;
++        break;
++    case OSC_KV_RESTORE:
++        if (!r.candidate_rows || r.shared_rows > r.candidate_rows) return false;
++        break;
++    case OSC_KV_CHAT:
++        if (n > step || r.output_limit > 256) return false;
++        break;
++    default:
++        return false;
++    }
++    next.candidate_bytes = allocation(r.candidate_rows, prefixAlign);
++    if (r.output_limit)
++        next.tail_bytes = allocation(n + r.output_limit - r.shared_rows, 512);
++    // ProjectReader releases the temporary chunk before creating its tail.
++    const auto temporary = next.chunk_bytes > next.tail_bytes ? next.chunk_bytes : next.tail_bytes;
++    const auto reserve = r.work == OSC_KV_CHAT ? 0 : r.chat_reserve_bytes;
++    if (!add(r.held_prefix_bytes, r.held_private_bytes, next.held_bytes) ||
++        !add(next.held_bytes, r.in_flight_bytes, next.held_bytes) ||
++        !add(next.candidate_bytes, temporary, next.extra_bytes) ||
++        !add(next.held_bytes, next.extra_bytes, next.peak_bytes) ||
++        !add(next.peak_bytes, reserve, next.required_bytes)) return false;
++    *result = next;
++    return next.required_bytes <= r.ceiling_bytes;
++}
+diff --git a/Sources/OscillaEngine/ProjectPrefix.cpp b/Sources/OscillaEngine/ProjectPrefix.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3fc62020eb07258d356bbff77487423184232136
+--- /dev/null
++++ b/Sources/OscillaEngine/ProjectPrefix.cpp
+@@ -0,0 +1,212 @@
++#include "Backend.hpp"
++#include <algorithm>
++#include <array>
++#include <cstring>
++#include <sys/mman.h>
++#include <unistd.h>
++
++using namespace oscilla;
++
++namespace {
++constexpr size_t layers = 40, planes = 6, heads = 8;
++constexpr size_t rowBytes(size_t i) { return i % 3 == 0 ? 64 : 4; }
++constexpr size_t layerBytes = heads * 2 * (64 + 4 + 4);
++
++template <typename Operation>
++bool checked(Operation op) {
++    try {
++        op();
++        return true;
++    } catch (const std::exception& e) {
++        setProjectError(e);
++        return false;
++    }
++}
++
++bool validProfile(const OscModel *model) {
++    if (!model) return false;
++    const auto c = osc_config(model);
++    return c.layers == layers && c.heads == 40 && c.kv_heads == heads &&
++           c.hidden == 5120 && c.intermediate == 17408 && c.yarn_factor == 4;
++}
++} // namespace
++
++// One mapping with individually page-aligned planes. At publication the
++// entire mapping becomes read-only, including unused head-pitch padding.
++struct OscProjectPrefix {
++    const OscModel *owner;
++    std::string scope;
++    std::vector<uint32_t> tokens;
++    uint32_t width, capacity;
++    std::array<OscProjectView, layers * planes> views{};
++    size_t loaded = 0; // complete layer records in chunk-major order
++    bool sealed = false;
++    unsigned char *base;
++    size_t bytes;
++
++    OscProjectPrefix(const OscModel *model, const char *key, const uint32_t *ids,
++                     size_t count, uint32_t chunk)
++        : owner(model), scope(key), tokens(ids, ids + count), width(chunk) {
++        const size_t align = size_t(getpagesize()) / (heads * 4);
++        capacity = uint32_t((count + align - 1) / align * align);
++        bytes = capacity * layers * layerBytes;
++        void *map = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
++        if (map == MAP_FAILED) throw std::runtime_error("Cannot allocate project cache");
++        base = static_cast<unsigned char *>(map);
++        auto p = base;
++        for (size_t i = 0; i < views.size(); ++i) {
++            const size_t size = heads * capacity * rowBytes(i);
++            views[i] = {p, size};
++            p += size;
++        }
++    }
++    OscProjectPrefix(const OscProjectPrefix&) = delete;
++    OscProjectPrefix& operator=(const OscProjectPrefix&) = delete;
++    ~OscProjectPrefix() { munmap(base, bytes); }
++
++    size_t complete() const { return loaded / layers * width; }
++    bool authorized(const char *key) const { return key && scope == key; }
++    unsigned char *row(size_t plane, size_t head, size_t start) {
++        auto p = static_cast<const unsigned char *>(views[plane].data);
++        return const_cast<unsigned char *>(p) + (head * capacity + start) * rowBytes(plane);
++    }
++    bool overlaps(const void *data, size_t size) const {
++        const auto start = uintptr_t(data), address = uintptr_t(base);
++        return start < address ? size > address - start : start - address < bytes;
++    }
++    size_t match(const char *key, const uint32_t *ids, size_t count,
++                 size_t shareable, uint32_t chunk) const {
++        if (!sealed || !authorized(key) || !ids || count <= 2048 || count > 131072 ||
++            chunk != width || shareable > count) return 0;
++        const size_t total = count - 1, pieces = (total + 2047) / 2048;
++        if ((total + pieces - 1) / pieces != width) return 0;
++        const size_t limit = std::min({shareable, total, complete()});
++        const size_t common = std::mismatch(tokens.begin(), tokens.begin() + limit, ids).first
++                              - tokens.begin();
++        return common / width * width;
++    }
++};
++
++OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
++                                    const uint32_t *ids, size_t count, uint32_t width) {
++    OscProjectPrefix *result = nullptr;
++    checked([&] {
++        require(validProfile(model) && scope && *scope && ids && width && width <= 2048 &&
++                count && count % width == 0 && count < osc_config(model).context && count < 131072,
++                "Invalid project prefix geometry");
++        const auto vocab = osc_config(model).vocab;
++        require(std::all_of(ids, ids + count, [=](uint32_t id) { return id < vocab; }),
++                "Invalid project token");
++        result = new OscProjectPrefix(model, scope, ids, count, width);
++    });
++    return result;
++}
++
++void osc_project_destroy(OscProjectPrefix *p) { delete p; }
++uint32_t osc_project_capacity(const OscProjectPrefix *p) { return p ? p->capacity : 0; }
++size_t osc_project_bytes(const OscProjectPrefix *p) { return p ? p->bytes : 0; }
++
++size_t osc_project_match(const OscProjectPrefix *p, const char *scope, const uint32_t *ids,
++                         size_t count, size_t shareable, uint32_t width) {
++    return p ? p->match(scope, ids, count, shareable, width) : 0;
++}
++
++OscProjectView osc_project_plane(const OscProjectPrefix *p, const char *scope, size_t index) {
++    if (!p || !p->authorized(scope) || index >= p->views.size() || !p->complete() ||
++        p->loaded % layers) return {};
++    return p->views[index];
++}
++
++bool osc_project_append(OscProjectPrefix *p, const char *scope, const OscBuffer *kv,
++                        size_t count, uint32_t capacity) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && p->loaded % layers == 0 &&
++                p->complete() < p->tokens.size() && kv && count == p->views.size() &&
++                capacity >= p->width && capacity <= 131072, "Invalid project append");
++        for (size_t i = 0; i < count; ++i)
++            require(kv[i].data && kv[i].bytes == heads * capacity * rowBytes(i) &&
++                    !p->overlaps(kv[i].data, kv[i].bytes), "Invalid project append buffer");
++        for (size_t i = 0; i < count; ++i) {
++            auto src = static_cast<const unsigned char *>(kv[i].data);
++            for (size_t h = 0; h < heads; ++h)
++                memcpy(p->row(i, h, p->complete()), src + h * capacity * rowBytes(i),
++                       p->width * rowBytes(i));
++        }
++        p->loaded += layers;
++    });
++}
++
++bool osc_project_import(OscProjectPrefix *p, const char *scope, uint32_t chunk,
++                        uint32_t layer, const void *data, size_t size) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && data && size == layerBytes * p->width &&
++                p->complete() < p->tokens.size() && chunk == p->loaded / layers &&
++                layer == p->loaded % layers && !p->overlaps(data, size), "Invalid project import");
++        auto src = static_cast<const unsigned char *>(data);
++        for (size_t i = layer * planes; i < (layer + 1) * planes; ++i) {
++            const size_t bytes = p->width * rowBytes(i);
++            for (size_t h = 0; h < heads; ++h) {
++                memcpy(p->row(i, h, p->complete()), src, bytes);
++                src += bytes;
++            }
++        }
++        ++p->loaded;
++    });
++}
++
++bool osc_project_export(const OscProjectPrefix *p, const char *scope, uint32_t chunk,
++                        uint32_t layer, void *data, size_t size) {
++    return checked([&] {
++        require(p && p->authorized(scope) && p->sealed && data && size == layerBytes * p->width &&
++                chunk < p->loaded / layers && layer < layers && !p->overlaps(data, size),
++                "Invalid project export");
++        auto dest = static_cast<unsigned char *>(data);
++        for (size_t i = layer * planes; i < (layer + 1) * planes; ++i) {
++            const size_t bytes = p->width * rowBytes(i);
++            auto src = static_cast<const unsigned char *>(p->views[i].data);
++            for (size_t h = 0; h < heads; ++h) {
++                memcpy(dest, src + (h * p->capacity + chunk * p->width) * rowBytes(i), bytes);
++                dest += bytes;
++            }
++        }
++    });
++}
++
++bool osc_project_seal(OscProjectPrefix *p, const char *scope) {
++    return checked([&] {
++        require(p && p->authorized(scope) && !p->sealed && p->complete(),
++                "No complete project prefix to seal");
++        // A missing layer invalidates its whole chunk. Never expose a single
++        // byte of that chunk, even in the unused tail of a borrowed view.
++        for (size_t i = 0; i < p->loaded % layers * planes; ++i)
++            for (size_t h = 0; h < heads; ++h)
++                memset(p->row(i, h, p->complete()), 0, p->width * rowBytes(i));
++        p->loaded -= p->loaded % layers;
++        p->tokens.resize(p->complete());
++        require(mprotect(p->base, p->bytes, PROT_READ) == 0, "Cannot freeze project cache");
++        p->sealed = true;
++    });
++}
++
++bool osc_generate_project(OscModel *model, const OscProjectPrefix *p, const char *scope,
++                          size_t shareable, uint32_t width, uint32_t reused,
++                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                          size_t kvCount, uint32_t capacity, uint32_t first, uint32_t limit,
++                          OscEmit emit, void *context) {
++    if (!checked([&] {
++        require(validProfile(model) && scope && *scope && shareable <= count && suffix &&
++                kvCount == layers * planes, "Invalid project generation");
++        if (!reused) {
++            require(!p, "Unexpected project view");
++            return;
++        }
++        require(p && p->owner == model && reused % p->width == 0 &&
++                reused <= p->match(scope, prompt, count, shareable, width),
++                "Project prefix is not authorized for this prompt");
++        for (size_t i = 0; i < kvCount; ++i)
++            require(!p->overlaps(suffix[i].data, suffix[i].bytes), "Overlapping project buffers");
++    })) return false;
++    const ProjectKV project{p ? p->views.data() : nullptr, p ? p->capacity : 0, reused};
++    return projectDecode(model, project, prompt, count, suffix, kvCount, capacity, first,
++                         limit, emit, context);
++}
+diff --git a/Sources/OscillaEngine/include/OscillaEngine.h b/Sources/OscillaEngine/include/OscillaEngine.h
+index b29b31ba9c591075b34c53b6b78f629eea9cd138..116b3abb562cb71aa6f4f920d74e19d47194780f 100644
+--- a/Sources/OscillaEngine/include/OscillaEngine.h
++++ b/Sources/OscillaEngine/include/OscillaEngine.h
+@@ -2,6 +2,7 @@
+ #include <stdint.h>
+ #include <stddef.h>
+ #include <stdbool.h>
++#include "OscillaProjectBudget.h"
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -59,6 +60,51 @@ bool osc_generate(OscModel *model, const uint32_t *prompt, size_t count,
+                   const OscBuffer *kv, size_t kv_count, uint32_t capacity,
+                   uint32_t first, uint32_t limit, OscEmit emit, void *context);
+ 
++// Opt-in Qwen3-14B affine4 project session. Use a dedicated serial model.
++// The caller authenticates the scope, token IDs, model and chunk metadata
++// before import. Never include private rows in the authorized ID prefix.
++// A prefix cannot outlive its model. It has exactly one writer until sealed.
++typedef struct OscProjectPrefix OscProjectPrefix;
++typedef struct { const void *data; size_t bytes; } OscProjectView;
++bool osc_prepare_project(OscModel *model);
++// Confirm that an open checkpoint descriptor refers to the mapped shard.
++bool osc_project_matches_source(const OscModel *model, size_t shard,
++                                uint64_t device, uint64_t inode, uint64_t bytes);
++// One short chat may use the serial model after each newly completed prompt
++// chunk. Initialize last_service to the reused token count for this request.
++// Admission does not launch work. A rejection never advances last_service.
++bool osc_project_admit_chat(const OscModel *model, const char *owner, const char *scope,
++                            size_t background_count, size_t width, size_t completed,
++                            size_t *last_service, size_t chat_count, size_t limit, bool cancelled);
++OscProjectPrefix *osc_project_create(const OscModel *model, const char *scope,
++                                    const uint32_t *authorized, size_t count, uint32_t width);
++void osc_project_destroy(OscProjectPrefix *prefix);
++// Append one whole balanced chunk from the evaluated prompt cache.
++bool osc_project_append(OscProjectPrefix *prefix, const char *scope,
++                        const OscBuffer *kv, size_t kv_count, uint32_t capacity);
++// Stream one layer of one chunk at a time in chunk-major, then layer order.
++// Within a layer use K codes/scales/biases then V, each in head-major order.
++bool osc_project_import(OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
++                        uint32_t layer, const void *bytes, size_t size);
++bool osc_project_export(const OscProjectPrefix *prefix, const char *scope, uint32_t chunk,
++                        uint32_t layer, void *bytes, size_t size);
++// Drop an incomplete final chunk and permanently seal the completed chunks.
++bool osc_project_seal(OscProjectPrefix *prefix, const char *scope);
++size_t osc_project_match(const OscProjectPrefix *prefix, const char *scope,
++                         const uint32_t *prompt, size_t count, size_t shareable, uint32_t width);
++// Borrow a plane for prompt attention. Only completed rows may be consumed.
++OscProjectView osc_project_plane(const OscProjectPrefix *prefix, const char *scope, size_t index);
++uint32_t osc_project_capacity(const OscProjectPrefix *prefix);
++size_t osc_project_bytes(const OscProjectPrefix *prefix);
++// The immutable prefix and mutable suffix have different physical head pitches.
++// Positions, RoPE and attention partitions remain absolute. No legacy session
++// history is retained. Only the suffix receives writes, including queued steps.
++bool osc_generate_project(OscModel *model, const OscProjectPrefix *prefix,
++                          const char *scope, size_t shareable, uint32_t width, uint32_t reused,
++                          const uint32_t *prompt, size_t count, const OscBuffer *suffix,
++                          size_t kv_count, uint32_t capacity, uint32_t first, uint32_t limit,
++                          OscEmit emit, void *context);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/Sources/OscillaEngine/include/OscillaProjectBudget.h b/Sources/OscillaEngine/include/OscillaProjectBudget.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c807afd5cd82ace59ebc0c68f7206566d2e1c776
+--- /dev/null
++++ b/Sources/OscillaEngine/include/OscillaProjectBudget.h
+@@ -0,0 +1,49 @@
++#pragma once
++#include <stdbool.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Optional admission estimate for the Qwen3-14B affine4 research reader.
++// The host budgets weights, allocator caches, archive I/O and scratch separately.
++typedef enum {
++    OSC_KV_RUN,       // existing prefix or a fully private prompt
++    OSC_KV_CREATE,    // publish a new prefix, then evaluate its private suffix
++    OSC_KV_RESTORE,   // map the entire authorized prefix, even on a partial hit
++    OSC_KV_CHAT       // one private foreground turn, allowed to spend the reserve
++} OscProjectWork;
++
++typedef struct {
++    uint64_t ceiling_bytes, chat_reserve_bytes;
++    // Count every retained allocation, including a stale prefix, previous
++    // state of the slot being replaced, and any prior chat in that slot.
++    uint64_t held_prefix_bytes, held_private_bytes;
++    // Sum the outstanding extra_bytes of paused work, excluding held bytes.
++    uint64_t in_flight_bytes;
++    uint32_t page_bytes; // the mapping's actual page size, 4, 8 or 16 KiB
++    uint32_t prompt_tokens, output_limit;
++    // Already checked against the actual IDs and authorized cap by the host.
++    // Both counts refer to complete balanced chunks. On creation they match.
++    // Restore with output_limit == 0 checks the mapping alone before loading.
++    uint32_t shared_rows, candidate_rows;
++    OscProjectWork work;
++} OscProjectBudgetInput;
++
++typedef struct {
++    uint64_t held_bytes;  // includes other in-flight work
++    uint64_t candidate_bytes, chunk_bytes, tail_bytes;
++    uint64_t extra_bytes; // candidate plus larger of temporary chunk and tail
++    uint64_t peak_bytes;  // held plus extra, before replacing any slot
++    uint64_t required_bytes; // peak plus the applicable reserve
++} OscProjectBudget;
++
++// Allocate only on true. False with nonzero required_bytes means defer.
++// Invalid input or overflow returns false with a zeroed result. The caller
++// serializes admission and keeps the reservation until commit or abort.
++bool osc_project_budget(const OscProjectBudgetInput *request, OscProjectBudget *result);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/tests/project/ProjectBudgetTests.cpp b/tests/project/ProjectBudgetTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c6758855ffe50aed38fb66b36567cd4f46802fb9
+--- /dev/null
++++ b/tests/project/ProjectBudgetTests.cpp
+@@ -0,0 +1,179 @@
++/* From the repository root, after creating .build:
++   c++ -std=c++17 -I Sources/OscillaEngine/include Sources/OscillaEngine/ProjectBudget.cpp \
++     tests/project/ProjectBudgetTests.cpp -o .build/project-budget && .build/project-budget
++   Prints JSON Lines. Counts describe planned KV allocations, never measured RSS.
++*/
++#include "OscillaProjectBudget.h"
++#include <cstdio>
++#include <cstdlib>
++#include <inttypes.h>
++
++namespace {
++constexpr uint64_t row = 46080, reserve = 2560 * row;
++void check(bool ok, int line) {
++    if (!ok) {
++        std::fprintf(stderr, "Project budget test failed on line %d\n", line);
++        std::exit(1);
++    }
++}
++#define CHECK(ok) check((ok), __LINE__)
++
++OscProjectBudgetInput request(uint32_t tokens) {
++    OscProjectBudgetInput r{};
++    r.ceiling_bytes = UINT64_MAX;
++    r.chat_reserve_bytes = reserve;
++    r.page_bytes = 16384;
++    r.prompt_tokens = tokens;
++    r.output_limit = 64;
++    r.work = OSC_KV_RUN;
++    return r;
++}
++
++void invalid(OscProjectBudgetInput r) {
++    OscProjectBudget b{};
++    b.required_bytes = 1;
++    CHECK(!osc_project_budget(&r, &b) && b.required_bytes == 0);
++}
++
++void limits() {
++    auto r = request(32704);
++    r.work = OSC_KV_RESTORE;
++    r.shared_rows = 14308;
++    r.candidate_rows = 30660;
++    r.held_prefix_bytes = 6144 * row;  // stale prefix awaiting replacement
++    r.held_private_bytes = 32768 * row;
++    OscProjectBudget b{};
++    CHECK(osc_project_budget(&r, &b));
++    CHECK(b.candidate_bytes == 30720 * row && b.tail_bytes == 18944 * row);
++    CHECK(b.peak_bytes == (6144 + 32768 + 30720 + 18944) * row);
++    CHECK(b.required_bytes == b.peak_bytes + reserve);
++    r.ceiling_bytes = b.required_bytes;
++    CHECK(osc_project_budget(&r, &b));
++    --r.ceiling_bytes;
++    CHECK(!osc_project_budget(&r, &b) && b.required_bytes == r.ceiling_bytes + 1);
++    r.output_limit = 0;
++    r.shared_rows = 0;
++    CHECK(osc_project_budget(&r, &b) && !b.tail_bytes && b.extra_bytes == 30720 * row);
++
++    r = request(32705);
++    r.work = OSC_KV_CREATE;
++    r.shared_rows = r.candidate_rows = 32704;
++    CHECK(osc_project_budget(&r, &b) && b.tail_bytes == 512 * row);
++    CHECK(b.chunk_bytes == 2048 * row && b.extra_bytes == (32768 + 2048) * row);
++
++    r = request(2050);
++    r.work = OSC_KV_CREATE;
++    r.shared_rows = r.candidate_rows = 1025;
++    for (uint32_t page = 4096; page <= 16384; page *= 2) {
++        r.page_bytes = page;
++        CHECK(osc_project_budget(&r, &b));
++        CHECK(b.candidate_bytes == (1024 + page / 32) * row && b.tail_bytes == 1536 * row);
++    }
++}
++
++void fairness() {
++    auto bg = request(32704);
++    bg.work = OSC_KV_CREATE;
++    bg.shared_rows = bg.candidate_rows = 30660;
++    bg.held_private_bytes = (32768 + 512) * row; // previous agent and chat
++    bg.ceiling_bytes = bg.held_private_bytes + (30720 + 2560) * row + reserve;
++    OscProjectBudget b{};
++    CHECK(osc_project_budget(&bg, &b) && b.required_bytes == bg.ceiling_bytes);
++    auto chat = request(2048);
++    chat.work = OSC_KV_CHAT;
++    chat.held_private_bytes = bg.held_private_bytes;
++    chat.in_flight_bytes = b.extra_bytes;
++    chat.ceiling_bytes = bg.ceiling_bytes;
++    chat.output_limit = 256;
++    CHECK(osc_project_budget(&chat, &b) && b.peak_bytes == chat.ceiling_bytes);
++    CHECK(b.required_bytes == b.peak_bytes);
++    chat.work = OSC_KV_RUN;
++    CHECK(!osc_project_budget(&chat, &b) && b.required_bytes == chat.ceiling_bytes + reserve);
++    chat.work = OSC_KV_CHAT;
++    --chat.ceiling_bytes;
++    CHECK(!osc_project_budget(&chat, &b) && b.required_bytes == chat.ceiling_bytes + 1);
++    chat.prompt_tokens = 128;
++    chat.output_limit = 64;
++    CHECK(osc_project_budget(&chat, &b) && b.tail_bytes == 512 * row);
++    chat.output_limit = 257;
++    invalid(chat);
++    chat.output_limit = 1;
++    chat.prompt_tokens = 2049;
++    invalid(chat);
++}
++
++void malformed() {
++    auto r = request(8192);
++    OscProjectBudget b{};
++    CHECK(!osc_project_budget(nullptr, &b) && !osc_project_budget(&r, nullptr));
++    invalid(request(0));
++    invalid(request(131072));
++    invalid(request(UINT32_MAX));
++    invalid(request(131071));
++    r.output_limit = UINT32_MAX;
++    invalid(r);
++    r.output_limit = 0;
++    invalid(r);
++    r = request(8192);
++    r.page_bytes = 0;
++    invalid(r);
++    r.page_bytes = 16384;
++    r.shared_rows = 6144;
++    invalid(r); // claimed a prefix without budgeting its mapping
++    r.held_prefix_bytes = 6144 * row;
++    r.shared_rows -= 1;
++    invalid(r);
++    r.shared_rows = 6144;
++    r.candidate_rows = 2048;
++    invalid(r);
++    r.work = OSC_KV_RESTORE;
++    invalid(r);
++    r.work = OSC_KV_CREATE;
++    invalid(r);
++    r = request(128);
++    r.held_prefix_bytes = UINT64_MAX;
++    r.held_private_bytes = 1;
++    invalid(r);
++    r.held_private_bytes = 0;
++    r.in_flight_bytes = 1;
++    invalid(r);
++    r.in_flight_bytes = 0;
++    invalid(r); // overflow on new tail
++    r.held_prefix_bytes -= 512 * row;
++    invalid(r); // peak fits, reserve overflows
++    r.held_prefix_bytes = 0;
++    r.ceiling_bytes = reserve - 1;
++    invalid(r);
++}
++
++void simulate(uint32_t n, bool shared) {
++    auto r = request(n);
++    const uint32_t cap = n == 8192 ? 6144 : 30660;
++    const uint64_t prefix = shared ? (n == 8192 ? 6144 : 30720) * row : 0;
++    const uint64_t tail = (shared ? 2560 : n == 8192 ? 8704 : 32768) * row;
++    r.shared_rows = shared ? cap : 0;
++    for (unsigned count = 1; count <= 8; ++count) {
++        OscProjectBudget b{};
++        r.work = shared && count == 1 ? OSC_KV_CREATE : OSC_KV_RUN;
++        r.candidate_rows = r.work == OSC_KV_CREATE ? cap : 0;
++        CHECK(osc_project_budget(&r, &b) && b.tail_bytes == tail);
++        CHECK(b.peak_bytes == prefix + count * tail && b.required_bytes == b.peak_bytes + reserve);
++        r.held_prefix_bytes += b.candidate_bytes;
++        r.held_private_bytes += b.tail_bytes;
++        if (count & (count - 1)) continue;
++        std::printf("{\"tokens\":%u,\"sessions\":%u,\"mode\":\"%s\","
++                    "\"kv_bytes\":%" PRIu64 ",\"with_chat_reserve_bytes\":%" PRIu64 "}\n",
++                    n, count, shared ? "matching" : "disjoint", b.peak_bytes, b.required_bytes);
++    }
++}
++} // namespace
++
++int main() {
++    limits();
++    fairness();
++    malformed();
++    simulate(8192, true);
++    simulate(8192, false);
++    simulate(32704, true);
++    simulate(32704, false);
++}
+diff --git a/tests/project/ProjectPrefixTests.cpp b/tests/project/ProjectPrefixTests.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..620b04c6dbf2f4e84926f6dd55a1814c531a97a7
+--- /dev/null
++++ b/tests/project/ProjectPrefixTests.cpp
+@@ -0,0 +1,281 @@
++// Portable test. No trained weights, Apple libraries or device are required.
++// clang++ -std=c++17 -I Sources/OscillaEngine/include -I Sources/OscillaEngine \
++//   Sources/OscillaEngine/{Engine,ProjectPrefix}.cpp tests/project/ProjectPrefixTests.cpp \
++//   -o .build/project-prefix-tests && .build/project-prefix-tests
++#include "Backend.hpp"
++#include <algorithm>
++#include <array>
++#include <cstring>
++#include <iostream>
++
++using namespace oscilla;
++
++namespace {
++void check(bool ok) {
++    if (!ok) throw std::runtime_error("Unexpected project behavior");
++}
++constexpr size_t planes = 40 * 6;
++constexpr uint32_t width = 1025, total = 2 * width + 1;
++constexpr auto scope = "test-account/test-project";
++constexpr auto foreign = "test-account/other-project";
++size_t stride(size_t i) { return i % 3 == 0 ? 64 : 4; }
++unsigned char tag(size_t chunk, size_t plane, size_t head) {
++    return static_cast<unsigned char>(1 + (chunk * 73 + plane * 29 + head * 13) % 251);
++}
++struct Buffers {
++    std::array<std::vector<unsigned char>, planes> storage;
++    std::array<OscBuffer, planes> views;
++    explicit Buffers(uint32_t capacity) {
++        for (size_t i = 0; i < planes; ++i) {
++            storage[i].resize(8 * capacity * stride(i));
++            views[i] = {storage[i].data(), storage[i].size()};
++        }
++    }
++};
++
++// Model the two queued GPU steps. The test checks absolute positions, mutable
++// suffix addresses and the lifetime of the frozen prefix through finish().
++class MockBackend final : public Backend {
++    const OscBuffer *suffix = nullptr;
++    uint32_t offset = 0;
++public:
++    bool prepared = false, fail = false;
++    size_t submitted = 0, drained = 0;
++    void prepareProject() override { prepared = true; }
++    void setYarn(const float *) override {}
++    void begin(const OscBuffer *kv, uint32_t, uint32_t, bool packed,
++               const ProjectKV *project) override {
++        check(prepared && packed && !suffix);
++        suffix = kv;
++        offset = project ? project->length : 0;
++        if (!offset) return;
++        check(project->capacity >= offset);
++        for (size_t i = 0; i < planes; ++i) {
++            const auto *data = static_cast<const unsigned char *>(project->planes[i].data);
++            for (size_t h = 0; h < 8; ++h) {
++                auto row = data + h * project->capacity * stride(i);
++                check(*row == tag(0, i, h));
++                check(row[offset * stride(i) - 1] == tag(offset / width - 1, i, h));
++            }
++        }
++    }
++    void submit(uint32_t position, uint32_t step) override {
++        check(suffix && position >= offset);
++        const auto dest = (position - offset) * stride(0);
++        check(dest < suffix[0].bytes / 8);
++        static_cast<unsigned char *>(suffix[0].data)[dest] = static_cast<unsigned char>(step + 1);
++        ++submitted;
++    }
++    uint32_t wait(uint32_t step) override {
++        if (fail) throw std::runtime_error("Injected failure");
++        return 100 + step;
++    }
++    void finish() override {
++        suffix = nullptr;
++        drained = submitted;
++    }
++};
++MockBackend *backend;
++
++using Model = std::unique_ptr<OscModel, decltype(&osc_close)>;
++using Prefix = std::unique_ptr<OscProjectPrefix, decltype(&osc_project_destroy)>;
++
++void fillLayer(std::vector<unsigned char>& record, size_t chunk, size_t layer, uint32_t size) {
++    size_t at = 0;
++    for (size_t i = 6 * layer; i < 6 * layer + 6; ++i)
++        for (size_t h = 0; h < 8; ++h) {
++            memset(record.data() + at, tag(chunk, i, h), size * stride(i));
++            at += size * stride(i);
++        }
++    check(at == record.size());
++}
++
++void partial(OscModel *m) {
++    std::vector<uint32_t> ids(2 * width, 2);
++    Prefix p(osc_project_create(m, scope, ids.data(), ids.size(), width), osc_project_destroy);
++    check(bool(p));
++    auto layer = std::vector<unsigned char>(width * 1152);
++    check(!osc_project_import(p.get(), foreign, 0, 0, layer.data(), layer.size()));
++    check(!osc_project_import(p.get(), scope, 0, 1, layer.data(), layer.size()));
++    check(!osc_project_import(p.get(), scope, 0, 0, layer.data(), layer.size() - 1));
++    check(!osc_project_seal(p.get(), scope));
++    for (size_t i = 0; i < 41; ++i) {
++        fillLayer(layer, i / 40, i % 40, width);
++        check(osc_project_import(p.get(), scope, i / 40, i % 40, layer.data(), layer.size()));
++    }
++    check(!osc_project_plane(p.get(), scope, 0).data);
++    check(osc_project_seal(p.get(), scope));
++    check(!osc_project_export(p.get(), scope, 1, 0, layer.data(), layer.size()));
++    ids.push_back(7);
++    check(osc_project_match(p.get(), scope, ids.data(), ids.size(), total - 1, width) == width);
++    auto plane = osc_project_plane(p.get(), scope, 0);
++    auto *head = static_cast<const unsigned char *>(plane.data);
++    check(head && head[width * 64 - 1] == tag(0, 0, 0) && head[width * 64] == 0);
++}
++
++bool stop(void *context, uint32_t id) {
++    auto out = static_cast<std::vector<uint32_t> *>(context);
++    out->push_back(id);
++    return out->size() < 2;
++}
++
++void chatAdmission(OscModel *model) {
++    size_t previous = 2048;
++    auto offer = [&](size_t completed, size_t chat, size_t limit, bool cancelled = false) {
++        return osc_project_admit_chat(model, scope, scope, 8192, 2048, completed,
++                                      &previous, chat, limit, cancelled);
++    };
++    check(!offer(2048, 128, 64)); // reused, no new background progress
++    check(!offer(2049, 128, 64));
++    check(!offer(4096, 0, 1) && !offer(4096, 2049, 1));
++    check(!offer(4096, 128, 0) && !offer(4096, 128, 257));
++    check(!offer(4096, 128, 64, true));
++    check(!osc_project_admit_chat(model, scope, foreign, 8192, 2048, 4096,
++                                  &previous, 128, 64, false));
++    check(previous == 2048);
++    // Foreground chat is served before the next chunk, never twice at the
++    // same boundary. A short final chunk is also a valid scheduling point.
++    check(offer(4096, 128, 64) && !offer(4096, 128, 64));
++    check(offer(6144, 2048, 256) && !offer(4096, 128, 64));
++    check(offer(8191, 1, 1) && !offer(8192, 1, 1));
++    previous = 0;
++    for (size_t i = 1; i <= 16; ++i) {
++        size_t end = std::min<size_t>(2044 * i, 32703);
++        check(osc_project_admit_chat(model, scope, scope, 32704, 2044, end, &previous, 128, 64, false));
++    }
++    Buffers privateRows(512);
++    std::vector<uint32_t> ids(128, 7);
++    struct Callback {
++        OscModel *model;
++        OscBuffer *kv;
++        uint32_t *ids;
++        size_t seen = 0;
++    } chat{model, privateRows.views.data(), ids.data()};
++    const auto before = backend->submitted;
++    std::vector<uint32_t> legacy;
++    check(!osc_generate(model, ids.data(), ids.size(), chat.kv, planes, 512, 3, 4, stop, &legacy));
++    check(legacy.empty());
++    auto attempt = [](void *ctx, uint32_t) {
++        auto& c = *static_cast<Callback *>(ctx);
++        size_t last = 0;
++        check(!osc_project_admit_chat(c.model, scope, scope, 8192, 2048, 2048, &last, 128, 64, false));
++        std::vector<uint32_t> nested;
++        check(!osc_generate_project(c.model, nullptr, scope, 0, 0, 0, c.ids, 128, c.kv,
++                                    planes, 512, 3, 4, stop, &nested));
++        check(!osc_generate(c.model, c.ids, 128, c.kv, planes, 512, 3, 4, stop, &nested));
++        std::array<float, 64> divisors;
++        divisors.fill(8);
++        check(!osc_set_yarn(c.model, divisors.data(), divisors.size()) && !osc_prepare_project(c.model));
++        check(!last && nested.empty());
++        return ++c.seen < 2;
++    };
++    check(osc_generate_project(model, nullptr, scope, 0, 0, 0, ids.data(), ids.size(),
++                               chat.kv, planes, 512, 3, 4, attempt, &chat));
++    check(chat.seen == 2 && backend->submitted == before + 2 && backend->submitted == backend->drained);
++    previous = 0;
++    check(offer(2048, 128, 64));
++}
++
++void forkAndDrain(OscModel *m) {
++    std::vector<uint32_t> ids(total, 42);
++    Prefix p(osc_project_create(m, scope, ids.data(), total - 1, width), osc_project_destroy);
++    check(bool(p) && osc_project_bytes(p.get()) == 46080ULL * osc_project_capacity(p.get()));
++    std::vector<unsigned char> record(width * 1152), out(record.size());
++    // Use the live ingest for the first chunk, streaming import for the second.
++    {
++        Buffers cache(width + 1);
++        for (size_t i = 0; i < planes; ++i)
++            for (size_t h = 0; h < 8; ++h)
++                memset(cache.storage[i].data() + h * (width + 1) * stride(i), tag(0, i, h), width * stride(i));
++        check(!osc_project_append(p.get(), scope, cache.views.data(), planes - 1, width + 1));
++        check(osc_project_append(p.get(), scope, cache.views.data(), planes, width + 1));
++    }
++    for (size_t l = 0; l < 40; ++l) {
++        fillLayer(record, 1, l, width);
++        check(osc_project_import(p.get(), scope, 1, l, record.data(), record.size()));
++    }
++    check(!osc_project_export(p.get(), scope, 0, 0, out.data(), out.size()));
++    check(!osc_project_match(p.get(), scope, ids.data(), total, total, width));
++    check(osc_project_seal(p.get(), scope));
++    check(!osc_project_seal(p.get(), scope));
++    check(!osc_project_import(p.get(), scope, 0, 0, record.data(), record.size()));
++    check(!osc_project_export(p.get(), foreign, 0, 0, out.data(), out.size()));
++    check(!osc_project_plane(p.get(), foreign, 0).data);
++    for (size_t chunk = 0; chunk < 2; ++chunk)
++        for (size_t l = 0; l < 40; ++l) {
++            fillLayer(record, chunk, l, width);
++            check(osc_project_export(p.get(), scope, chunk, l, out.data(), out.size()) && out == record);
++        }
++    check(!osc_project_match(p.get(), foreign, ids.data(), total, total, width));
++    check(!osc_project_match(p.get(), scope, ids.data(), total, total, width + 1));
++    check(osc_project_match(p.get(), scope, ids.data(), total, total - 2, width) == width);
++    for (size_t i : {width - 1, width, width + 1, total - 1}) {
++        ++ids[i];
++        check(osc_project_match(p.get(), scope, ids.data(), total, total, width) == i / width * width);
++        --ids[i];
++    }
++    Buffers a(8), b(8);
++    std::vector<uint32_t> emitted;
++    auto run = [&](Buffers& t, const char *key) {
++        emitted.clear();
++        return osc_generate_project(m, p.get(), key, total - 1, width, total - 1, ids.data(), total,
++                                    t.views.data(), planes, 8, 3, 4, stop, &emitted);
++    };
++    check(!run(a, foreign));
++    ++ids[width];
++    check(!run(a, scope));
++    --ids[width];
++    check(run(a, scope));
++    check(emitted == std::vector<uint32_t>({3, 100}));
++    check(backend->submitted == 2 && backend->submitted == backend->drained);
++    check(!a.storage[0][0] && a.storage[0][64] == 1 && a.storage[0][128] == 2);
++    check(b.storage[0][64] == 0 && !osc_reusable(m, ids.data(), total));
++    a.storage[0][64] = 77;
++    ++ids.back();
++    backend->fail = true;
++    check(!run(b, scope) && backend->submitted == backend->drained);
++    backend->fail = false;
++    check(run(b, scope) && a.storage[0][64] == 77 && b.storage[0][64] == 1);
++    Buffers chat(512);
++    for (size_t length : {1, 128}) {
++        emitted.clear();
++        check(!osc_project_match(p.get(), scope, ids.data(), length, length, 0));
++        check(osc_generate_project(m, nullptr, scope, 0, 0, 0, ids.data(), length,
++                                   chat.views.data(), planes, 512, 3, 4, stop, &emitted));
++        check(chat.storage[0][length * 64] == 1 && emitted.size() == 2);
++        check(osc_project_match(p.get(), scope, ids.data(), total, total, width) == total - 1);
++    }
++    check(!osc_generate_project(m, nullptr, scope, 0, 0, 0, ids.data(), 0,
++                                chat.views.data(), planes, 512, 3, 4, stop, &emitted));
++    check(osc_project_export(p.get(), scope, 1, 39, out.data(), out.size()) && out == record);
++}
++} // namespace
++
++namespace oscilla {
++Checkpoint readCheckpoint(const char *) {
++    Checkpoint result;
++    result.config = {5120, 17408, 40, 40, 8, 151936, 131072, 1e-6f, 1000000, false, 4};
++    return result;
++}
++std::unique_ptr<Backend> makeMetal(const Checkpoint&, const char *) {
++    auto mock = std::make_unique<MockBackend>();
++    backend = mock.get();
++    return mock;
++}
++} // namespace oscilla
++
++int main() {
++    Model model(osc_open("mock", "mock"), osc_close);
++    check(bool(model) && osc_prepare_project(model.get()));
++    check(!osc_prepare_project(model.get()));
++    check(!osc_project_matches_source(model.get(), 0, 0, 0, 0));
++    std::array<float, 64> frequencies;
++    frequencies.fill(3.0f);
++    check(osc_set_yarn(model.get(), frequencies.data(), frequencies.size()));
++    frequencies.fill(4.0f);
++    check(!osc_set_yarn(model.get(), frequencies.data(), frequencies.size()));
++    partial(model.get());
++    forkAndDrain(model.get());
++    chatAdmission(model.get());
++    std::cout << "PASS project prefix geometry, streaming, isolation, cancellation, drain and chat admission\n";
++}

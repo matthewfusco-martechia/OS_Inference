@@ -1,0 +1,158 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 331d122976a873169463aff6b2e06b23e4e70db9..715da4130a8d8fe79362b46a39a3d06df3a83dba 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -227,6 +227,21 @@ package final class ProjectReader {
+     private let tokenizer: any Tokenizers.Tokenizer
+     private let owner: String
+     private let cacheBudget: UInt64
++    #if OS_PROJECT_CEILING
++    // Visible only in the single-threaded admission experiment.
++    private(set) var lastAdmission: [String: UInt64] = [:]
++    func admissionSnapshot(scope: String) throws -> [String: String] {
++        try enter(scope)
++        defer { lane.unlock() }
++        var out = [String: String]()
++        for (slot, branch) in branches {
++            try authorization?.requireActive(owner: owner)
++            out[String(slot)] = try branch.digest(project)
++        }
++        try authorization?.requireActive(owner: owner)
++        return out
++    }
++    #endif
+     private static let chatReserve = UInt64(2560 * tokenBytes)
+     private let authorization: (any ProjectAuthorization)?
+     private let removal = ProjectRemoval()
+@@ -350,7 +365,18 @@ package final class ProjectReader {
+         input.candidate_rows = UInt32(candidate)
+         input.work = work
+         var budget = OscProjectBudget()
+-        guard osc_project_budget(&input, &budget) else {
++        let admitted = osc_project_budget(&input, &budget)
++        #if OS_PROJECT_CEILING
++        lastAdmission = [
++            "held": budget.held_bytes, "candidate": budget.candidate_bytes,
++            "chunk": budget.chunk_bytes, "tail": budget.tail_bytes,
++            "extra": budget.extra_bytes, "peak": budget.peak_bytes,
++            "required": budget.required_bytes, "limit": input.ceiling_bytes,
++            "reserve": input.chat_reserve_bytes, "shared_rows": UInt64(input.shared_rows),
++            "page": UInt64(input.page_bytes),
++        ]
++        #endif
++        guard admitted else {
+             if budget.required_bytes > 0 { throw ProjectAccessError.deferForMemory }
+             throw EngineError("Invalid KV allocation plan")
+         }
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 8506a17b5ca43a8380e529a38be15b3c388745d4..cc95ad144365e337ac3181d08037dd7df6859014 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -102,6 +102,13 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+         try check(digest(planData) == pin, "Unregistered fixture plan")
+         let cases = try JSONDecoder().decode(Plan.self, from: planData).cases.filter { $0.size == n }
+         let modelPath = URL(fileURLWithPath: folder)
++        #if OS_PROJECT_CEILING
++        if mode == "ceiling" {
++            try await ceiling(run: run, size: n, cases: cases, fixtures: root, modelPath: modelPath, boot: boot,
++                              commands: Array(argv.dropFirst(5)))
++            return
++        }
++        #endif
+         if mode.hasPrefix("chat-") {
+             try await chatTrial(mode: mode, run: run, size: n, cases: cases,
+                                 fixtures: root, modelPath: modelPath, boot: boot)
+@@ -318,6 +325,78 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+     }
+ }
+ 
++#if OS_PROJECT_CEILING
++// Observe the unmodified default admission decision, separately from the
++// deliberately overprovisioned independent-session latency comparison.
++extension ProjectProbe {
++    private static func ceiling(run: String, size: Int, cases: [Scenario], fixtures: URL,
++                                modelPath: URL, boot: Clock, commands: [String]) async throws {
++        let order = ["baseline", "agent_a", "agent_b", "chat", "edit_before", "changed_width",
++                     "edit_at", "agent_a", "dropchat/edit_before", "agent_a", "reset/changed_width"]
++        try check(commands == order && [8192, 32704].contains(size), "Unregistered admission run")
++        let primary = try ProjectIdentity(account: "synthetic", project: "orchard",
++                                          model: Data(repeating: 0, count: 32), execution: profile)
++        let scope = primary.scope
++        let initClock = Clock()
++        let reader = try await ProjectReader(directory: modelPath, scope: scope)
++        let initialization = initClock.seconds
++        for (seq, op) in commands.enumerated() {
++            let prep = Clock()
++            let parts = op.split(separator: "/")
++            guard let name = parts.last, let c = cases.first(where: { $0.name == String(name) }),
++                  c.project == "orchard" else { throw EngineError("Unexpected project") }
++            let bytes = try Data(contentsOf: fixtures.appendingPathComponent(c.path))
++            let ids = try JSONDecoder().decode([UInt32].self, from: bytes)
++            try check(digest(bytes) == c.sha256 && ids.count == c.length, "Changed token IDs")
++            // Only the synthetic owner can release state. Never clear a live
++            // slot just because a new allocation was refused.
++            if op == "dropchat/edit_before" { try reader.reset(scope: scope, agent: 2) }
++            if op == "reset/changed_width" { try reader.reset(scope: scope) }
++            let before = try reader.admissionSnapshot(scope: scope)
++            let preparation = prep.seconds
++            let clock = Clock()
++            let events = Events(clock) { reader.decode($0) }
++            var row: Record = ["route": "ceiling", "run": "\(run)-\(seq)", "sequence": seq,
++                               "audit": true, "cancelled": false, "case": c.name, "command": op,
++                               "size": size, "length": ids.count, "slot": c.slot, "prompt_sha256": c.sha256,
++                               "entry_ns": boot.start, "clock_ns": clock.start, "initialize_s": initialization,
++                               "prepare_s": preparation, "before": before]
++            do {
++                let used = try reader.generate(ids, scope: scope, agent: c.slot, shareable: c.project_tokens,
++                                               limit: 64, reuse: !op.hasPrefix("reset/"), audit: true,
++                                               onToken: events.onToken)
++                guard let hash = used.cacheSHA256, used.generated == 64 else {
++                    throw EngineError("Incomplete admission audit")
++                }
++                row["state"] = "complete"
++                row["cache_sha256"] = hash
++                row["allocated_bytes"] = used.allocatedBytes
++                row["reused"] = used.reused
++                row["processed"] = used.processed
++                row["prefix_used"] = used.prefixUsed
++            } catch ProjectAccessError.deferForMemory {
++                try check(events.ids.isEmpty, "Deferral after output")
++                row["state"] = "deferred"
++            }
++            row["allocation"] = reader.lastAdmission
++            let after = try reader.admissionSnapshot(scope: scope)
++            var expected = before
++            if let hash = row["cache_sha256"] as? String { expected[String(c.slot)] = hash }
++            try check(after == expected, "Changed another slot or mutated a deferred request")
++            row["after"] = after
++            row["ids"] = events.ids
++            row["ttft_s"] = events.first as Any
++            row["visible_s"] = events.visible as Any
++            row["total_s"] = max(events.last ?? 0, events.visible ?? 0)
++            row["wall_s"] = clock.seconds
++            row["since_entry_s"] = boot.seconds
++            row["peak_mlx_bytes"] = Memory.peakMemory
++            try record(row)
++        }
++    }
++}
++#endif
++
+ // The two work requests arrive together. A synthetic user submits a short
+ // independent question 250 ms later. All scheduling times share one clock.
+ extension ProjectProbe {
+diff --git a/scripts/project/build.sh b/scripts/project/build.sh
+index 8edfdf281f76715a1a0ecac03a21abafd8b7b9dc..8defc7ee5a904fcdc28c9b6c1da8d4355cbfa811 100644
+--- a/scripts/project/build.sh
++++ b/scripts/project/build.sh
+@@ -16,8 +16,9 @@ out="$PWD/.build/project/$variant"
+ swiftflags=(-swift-version 5)
+ case "${3:-serial}" in
+     serial) ;;
++    ceiling) swiftflags+=(-DOS_PROJECT_CEILING) ;;
+     parallel) swiftflags+=(-DOS_PROJECT_PARALLEL_HASH) ;;
+-    *) echo "Select serial or parallel checkpoint hashing" >&2; exit 64 ;;
++    *) echo "Select serial, ceiling or parallel checkpoint hashing" >&2; exit 64 ;;
+ esac
+ if [[ -e "$out/project-probe" ]]; then echo "Choose a new build variant" >&2; exit 73; fi
+ mkdir -p "$out/headers"

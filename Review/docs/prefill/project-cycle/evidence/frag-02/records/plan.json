@@ -1,0 +1,85 @@
+{
+  "bench": "9a52618b6eb8f53529cf8a6218b651e2f264515d6b2a196e5aded8526c3376e8",
+  "candidate": "m5frags2",
+  "comparison": "All BF16 FFN outputs and inverse against MLX with seeded synthetic affine4 weights",
+  "device": "Apple M5 Pro",
+  "methods": [
+    "separate",
+    "fused",
+    "fragments"
+  ],
+  "objects": {
+    "Cmlx": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "MLX": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLMCommon": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d"
+  },
+  "probe": "fragprobe2",
+  "ram": 51539607552,
+  "rounds": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      0
+    ],
+    [
+      1,
+      2,
+      0
+    ],
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      2,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      2
+    ]
+  ],
+  "rows": [
+    2048,
+    2047,
+    2044,
+    2043
+  ],
+  "scripts": {
+    "../context_capacity.py": "6df7765e45d072b37ec7910f9cde8e01ceaed385d15f70bd3ba0d83e528161ef",
+    "../project/campaign.py": "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e",
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "project_frag_probe.py": "afbf68b6a5b32423c8b392795ce670a0c85100caa518550e5f8fb326b1e4907d",
+    "project_frag_stage.py": "3a91682c267d9221352a019ceb095c8fd262424fdce9fb9327f7c6bc24018ef1"
+  },
+  "seeds": [
+    [
+      7091,
+      1
+    ],
+    [
+      7193,
+      0.125
+    ],
+    [
+      7211,
+      8
+    ]
+  ],
+  "source": "b01cd9502a15f4aa579dd6b5b61e73e4007a80d414e90061058ff3841a226751",
+  "stage": "34de9ad3c4e0faf6769d2d56d3610f0e1210d806a82725038199c253ee6c3db7",
+  "threshold": {
+    "full_row_wins": 2,
+    "shape_wins": 4,
+    "weighted_duration_saving": 0.01
+  },
+  "version": 2
+}

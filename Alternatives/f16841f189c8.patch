@@ -1,0 +1,162 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 13e11e03ce5031fdf79ab27ab325e38b278abae0..331d122976a873169463aff6b2e06b23e4e70db9 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -229,7 +229,7 @@ package final class ProjectReader {
+     private let cacheBudget: UInt64
+     private static let chatReserve = UInt64(2560 * tokenBytes)
+     private let authorization: (any ProjectAuthorization)?
+-    private var revoked = false
++    private let removal = ProjectRemoval()
+     private let lane = NSLock()
+     private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
+     private var project: ProjectMapping?
+@@ -272,25 +272,31 @@ package final class ProjectReader {
+         tokenizer.decode(tokens: tokens.map(Int.init), skipSpecialTokens: true)
+     }
+ 
+-    private func enter(_ scope: String) throws {
++    private func claimLane(_ scope: String) throws {
+         guard owner.utf8.elementsEqual(scope.utf8) else { throw EngineError("Unauthorized project scope") }
+         guard lane.try() else { throw EngineError("Project model is busy") }
+-        if revoked {
++    }
++
++    private func enter(_ scope: String) throws {
++        try claimLane(scope)
++        if removal.revoked {
+             lane.unlock()
+             throw ProjectAccessError.revoked
+         }
+     }
+ 
+     /// An explicit forget permanently invalidates this reader, including when
+-    /// deleting the file or its key fails. Report that failure and retry deletion.
++    /// deleting the file or its key fails. Retry with the same authenticated
++    /// owner and removal target while this scope is still reserved. A completed
++    /// removal never touches a newer archive through an old reader.
+     package func forget(scope: String, remove: () throws -> Void) throws {
+-        try enter(scope)
++        try claimLane(scope)
+         defer { lane.unlock() }
+-        revoked = true
+-        authorization?.revoke()
+-        branches.removeAll()
+-        project = nil
+-        try remove()
++        try removal.forget(revoke: {
++            authorization?.revoke()
++            branches.removeAll()
++            project = nil
++        }, remove: remove)
+     }
+ 
+     package func reset(scope: String) throws {
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+index 110d6ca8e177c515f1ebb49b62bd5f4e73632011..fc91be094eeead593e356ec104f8dd62e6e52914 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+@@ -29,6 +29,27 @@ package protocol ProjectAuthorization: AnyObject {
+ 
+ package enum ProjectAccessError: Error { case mismatched, revoked, nonempty, deferForMemory }
+ 
++/// Owned by one ProjectReader. The reader checks the byte-exact scope and
++/// holds its execution lock for the entire operation, including both callbacks.
++/// Revocation and erasure are independent. A failed erasure leaves no route
++/// back to inference. The host must finish it before reusing this scope.
++final class ProjectRemoval {
++    private enum State { case active, pending, removed }
++    private var state: State = .active
++
++    var revoked: Bool { state != .active }
++
++    func forget(revoke: () -> Void, remove: () throws -> Void) rethrows {
++        if state == .removed { return }
++        if state == .active {
++            state = .pending
++            revoke()
++        }
++        try remove()
++        state = .removed
++    }
++}
++
+ extension ProjectAuthorization {
+     // The caller holds the reader lane. Reset and forget must remain possible
+     // even after revocation or replacement of a checkpoint input.
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+index 285bd252f823de03d3af5f292e4a181064f57c0a..4b36d0f4fe5c90da4b9b8a442aeee6ad7e4623ae 100644
+--- a/Research/ProjectSession/Probe.swift
++++ b/Research/ProjectSession/Probe.swift
+@@ -200,7 +200,23 @@ private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineErro
+                         let after = try project!.auditBranch(scope: scope, agent: previous.slot)
+                         try check(before == after, "Rejected project changed a private branch")
+                         result["wrong_scope_rejected"] = true
+-                        try project!.forget(scope: scope, remove: {})
++                        var removals = 0
++                        try deny { try project!.forget(scope: local.scope, remove: { removals += 1 }) }
++                        do {
++                            try project!.forget(scope: scope, remove: {
++                                removals += 1
++                                throw ArchiveError.unavailable
++                            })
++                            throw ArchiveError.invalid
++                        } catch ArchiveError.unavailable {}
++                        do {
++                            _ = try project!.auditBranch(scope: scope, agent: previous.slot)
++                            throw ArchiveError.invalid
++                        } catch ProjectAccessError.revoked {}
++                        try deny { try project!.forget(scope: local.scope, remove: { removals += 1 }) }
++                        try project!.forget(scope: scope, remove: { removals += 1 })
++                        try project!.forget(scope: scope, remove: { removals += 1 })
++                        try check(removals == 2, "Unexpected project deletion count")
+                         do {
+                             try project!.reset(scope: scope)
+                             throw ArchiveError.invalid
+diff --git a/tests/project/ProjectSafetyTests.swift b/tests/project/ProjectSafetyTests.swift
+index 0496eee558ed88ab6d8c6c42fd280a6de017dd96..ee39215edc5596385e0e1c96b3ef048d2d0e54f3 100644
+--- a/tests/project/ProjectSafetyTests.swift
++++ b/tests/project/ProjectSafetyTests.swift
+@@ -78,6 +78,31 @@ private func authorization() throws {
+     try rejects(.revoked) { try lease.requireActive(owner: "fixture") }
+ }
+ 
++private func removalRetry() throws {
++    let removal = ProjectRemoval()
++    var calls: [String] = []
++    func revoke() { calls.append(removal.revoked ? "revoked" : "still active") }
++    try require(!removal.revoked)
++    // Failed file removal, then failed key removal. Revocation is permanent.
++    for value in ["file", "key"] {
++        try rejects(.changedInput) {
++            try removal.forget(revoke: revoke, remove: {
++                try require(removal.revoked)
++                calls.append(value)
++                throw Failure.changedInput
++            })
++        }
++        try require(removal.revoked)
++    }
++    try removal.forget(revoke: revoke, remove: {
++        try require(removal.revoked)
++        calls.append("erased")
++    })
++    // A stale reader must not delete a new project created under the same scope.
++    removal.forget(revoke: revoke, remove: { calls.append("repeated") })
++    try require(removal.revoked && calls == ["revoked", "file", "key", "erased"])
++}
++
+ private func cancellation() async throws {
+     try await Task {
+         let lease = Lease(), records = Records()
+@@ -125,8 +150,9 @@ private func partialRestore() throws {
+ @main private struct ProjectSafetyTests {
+     static func main() async throws {
+         try authorization()
++        try removalRetry()
+         try await cancellation()
+         try partialRestore()
+-        print("PASS project scope, input drift, revocation, cancellation and partial-restore admission")
++        print("PASS project scope, input drift, revocation, deletion retry, cancellation and partial-restore admission")
+     }
+ }

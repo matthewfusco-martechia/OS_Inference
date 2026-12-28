@@ -1,0 +1,93 @@
+{
+  "ac_current_s": 45.09126231225,
+  "ac_original_s": 54.255506469,
+  "combined_with_converter_s": {
+    "exclusive": 15.90456574,
+    "inclusive": 16.253258449
+  },
+  "decision": "No queue request. Preserve the ordered resident path.",
+  "dictionary_profile_s": 44.964903208,
+  "first_chunk_excluded": true,
+  "helper_only_s": 13.138300980156558,
+  "hot_chain_tops": {
+    "pv": 32.15824143620024,
+    "qk": 32.92739661523718
+  },
+  "iid_bypass_pct": 85.41256207817442,
+  "max_bypass_muls": 3206164316160,
+  "ops": 425453755883520,
+  "padded_ops": 427497640427520,
+  "prior_adjacent_saving_pct": -49.321996714789115,
+  "projection_useful_tops": 30.511584842654592,
+  "resident_calls": 585,
+  "resident_command_s": {
+    "exclusive": 15.632578162,
+    "inclusive": 15.981071871
+  },
+  "resident_useful_tops": 26.62235420238415,
+  "row_updates": 26092385280,
+  "scaled_elements": 3339825315840,
+  "scope": "Stage shares transferred from one older profile. No separate softmax time, factor statistics, bandwidth counters or hardware ceiling were observed.",
+  "split_example": {
+    "ordered_bf16": "2d80",
+    "split_bf16": "0000"
+  },
+  "transferred_scenarios": {
+    "exclusive": {
+      "at_hot_helper_rate_s": 42.55305489965457,
+      "at_projection_rate_s": 43.35876102622634,
+      "deleting_resident_floor_s": 29.41475391949801,
+      "gap_needed_for_three_pct_prompt": 53.2950090152114,
+      "goals": {
+        "30": {
+          "allowed_resident_s": 8.564100608801986,
+          "gap_s": 7.112407783950005,
+          "goal_s": 37.9788545283,
+          "required_multiplier": 1.8304909188759453,
+          "required_useful_tops": 49.678743316752765
+        },
+        "60": {
+          "allowed_resident_s": -7.712551331898013,
+          "gap_s": 23.389059724650004,
+          "goal_s": 21.7022025876,
+          "required_multiplier": null,
+          "required_useful_tops": null
+        }
+      },
+      "helper_gap_pct_of_prompt": 5.629044924532696,
+      "helper_gap_s": 2.5382074125954333,
+      "rescale_cost_pct_for_ten_pct_combined": 11.911582345672317,
+      "resident_s": 15.676508392751991
+    },
+    "inclusive": {
+      "at_hot_helper_rate_s": 42.203581863451255,
+      "at_projection_rate_s": 43.009287990023026,
+      "deleting_resident_floor_s": 29.065280883294697,
+      "gap_needed_for_three_pct_prompt": 46.84513724259998,
+      "goals": {
+        "30": {
+          "allowed_resident_s": 8.9135736450053,
+          "gap_s": 7.112407783950005,
+          "goal_s": 37.9788545283,
+          "required_multiplier": 1.7979299961172617,
+          "required_useful_tops": 47.73099688494995
+        },
+        "60": {
+          "allowed_resident_s": -7.363078295694699,
+          "gap_s": 23.389059724650004,
+          "goal_s": 21.7022025876,
+          "required_multiplier": null,
+          "required_useful_tops": null
+        }
+      },
+      "helper_gap_pct_of_prompt": 6.404079860976186,
+      "helper_gap_s": 2.887680448798747,
+      "rescale_cost_pct_for_ten_pct_combined": 11.907286061300649,
+      "resident_s": 16.025981428955305
+    }
+  },
+  "useful_tops_range_by_chunk": [
+    26.15010795858442,
+    27.828976436207103
+  ]
+}

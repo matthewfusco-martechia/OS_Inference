@@ -1,0 +1,134 @@
+{
+  "ac_scenarios": {
+    "32704": {
+      "ac_current_s": 43.9517528545,
+      "ac_original_s": 48.936909770499994,
+      "goals": {
+        "30": {
+          "double_ffn": {
+            "feasible_even_at_full_coverage": true,
+            "illustrative_independent_group_rate": 0.9985119801941347,
+            "remaining_s_at_full_coverage": 0,
+            "required_time_fraction": 0.9090963521687054
+          },
+          "quadruple_projections": {
+            "feasible_even_at_full_coverage": true,
+            "illustrative_independent_group_rate": 0.9888906535965922,
+            "remaining_s_at_full_coverage": 0,
+            "required_time_fraction": 0.48920334960471973
+          },
+          "required_s": 9.695916015150004
+        },
+        "60": {
+          "double_ffn": {
+            "feasible_even_at_full_coverage": false,
+            "illustrative_independent_group_rate": null,
+            "remaining_s_at_full_coverage": 13.71154518775912,
+            "required_time_fraction": 2.2856047528991863
+          },
+          "quadruple_projections": {
+            "feasible_even_at_full_coverage": false,
+            "illustrative_independent_group_rate": null,
+            "remaining_s_at_full_coverage": 4.557181859974076,
+            "required_time_fraction": 1.2299306870205697
+          },
+          "required_s": 24.376988946300003
+        }
+      },
+      "modeled_ffn_s": 21.330887517081766,
+      "modeled_projection_s": 26.42640944843457,
+      "profile_minus_window_ns": 28125
+    },
+    "8192": {
+      "ac_current_s": 9.218427478999999,
+      "ac_original_s": 10.134106583000001,
+      "goals": {
+        "30": {
+          "double_ffn": {
+            "feasible_even_at_full_coverage": true,
+            "illustrative_independent_group_rate": 0.9941900152788676,
+            "remaining_s_at_full_coverage": 0,
+            "required_time_fraction": 0.6887179770406165
+          },
+          "quadruple_projections": {
+            "feasible_even_at_full_coverage": true,
+            "illustrative_independent_group_rate": 0.9849965221249276,
+            "remaining_s_at_full_coverage": 0,
+            "required_time_fraction": 0.3800323896964561
+          },
+          "required_s": 2.124552870899999
+        },
+        "60": {
+          "double_ffn": {
+            "feasible_even_at_full_coverage": false,
+            "illustrative_independent_group_rate": null,
+            "remaining_s_at_full_coverage": 2.0799911541512244,
+            "required_time_fraction": 1.674272370234102
+          },
+          "quadruple_projections": {
+            "feasible_even_at_full_coverage": true,
+            "illustrative_independent_group_rate": 0.9987633166539697,
+            "remaining_s_at_full_coverage": 0,
+            "required_time_fraction": 0.923858169924453
+          },
+          "required_s": 5.164784845799998
+        }
+      },
+      "modeled_ffn_s": 6.169587383297547,
+      "modeled_projection_s": 7.453936132819088,
+      "profile_minus_window_ns": 13292
+    }
+  },
+  "scope": "Synthetic coefficients. G64 profile transfer only. No checkpoint distribution, hardware limit, K32 measurement or promotion implied.",
+  "stress": {
+    "matrix_columns": 16,
+    "matrix_rows": 24,
+    "minimum_grid_bits_histogram": {
+      "10": 143,
+      "11": 279,
+      "12": 480,
+      "4": 99,
+      "9": 23
+    },
+    "rational_rank": 15,
+    "resident_12bit_ffn_bytes": 15642132480
+  },
+  "witness": {
+    "active_rows": [
+      [
+        1,
+        -1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        -1
+      ]
+    ],
+    "after_dot": 0.06689453125,
+    "bias": 1.0,
+    "codes": [
+      0,
+      1,
+      14,
+      15
+    ],
+    "exact_outputs": [
+      0.06640625,
+      0.06689453125
+    ],
+    "minimum_remap_bits": 12,
+    "scale": -0.06689453125,
+    "shared_sum_dot_and_four_bits": [
+      0,
+      -1,
+      -1,
+      0,
+      0,
+      0
+    ]
+  }
+}

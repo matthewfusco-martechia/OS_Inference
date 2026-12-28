@@ -1,0 +1,36 @@
+{
+  "binary_sha256": "545ea64bbbc636fea878a82de809384074eaa306b88e8c61d99b3dbc24916871",
+  "cache_policy": "warm files, new process for each command",
+  "driver_sha256": "63bbb95d1e0add8dac04a3f9f905aa27c153b0b4589724424deaf75ef257178e",
+  "manifest_sha256": "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7",
+  "model": {
+    "config.json": "f6a86cac8d4814282861df89eea3ddfe6a80d9e953bb5d1bcf717bd8be030fc2",
+    "model-00001-of-00002.safetensors": "5795efcfc7c96fd273e600562e8b111bfcc427415de9001d0a07e70cd99cff19",
+    "model-00002-of-00002.safetensors": "7f09c2842d95dff6e0d3ab6328038ba25ab57f515732709a3f1f3951f317f268",
+    "model.safetensors.index.json": "eb522fa2269e4a958bf625765bccde4a0677895a09eed23cdd8d1760dfc0259c",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  },
+  "phase": "ceiling",
+  "platform": {
+    "device": "Apple M5 Pro",
+    "os": "27.2",
+    "ram": 51539607552
+  },
+  "schedule": [
+    [
+      "ceiling",
+      "baseline",
+      "agent_a",
+      "agent_b",
+      "chat",
+      "edit_before",
+      "changed_width",
+      "edit_at",
+      "agent_a",
+      "dropchat/edit_before",
+      "agent_a",
+      "reset/changed_width"
+    ]
+  ],
+  "size": 32704
+}

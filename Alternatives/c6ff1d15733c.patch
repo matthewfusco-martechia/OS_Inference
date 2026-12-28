@@ -1,0 +1,1978 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..66bdfb255c2e51fe19f040cadaa8cf23bc773e49
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift
+@@ -0,0 +1,24 @@
++/// A position-only plan. The caller takes the balanced width from the
++/// pinned prefill policy and passes nil for the ordinary short-prompt path.
++/// Never invoke the MLX chunk execution driver while planning or restoring.
++struct ProjectPlan {
++    let width, authorized, consumed: Int
++    let ranges: [Range<Int>]
++
++    init(total: Int, shareable: Int, balancedWidth: Int?) {
++        if let chunk = balancedWidth {
++            let positions = total - 1
++            width = chunk
++            authorized = min(shareable, positions) / chunk * chunk
++            consumed = positions
++            ranges = stride(from: 0, to: positions, by: chunk).map {
++                $0..<min($0 + chunk, positions)
++            }
++        } else {
++            width = 0
++            authorized = 0
++            consumed = 0
++            ranges = []
++        }
++    }
++}
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2fdfbf1cca06b8a9e9e1aeb1c9f7afc5e49b767b
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -0,0 +1,590 @@
++import CryptoKit
++import Foundation
++import MLX
++import MLXLLM
++import MLXLMCommon
++import OscillaEngine
++import Tokenizers
++
++/// Payload byte counts exclude pitch padding. allocatedBytes includes padding
++/// for all retained KV planes, excluding weights and temporary MLX allocations.
++package struct ProjectUsage {
++    package let reused, processed, width, generated: Int
++    package let prefixUsed, activeTokens, activeBytes: Int
++    package let sharedTokens, sharedBytes, privateTokens, agentPrivateBytes: Int
++    package let privateBytes, allocatedBytes: Int
++    package let cacheSHA256: String?
++}
++
++/// One privately owned chat offered by the host at a prefill boundary.
++/// Completion runs synchronously before the background prompt resumes.
++package struct ProjectChat {
++    fileprivate let scope: String
++    fileprivate let prompt: [UInt32]
++    fileprivate let limit: Int
++    fileprivate let audit: Bool
++    fileprivate let cancelled: () -> Bool
++    fileprivate let onToken: (UInt32) -> Bool
++    fileprivate let completion: (Result<ProjectUsage, Error>) -> Void
++
++    package init(scope: String, prompt: [UInt32], limit: Int, audit: Bool = false,
++                 cancelled: @escaping () -> Bool = { false }, onToken: @escaping (UInt32) -> Bool,
++                 completion: @escaping (Result<ProjectUsage, Error>) -> Void) {
++        self.scope = scope
++        self.prompt = prompt
++        self.limit = limit
++        self.audit = audit
++        self.cancelled = cancelled
++        self.onToken = onToken
++        self.completion = completion
++    }
++}
++
++private let layerBytes = 8 * 2 * (64 + 4 + 4)
++private let tokenBytes = 40 * layerBytes
++private let rowLayout: [(Int, DType)] = [(16, .uint32), (2, .bfloat16), (2, .bfloat16)]
++
++private func privateCache(capacity: Int) -> QuantizedKVCache {
++    let packed = QuantizedKVCache(groupSize: 64, bits: 4)
++    packed.state = (0..<6).map {
++        let (words, dtype) = rowLayout[$0 % 3]
++        return MLXArray.zeros([1, 8, capacity, words], dtype: dtype)
++    }
++    packed.offset = 0
++    return packed
++}
++
++// This object keeps the mapping and its model alive through every borrowed
++// MLX view and the synchronous native generation call. Only the writer sees
++// an unsealed mapping, and then only rows in previously completed chunks.
++private final class ProjectMapping {
++    let owner: NativeHandle
++    let scope: String
++    let value: OpaquePointer
++    let width, capacity: Int
++    private(set) var ids: [UInt32]
++    var allocated: Int { osc_project_bytes(value) }
++
++    init(owner: NativeHandle, scope: String, ids: [UInt32], width: Int) throws {
++        guard let p = osc_project_create(owner.value, scope, ids, ids.count, UInt32(width))
++        else { throw EngineError() }
++        self.owner = owner
++        self.scope = scope
++        self.ids = ids
++        self.width = width
++        self.value = p
++        self.capacity = Int(osc_project_capacity(p))
++    }
++
++    deinit { osc_project_destroy(value) }
++
++    func seal(completed: Int) throws {
++        guard osc_project_seal(value, scope) else { throw EngineError() }
++        ids = Array(ids.prefix(completed))
++    }
++
++    func view(_ index: Int) throws -> UnsafeRawPointer {
++        let plane = osc_project_plane(value, scope, index)
++        guard let data = plane.data, plane.bytes == 8 * capacity * (index % 3 == 0 ? 64 : 4)
++        else { throw EngineError("Missing project plane") }
++        return data
++    }
++
++    func rows(_ index: Int, count: Int) throws -> MLXArray {
++        let (words, dtype) = rowLayout[index % 3]
++        let raw = UnsafeMutableRawPointer(mutating: try view(index))
++        let plane = MLXArray(rawPointer: raw, [1, 8, capacity, words], dtype: dtype) { [self] in
++            withExtendedLifetime(self) {}
++        }
++        return plane[0..., 0..., ..<count, 0...]
++    }
++}
++
++/// The outer offset is the absolute RoPE position. QuantizedKVCache owns
++/// only private rows, so an update can never write through a project view.
++private final class ProjectLayer: BaseKVCache, KVCacheAttentionProtocol {
++    private let packed: QuantizedKVCache
++    private let prefix: [MLXArray]
++    private let shared: Int
++
++    init(layer: Int, project: ProjectMapping?, shared: Int, capacity: Int) throws {
++        self.shared = shared
++        packed = privateCache(capacity: capacity)
++        if let project {
++            prefix = try (0..<6).map { try project.rows(6 * layer + $0, count: shared) }
++        } else {
++            prefix = []
++        }
++        super.init()
++        offset = shared
++    }
++
++    override func innerState() -> [MLXArray] { packed.innerState() }
++
++    func updateAndAttend(queries: MLXArray, keys: MLXArray, values: MLXArray, scale: Float,
++                         mask: MLXFast.ScaledDotProductAttentionMaskMode) -> MLXArray {
++        let (k, v) = update(keys: keys, values: values)
++        return MLXFast.scaledDotProductAttention(
++            queries: queries, keys: k, values: v, scale: scale, mask: mask)
++    }
++
++    override func update(keys: MLXArray, values: MLXArray) -> (MLXArray, MLXArray) {
++        let start = offset
++        let (k, v) = packed.updateQuantized(keys: keys, values: values)
++        offset = shared + packed.offset
++        if start == 0 { return (keys, values) }
++
++        func attention(_ rows: (MLXArray, MLXArray, MLXArray?), _ live: MLXArray, _ base: Int) -> MLXArray {
++            func plane(_ tail: MLXArray, _ slot: Int) -> MLXArray {
++                if shared == 0 { return tail }
++                return concatenated([prefix[base + slot], tail], axis: 2)
++            }
++            let dense = dequantized(plane(rows.0, 0), scales: plane(rows.1, 1),
++                                    biases: rows.2.map { plane($0, 2) },
++                                    groupSize: packed.groupSize, bits: packed.bits, dtype: live.dtype)
++            // Identical to ChunkKVCache. Only historical rows use affine4.
++            dense[.ellipsis, start ..< offset, 0...] = live
++            return dense
++        }
++        return (attention(k, keys, 0), attention(v, values, 3))
++    }
++}
++
++private struct ProjectTail {
++    let layers: [BaseKVCache]
++    let capacity: Int
++
++    init(project: ProjectMapping?, shared: Int, rows: Int, ordinary: Bool = false) throws {
++        let pitch = (rows + 511) / 512 * 512
++        capacity = pitch
++        if ordinary {
++            guard shared == 0, project == nil else { throw EngineError("Unexpected shared short prompt") }
++            layers = (0..<40).map { _ in privateCache(capacity: pitch) }
++        } else {
++            layers = try (0..<40).map {
++                try ProjectLayer(layer: $0, project: project, shared: shared, capacity: pitch)
++            }
++        }
++    }
++
++    func evaluated(_ count: Int) throws -> [MLXArray] {
++        let tensors = layers.flatMap { $0.innerState() }
++        eval(tensors)
++        guard tensors.count == 240, layers.allSatisfy({ $0.offset == count })
++        else { throw EngineError("Incomplete project cache") }
++        return tensors
++    }
++
++    func buffers(_ tensors: [MLXArray]) throws -> [OscBuffer] {
++        try tensors.enumerated().map { i, array in
++            let (words, dtype) = rowLayout[i % 3]
++            let view = array.asData(access: .noCopy)
++            guard array.dtype == dtype, view.shape == [1, 8, capacity, words],
++                  Array(view.strides.suffix(3)) == [capacity * words, words, 1]
++            else { throw EngineError("Unexpected private cache stride") }
++            return view.data.withUnsafeBytes {
++                OscBuffer(data: UnsafeMutableRawPointer(mutating: $0.baseAddress), bytes: $0.count)
++            }
++        }
++    }
++}
++
++private struct ProjectBranch {
++    // Only private IDs, including the last prediction, which has no KV row yet.
++    let history: [UInt32]
++    let prefixUsed, capacity: Int
++    let tensors: [MLXArray]
++    var privateRows: Int { history.count - 1 }
++
++    func digest(_ mapping: ProjectMapping?) throws -> String {
++        var hash = SHA256()
++        for (index, tensor) in tensors.enumerated() {
++            let stride = index % 3 == 0 ? 64 : 4
++            let view = tensor.asData(access: .noCopy)
++            let common = prefixUsed == 0 ? nil : try mapping?.view(index)
++            guard prefixUsed == 0 || common != nil else { throw EngineError("Missing digest prefix") }
++            view.data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
++                for h in 0..<8 {
++                    if let common, let mapping {
++                        let first = common.advanced(by: h * mapping.capacity * stride)
++                        hash.update(bufferPointer: UnsafeRawBufferPointer(start: first, count: prefixUsed * stride))
++                    }
++                    let tail = bytes.baseAddress!.advanced(by: h * capacity * stride)
++                    hash.update(bufferPointer: UnsafeRawBufferPointer(start: tail, count: privateRows * stride))
++                }
++            }
++        }
++        return hash.finalize().map { String(format: "%02x", $0) }.joined()
++    }
++}
++
++/// One owner, one loaded model and a serial execution lane. Each call takes
++/// the caller's complete prompt. Only authorized project rows can cross slots.
++/// Successful generation replaces one branch. Cancellation commits nothing.
++package final class ProjectReader {
++    private let handle: NativeHandle
++    private let model: any LanguageModel
++    private let tokenizer: any Tokenizers.Tokenizer
++    private let owner: String
++    private let cacheBudget: UInt64
++    private static let chatReserve = UInt64(2560 * tokenBytes)
++    private let authorization: (any ProjectAuthorization)?
++    private var revoked = false
++    private let lane = NSLock()
++    private let prefill = PrefillParameters(stepSize: 2048, chunking: .balanced)
++    private var project: ProjectMapping?
++    private var branches: [Int: ProjectBranch] = [:]
++
++    package init(directory: URL, scope: String, authorization: (any ProjectAuthorization)? = nil,
++                 cacheBudget: UInt64 = 2560 << 20) async throws {
++        guard cacheBudget >= Self.chatReserve else { throw EngineError("Insufficient chat reserve") }
++        self.cacheBudget = cacheBudget
++        self.authorization = authorization
++        if let authorization {
++            guard authorization.scope.utf8.elementsEqual(scope.utf8),
++                  directory.standardizedFileURL == authorization.directory else {
++                throw ProjectAccessError.mismatched
++            }
++            try authorization.validate()
++        }
++        guard !scope.isEmpty, !scope.utf8.contains(0) else { throw EngineError("Invalid project scope") }
++        let native = try NativeHandle(directory)
++        guard osc_prepare_project(native.value) else { throw EngineError() }
++        owner = scope
++        handle = native
++        tokenizer = try await AutoTokenizer.from(modelFolder: directory)
++        model = try await native.promptModel(directory, densePrefill: false, split: nil)
++        guard model is Qwen3Model else { throw EngineError("Expected extended Qwen3-14B") }
++        if let authorization {
++            try authorization.validate()
++            let pinned = authorization.shards
++            guard pinned.count == 2, pinned.count == osc_shard_count(native.value) else {
++                throw ProjectAccessError.mismatched
++            }
++            for (index, file) in pinned.enumerated() {
++                guard osc_project_matches_source(native.value, index, file.device, file.inode, file.bytes)
++                else { throw ProjectAccessError.mismatched }
++            }
++        }
++    }
++
++    package func decode(_ tokens: [UInt32]) -> String {
++        tokenizer.decode(tokens: tokens.map(Int.init), skipSpecialTokens: true)
++    }
++
++    private func enter(_ scope: String) throws {
++        guard owner.utf8.elementsEqual(scope.utf8) else { throw EngineError("Unauthorized project scope") }
++        guard lane.try() else { throw EngineError("Project model is busy") }
++        if revoked {
++            lane.unlock()
++            throw ProjectAccessError.revoked
++        }
++    }
++
++    /// An explicit forget permanently invalidates this reader, including when
++    /// deleting the file or its key fails. Report that failure and retry deletion.
++    package func forget(scope: String, remove: () throws -> Void) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        revoked = true
++        authorization?.revoke()
++        branches.removeAll()
++        project = nil
++        try remove()
++    }
++
++    package func reset(scope: String) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        branches.removeAll()
++        project = nil
++    }
++
++    package func reset(scope: String, agent: Int) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard (0...2).contains(agent) else { throw EngineError("Invalid project slot") }
++        branches[agent] = nil
++    }
++
++    package func auditBranch(scope: String, agent: Int) throws -> (activeTokens: Int, cacheSHA256: String) {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard let branch = branches[agent] else { throw EngineError("No committed branch") }
++        return (branch.prefixUsed + branch.privateRows, try branch.digest(project))
++    }
++
++    private func plan(_ prompt: [UInt32], shareable: Int) throws -> ProjectPlan {
++        let c = handle.config
++        guard !prompt.isEmpty, prompt.count < Int(c.context),
++              (0...prompt.count).contains(shareable), prompt.allSatisfy({ $0 < c.vocab })
++        else { throw EngineError("Invalid project prompt or sharing cap") }
++        let width = prompt.count > prefill.resolvedStepSize()
++            ? prefill.chunkLength(forChunking: prompt.count - 1) : nil
++        return ProjectPlan(total: prompt.count, shareable: shareable, balancedWidth: width)
++    }
++
++    /// Preflight retained and incoming cache pages. Weights, Metal workspace,
++    /// allocator slack, the tokenizer and archive buffers have separate costs.
++    private func admit(_ work: OscProjectWork, count: Int, limit: Int, shared: Int,
++                       candidate: Int = 0, paused: UInt64 = 0) throws -> UInt64 {
++        var input = OscProjectBudgetInput()
++        input.ceiling_bytes = cacheBudget
++        input.chat_reserve_bytes = Self.chatReserve
++        input.held_prefix_bytes = UInt64(project?.allocated ?? 0)
++        input.held_private_bytes = UInt64(branches.values.reduce(0) { $0 + $1.capacity * tokenBytes })
++        input.in_flight_bytes = paused
++        input.page_bytes = UInt32(getpagesize())
++        input.prompt_tokens = UInt32(count)
++        input.output_limit = UInt32(limit)
++        input.shared_rows = UInt32(shared)
++        input.candidate_rows = UInt32(candidate)
++        input.work = work
++        var budget = OscProjectBudget()
++        guard osc_project_budget(&input, &budget) else {
++            if budget.required_bytes > 0 { throw ProjectAccessError.deferForMemory }
++            throw EngineError("Invalid KV allocation plan")
++        }
++        return budget.extra_bytes
++    }
++
++    /// Records are bounded to one layer and one balanced chunk. The host
++    /// authenticates the scope, model, settings and preceding token sequence.
++    package func exportPrefix(scope: String, to records: any ProjectRecords) throws {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard let authorization else { throw ProjectAccessError.mismatched }
++        try authorization.authorize(records, owner: scope)
++        guard let p = project else { return }
++        for chunk in 0..<(p.ids.count / p.width) {
++            let ids = Array(p.ids[(chunk * p.width)..<((chunk + 1) * p.width)])
++            for layer in 0..<40 {
++                try Task.checkCancellation()
++                var data = Data(count: p.width * layerBytes)
++                let ok = data.withUnsafeMutableBytes { bytes in
++                    osc_project_export(p.value, scope, UInt32(chunk), UInt32(layer),
++                                       bytes.baseAddress, bytes.count)
++                }
++                guard ok else { throw EngineError() }
++                try records.write(chunk, ids, layer, data)
++            }
++        }
++        try authorization.validate()
++    }
++
++    /// A miss terminates the prefix at the preceding complete chunk. Any
++    /// validation error or failed authentication leaves the session empty.
++    package func restorePrefix(_ prompt: [UInt32], scope: String, shareable: Int,
++                               from records: any ProjectRecords) throws -> Int {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard branches.isEmpty, project == nil else { throw ProjectAccessError.nonempty }
++        guard let authorization else { throw ProjectAccessError.mismatched }
++        try authorization.authorize(records, owner: scope)
++        let spec = try plan(prompt, shareable: shareable)
++        guard spec.authorized > 0 else { return 0 }
++        _ = try admit(OSC_KV_RESTORE, count: prompt.count, limit: 0, shared: 0, candidate: spec.authorized)
++        var candidate: ProjectMapping?
++        var complete = 0
++        chunks: for chunk in 0..<(spec.authorized / spec.width) {
++            let ids = Array(prompt[(chunk * spec.width)..<((chunk + 1) * spec.width)])
++            for layer in 0..<40 {
++                try Task.checkCancellation()
++                guard let data = try records.read(chunk, ids, layer) else { break chunks }
++                guard data.count == layerBytes * spec.width else { throw EngineError("Invalid project record") }
++                if candidate == nil {
++                    candidate = try ProjectMapping(owner: handle, scope: scope,
++                        ids: Array(prompt.prefix(spec.authorized)), width: spec.width)
++                }
++                guard let p = candidate else { throw EngineError("Missing project allocation") }
++                let ok = data.withUnsafeBytes { bytes in
++                    osc_project_import(p.value, scope, UInt32(chunk), UInt32(layer),
++                                       bytes.baseAddress, bytes.count)
++                }
++                guard ok else { throw EngineError() }
++            }
++            complete += spec.width
++        }
++        try Task.checkCancellation()
++        try authorization.validate()
++        if complete > 0, let p = candidate {
++            try p.seal(completed: complete)
++            project = p
++        }
++        return complete
++    }
++
++    package func generate(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
++                          reuse: Bool = true, audit: Bool = false, cancelled: @escaping () -> Bool = { false },
++                          serviceChat: ((Int) -> ProjectChat?)? = nil,
++                          onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
++        try enter(scope)
++        defer { lane.unlock() }
++        guard serviceChat == nil || agent == 0 || agent == 1 else {
++            throw EngineError("Only a background agent can offer a chat boundary")
++        }
++        return try generateLocked(prompt, scope: scope, agent: agent, shareable: shareable,
++                                  limit: limit, reuse: reuse, audit: audit, cancelled: cancelled,
++                                  serviceChat: serviceChat, onToken: onToken)
++    }
++
++    private func generateLocked(_ prompt: [UInt32], scope: String, agent: Int, shareable: Int, limit: Int,
++                                reuse: Bool, audit: Bool, cancelled: @escaping () -> Bool,
++                                serviceChat: ((Int) -> ProjectChat?)?, paused: UInt64 = 0,
++                                onToken: @escaping (UInt32) -> Bool) throws -> ProjectUsage {
++        func checkpoint() throws {
++            if Task.isCancelled || cancelled() { throw CancellationError() }
++        }
++        try checkpoint()
++        let spec = try plan(prompt, shareable: shareable)
++        guard (0...2).contains(agent), limit > 0, limit <= Int(handle.config.context) - prompt.count
++        else { throw EngineError("Invalid project slot or output allowance") }
++        let input = LMInput(tokens: MLXArray(prompt.map(Int32.init)))
++        let matched = reuse && spec.authorized > 0
++            ? osc_project_match(project?.value, scope, prompt, prompt.count, spec.authorized, UInt32(spec.width))
++            : 0
++        let creating = reuse && project == nil && spec.authorized > 0
++        let work = paused > 0 ? OSC_KV_CHAT : (creating ? OSC_KV_CREATE : OSC_KV_RUN)
++        let reserved = try admit(work, count: prompt.count, limit: limit,
++                                 shared: creating ? spec.authorized : matched,
++                                 candidate: creating ? spec.authorized : 0, paused: paused)
++        var mapping = matched > 0 ? project : nil
++        var shared = matched
++        var lastService = matched
++
++        // Hold the public lock throughout. Admission is possible only after
++        // the preceding chunk is evaluated and its prepared cache finalized.
++        // A chat has its own cache in slot 2 and cannot yield recursively.
++        func boundary(_ completed: Int) throws {
++            guard let serviceChat else { return }
++            try checkpoint()
++            guard let chat = serviceChat(completed) else { return }
++            guard owner.utf8.elementsEqual(chat.scope.utf8) else {
++                chat.completion(.failure(EngineError("Unauthorized chat scope")))
++                return
++            }
++            let stopped = Task.isCancelled || chat.cancelled()
++            guard osc_project_admit_chat(handle.value, owner, chat.scope, prompt.count, spec.width,
++                                         completed, &lastService, chat.prompt.count, chat.limit, stopped),
++                  chat.prompt.allSatisfy({ $0 < handle.config.vocab }) else {
++                if stopped { chat.completion(.failure(CancellationError())) }
++                else { chat.completion(.failure(EngineError("Chat is outside the short request budget"))) }
++                return
++            }
++            MLX.Stream.gpu.synchronize()
++            do {
++                let usage = try autoreleasepool {
++                    try generateLocked(chat.prompt, scope: chat.scope, agent: 2, shareable: 0,
++                                       limit: chat.limit, reuse: false, audit: chat.audit,
++                                       cancelled: chat.cancelled, serviceChat: nil, paused: reserved,
++                                       onToken: chat.onToken)
++                }
++                chat.completion(.success(usage))
++            } catch {
++                chat.completion(.failure(error))
++                // A cancelled private turn cannot abort an unrelated agent.
++                // A failed device or invalid model state must stop both.
++                if case ProjectAccessError.deferForMemory = error { return }
++                if !(error is CancellationError) { throw error }
++            }
++            try checkpoint()
++        }
++
++        // Build a candidate in complete chunks with one temporary chunk of
++        // writable rows. Never publish private data or replace a live prefix
++        // in response to a diverging prompt.
++        if creating {
++            let p = try ProjectMapping(owner: handle, scope: scope, ids: Array(prompt.prefix(spec.authorized)),
++                                       width: spec.width)
++            for range in spec.ranges where range.upperBound <= spec.authorized {
++                try checkpoint()
++                try autoreleasepool {
++                    let part = try ProjectTail(project: shared == 0 ? nil : p, shared: shared, rows: range.count)
++                    withPreparedCache(part.layers, lengths: input.text.sequenceLengths) {
++                        _ = model(input.text[.newAxis, range], cache: part.layers, state: nil)
++                    }
++                    let tensors = try part.evaluated(range.upperBound)
++                    let buffers = try part.buffers(tensors)
++                    let ok = withExtendedLifetime(tensors) {
++                        osc_project_append(p.value, scope, buffers, buffers.count, UInt32(part.capacity))
++                    }
++                    guard ok else { throw EngineError() }
++                }
++                Memory.clearCache()
++                shared = range.upperBound
++                try boundary(shared)
++            }
++            guard shared == spec.authorized else { throw EngineError("Incomplete project read") }
++            try p.seal(completed: shared)
++            mapping = p
++        }
++        try checkpoint()
++        let tail = try ProjectTail(project: mapping, shared: shared, rows: prompt.count + limit - shared,
++                                   ordinary: prompt.count <= prefill.resolvedStepSize())
++        let rem: LMInput.Text
++        if spec.width == 0 {
++            // Original short-turn arithmetic, with private rows and no prefix lookup.
++            guard case .tokens(let final) = try model.prepare(
++                input, cache: tail.layers, state: nil, prefill: prefill)
++            else { throw EngineError("Expected Qwen3 short prompt tokens") }
++            rem = final
++        } else {
++            for range in spec.ranges where range.lowerBound >= shared {
++                try checkpoint()
++                autoreleasepool {
++                    withPreparedCache(tail.layers, lengths: input.text.sequenceLengths) {
++                        _ = model(input.text[.newAxis, range], cache: tail.layers, state: nil)
++                        eval(tail.layers)
++                    }
++                }
++                Memory.clearCache()
++                try boundary(range.upperBound)
++            }
++            rem = input.text[spec.consumed...]
++        }
++        try checkpoint()
++        let output = withPreparedCache(tail.layers, lengths: rem.sequenceLengths) {
++            model.nextTokenLogits(rem[text: .newAxis], cache: tail.layers, state: nil)
++        }
++        let prediction = argMax(output.logits[0, -1], axis: -1)
++        eval(prediction)
++        let first = prediction.item(UInt32.self)
++        let tensors = try tail.evaluated(prompt.count)
++        let buffers = try tail.buffers(tensors)
++        try checkpoint()
++        var generated: [UInt32] = []
++        var stopped = false
++        let sink = TokenSink { token in
++            if Task.isCancelled || cancelled() { stopped = true; return false }
++            generated.append(token)
++            return onToken(token)
++        }
++        let ok = withExtendedLifetime((mapping, tensors, sink)) {
++            osc_generate_project(handle.value, mapping?.value, scope, spec.authorized,
++                                 UInt32(spec.width), UInt32(shared), prompt, prompt.count,
++                                 buffers, buffers.count, UInt32(tail.capacity), first, UInt32(limit),
++                                 { context, token in
++                Unmanaged<TokenSink>.fromOpaque(context!).takeUnretainedValue().push(token)
++            }, Unmanaged.passUnretained(sink).toOpaque())
++        }
++        guard ok else { throw EngineError() }
++        if stopped { throw CancellationError() }
++        try checkpoint()
++        let branch = ProjectBranch(history: Array(prompt.dropFirst(shared)) + generated, prefixUsed: shared,
++                                   capacity: tail.capacity, tensors: tensors)
++        let digest = audit ? try branch.digest(mapping) : nil
++        try checkpoint()
++        if project == nil { project = mapping }
++        branches[agent] = branch
++        let active = prompt.count + generated.count - 1
++        let publicRows = project?.ids.count ?? 0
++        let allocated = branches.values.reduce(project?.allocated ?? 0) { $0 + $1.capacity * tokenBytes }
++        let privateBytes = branches.values.reduce(0) { $0 + $1.privateRows * tokenBytes }
++        return ProjectUsage(reused: matched, processed: prompt.count - matched, width: spec.width,
++                            generated: generated.count, prefixUsed: shared, activeTokens: active,
++                            activeBytes: active * tokenBytes, sharedTokens: publicRows,
++                            sharedBytes: publicRows * tokenBytes, privateTokens: branch.privateRows,
++                            agentPrivateBytes: branch.privateRows * tokenBytes, privateBytes: privateBytes,
++                            allocatedBytes: allocated, cacheSHA256: digest)
++    }
++}
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..caff41e8a0324bc7fb3394005de21e080b8f9b41
+--- /dev/null
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectStorage.swift
+@@ -0,0 +1,39 @@
++import Foundation
++
++// Trusted host contracts. Host code authenticates access to the project before
++// creating a reader. A project scope alone cannot authorize another archive.
++package struct ProjectSource: Equatable {
++    package let device, inode, bytes: UInt64
++    package init(device: UInt64, inode: UInt64, bytes: UInt64) {
++        self.device = device
++        self.inode = inode
++        self.bytes = bytes
++    }
++}
++
++package protocol ProjectRecords: AnyObject {
++    var recordScope: String { get }
++    var recordBinding: Data { get }
++    func read(_ chunk: Int, _ ids: [UInt32], _ layer: Int) throws -> Data?
++    func write(_ chunk: Int, _ ids: [UInt32], _ layer: Int, _ bytes: Data) throws
++}
++
++package protocol ProjectAuthorization: AnyObject {
++    var scope: String { get }
++    var directory: URL { get }
++    var shards: [ProjectSource] { get }
++    func validate() throws
++    func archiveBinding() throws -> Data
++    func revoke()
++}
++
++package enum ProjectAccessError: Error { case mismatched, revoked, nonempty, deferForMemory }
++
++extension ProjectAuthorization {
++    func authorize(_ records: any ProjectRecords, owner: String) throws {
++        try validate()
++        guard owner.utf8.elementsEqual(scope.utf8),
++              owner.utf8.elementsEqual(records.recordScope.utf8),
++              try archiveBinding() == records.recordBinding else { throw ProjectAccessError.mismatched }
++    }
++}
+diff --git a/Research/ProjectSession/ActiveAudit.swift b/Research/ProjectSession/ActiveAudit.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..426ec680d4dc4c7cb04979244b9c6636f8ffba13
+--- /dev/null
++++ b/Research/ProjectSession/ActiveAudit.swift
+@@ -0,0 +1,26 @@
++
++// Appended to a build-local copy of PromptReader.swift for the two unchanged
++// fresh/live controls only. Hash active rows after all GPU work has drained.
++import CryptoKit
++extension PromptReader {
++    func activeDigest(_ count: Int) throws -> String {
++        guard kvBits == 4, count > 0, count <= capacity, cache.count == 40 else {
++            throw EngineError("Invalid active cache size")
++        }
++        var hash = SHA256()
++        let planes = cache.flatMap { $0.innerState() }
++        guard planes.count == 240 else { throw EngineError("Expected all cache planes") }
++        for (index, tensor) in planes.enumerated() {
++            let rowBytes = index % 3 == 0 ? 64 : 4
++            let view = tensor.asData(access: .noCopy)
++            guard view.data.count == 8 * capacity * rowBytes else { throw EngineError("Changed cache layout") }
++            view.data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in
++                for head in 0..<8 {
++                    let start = buf.baseAddress!.advanced(by: head * capacity * rowBytes)
++                    hash.update(bufferPointer: UnsafeRawBufferPointer(start: start, count: count * rowBytes))
++                }
++            }
++        }
++        return hash.finalize().map { String(format: "%02x", $0) }.joined()
++    }
++}
+diff --git a/Research/ProjectSession/AppleArchive.swift b/Research/ProjectSession/AppleArchive.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..452167e84fff8c7d7f85409609ca89db274f18ac
+--- /dev/null
++++ b/Research/ProjectSession/AppleArchive.swift
+@@ -0,0 +1,209 @@
++// Apple host adapter for the isolated research executable. The engine provides
++// validated complete chunks. This adapter never sees the agent's private suffix.
++import Foundation
++import CryptoKit
++import Security
++import Darwin
++
++enum ArchiveError: Error {
++    case disabled, unavailable, keyUnavailable, invalid, incomplete, overBudget, durabilityUnknown
++}
++enum ArchivePolicy { case disabled, privateSession, optedIn }
++
++private func digest(_ bytes: Data) -> Data { Data(SHA256.hash(data: bytes)) }
++private func number(_ x: Int) -> Data { withUnsafeBytes(of: UInt32(x).bigEndian) { Data($0) } }
++private func int32(_ bytes: Data.SubSequence) -> Int {
++    bytes.reduce(0) { $0 * 256 + Int($1) }
++}
++private func bound(_ fields: [Data]) -> Data {
++    fields.reduce(into: Data()) { result, field in
++        result.append(number(field.count))
++        result.append(field)
++    }
++}
++
++struct ProjectIdentity {
++    let scope: String
++    let binding: Data
++
++    init(account: String, project: String, model: Data, execution: String) throws {
++        guard !account.isEmpty, !project.isEmpty, !execution.isEmpty, model.count == 32 else {
++            throw ArchiveError.invalid
++        }
++        let owner = digest(bound([Data(account.utf8), Data(project.utf8)]))
++        scope = owner.map { String(format: "%02x", $0) }.joined()
++        binding = digest(bound([Data("oscilla-research-prefix-v1".utf8), owner, model, Data(execution.utf8)]))
++    }
++}
++
++protocol ArchiveKeys {
++    func key(for scope: String, create: Bool) throws -> SymmetricKey
++    func forget(_ scope: String) throws
++}
++
++// Only for a signed application with the data protection Keychain entitlement.
++// A locked or inaccessible item never causes a downgrade to plaintext or a file key.
++struct DeviceKeys: ArchiveKeys {
++    private func query(_ scope: String) -> [String:Any] {
++        [kSecClass as String: kSecClassGenericPassword,
++         kSecAttrService as String: "ai.oscilla.research.project-prefix.v1",
++         kSecAttrAccount as String: scope, kSecUseDataProtectionKeychain as String: true,
++         kSecAttrSynchronizable as String: false]
++    }
++    func key(for scope: String, create: Bool) throws -> SymmetricKey {
++        var search = query(scope)
++        search[kSecReturnData as String] = true
++        var value: CFTypeRef?
++        let status = SecItemCopyMatching(search as CFDictionary, &value)
++        if status == errSecSuccess, let bytes = value as? Data, bytes.count == 32 {
++            return SymmetricKey(data: bytes)
++        }
++        guard status == errSecItemNotFound && create else { throw ArchiveError.keyUnavailable }
++        var add = query(scope)
++        let key = SymmetricKey(size: .bits256)
++        add[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
++        add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
++        let result = SecItemAdd(add as CFDictionary, nil)
++        if result == errSecDuplicateItem { return try self.key(for: scope, create: false) }
++        guard result == errSecSuccess else { throw ArchiveError.keyUnavailable }
++        return key
++    }
++    func forget(_ scope: String) throws {
++        let status = SecItemDelete(query(scope) as CFDictionary)
++        guard status == errSecSuccess || status == errSecItemNotFound else { throw ArchiveError.keyUnavailable }
++    }
++}
++
++final class ProjectArchive: ProjectRecords {
++    var recordScope: String { identity.scope }
++    var recordBinding: Data { identity.binding }
++    private var currentIDs: [UInt32] = []
++    private static let layers = 40, tagBytes = 28, headerBytes = 24
++    private let file: OpaquePointer
++    private let key: SymmetricKey
++    private let identity: ProjectIdentity
++    private let writer: Bool
++    private var generation = Data()
++    private(set) var width = 0, chunks = 0, transferred = 0
++    private var next = 0, stopped = false, cumulative = SHA256()
++    var size: Int { os_project_size(file) }
++    private var layerBytes: Int { width * 1152 }
++    private static func length(width: Int, chunks: Int) throws -> Int {
++        guard (1...2048).contains(width), (1...128).contains(chunks), width * chunks < 131072 else {
++            throw ArchiveError.invalid
++        }
++        return headerBytes + tagBytes + chunks * (32 + tagBytes + layers * (1152 * width + tagBytes))
++    }
++
++    init(folder: URL, policy: ArchivePolicy, identity: ProjectIdentity, budget: Int, keys: any ArchiveKeys,
++         save: (width: Int, chunks: Int)? = nil) throws {
++        guard policy == .optedIn else { throw ArchiveError.disabled }
++        guard budget > 0 else { throw ArchiveError.overBudget }
++        self.identity = identity
++        writer = save != nil
++        let planned = try save.map { try Self.length(width: $0.width, chunks: $0.chunks) } ?? 0
++        guard planned <= budget else { throw ArchiveError.overBudget }
++        guard let opened = os_project_open(folder.path, identity.scope, UInt64(budget), UInt64(planned))
++        else { throw ArchiveError.unavailable }
++        do {
++            let material = try keys.key(for: identity.scope, create: writer)
++            guard material.bitCount == 256 else { throw ArchiveError.keyUnavailable }
++            key = material
++        } catch {
++            os_project_close(opened)
++            throw error
++        }
++        file = opened
++        if let save {
++            width = save.width
++            chunks = save.chunks
++            let salt = withUnsafeBytes(of: UUID().uuid) { Data($0) }
++            try seal(number(width) + number(chunks) + salt, index: 0)
++            generation = salt
++        } else {
++            let header = try open(Self.headerBytes, index: 0)
++            width = int32(header.prefix(4))
++            chunks = int32(header[4..<8])
++            generation = Data(header.suffix(16))
++            guard try Self.length(width: width, chunks: chunks) == size else { throw ArchiveError.invalid }
++        }
++    }
++    deinit { os_project_close(file) }
++
++    static func delete(folder: URL, identity: ProjectIdentity, keys: any ArchiveKeys) throws {
++        guard let lease = os_project_forget(folder.path, identity.scope) else { throw ArchiveError.unavailable }
++        defer { os_project_close(lease) }
++        try keys.forget(identity.scope)
++    }
++
++    private func seal(_ data: Data, index: Int) throws {
++        let aad = identity.binding + generation + number(index)
++        let box = try AES.GCM.seal(data, using: key, authenticating: aad)
++        guard let payload = box.combined, payload.count == data.count + Self.tagBytes,
++              payload.withUnsafeBytes({ os_project_write(file, $0.baseAddress, $0.count) })
++        else { throw ArchiveError.incomplete }
++        transferred += payload.count
++    }
++    private func open(_ count: Int, index: Int) throws -> Data {
++        let aad = identity.binding + generation + number(index)
++        var payload = Data(count: count + Self.tagBytes)
++        guard payload.withUnsafeMutableBytes({ os_project_read(file, $0.baseAddress, $0.count) })
++        else { throw ArchiveError.incomplete }
++        transferred += payload.count
++        return try AES.GCM.open(AES.GCM.SealedBox(combined: payload), using: key, authenticating: aad)
++    }
++    private func tokens(_ ids: [UInt32]) -> Data {
++        // Hash the complete preceding sequence. IDs are never written to disk.
++        ids.map(\.littleEndian).withUnsafeBytes { cumulative.update(bufferPointer: $0) }
++        return Data(cumulative.finalize())
++    }
++    private func validate(chunk: Int, layer: Int) throws {
++        guard !stopped, chunk == next / Self.layers, layer == next % Self.layers else {
++            throw ArchiveError.invalid
++        }
++    }
++    func write(_ chunk: Int, _ ids: [UInt32], _ layer: Int, _ data: Data) throws {
++        try validate(chunk: chunk, layer: layer)
++        guard writer, chunk < chunks, ids.count == width, data.count == layerBytes else {
++            throw ArchiveError.invalid
++        }
++        if layer == 0 {
++            currentIDs = ids
++            try seal(tokens(ids), index: next + chunk + 1)
++        } else if currentIDs != ids {
++            stopped = true
++            throw ArchiveError.invalid
++        }
++        try seal(data, index: next + chunk + 2)
++        next += 1
++    }
++    func commit() throws {
++        guard writer, !stopped, next == Self.layers * chunks, transferred == size else {
++            throw ArchiveError.incomplete
++        }
++        stopped = true
++        switch os_project_publish(file) {
++        case 1: return
++        case 2: throw ArchiveError.durabilityUnknown
++        default: throw ArchiveError.incomplete
++        }
++    }
++    func read(_ chunk: Int, _ ids: [UInt32], _ layer: Int) throws -> Data? {
++        try validate(chunk: chunk, layer: layer)
++        guard !writer else { throw ArchiveError.invalid }
++        if layer == 0 {
++            guard chunk < chunks, ids.count == width,
++                  try open(32, index: next + chunk + 1) == tokens(ids) else {
++                stopped = true
++                return nil
++            }
++            currentIDs = ids
++        } else if currentIDs != ids {
++            stopped = true
++            throw ArchiveError.invalid
++        }
++        let data = try open(layerBytes, index: next + chunk + 2)
++        next += 1
++        return data
++    }
++}
+diff --git a/Research/ProjectSession/ArchiveChecks.swift b/Research/ProjectSession/ArchiveChecks.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e6488fbad2f70ecd6f65d61d695bfff1f65d4db
+--- /dev/null
++++ b/Research/ProjectSession/ArchiveChecks.swift
+@@ -0,0 +1,228 @@
++// Synthetic host-only tests. No checkpoint, GPU, application Keychain or user files.
++import Foundation
++import CryptoKit
++import Darwin
++
++private final class TestKeys: ArchiveKeys {
++    var material = SymmetricKey(size: .bits256)
++    var calls = 0, forgets = 0
++    func key(for scope: String, create: Bool) throws -> SymmetricKey {
++        calls += 1
++        return material
++    }
++    func forget(_ scope: String) throws { forgets += 1 }
++}
++
++@main struct ArchiveChecks {
++    static func main() throws {
++        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false,
++                                               attributes: [.posixPermissions: 0o700])
++        defer { try? FileManager.default.removeItem(at: scratch) }
++        let project = scratch.appendingPathComponent("archive")
++        let model = Data(repeating: 7, count: 32)
++        func identity(_ account: String = "one", _ workspace: String = "orchard",
++                      revision: String = "qwen3-affine-v1", bytes: Data? = nil) throws -> ProjectIdentity {
++            try ProjectIdentity(account: account, project: workspace, model: bytes ?? model, execution: revision)
++        }
++        let owner = try identity(), keys = TestKeys()
++        let entry = project.appendingPathComponent(owner.scope + ".prefix")
++        let data = Data(repeating: 0x88, count: 2 * 1152)
++        let prompts: [[UInt32]] = [[1,2],[3,4]]
++        let budget = 750000
++        var passed = [String]()
++        func check(_ name: String, _ ok: Bool) {
++            guard ok else { fatalError("Failed " + name) }
++            passed.append(name)
++        }
++        func rejects(_ name: String, _ test: () throws -> Void) {
++            do { try test() } catch { passed.append(name); return }
++            fatalError("Accepted " + name)
++        }
++        func connect(_ storing: Bool, _ who: ProjectIdentity = owner, _ bytes: Int = budget,
++                     policy: ArchivePolicy = .optedIn) throws -> ProjectArchive {
++            try ProjectArchive(folder: project, policy: policy, identity: who, budget: bytes,
++                               keys: keys, save: storing ? (2,2) : nil)
++        }
++        func store() throws {
++            let file = try connect(true)
++            for index in 0..<2 {
++                for layer in 0..<40 { try file.write(index, prompts[index], layer, data) }
++            }
++            try file.commit()
++        }
++        func restore() throws -> Int {
++            let file = try connect(false)
++            for index in 0..<2 {
++                for layer in 0..<40 {
++                    guard try file.read(index, prompts[index], layer) == data else { throw ArchiveError.invalid }
++                }
++            }
++            return file.transferred
++        }
++        let parts = CheckpointLease.metadata + CheckpointLease.weights
++        let indexPath = scratch.appendingPathComponent("model.safetensors.index.json")
++        func inventory(_ paths: [String]) throws -> Data {
++            let entries = Dictionary(uniqueKeysWithValues: paths.enumerated().map { ("layer.\($0.offset)", $0.element) })
++            return try JSONSerialization.data(withJSONObject: ["weight_map":entries], options: [.sortedKeys])
++        }
++        var hashes = Data()
++        for (index, name) in parts.enumerated() {
++            let source = name == indexPath.lastPathComponent ? try inventory(CheckpointLease.weights)
++                : Data(repeating: UInt8(index), count: index < CheckpointLease.metadata.count ? 3 : (4 << 20) + 13)
++            try source.write(to: scratch.appendingPathComponent(name))
++            hashes.append(contentsOf: [0,0,0,32])
++            hashes.append(contentsOf: SHA256.hash(data: source))
++        }
++        let reference = Data(SHA256.hash(data: hashes))
++        func lease(_ account: String = "one", _ revision: String = "v1") throws -> CheckpointLease {
++            try CheckpointLease(directory: scratch, account: account, project: "orchard", execution: revision)
++        }
++        let originalLease = try lease()
++        check("streaming identity preserves all file hashes", try originalLease.fingerprint() == reference)
++        check("two mapped sources", originalLease.shards.count == 2 && originalLease.shards[0] != originalLease.shards[1])
++        _ = try originalLease.identity()
++        let tokPath = scratch.appendingPathComponent("tokenizer.json")
++        try Data([8,7,5]).write(to: tokPath, options: [.atomic])
++        rejects("replaced input after model load") { _ = try originalLease.identity() }
++        check("changed tokenizer invalidates identity", try lease().fingerprint() != reference)
++        try inventory(CheckpointLease.weights + ["third.safetensors"]).write(to: indexPath)
++        rejects("unexpected shard") { _ = try lease() }
++        try inventory([CheckpointLease.weights[0]]).write(to: indexPath)
++        rejects("missing registered shard") { _ = try lease() }
++        try inventory(CheckpointLease.weights).write(to: indexPath)
++        let loaded = try lease()
++        let revision = try loaded.identity()
++        let firstShard = scratch.appendingPathComponent(CheckpointLease.weights[0])
++        let copy = try Data(contentsOf: firstShard)
++        try copy.write(to: firstShard, options: [.atomic])
++        rejects("replaced weight file with identical bytes") { _ = try loaded.identity() }
++        let pinned = try lease()
++        check("content match on reload", try pinned.identity().binding == revision.binding)
++        rejects("private write") { _ = try connect(true, policy: .privateSession) }
++        rejects("private read") { _ = try connect(false, policy: .privateSession) }
++        rejects("disabled") { _ = try connect(true, policy: .disabled) }
++        check("no private key or file access", keys.calls == 0 && !FileManager.default.fileExists(atPath: project.path))
++        rejects("insufficient quota") { _ = try connect(true, owner, 32) }
++        rejects("missing") { _ = try connect(false) }
++        do {
++            let writer = try connect(true, revision)
++            try pinned.authorize(writer, owner: revision.scope)
++            check("same project and checkpoint accepted", writer.transferred == 52)
++            rejects("foreign project bound to reader") { try pinned.authorize(writer, owner: "other") }
++            let foreign = try lease("two")
++            rejects("mismatched archive passed to reader") { try foreign.authorize(writer, owner: foreign.scope) }
++            let stale = try lease("one", "v2")
++            rejects("changed execution layout") { try stale.authorize(writer, owner: stale.scope) }
++            pinned.revoke()
++            rejects("lease revoked") { try pinned.authorize(writer, owner: revision.scope) }
++            check("denials sent no cache data", writer.transferred == 52)
++        }
++        try Data().write(to: scratch.appendingPathComponent(CheckpointLease.weights[1]))
++        rejects("empty model shard") { _ = try lease() }
++        try store()
++        let original = try Data(contentsOf: entry)
++        check("round trip and length", try restore() == original.count)
++        check("no raw cache rows", original.range(of: data) == nil)
++        let permissions = try FileManager.default.attributesOfItem(atPath: entry.path)[.posixPermissions] as? NSNumber
++        check("private mode", permissions?.intValue == 0o600)
++        do {
++            let file = try connect(false)
++            check("first layer", try file.read(0, prompts[0], 0) == data)
++            for layer in 1..<40 { _ = try file.read(0, prompts[0], layer) }
++            check("prefix-only after edit", try file.read(1, [3,5], 0) == nil)
++            rejects("continue after miss") { _ = try file.read(1, prompts[1], 0) }
++        }
++        check("width mismatch", try connect(false).read(0, [1], 0) == nil)
++        rejects("out-of-order layer") { _ = try connect(false).read(0, prompts[0], 1) }
++        rejects("other account") { _ = try connect(false, identity("two")) }
++        rejects("other project") { _ = try connect(false, identity("one", "other")) }
++        do {
++            let second = try identity("two")
++            let other = project.appendingPathComponent(second.scope + ".prefix")
++            try FileManager.default.copyItem(at: entry, to: other)
++            defer { try? FileManager.default.removeItem(at: other) }
++            rejects("transplanted archive with same key") { _ = try connect(false, second) }
++        }
++        do {
++            let changed = try connect(true)
++            try changed.write(0, prompts[0], 0, data)
++            rejects("interleaved write") { try changed.write(0, [1,3], 1, data) }
++            rejects("poisoned writer") { try changed.write(0, prompts[0], 1, data) }
++        }
++        do {
++            let changed = try connect(false)
++            _ = try changed.read(0, prompts[0], 0)
++            rejects("interleaved read") { _ = try changed.read(0, [1,3], 1) }
++            rejects("poisoned reader") { _ = try changed.read(0, prompts[0], 1) }
++        }
++        rejects("changed execution profile") { _ = try connect(false, identity(revision: "different")) }
++        rejects("changed model or tokenizer") { _ = try connect(false, identity(bytes: Data(repeating: 4, count: 32))) }
++        let old = keys.material
++        keys.material = SymmetricKey(size: .bits256)
++        rejects("different key") { _ = try connect(false) }
++        keys.material = old
++        rejects("budget covers both generations") { _ = try connect(true, owner, original.count + 1) }
++        rejects("incomplete commit") {
++            let writer = try connect(true)
++            try writer.write(0, prompts[0], 0, data)
++            rejects("concurrent writer") { _ = try connect(true) }
++            try writer.commit()
++        }
++        check("retains prior version", try restore() == original.count)
++        try Data([1,2,3]).write(to: project.appendingPathComponent(".oscilla-prefix-v1.pending"))
++        check("interrupted read retains prior", try restore() == original.count)
++        try store()
++        check("interrupted file cleaned", try restore() == original.count &&
++              !FileManager.default.fileExists(atPath: project.appendingPathComponent(".oscilla-prefix-v1.pending").path))
++        // Change only files created inside this unique test directory.
++        for index in [0, 74, 256, original.count-1] {
++            var changed = original
++            changed[index] ^= 1
++            try changed.write(to: entry)
++            rejects("damaged record \(index)") { _ = try restore() }
++        }
++        try original.dropLast().write(to: entry)
++        rejects("truncation") { _ = try restore() }
++        try original.write(to: entry)
++        try store()
++        os_project_simulate_failed_dir_sync()
++        do {
++            try store()
++            fatalError("missing post-rename error")
++        } catch ArchiveError.durabilityUnknown {
++            check("post-rename failure is distinct", try restore() == original.count)
++        }
++        let replacement = try Data(contentsOf: entry)
++        check("uncertain durability still published a valid replacement", original != replacement)
++        var mixed = replacement
++        mixed.replaceSubrange(112..<(112+2332), with: original[112..<(112+2332)])
++        try mixed.write(to: entry)
++        rejects("mixed generations") { _ = try restore() }
++        try replacement.write(to: entry)
++        try ProjectArchive.delete(folder: project, identity: owner, keys: keys)
++        check("deletion removes file and key", keys.forgets == 1 && !FileManager.default.fileExists(atPath: entry.path))
++        rejects("evicted entry") { _ = try connect(false) }
++        let absent = scratch.appendingPathComponent("absent")
++        try ProjectArchive.delete(folder: absent, identity: owner, keys: keys)
++        check("missing archive revokes key", keys.forgets == 2)
++        do {
++            let writer = try connect(true)
++            withExtendedLifetime(writer) {
++                rejects("cannot delete while writing") {
++                    try ProjectArchive.delete(folder: project, identity: owner, keys: keys)
++                }
++                check("writer key remains available", keys.forgets == 2)
++            }
++        }
++        let target = scratch.appendingPathComponent("outside")
++        try original.write(to: target)
++        try FileManager.default.createSymbolicLink(at: entry, withDestinationURL: target)
++        rejects("symlink read") { _ = try restore() }
++        rejects("symlink write") { try store() }
++        check("symlink target unchanged", try Data(contentsOf: target) == original)
++        let summary: [String:Any] = ["checks": passed, "passed": passed.count, "keys": "synthetic"]
++        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: summary, options: [.sortedKeys]))
++        print()
++    }
++}
+diff --git a/Research/ProjectSession/ArchiveIO.cpp b/Research/ProjectSession/ArchiveIO.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..880802d584457a14e1083a066bc8e483f84b2ce6
+--- /dev/null
++++ b/Research/ProjectSession/ArchiveIO.cpp
+@@ -0,0 +1,142 @@
++// Opt-in research archive. The platform supplies authenticated ciphertext.
++// All I/O is relative to a private directory. Never truncate the current entry.
++#include "ArchiveIO.h"
++#include <cerrno>
++#include <cstring>
++#include <fcntl.h>
++#include <memory>
++#include <sys/file.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#include <dirent.h>
++#include <cstdint>
++#include <string>
++
++struct OSProjectFile {
++    int dir = -1, lock = -1, file = -1;
++    std::string name;
++    bool writing = false;
++    size_t size = 0, position = 0;
++    ~OSProjectFile() {
++        if (file >= 0) close(file);
++        if (writing) unlinkat(dir, ".oscilla-prefix-v1.pending", 0);
++        if (lock >= 0) close(lock);
++        if (dir >= 0) close(dir);
++    }
++};
++
++namespace {
++constexpr int safe = O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK;
++bool privateFile(const struct stat& st) {
++    return S_ISREG(st.st_mode) && st.st_nlink == 1 && st.st_uid == geteuid() &&
++           !(st.st_mode & 0077) && st.st_size >= 0;
++}
++bool setup(OSProjectFile& f, const char* folder, const char* digest, bool create) {
++    if (!folder || !*folder || !digest || strlen(digest) != 64 ||
++        strspn(digest, "0123456789abcdef") != 64) return false;
++    f.name = std::string(digest) + ".prefix";
++    if (create && mkdir(folder, 0700) && errno != EEXIST) return false;
++    f.dir = open(folder, safe | O_RDONLY | O_DIRECTORY);
++    struct stat st{};
++    if (f.dir < 0 || fstat(f.dir, &st) || !S_ISDIR(st.st_mode) ||
++        st.st_uid != geteuid() || (st.st_mode & 0077)) return false;
++    f.lock = openat(f.dir, ".oscilla-prefix-v1.writer", safe | O_RDWR | (create ? O_CREAT : 0), 0600);
++    if (f.lock < 0 || fstat(f.lock, &st) || !privateFile(st) ||
++        flock(f.lock, LOCK_EX | LOCK_NB)) return false;
++    // Only a dead writer can leave this entry under our lock. A read never
++    // removes files. Reject unexpected links rather than following them.
++    if (!create) return true;
++    if (fstatat(f.dir, ".oscilla-prefix-v1.pending", &st, AT_SYMLINK_NOFOLLOW))
++        return errno == ENOENT;
++    return privateFile(st) && !unlinkat(f.dir, ".oscilla-prefix-v1.pending", 0);
++}
++
++// Reserve room for the old entry and the entire encrypted replacement. Other
++// scopes are never silently deleted. The host can evict with os_project_forget.
++bool room(const OSProjectFile& f, uint64_t remaining) {
++    int copy = dup(f.dir);
++    if (copy < 0) return false;
++    DIR* index = fdopendir(copy);
++    if (!index) { close(copy); return false; }
++    bool ok = true;
++    for (;;) {
++        errno = 0;
++        auto* item = readdir(index);
++        if (!item) { ok = !errno; break; }
++        const char* name = item->d_name;
++        if (!strcmp(name, ".") || !strcmp(name, "..") || !strcmp(name, ".oscilla-prefix-v1.writer")) continue;
++        struct stat st{};
++        if (fstatat(f.dir, name, &st, AT_SYMLINK_NOFOLLOW) || !privateFile(st) ||
++            uint64_t(st.st_size) > remaining) { ok = false; break; }
++        remaining -= uint64_t(st.st_size);
++    }
++    closedir(index);
++    return ok;
++}
++}
++
++OSProjectFile *os_project_open(const char *folder, const char *scope, uint64_t budget, uint64_t planned) {
++    try {
++        if (!budget || budget > SIZE_MAX || planned > budget) return nullptr;
++        auto f = std::make_unique<OSProjectFile>();
++        if (!setup(*f, folder, scope, planned != 0)) return nullptr;
++        if (planned) {
++            if (!room(*f, budget - planned)) return nullptr;
++            f->file = openat(f->dir, ".oscilla-prefix-v1.pending", safe | O_CREAT | O_EXCL | O_WRONLY, 0600);
++            if (f->file < 0) return nullptr;
++            f->writing = true;
++            f->size = size_t(planned);
++        } else {
++            f->file = openat(f->dir, f->name.c_str(), safe | O_RDONLY);
++            struct stat st{};
++            if (f->file < 0 || fstat(f->file, &st) || !privateFile(st) ||
++                !st.st_size || uint64_t(st.st_size) > budget) return nullptr;
++            f->size = size_t(st.st_size);
++        }
++        return f.release();
++    } catch (...) { return nullptr; }
++}
++size_t os_project_size(OSProjectFile *f) { return f ? f->size : 0; }
++namespace {
++bool transfer(OSProjectFile* f, void* ptr, size_t length, bool writing) {
++    if (!f || !ptr || !length || writing != f->writing || length > f->size - f->position) return false;
++    auto* p = static_cast<uint8_t*>(ptr);
++    while (length) {
++        ssize_t n = writing ? write(f->file, p, length) : read(f->file, p, length);
++        if (n < 0 && errno == EINTR) continue;
++        if (n <= 0) return false;
++        p += n; length -= size_t(n); f->position += size_t(n);
++    }
++    return true;
++}
++}
++bool os_project_read(OSProjectFile *f, void *dst, size_t n) { return transfer(f, dst, n, false); }
++bool os_project_write(OSProjectFile *f, const void *src, size_t n) {
++    return transfer(f, const_cast<void*>(src), n, true);
++}
++#ifdef OS_ARCHIVE_TEST
++static bool failNextSync = false;
++void os_project_simulate_failed_dir_sync() { failNextSync = true; }
++#endif
++int os_project_publish(OSProjectFile *f) {
++    if (!f || !f->writing || f->position != f->size || fsync(f->file)) return 0;
++    if (renameat(f->dir, ".oscilla-prefix-v1.pending", f->dir, f->name.c_str())) return 0;
++    f->writing = false;
++#ifdef OS_ARCHIVE_TEST
++    if (failNextSync) {
++        failNextSync = false;
++        return 2;
++    }
++#endif
++    return fsync(f->dir) == 0 ? 1 : 2;
++}
++void os_project_close(OSProjectFile *f) { delete f; }
++OSProjectFile *os_project_forget(const char *folder, const char *scope) {
++    try {
++        auto f = std::make_unique<OSProjectFile>();
++        if (!setup(*f, folder, scope, true)) return nullptr;
++        if (unlinkat(f->dir, f->name.c_str(), 0) && errno != ENOENT) return nullptr;
++        if (fsync(f->dir)) return nullptr;
++        return f.release();
++    } catch (...) { return nullptr; }
++}
+diff --git a/Research/ProjectSession/ArchiveIO.h b/Research/ProjectSession/ArchiveIO.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1787511b3e1f41fabda274334066c552530a929
+--- /dev/null
++++ b/Research/ProjectSession/ArchiveIO.h
+@@ -0,0 +1,26 @@
++#pragma once
++#include <stdint.h>
++#include <stddef.h>
++#include <stdbool.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++typedef struct OSProjectFile OSProjectFile;
++// The caller chooses a dedicated local directory. Pass only a scope digest,
++// never a user-supplied filename. Zero planned bytes opens for reading.
++OSProjectFile *os_project_open(const char *folder, const char *scope_hex,
++                               uint64_t budget, uint64_t planned);
++size_t os_project_size(OSProjectFile *);
++bool os_project_read(OSProjectFile *, void *, size_t);
++bool os_project_write(OSProjectFile *, const void *, size_t);
++// 0 failed before rename, 1 committed, 2 visible but durable sync unconfirmed.
++int os_project_publish(OSProjectFile *);
++#ifdef OS_ARCHIVE_TEST
++void os_project_simulate_failed_dir_sync(void);
++#endif
++void os_project_close(OSProjectFile *);
++// Revoke the platform key while holding this exclusive lease, then close it.
++OSProjectFile *os_project_forget(const char *folder, const char *scope_hex);
++#ifdef __cplusplus
++}
++#endif
+diff --git a/Research/ProjectSession/CheckpointLease.swift b/Research/ProjectSession/CheckpointLease.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac01d3f82e24b8074a2011ce701a67f984b0880b
+--- /dev/null
++++ b/Research/ProjectSession/CheckpointLease.swift
+@@ -0,0 +1,126 @@
++import Foundation
++import CryptoKit
++import Darwin
++
++// The checkpoint must remain immutable while mapped. Pin every input descriptor
++// before the reader opens and reject a replacement during or after initialization.
++private final class PinnedInput {
++    let name: String
++    private let url: URL
++    private let fd: Int32
++    private let stamp: stat
++    var source: ProjectSource {
++        ProjectSource(device: UInt64(truncatingIfNeeded: stamp.st_dev), inode: stamp.st_ino,
++                      bytes: UInt64(stamp.st_size))
++    }
++    init(_ folder: URL, _ name: String) throws {
++        self.name = name
++        url = folder.appendingPathComponent(name)
++        let descriptor = Darwin.open(url.path, O_RDONLY | O_CLOEXEC | O_NONBLOCK)
++        guard descriptor >= 0 else { throw ArchiveError.unavailable }
++        var s = stat()
++        guard fstat(descriptor, &s) == 0, s.st_mode & S_IFMT == S_IFREG, s.st_size > 0 else {
++            Darwin.close(descriptor)
++            throw ArchiveError.invalid
++        }
++        stamp = s
++        fd = descriptor
++    }
++    deinit { Darwin.close(fd) }
++    func verify() throws {
++        var live = stat(), named = stat()
++        func original(_ s: stat) -> Bool {
++            s.st_dev == stamp.st_dev && s.st_ino == stamp.st_ino && s.st_size == stamp.st_size &&
++            s.st_mtimespec.tv_sec == stamp.st_mtimespec.tv_sec &&
++            s.st_mtimespec.tv_nsec == stamp.st_mtimespec.tv_nsec &&
++            s.st_ctimespec.tv_sec == stamp.st_ctimespec.tv_sec &&
++            s.st_ctimespec.tv_nsec == stamp.st_ctimespec.tv_nsec
++        }
++        guard fstat(fd, &live) == 0, fstatat(AT_FDCWD, url.path, &named, 0) == 0,
++              original(live), original(named) else { throw ArchiveError.invalid }
++    }
++    func stream(_ storage: UnsafeMutableRawBufferPointer,
++                _ sink: (UnsafeRawBufferPointer) -> Void) throws {
++        try verify()
++        var offset = 0
++        while offset < stamp.st_size {
++            let size = min(storage.count, Int(stamp.st_size) - offset)
++            let n = Darwin.pread(fd, storage.baseAddress, size, off_t(offset))
++            if n < 0 && errno == EINTR { continue }
++            guard n > 0 else { throw ArchiveError.incomplete }
++            sink(UnsafeRawBufferPointer(start: storage.baseAddress, count: n))
++            offset += n
++        }
++        try verify()
++    }
++    func checkIndex(_ expected: [String]) throws {
++        guard stamp.st_size <= 16 << 20 else { throw ArchiveError.invalid }
++        var raw = Data()
++        let page = UnsafeMutableRawBufferPointer.allocate(byteCount: 65536, alignment: 64)
++        defer { page.deallocate() }
++        try stream(page) { raw.append(contentsOf: $0) }
++        guard let obj = try JSONSerialization.jsonObject(with: raw) as? [String: Any],
++              let map = obj["weight_map"] as? [String: String],
++              Set(map.values) == Set(expected) else { throw ArchiveError.invalid }
++    }
++}
++
++// One lease belongs to one reader. All use is serialized by the reader's owner.
++// A change in the authorized project, execution profile or any input breaks reuse.
++final class CheckpointLease: ProjectAuthorization {
++    static let metadata = ["config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
++                           "added_tokens.json", "merges.txt", "vocab.json", "model.safetensors.index.json"]
++    static let weights = ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"]
++    let scope: String, directory: URL
++    private let account: String, project: String, execution: String
++    private let files: [PinnedInput]
++    private var pinned: ProjectIdentity?
++    private(set) var active = true
++    var shards: [ProjectSource] { files.suffix(Self.weights.count).map(\.source) }
++
++    init(directory: URL, account: String, project: String, execution: String) throws {
++        self.directory = directory.standardizedFileURL
++        self.account = account
++        self.project = project
++        self.execution = execution
++        scope = try ProjectIdentity(account: account, project: project,
++                                    model: Data(repeating: 0, count: 32), execution: execution).scope
++        let paths = Self.metadata + Self.weights
++        files = try paths.map { try PinnedInput(directory, $0) }
++        try files[Self.metadata.count - 1].checkIndex(Self.weights)
++        try validate()
++    }
++
++    func validate() throws {
++        guard active else { throw ProjectAccessError.revoked }
++        for item in files { try item.verify() }
++    }
++
++    func fingerprint() throws -> Data {
++        try validate()
++        let storage = UnsafeMutableRawBufferPointer.allocate(byteCount: 4 << 20, alignment: 64)
++        defer { storage.deallocate() }
++        var all = SHA256()
++        for file in files {
++            var hash = SHA256()
++            try file.stream(storage) { hash.update(bufferPointer: $0) }
++            all.update(data: Data([0,0,0,32]))
++            all.update(data: Data(hash.finalize()))
++        }
++        try validate()
++        return Data(all.finalize())
++    }
++
++    func identity() throws -> ProjectIdentity {
++        try validate()
++        if let pinned { return pinned }
++        let result = try ProjectIdentity(account: account, project: project, model: fingerprint(), execution: execution)
++        pinned = result
++        return result
++    }
++    func archiveBinding() throws -> Data { try identity().binding }
++    func revoke() {
++        active = false
++        pinned = nil
++    }
++}
+diff --git a/Research/ProjectSession/Probe.swift b/Research/ProjectSession/Probe.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..630fda7c4b4caf74015be8923745b98de0ff52a8
+--- /dev/null
++++ b/Research/ProjectSession/Probe.swift
+@@ -0,0 +1,404 @@
++// Launch one synthetic project workload. No user prompts are accepted. The
++// benchmark driver supplies an ephemeral experiment key over stdin for restart.
++import Foundation
++import CryptoKit
++import Tokenizers
++import MLX
++
++private final class DeniedRecords: ProjectRecords {
++    let recordScope: String
++    let recordBinding = Data(repeating: 8, count: 32)
++    var calls = 0
++    init(_ scope: String) { recordScope = scope }
++    func read(_ chunk: Int, _ ids: [UInt32], _ layer: Int) throws -> Data? {
++        calls += 1
++        throw ArchiveError.invalid
++    }
++    func write(_ chunk: Int, _ ids: [UInt32], _ layer: Int, _ bytes: Data) throws {
++        calls += 1
++        throw ArchiveError.invalid
++    }
++}
++
++private struct Scenario: Decodable {
++    let name, path, sha256, project, session: String
++    let size, length, project_tokens: Int
++    var slot: Int { session == "agent_b" ? 1 : session == "chat" ? 2 : 0 }
++}
++private struct Plan: Decodable {
++    let cases: [Scenario]
++}
++private func digest(_ data: Data) -> String {
++    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
++}
++private struct Clock {
++    let start = DispatchTime.now().uptimeNanoseconds
++    var seconds: Double { Double(DispatchTime.now().uptimeNanoseconds - start) * 1e-9 }
++}
++private struct ResearchKey: ArchiveKeys {
++    let value: SymmetricKey
++    init() throws {
++        let input = try FileHandle.standardInput.read(upToCount: 32)
++        guard let data = input, data.count == 32 else { throw ArchiveError.keyUnavailable }
++        value = SymmetricKey(data: data)
++    }
++    func key(for scope: String, create: Bool) throws -> SymmetricKey { value }
++    func forget(_ scope: String) throws { throw ArchiveError.unavailable }
++}
++
++private final class Events {
++    var first: Double?, visible: Double?, last: Double?, ids = [UInt32]()
++    let elapsed: Clock, decode: ([UInt32]) -> String
++    private var stopped = false
++    init(_ timer: Clock, _ decode: @escaping ([UInt32]) -> String) {
++        elapsed = timer
++        self.decode = decode
++    }
++    func onToken(_ value: UInt32) -> Bool {
++        ids.append(value)
++        let now = elapsed.seconds
++        if first == nil { first = now }
++        last = now
++        if value == 151643 || value == 151645 { stopped = true }
++        if !stopped && visible == nil {
++            let s = decode(ids)
++            if !s.hasSuffix("\u{FFFD}") && !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
++                visible = elapsed.seconds
++            }
++        }
++        return true
++    }
++}
++
++private typealias Record = [String: Any]
++private func record(_ row: Record) throws {
++    var line = try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
++    line.append(10)
++    try FileHandle.standardOutput.write(contentsOf: line)
++}
++private func check(_ ok: Bool, _ why: String) throws { if !ok { throw EngineError(why) } }
++
++@main private struct ProjectProbe {
++    static let pin = "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7"
++    static let profile = "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1"
++    static let budget = 4 << 30
++
++    static func main() async {
++        do { try await launch() }
++        catch {
++            FileHandle.standardError.write(Data("project-probe failed: \(error)\n".utf8))
++            exit(1)
++        }
++    }
++    static func launch() async throws {
++        let boot = Clock()
++        let argv = CommandLine.arguments, env = ProcessInfo.processInfo.environment
++        guard argv.count >= 6, let n = Int(argv[2]), let folder = env["OSCILLA_MODEL_DIR"],
++              env["OS_CORE_QUEUE"] == "1" else {
++            throw EngineError("Use the serial queue and pass FIXTURES SIZE MODE RUN CASE...")
++        }
++        let root = URL(fileURLWithPath: argv[1]), mode = argv[3], run = argv[4]
++        let planData = try Data(contentsOf: root.appendingPathComponent("manifest.json"))
++        try check(digest(planData) == pin, "Unregistered fixture plan")
++        let cases = try JSONDecoder().decode(Plan.self, from: planData).cases.filter { $0.size == n }
++        let modelPath = URL(fileURLWithPath: folder)
++        if mode.hasPrefix("chat-") {
++            try await chatTrial(mode: mode, run: run, size: n, cases: cases,
++                                fixtures: root, modelPath: modelPath, boot: boot)
++            return
++        }
++        let control = mode == "fresh" || mode == "live"
++        let loading = mode == "restored", saving = mode == "save"
++        let useDisk = loading || saving
++        let audit = env["OS_PROBE_TIMING_ONLY"] != "1"
++        try check(control || ["shared","independent","save","restored"].contains(mode), "Unknown route")
++        try check(!(mode == "fresh" || useDisk) || argv.count == 6, "Expected one case per process")
++        try check(!saving || argv[5] == "baseline", "Export only the registered public baseline")
++        let storage = env["OS_RESEARCH_ARCHIVE"].map { URL(fileURLWithPath: $0) }
++        let key = try useDisk ? ResearchKey() : nil
++        try check(!useDisk || storage != nil, "Provide an isolated archive directory")
++        let initClock = Clock()
++        let reader = try await control ?
++            PromptReader(directory: modelPath, kvBits: 4, densePrefill: false, splitPrefill: .off) : nil
++        let tok = try await control ? AutoTokenizer.from(modelFolder: modelPath) : nil
++        guard let first = cases.first(where: { $0.name == argv[5].split(separator: "/").last.map(String.init) })
++        else { throw EngineError("Missing initial case") }
++        let primary = try ProjectIdentity(account: "synthetic", project: first.project,
++                                          model: Data(repeating: 0, count: 32), execution: profile)
++        let lease = useDisk ? try? CheckpointLease(directory: modelPath, account: "synthetic",
++                                                   project: first.project, execution: profile) : nil
++        // Permit measured comparison of three full private histories on this
++        // 48 GiB development machine. The ordinary API has a lower KV budget.
++        let experimentalLimit: UInt64 = 6 << 30
++        var project = try await control ? nil : ProjectReader(directory: modelPath, scope: primary.scope,
++                                                   authorization: lease, cacheBudget: experimentalLimit)
++        let initialization = initClock.seconds
++        var previous: Scenario?
++        var scope = primary.scope
++        for (seq, rawCase) in argv.dropFirst(5).enumerated() {
++            let request = Clock()
++            let cmd = rawCase.split(separator: "/").map(String.init)
++            guard let name = cmd.last, let c = cases.first(where: { $0.name == name }) else {
++                throw EngineError("Unregistered case")
++            }
++            let cancel = cmd.count == 2 ? cmd[0] : ""
++            try check(cancel.isEmpty || (mode == "shared" && ["prefill","decode"].contains(cancel)), "Invalid cancellation")
++            let bytes = try Data(contentsOf: root.appendingPathComponent(c.path))
++            let prompt = try JSONDecoder().decode([UInt32].self, from: bytes)
++            try check(digest(bytes) == c.sha256 && c.length == prompt.count, "Changed token IDs")
++            let prep = request.seconds
++            let clock = Clock()
++            let events = Events(clock) { tokens in
++                if let tok { return tok.decode(tokens: tokens.map(Int.init), skipSpecialTokens: true) }
++                return project!.decode(tokens)
++            }
++            var result: Record = ["run": "\(run)-\(seq)", "case": name, "size": n, "length": c.length,
++                                  "route": saving ? "shared" : mode, "prompt_sha256": c.sha256,
++                                  "cancelled": false, "reason": "", "initialize_s": initialization,
++                                  "prepare_s": prep, "audit": audit, "sequence": seq,
++                                  "clock_ns": clock.start, "entry_ns": boot.start]
++            if let reader {
++                try check(previous == nil || previous?.project == c.project, "Cross-project live reuse")
++                if let previous { result["prior_case"] = previous.name }
++                let sink = TokenSink(events.onToken)
++                let reused = try reader.generate(prompt, limit: 64, independent: true, sink: sink)
++                result["reused"] = reused
++                result["processed"] = c.length - reused
++                result["allocated_bytes"] = reader.allocatedBytes
++                result["cache_bytes"] = (c.length + 63) * 46080
++                if audit { result["cache_sha256"] = try reader.activeDigest(c.length + 63) }
++            } else {
++                let local = try ProjectIdentity(account: "synthetic", project: c.project,
++                                                model: Data(repeating: 0, count: 32), execution: profile)
++                if scope != local.scope {
++                    if let previous {
++                        let before = try project!.auditBranch(scope: scope, agent: previous.slot)
++                        let rejected = DeniedRecords(local.scope)
++                        var emits = 0
++                        func deny(_ operation: () throws -> Void) throws {
++                            do { try operation() }
++                            catch let error as EngineError where error.description == "Unauthorized project scope" { return }
++                            throw ArchiveError.invalid
++                        }
++                        try deny { _ = try project!.auditBranch(scope: local.scope, agent: previous.slot) }
++                        try deny { try project!.reset(scope: local.scope) }
++                        try deny { try project!.exportPrefix(scope: local.scope, to: rejected) }
++                        try deny {
++                            _ = try project!.restorePrefix(prompt, scope: local.scope,
++                                                           shareable: prompt.count, from: rejected)
++                        }
++                        try deny {
++                            _ = try project!.generate(prompt, scope: local.scope, agent: previous.slot,
++                                                      shareable: prompt.count, limit: 64,
++                                                      onToken: { _ in emits += 1; return false })
++                        }
++                        do {
++                            _ = try project!.restorePrefix(prompt, scope: scope, shareable: prompt.count, from: rejected)
++                            throw ArchiveError.invalid
++                        } catch ProjectAccessError.nonempty {}
++                        try check(emits == 0 && rejected.calls == 0, "Unexpected private callback")
++                        let after = try project!.auditBranch(scope: scope, agent: previous.slot)
++                        try check(before == after, "Rejected project changed a private branch")
++                        result["wrong_scope_rejected"] = true
++                        try project!.forget(scope: scope, remove: {})
++                        do {
++                            try project!.reset(scope: scope)
++                            throw ArchiveError.invalid
++                        } catch ProjectAccessError.revoked {}
++                    }
++                    project = nil
++                    scope = local.scope
++                    project = try await ProjectReader(directory: modelPath, scope: scope, cacheBudget: experimentalLimit)
++                }
++                let runner = project!
++                if loading, let key, let storage {
++                    var restore = Clock()
++                    do {
++                        guard let lease else { throw ArchiveError.unavailable }
++                        let identity = try lease.identity()
++                        result["fingerprint_s"] = clock.seconds
++                        restore = Clock()
++                        let archive = try ProjectArchive(folder: storage, policy: .optedIn, identity: identity,
++                                                         budget: budget, keys: key)
++                        result["restored_tokens"] = try runner.restorePrefix(prompt, scope: scope,
++                                                                            shareable: c.project_tokens,
++                                                                            from: archive)
++                        result["archive_read_bytes"] = archive.transferred
++                        if result["restored_tokens"] as? Int == 0 {
++                            result["route"] = "fallback"
++                            result["reason"] = "no compatible prefix"
++                        }
++                    } catch is CancellationError { throw CancellationError() }
++                    catch {
++                        try runner.reset(scope: scope)
++                        result["route"] = "fallback"
++                        result["reason"] = "archive unavailable or rejected"
++                        result["restored_tokens"] = 0
++                    }
++                    result["restore_s"] = restore.seconds
++                }
++                var checks = 0
++                let before = try cancel.isEmpty ? nil : runner.auditBranch(scope: scope, agent: c.slot)
++                do {
++                    let used = try runner.generate(prompt, scope: scope, agent: c.slot, shareable: c.project_tokens,
++                                                  limit: 64, reuse: mode != "independent", audit: audit, cancelled: {
++                        checks += 1
++                        return (cancel == "prefill" && checks == 4) || (cancel == "decode" && events.ids.count == 4)
++                    }, onToken: events.onToken)
++                    try check(cancel.isEmpty, "Cancellation request ignored")
++                    try check(used.generated == 64, "Short generation")
++                    if loading { try check(used.reused == result["restored_tokens"] as? Int, "Unexpected reuse") }
++                    result["cache_bytes"] = used.activeBytes
++                    result["reused"] = used.reused
++                    result["processed"] = used.processed
++                    result["allocated_bytes"] = used.allocatedBytes
++                    result["shared_bytes"] = used.sharedBytes
++                    result["private_bytes"] = used.privateBytes
++                    result["current_private_bytes"] = used.agentPrivateBytes
++                    result["shared_tokens"] = used.sharedTokens
++                    result["prefix_used"] = used.prefixUsed
++                    if let digest = used.cacheSHA256 { result["cache_sha256"] = digest }
++                    if saving, let key, let storage {
++                        let save = Clock()
++                        guard let lease else { throw ArchiveError.unavailable }
++                        let identity = try lease.identity()
++                        result["fingerprint_s"] = save.seconds
++                        let write = Clock()
++                        let archive = try ProjectArchive(folder: storage, policy: .optedIn, identity: identity,
++                                                         budget: budget, keys: key,
++                                                         save: (used.width, used.sharedTokens / used.width))
++                        try runner.exportPrefix(scope: scope, to: archive)
++                        try archive.commit()
++                        result["archive_write_bytes"] = archive.transferred
++                        result["write_s"] = write.seconds
++                    }
++                } catch is CancellationError {
++                    guard let before, !cancel.isEmpty else { throw CancellationError() }
++                    let after = try runner.auditBranch(scope: scope, agent: c.slot)
++                    try check(after == before, "Cancellation changed an agent's private state")
++                    try check(events.ids.count == (cancel == "decode" ? 4 : 0), "Cancellation at unexpected boundary")
++                    result["cancelled"] = true
++                    result["reason"] = cancel
++                    result["preserved"] = true
++                }
++            }
++            result["ids"] = events.ids
++            result["ttft_s"] = events.first as Any
++            result["visible_s"] = events.visible as Any
++            result["total_s"] = max(events.last ?? 0, events.visible ?? 0)
++            result["wall_s"] = clock.seconds
++            result["since_entry_s"] = boot.seconds
++            result["peak_mlx_bytes"] = Memory.peakMemory
++            try record(result)
++            previous = c
++        }
++    }
++}
++
++// The two work requests arrive together. A synthetic user submits a short
++// independent question 250 ms later. All scheduling times share one clock.
++extension ProjectProbe {
++    private static func chatTrial(mode: String, run: String, size: Int, cases: [Scenario],
++                                  fixtures: URL, modelPath: URL, boot: Clock) async throws {
++        try check(["chat-control", "chat-alone", "chat-fifo", "chat-turn", "chat-yield"].contains(mode),
++                  "Unexpected chat schedule")
++        let ticket: [UInt32] = [151644,872,198,2195,331,567,6236,13,3017,869,11727,1372,374,220,
++                                22,15,19,24,16,21,13,17841,1172,448,279,4743,18509,315,847,11727,
++                                1372,13,151645,198,151644,77091,198,151667,271,151668,271]
++        let ticketHash = ticket.map(\.littleEndian).withUnsafeBytes { digest(Data($0)) }
++        try check(ticketHash == "9184e018ecca3b0aabf06a16963b4556ceedb9c4a4d8556b07fba5baa1c6fa58",
++                  "Chat fixture drift")
++        func input(_ name: String) throws -> (Scenario, [UInt32]) {
++            guard let c = cases.first(where: { $0.name == name }) else { throw EngineError("Missing agent") }
++            let bytes = try Data(contentsOf: fixtures.appendingPathComponent(c.path))
++            try check(digest(bytes) == c.sha256 && c.project == "orchard", "Invalid workload")
++            return (c, try JSONDecoder().decode([UInt32].self, from: bytes))
++        }
++        let a = try input("agent_a"), b = try input("agent_b")
++        let scope = try ProjectIdentity(account: "synthetic", project: "orchard",
++                                        model: Data(repeating: 0, count: 32), execution: profile).scope
++        let reference = mode == "chat-control", alone = reference || mode == "chat-alone"
++        let old = try await reference ? PromptReader(directory: modelPath, kvBits: 4,
++                                                      densePrefill: false, splitPrefill: .off) : nil
++        let tok = try await reference ? AutoTokenizer.from(modelFolder: modelPath) : nil
++        let runner = try await reference ? nil : ProjectReader(directory: modelPath, scope: scope)
++        let clock = Clock()
++        let decode: ([UInt32]) -> String = { ids in
++            if let tok { return tok.decode(tokens: ids.map(Int.init), skipSpecialTokens: true) }
++            return runner!.decode(ids)
++        }
++        let chat = Events(clock, decode), arrival: Double = alone ? 0 : 0.25
++        var start: Double?, boundary: Int?, response: Result<ProjectUsage, Error>?
++        var checksums: [Int: String] = [:]
++        var rows = [Record]()
++        func row(_ events: Events, name: String, ordinal: Int, arrived: Double, started: Double,
++                 reuse: Int, hash: String, active: Int, bytes: Int) throws -> Record {
++            guard let first = events.first, let last = events.last, events.ids.count == 64,
++                  first >= started, started >= arrived else { throw EngineError("Bad timing or token count") }
++            return ["run": "\(run)-\(ordinal)", "case": name, "route": mode, "size": size, "sequence": ordinal,
++                    "audit": true, "ids": events.ids, "reused": reuse, "cancelled": false,
++                    "prompt_sha256": name == "ticket" ? ticketHash : (name == "agent_a" ? a.0.sha256 : b.0.sha256),
++                    "arrived_s": arrived, "started_s": started, "queue_s": started-arrived,
++                    "first_s": first, "last_s": last, "ttft_s": first-arrived,
++                    "visible_s": events.visible.map { $0-arrived } as Any, "total_s": last-arrived,
++                    "entry_ns": boot.start, "clock_ns": clock.start, "cache_bytes": active,
++                    "cache_sha256": hash, "allocated_bytes": bytes]
++        }
++        func privateTurn() throws {
++            guard let runner, start == nil else { throw EngineError("Chat was already served") }
++            start = clock.seconds
++            response = .success(try runner.generate(ticket, scope: scope, agent: 2, shareable: 0,
++                                                     limit: 64, reuse: false, audit: true, onToken: chat.onToken))
++        }
++        let offer: (Int) -> ProjectChat? = { done in
++            guard start == nil, clock.seconds >= arrival else { return nil }
++            start = clock.seconds
++            boundary = done
++            return ProjectChat(scope: scope, prompt: ticket, limit: 64, audit: true, onToken: chat.onToken,
++                               completion: { response = $0 })
++        }
++        func agent(_ args: (Scenario, [UInt32]), first: Bool) throws {
++            guard let runner else { throw EngineError("Missing reader") }
++            let (c, prompt) = args
++            let events = Events(clock, decode)
++            let when = clock.seconds
++            let result = try runner.generate(prompt, scope: scope, agent: c.slot, shareable: c.project_tokens,
++                                             limit: 64, audit: true,
++                                             serviceChat: first && mode == "chat-yield" ? offer : nil,
++                                             onToken: events.onToken)
++            guard let hash = result.cacheSHA256 else { throw EngineError("Missing agent audit") }
++            checksums[c.slot] = hash
++            rows.append(try row(events, name: c.name, ordinal: c.slot, arrived: 0, started: when,
++                                reuse: result.reused, hash: hash, active: result.activeBytes, bytes: result.allocatedBytes))
++        }
++        if !alone {
++            try agent(a, first: true)
++            if mode == "chat-turn" { try privateTurn() }
++            try agent(b, first: false)
++        }
++        if let old {
++            start = clock.seconds
++            _ = try old.generate(ticket, limit: 64, independent: true, sink: TokenSink(chat.onToken))
++            rows.append(try row(chat, name: "ticket", ordinal: 0, arrived: 0, started: start!, reuse: 0,
++                                hash: old.activeDigest(ticket.count+63), active: (ticket.count+63)*46080,
++                                bytes: old.allocatedBytes))
++        } else if let runner {
++            if mode == "chat-alone" || mode == "chat-fifo" { try privateTurn() }
++            guard let start, let response else { throw EngineError("Chat never served") }
++            let u = try response.get()
++            guard let hash = u.cacheSHA256, u.reused == 0 && u.prefixUsed == 0 else {
++                throw EngineError("Short chat used project context")
++            }
++            checksums[2] = hash
++            var report = try row(chat, name: "ticket", ordinal: alone ? 0 : 2, arrived: arrival,
++                                 started: start, reuse: 0, hash: hash, active: u.activeBytes, bytes: u.allocatedBytes)
++            report["boundary"] = boundary as Any
++            rows.append(report)
++            for (slot, hash) in checksums {
++                let state = try runner.auditBranch(scope: scope, agent: slot)
++                try check(state.cacheSHA256 == hash, "Private branch changed")
++            }
++        }
++        for item in rows { try record(item) }
++    }
++}
+diff --git a/tests/project/ProjectPlanTests.swift b/tests/project/ProjectPlanTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2bb2ddcafc229c3d085103dc2b4e98594e4064d2
+--- /dev/null
++++ b/tests/project/ProjectPlanTests.swift
+@@ -0,0 +1,48 @@
++import Foundation
++import MLX
++
++// Compiled by check_plans.py with the pinned PrefillParameters source and a
++// counter in place of the MLX allocator. No model or graphics library is used.
++@main
++enum ProjectPlanTests {
++    static func main() throws {
++        let policy = PrefillParameters(stepSize: 2048, chunking: .balanced)
++        var sizes: Set<Int> = [1, 128, 8192, 8224, 32704, 32736, 131071]
++        for block in 1...64 {
++            for delta in [-65, -32, -1, 0, 1, 2, 33] {
++                let count = block * 2048 + delta
++                if count < 131072 { sizes.insert(count) }
++            }
++        }
++
++        for n in sizes.sorted() {
++            let ordinary = n <= policy.resolvedStepSize()
++            let width = ordinary ? nil : policy.chunkLength(forChunking: n - 1)
++            var reference: [Range<Int>] = []
++            let before = Memory.clears
++            // The ordinary LLMModel driver passes short prompts through whole.
++            let count = ordinary ? 0 : try policy.forEachChunk(total: n, reserving: 1) {
++                reference.append($0)
++            }
++            let after = Memory.clears
++            precondition(after - before == reference.count)
++            for cap in [0, 1, n / 2 - 1, n / 2, n - 2, n - 1, n] where cap >= 0 {
++                let plan = ProjectPlan(total: n, shareable: cap, balancedWidth: width)
++                precondition(plan.ranges == reference && plan.consumed == count)
++                let full = reference.filter { $0.count == plan.width && $0.upperBound <= cap }
++                precondition(plan.authorized == (full.last?.upperBound ?? 0))
++                precondition(plan.ranges.filter { $0.lowerBound >= plan.authorized }.count +
++                             full.count == reference.count)
++                switch n {
++                case 8192: precondition(plan.width == 2048 && reference.last?.count == 2047)
++                case 32704: precondition(plan.width == 2044 && reference.last?.count == 2043)
++                case 8224: precondition(plan.width == 1645)
++                case 32736: precondition(plan.width == 2046)
++                default: break
++                }
++            }
++            precondition(Memory.clears == after, "Planning touched the execution cache")
++        }
++        print("PASS \(sizes.count) project lengths against the pinned balanced ranges")
++    }
++}
+diff --git a/tests/project/check_plans.py b/tests/project/check_plans.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6427c6f7183bdb606a5a38db82efeac479229490
+--- /dev/null
++++ b/tests/project/check_plans.py
+@@ -0,0 +1,44 @@
++"""Compare the project planner with the pinned MLX-LM chunk driver offline.
++
++python3 -I -B -S tests/project/check_plans.py PATH_TO_MLX_SWIFT_LM
++"""
++from hashlib import sha256
++from pathlib import Path
++import subprocess
++import sys
++from tempfile import TemporaryDirectory
++
++ROOT = Path(__file__).resolve().parents[2]
++PIN = "aba2b682492597e1526333eb4370660d9d4bde03ed1dfed5196d9981edc057ff"
++
++
++def check(checkout):
++    driver = checkout / "Libraries/MLXLMCommon/PrefillParameters.swift"
++    if sha256(driver.read_bytes()).hexdigest() != PIN:
++        raise ValueError("Unexpected PrefillParameters.swift")
++    plan = ROOT / "Apps/BaselineBench/Sources/OscillaSessionKit/ProjectPlan.swift"
++    tests = ROOT / "tests/project/ProjectPlanTests.swift"
++    build = ROOT / ".build"
++    build.mkdir(exist_ok=True)
++    with TemporaryDirectory(dir=build) as tmp:
++        folder = Path(tmp)
++        stub = folder / "Counter.swift"
++        stub.write_text("""public enum Memory {
++    nonisolated(unsafe) public private(set) static var clears = 0
++    public static func clearCache() { clears += 1 }
++}
++""")
++        # Keep the pinned source unchanged. The only MLX call is clearCache.
++        compiler = ["swiftc", "-parse-as-library", "-module-cache-path", folder / "modules"]
++        subprocess.run([*compiler, "-emit-object", "-module-name", "MLX",
++                        "-emit-module", "-emit-module-path", folder / "MLX.swiftmodule",
++                        stub, "-o", folder / "Counter.o"], check=True)
++        subprocess.run([*compiler, "-package-name", "ProjectTests", "-I", folder,
++                        driver, plan, tests, folder / "Counter.o", "-o", folder / "check"], check=True)
++        subprocess.run([folder / "check"], check=True)
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 2:
++        raise SystemExit("Expected the mlx-swift-lm checkout path")
++    check(Path(sys.argv[1]))

@@ -1,0 +1,73 @@
+{
+  "builds": {
+    "audit-candidate": {
+      "binary": "56c6453a034b7811ba09eda49587ff33a5dc159434688e79f75da19f7317bf8d",
+      "build": "m5residualdiag",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "audit-current": {
+      "binary": "3cf681d3a98791c5777487c6761ef6bcd5a03f902e105dc8e981d03f2843583c",
+      "build": "m5attnldiag",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "audit-fallback": {
+      "binary": "56c6453a034b7811ba09eda49587ff33a5dc159434688e79f75da19f7317bf8d",
+      "build": "m5residualdiag",
+      "headers": {},
+      "settings": {}
+    },
+    "candidate": {
+      "binary": "baad28fdcbd5335c26656e099644f5458f949e240fc123cbcea43e67228ced01",
+      "build": "m5residual",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "current": {
+      "binary": "006a365cd236952c435df5f3f3c594926e0ac4d53f769ee20081894c6840743f",
+      "build": "m5attnl",
+      "headers": {},
+      "settings": {
+        "OS_M5_UNIFIED": "resident-fused",
+        "OS_M5_UNIFIED_STRICT": "1"
+      }
+    },
+    "original": {
+      "binary": "70faba9ee151902c37f93def76cbeda4416b160cadd8e66b02998c8e7bd26678",
+      "build": "ref",
+      "headers": {},
+      "settings": {}
+    }
+  },
+  "n": 32704,
+  "schedule": [
+    "audit-current-32704",
+    "audit-candidate-32704",
+    "audit-fallback-32704",
+    "dictionary-original-32704",
+    "dictionary-current-32704",
+    "dictionary-candidate-32704",
+    "logbook-candidate-32704",
+    "logbook-current-32704",
+    "logbook-original-32704"
+  ],
+  "scripts": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "low_run.py": "9dc32894755c7e096e70129810e74c72c66b2f7f926ec2db9fe636fa1e6b1921",
+    "memory_samples.py": "3eef41ad500ac8bc10c208355a12591db6d80dd5069f1b4567897c19cc0f905e",
+    "project_residual_run.py": "bc09d87f0f6fd1a6be1bd1b7079be60c74c2f2acd5fc533ed01e49b8db38a918",
+    "schedule_run.py": "779355cc3f35801593b88e81b98eea35f066a59d38315dcbc7066306b2f52d7b",
+    "schedule_verify.py": "4e8bdddd30837b4cf1671dca4a2754893b6f521456f04dcfa2317cd2037ec91f"
+  },
+  "stage": "cf694ab43b34c0f3a3a1978c1df7c36a2d510c907bcb67ac36ad40c9d1e4b790"
+}

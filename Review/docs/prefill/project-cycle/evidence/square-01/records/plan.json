@@ -1,0 +1,118 @@
+{
+  "binary": "c283c107b1d3be84ad40e5709628b0a72027d5b4e8bec97b1d8a81983d05c74f",
+  "dependencies": {
+    "backend_verify.py": "cddb9b80b200096698c8719f2710032de17416c541a9feace028c576745d048d",
+    "project_collective_run.py": "b93d492305f7d5a97bef8bd69eeeaaec7fa05a93256b2a0a847d4c78b1421ba6",
+    "project_hot_run.py": "69afe84d2c1476fc38058ba286d42369d07e3d410d7697b3b31d89770981c13a"
+  },
+  "device": "Apple M5 Pro",
+  "dyadic": "exact CPU eighths",
+  "files": {
+    "run.py": "9b8379d94d1daae78ba34ddbdebe89cf483cd7b9cfa4e3d79aec4f7e1ba326b7",
+    "square.metal": "39dd78b164d3a7594f327b7701ff89a9b1aefe5d2c7981c6c64586d44b4e9afd",
+    "stage.py": "e8f86c802866730fd7ac672a538ac9858eef0cecb6da72ed391872448d59d8e7"
+  },
+  "gate": {
+    "all_words_exact": true,
+    "both_medians_faster": true,
+    "budget_sha256": "3eae1ef9208aea805d1ffb4aa12747dd2a864cd16a936f42338575ae85eb9258",
+    "min_wins_per_shape": 6,
+    "projection_ops": {
+      "8192": {
+        "down17408": 56944314286080,
+        "proj5120": 154084615127040
+      },
+      "32704": {
+        "down17408": 227353181552640,
+        "proj5120": 615190961848320
+      }
+    },
+    "rate_centi_tops": {
+      "8192": 4466,
+      "32704": 5449
+    }
+  },
+  "manifest": "bba92dd86a5032d6b8d9ed104eb1842ff9a32a13a60d586eb34de4a2cc962e3e",
+  "metal": "3c5ff6ae7acb1cba44aaa615ef955e214da155ad2b91759515c46ab72b06c81e",
+  "mixed_helper": {
+    "down17408": "158f393b5c1707858c8a0547516bd6cd8e943d9f9b18785cf48ecdbbe45e2590",
+    "proj5120": "8feda9e70a8b23ac1bd3e55727588d01aac51858a71f9dc65f9f2deb2f94ce9b"
+  },
+  "power": "AC Power",
+  "prior_trials_sha256": "d9b4faca9743efcd924371d7f4a9c31e4fe3a196f945b0776da3172c33c074e0",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "settings": {
+    "descriptor": {
+      "rect": [
+        16,
+        32,
+        16
+      ],
+      "square": [
+        32,
+        32,
+        16
+      ]
+    },
+    "destinations_per_simdgroup": {
+      "rect": 2,
+      "square": 1
+    },
+    "fixture_k": 32,
+    "fixtures": 8,
+    "input_dtype": "bfloat",
+    "methods": [
+      "rect",
+      "square"
+    ],
+    "oracle": "helper",
+    "order": [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "ordered_step": 16,
+    "output": [
+      64,
+      64
+    ],
+    "output_dtype": "float",
+    "right_transposed": true,
+    "scope_simdgroups": 1,
+    "shapes": [
+      {
+        "groups": 2048,
+        "k": 5120,
+        "n": 64,
+        "name": "proj5120",
+        "useful_ops_per_dispatch": 85899345920
+      },
+      {
+        "groups": 512,
+        "k": 17408,
+        "n": 64,
+        "name": "down17408",
+        "useful_ops_per_dispatch": 73014444032
+      }
+    ],
+    "shared_bytes": 8192,
+    "simd_width": 32,
+    "threads": 128,
+    "validation_calls_per_shape": 6
+  },
+  "swapouts": 0
+}

@@ -1,0 +1,404 @@
+{
+  "advance": "Both lengths exact, >=3% exclusive wait proxy, >=2/3 shape wins and >=2/3 layer wins, both arm orders faster, peak increments within allowance",
+  "branches": [
+    "full FFN of preceding even chunk",
+    "conversion and attention of odd chunk"
+  ],
+  "cases": [
+    [
+      0,
+      8192,
+      1
+    ],
+    [
+      0,
+      8192,
+      3
+    ],
+    [
+      0,
+      32704,
+      1
+    ],
+    [
+      0,
+      32704,
+      3
+    ],
+    [
+      0,
+      32704,
+      5
+    ],
+    [
+      0,
+      32704,
+      7
+    ],
+    [
+      0,
+      32704,
+      9
+    ],
+    [
+      0,
+      32704,
+      11
+    ],
+    [
+      0,
+      32704,
+      13
+    ],
+    [
+      0,
+      32704,
+      15
+    ],
+    [
+      19,
+      8192,
+      1
+    ],
+    [
+      19,
+      8192,
+      3
+    ],
+    [
+      19,
+      32704,
+      1
+    ],
+    [
+      19,
+      32704,
+      3
+    ],
+    [
+      19,
+      32704,
+      5
+    ],
+    [
+      19,
+      32704,
+      7
+    ],
+    [
+      19,
+      32704,
+      9
+    ],
+    [
+      19,
+      32704,
+      11
+    ],
+    [
+      19,
+      32704,
+      13
+    ],
+    [
+      19,
+      32704,
+      15
+    ],
+    [
+      38,
+      8192,
+      1
+    ],
+    [
+      38,
+      8192,
+      3
+    ],
+    [
+      38,
+      32704,
+      1
+    ],
+    [
+      38,
+      32704,
+      3
+    ],
+    [
+      38,
+      32704,
+      5
+    ],
+    [
+      38,
+      32704,
+      7
+    ],
+    [
+      38,
+      32704,
+      9
+    ],
+    [
+      38,
+      32704,
+      11
+    ],
+    [
+      38,
+      32704,
+      13
+    ],
+    [
+      38,
+      32704,
+      15
+    ]
+  ],
+  "clock": "synchronized host ns from graph construction to both streams drained",
+  "device": "Apple M5 Pro",
+  "executable": "65bd24c7d912fe3bd8f720977e6f7caee233843db6032ab2990f9fb822be2707",
+  "objects": {
+    "Cmlx.o": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "ComplexModule.o": "330960ac9001d5a89ac99d034ac0666f8fda0f4f00a117aa78ff5d4630e8ec60",
+    "Crypto.o": "8d42d3f0b0c35589e93a3c553455aa2564db708dc284d140e727ffc43575b560",
+    "EventSource.o": "334c9b27eab4c0bab0fbc1b8e500165f9aef05e795a26a10f8bdf0ea489a309e",
+    "Hub.o": "f788155460513e3474af9871f84bd3cec6597b1c4e390b810c42b5eb78ffc10e",
+    "HuggingFace.o": "3d20d01d3c2b78666b582f921e54d9bb6b51cca84d6e545f3ea524897f5d3ed3",
+    "InternalCollectionsUtilities.o": "92ef7c06fe96ae86adf69e20f0407f6e6e16855253a13a2f760efc9831ce2cb6",
+    "Jinja.o": "74fda6c73a2d94b004d0710eee3c408b0a7ecdd866417994da3eeecaefe0dfa9",
+    "MLX.o": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLLM.o": "660b7781266ed32d3fd20e9c510995c1a31450fd961673ca1cb5288c550b1474",
+    "MLXLMCommon.o": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d",
+    "MLXNN.o": "00a13cbf02f6684cb1b659c388c8018c3b42f581b4b06b492b499e1bab45e823",
+    "MLXOptimizers.o": "09c5c996f372d665bb227cf340609f3a42dc09286378d9599d49ea359333daee",
+    "Numerics.o": "a93592e803de718bc497303224cc44635745b69e0cca30f301317d2652fb7b91",
+    "OrderedCollections.o": "5209dc841bcaafb4227d24502304c4314cd2cffab4b09cc9b9a8f68af608ffa6",
+    "OscillaCore.o": "8b7eb60995783a5ccab8eb1c256620840b16f05151b23e1763aaa95001ae84ae",
+    "OscillaEngine.o": "c54a0966f6bc1d2076eafce9d4fd27b1312e64321cfe07cbf58df1d5b86b00bd",
+    "OscillaKernels.o": "628727d61527fa5d4558d49d4b9cd0bd3584acfdfad3a7d7e4a567415eb2794a",
+    "RealModule.o": "86adcdd8f7e8110fbd14e3582e184d9a3e0d09e8dbfb04356d82d42428cb6a53",
+    "Tokenizers.o": "4db8e93373570227fa503d4ebe72bfd607f129fc9a9294129c9cdd967fb70935",
+    "_NumericsShims.o": "8669d9c8feffea0fda1138421db4a638eff1e6ecdad80b2192caee7ebc7fea8a",
+    "yyjson.o": "8445c05b65963e5af81cd7b748bebf8b4d850e1ee454b8a992ede966aab38836"
+  },
+  "order": [
+    1,
+    2,
+    1,
+    2,
+    2,
+    1,
+    2,
+    1,
+    1,
+    2,
+    2,
+    1,
+    1,
+    2,
+    1,
+    2,
+    2,
+    1
+  ],
+  "paired_cost": {
+    "32704": {
+      "calibration_stream2_peak_gib": 10.356737688183784,
+      "clean_peak_gib": 10.941895492374897,
+      "clean_s": 46.975356,
+      "conversion_ns": 145877002,
+      "ffn_ns": 11181083701,
+      "historical_target_reachable": {
+        "30": false,
+        "60": false
+      },
+      "history_ns": 8659643086,
+      "live_bf16_dense_pair_max_bytes": 133951488,
+      "max_mlx_growth_bytes": 455040508,
+      "min_paired_saving_pct": 6.958525763710129,
+      "observed_headroom_bytes": 1136131064,
+      "pairs": 312,
+      "perfect_overlap": {
+        "exclusive_wait_s": 39.05727088681727,
+        "exclusive_wait_saved_pct": 16.85582779443487,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 39.097237325412095,
+        "shared_tops": null,
+        "union_wait_saved_pct": 17.251634803123867
+      },
+      "profile_s": 44.964903208,
+      "rate_sensitivity": [
+        {
+          "exclusive_wait_s": 47.17103401310256,
+          "exclusive_wait_saved_pct": -0.41655461451439985,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": -0.9662020056969306,
+          "shared_tops": 28.350865512778658,
+          "union_wait_saved_pct": -0.4263361119251042
+        },
+        {
+          "exclusive_wait_s": 46.04698581350576,
+          "exclusive_wait_saved_pct": 1.9762919657154572,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": 4.584026186681447,
+          "shared_tops": 30,
+          "union_wait_saved_pct": 2.0226990731435595
+        },
+        {
+          "exclusive_wait_s": 44.71483282887972,
+          "exclusive_wait_saved_pct": 4.812146971531788,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": 11.161816226721204,
+          "shared_tops": 32.22150018081081,
+          "union_wait_saved_pct": 4.925145367184754
+        },
+        {
+          "exclusive_wait_s": 44.874068776529526,
+          "exclusive_wait_saved_pct": 4.473169343241323,
+          "extra_us_per_pair": 500,
+          "paired_saved_pct": 10.375554706794352,
+          "shared_tops": 32.22150018081081,
+          "union_wait_saved_pct": 4.578207897188358
+        }
+      ],
+      "required_pair_tops": 30.765626167207444,
+      "reserved_live_state_bytes": 113025024,
+      "selected_exclusive_ns": 19385517828,
+      "selected_union_ns": 19840726787,
+      "serial_pair_useful_tops": 28.624792143995567,
+      "window_ns": 44964875083,
+      "work_ops": 567936680263680
+    },
+    "8192": {
+      "calibration_stream2_peak_gib": 9.147401444613934,
+      "clean_peak_gib": 9.529450602829456,
+      "clean_s": 8.395052792,
+      "conversion_ns": 42674291,
+      "ffn_ns": 2887901916,
+      "historical_target_reachable": {
+        "30": false,
+        "60": false
+      },
+      "history_ns": 754724955,
+      "live_bf16_dense_pair_max_bytes": 33550336,
+      "max_mlx_growth_bytes": 1213119900,
+      "min_paired_saving_pct": 7.238290900046825,
+      "observed_headroom_bytes": 2652732216,
+      "pairs": 78,
+      "perfect_overlap": {
+        "exclusive_wait_s": 7.674140091860632,
+        "exclusive_wait_saved_pct": 8.587351598626702,
+        "extra_us_per_pair": 0,
+        "paired_saved_pct": 20.719249643947403,
+        "shared_tops": null,
+        "union_wait_saved_pct": 8.67187528275352
+      },
+      "profile_s": 8.6466505,
+      "rate_sensitivity": [
+        {
+          "exclusive_wait_s": 8.369074207410213,
+          "exclusive_wait_saved_pct": 0.30945111643065326,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": 0.7466324000231093,
+          "shared_tops": 28.260087789892083,
+          "union_wait_saved_pct": 0.31249698547624566
+        },
+        {
+          "exclusive_wait_s": 8.168783875897239,
+          "exclusive_wait_saved_pct": 2.6952649579330985,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": 6.503037272740745,
+          "shared_tops": 30,
+          "union_wait_saved_pct": 2.721793943188442
+        },
+        {
+          "exclusive_wait_s": 7.944495507055666,
+          "exclusive_wait_saved_pct": 5.366938077788961,
+          "extra_us_per_pair": 0,
+          "paired_saved_pct": 12.949153016524878,
+          "shared_tops": 32.22150018081081,
+          "union_wait_saved_pct": 5.419763838281612
+        },
+        {
+          "exclusive_wait_s": 7.981748277245881,
+          "exclusive_wait_saved_pct": 4.923191372280274,
+          "extra_us_per_pair": 500,
+          "paired_saved_pct": 11.878497103055118,
+          "shared_tops": 32.22150018081081,
+          "union_wait_saved_pct": 4.9716494175422214
+        }
+      ],
+      "required_pair_tops": 30.237787865631223,
+      "reserved_live_state_bytes": 113246208,
+      "selected_exclusive_ns": 3583706704,
+      "selected_union_ns": 3618980454,
+      "serial_pair_useful_tops": 28.049088818177776,
+      "window_ns": 8646637208,
+      "work_ops": 102172364636160
+    }
+  },
+  "power": "AC Power",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "scope": "Synthetic operands and real FFN weights. Does not include cache append or layer reorder.",
+  "stage": {
+    "controls": {
+      "32704": "m5attnl",
+      "8192": "m5extended"
+    },
+    "evidence": {
+      "Research/ProjectDeviceMatrix/evidence/mtx-02/verified.json": "7c1114b383d50e1d51ca842d023d53e9a2e6c822922ddbb3dd863488bb1b18c5",
+      "docs/prefill/project-cycle/evidence/square-01/verified.json": "38b658d5ac77b1d6906689d45b7d9e37f86a88d0c8ae0d5b5f54955feb0fdd1b",
+      "docs/prefill/project-cycle/evidence/tail-32704/records/dictionary-gpu-32704.metal.json": "bf67af6f0b51126d654165b5af3e5135bde618fa340bb93788d71370941fadd0",
+      "docs/prefill/project-cycle/evidence/tail-32704/verified.json": "5e629ce1654be93910fb3d83c765219b0c37794183d2f038941eaa6eb0e2da22",
+      "docs/prefill/project-cycle/evidence/tail-8192/records/dictionary-gpu-8192.metal.json": "cbe71362e78b5027d2900c8fb8f16ce2ac741eb7fce25b5cbacbfb11f78bbfcf",
+      "docs/prefill/project-cycle/evidence/tail-8192/verified.json": "94a1f7d35768ddee08c83377cba90f766b0349f494111dc455ad75db50e9e1bd",
+      "docs/prefill/stream/streamprobe/verified.json": "37a5b7921b60216aa1482ca59cbef1728c7166bea650896532bd1b186a0cedbb"
+    },
+    "frozen": {
+      "Bench.swift": "a626e6d190455ab1dc087302be932bef9c018292b29c8d81f49c8f10843be321",
+      "DeviceMatrix.swift": "a42b374c9c2784d95f8715ce710e0fcb2ca5e8265d96d0091387b055d207e661",
+      "device.metal": "0b7951ca1675bb41bc767d380bcdc448c3eb1b00e0d76256d944e96970437f89",
+      "evidence/mtx-02/records/samples.jsonl": "30e04af176712977ab7e7341ccd07682cf813927f34c9ac9fc21835e7b11ca9c",
+      "probe.py": "8d3bb437b03b56b943034ffeefc602645aedf76e47449dc7bc95c90500cc0176"
+    },
+    "geometry": {
+      "scripts/first_read/M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf"
+    },
+    "inputs": {
+      "Research/ProjectAdjacent/sources.py": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b",
+      "Research/ProjectBlockBudget/report.json": "9ceb6b9f157db1d019760cbd2321d499742683f890d350b6e9bbf4ad16404964",
+      "docs/prefill/metal-core/kernels/matrix.jsonl": "e38fbe456b539c5dc10227cdd7c8058b896aff958b7d749ff84c7ae1e0819c50",
+      "scripts/first_read/M5UnifiedPairBench.swift": "130b7c02f91d27cc46d4684faba7320585711dc743c57a805ec7c4d587e8643d"
+    },
+    "local": {
+      "Pair.swift": "9ac0a2c60f075556b9e7156fa29ef6af11de632f73ee58de890cd6686ae5c7d1",
+      "budget.json": "6dc623b0b8af3483df98c097fca5488405b0c74b1b2a9a95556e4f434bdb3dda",
+      "budget.py": "7d07eb03a0c7eaf61c9b046b4b025412be7a46a61e121eae2fdcde63259c7c63",
+      "probe.py": "3d2541d7ea3a638d286ef76ccbc0fe9aedcf1d4b26d297315d3272101cfc1a9e"
+    },
+    "sdk": {
+      "MPPTensorOpsMatMul2d.h": "2f572492dbdd7328799522fb4dd00094f8d6c59537ed4b7a5734b6725303f1b0",
+      "__impl/MPPTensorOpsMatMul2dImpl.h": "7b344600caeca7391f15b113654d77faf99832f445ac23cb764f28d92910bdbb",
+      "metal_cooperative_tensor": "6741f8a5e601cd6d2d1ab9e9f25937f924765f9ffdcdbac54d964601e83e46a6",
+      "metal_tensor": "f0e1bc0520109700013181f507da9355049c3068ec782f74c235ab508857e3c8"
+    },
+    "staged": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+      "M5Packed.swift": "2e55b64c0f896d4508e151156c7d6341d876995b0e3d1bfdcccb9839b12e6f5f",
+      "M5PackedSource.swift": "af309b2600f33522a3c5b86a11dd6c46f2f1b622192dad2221e9f1fb0d6b8a9b",
+      "M5UnifiedFusion.swift": "6b6a2b71847372e1de26ead9663ea51384586cc916ec928307e0a5d46de56b5b",
+      "M5UnifiedFusionSource.swift": "8f8e2ef7837d9520a2540598f55def929783859cdfe077a687c4c1ea9dfc5c29",
+      "M5UnifiedPair.swift": "ab1da695761c200df518a209a77cb827380d7ce0104c44953dce062310d04a6e",
+      "Pair.swift": "7c54f8fbb7df5b52db641fb2799e47be79b8ac5e31df6db8375127a6070d453b",
+      "build.sh": "e3883409fd92774421a33a0dddbe95de727fbe7f1656479a9e1ab6440ca1e02f"
+    }
+  },
+  "study": "one GPU stream vs two at a single dependency cut",
+  "swapouts": 0,
+  "timeout_s": 360,
+  "warmup_pairs": 1
+}

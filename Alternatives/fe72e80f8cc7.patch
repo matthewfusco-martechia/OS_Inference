@@ -1,0 +1,26 @@
+diff --git a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+index 655d503e52ec4bdedeb71d5ae51493a2539a1596..5af4967f0764fc0fa1af34b8706133cb628c93e9 100644
+--- a/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
++++ b/Apps/BaselineBench/Sources/OscillaSessionKit/ProjectReader.swift
+@@ -600,6 +600,8 @@ package final class ProjectReader {
+         #if OS_PROJECT_RECLAIM
+         let reclaim: ReclaimTrace?
+         if matched > 0 && matched < spec.authorized {
++            // Diagnostic only. Both modes drain the GPU before the first pool sample.
++            MLX.Stream.gpu.synchronize()
+             reclaim = try ReclaimTrace()
+         } else {
+             reclaim = nil
+@@ -624,7 +626,11 @@ package final class ProjectReader {
+                     }
+                 }
+                 #if OS_PROJECT_RECLAIM
+-                let sample = reclaim != nil && range.lowerBound == matched ? ReclaimTrace.sample() : nil
++                let observe = reclaim != nil && range.lowerBound == matched
++                // An evaluated tail can still have deferred buffer releases. Hold
++                // the same completion boundary before measuring either mode.
++                if observe { MLX.Stream.gpu.synchronize() }
++                let sample = observe ? ReclaimTrace.sample() : nil
+                 #endif
+                 Memory.clearCache()
+                 #if OS_PROJECT_RECLAIM

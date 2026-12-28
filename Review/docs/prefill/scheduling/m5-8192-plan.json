@@ -1,0 +1,46 @@
+{
+  "builds": {
+    "8192": {
+      "audit-current": {
+        "binary": "cac75b5687db8802829927c7c7e76be07939b073d99ecae4277805b7e7acbf01",
+        "build": "m5extendeddiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "audit-matrix": {
+        "binary": "07aef54a9816168374f7919f69f7b5dfc81ae9c0e1444dbb1b81dba9e43a9a38",
+        "build": "m5schedmsdiag",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "current": {
+        "binary": "e5b7fe3ac30946abd6b78c2826e7533262f7d9c694cec8ea3ae860b21bd68598",
+        "build": "m5extended",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      },
+      "matrix": {
+        "binary": "e2105aaef0c9e61c5af3c9356c90d7d13d08e54c9ec52bef2b81adc8e75d134f",
+        "build": "m5schedms",
+        "headers": {},
+        "settings": {
+          "OS_M5_EXTENDED": "naxlocal64,naxlocal64,naxlocal64,nax64,naxlocal64,naxlocal64,naxlocal64"
+        }
+      }
+    }
+  },
+  "schedule": [
+    "audit-current-8192",
+    "audit-matrix-8192",
+    "dictionary-current-8192",
+    "dictionary-matrix-8192",
+    "logbook-matrix-8192",
+    "logbook-current-8192"
+  ]
+}

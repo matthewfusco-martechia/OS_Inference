@@ -1,0 +1,88 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+// Use the same TASK_VM_INFO fields as the two stock CLI counters. Report
+// current resident bytes separately from the lifetime footprint high-water mark.
+private struct ProcessMemorySnapshot {
+    let physFootprintPeak: Int
+    let residentSize: Int
+
+    static func take() throws -> Self {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS, info.ledger_phys_footprint_peak > 0, info.resident_size > 0 else {
+            throw EngineError("Missing memory counters")
+        }
+        return Self(physFootprintPeak: Int(info.ledger_phys_footprint_peak), residentSize: Int(info.resident_size))
+    }
+}
+
+private func sha256(_ data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+}
+
+@main
+private struct Command {
+    static let groupSize = @GROUP@
+    static let prompts: [String: Int] = [
+@PROMPTS@
+    ]
+    static let metadata: [String: String] = [
+@METADATA@
+    ]
+
+    static func main() async {
+        do { try await run() }
+        catch {
+            FileHandle.standardError.write(Data("Synthetic KV probe failed: \(error)\n".utf8))
+            exit(1)
+        }
+    }
+
+    static func run() async throws {
+        let args = CommandLine.arguments
+        let env = ProcessInfo.processInfo.environment
+        guard env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
+              env["HF_HUB_OFFLINE"] == "1", env["TRANSFORMERS_OFFLINE"] == "1",
+              args.count == 7, args[1] == "probe",
+              Array(args.dropFirst(3)) == ["--kv-bits", "4", "--max-tokens", "64"],
+              let folder = env["OSCILLA_MODEL_DIR"], !folder.isEmpty else {
+            throw EngineError("Expected a queued offline synthetic probe with fixed 4-bit KV and 64 predictions")
+        }
+        let input = URL(fileURLWithPath: args[2])
+        let attrs = try input.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard attrs.isRegularFile == true, let bytes = attrs.fileSize, bytes > 0, bytes <= 1 << 20 else {
+            throw EngineError("Expected one synthetic fixture")
+        }
+        let data = try Data(contentsOf: input)
+        guard let length = prompts[sha256(data)] else { throw EngineError("Unregistered prompt bytes") }
+        let ids = try JSONDecoder().decode([UInt32].self, from: data)
+        guard ids.count == length, ids.allSatisfy({ $0 < 151936 }) else { throw EngineError("Invalid IDs") }
+
+        // The enclosing runner verifies all ten files, including the two
+        // weight shards, before and after each isolated process.
+        let directory = URL(fileURLWithPath: folder, isDirectory: true)
+        for (name, pin) in metadata {
+            let local = try Data(contentsOf: directory.appendingPathComponent(name))
+            guard sha256(local) == pin else { throw EngineError("Unexpected Qwen3-14B profile") }
+        }
+        let kvBits = 4, limit = 64, densePrefill = false, splitPrefill = PromptSplit.off
+        let session = try await Oscilla(directory: directory, kvBits: kvBits,
+                                        densePrefill: densePrefill, splitPrefill: splitPrefill)
+@TURN@
+        let output = try runTurn { ids }
+        let capacity = (length + limit + 1024 + 511) / 512 * 512
+        let rowBytes = 40 * 8 * 2 * (64 + 4 * (128 / groupSize))
+        guard session.kvAllocatedBytes == capacity * rowBytes, session.overlappedAttentionCount == 0,
+              session.splitProjectionCount == 0 else { throw EngineError("Unexpected KV layout or route") }
+        var json = try JSONSerialization.data(withJSONObject: output, options: [.sortedKeys])
+        json.append(10)
+        try FileHandle.standardOutput.write(contentsOf: json)
+    }
+}

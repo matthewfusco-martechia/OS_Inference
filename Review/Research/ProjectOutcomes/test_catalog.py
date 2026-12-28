@@ -1,0 +1,148 @@
+"""Model-free import and corruption checks with the sealed matrix records."""
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+M = runpy.run_path(str(Path(__file__).resolve().with_name("catalog.py")))
+VERIFY,CHECK,ADD = (M[k] for k in ("verify","all_studies","add"))
+SRC = M["SRC"]/"ProjectDeviceMatrix/evidence/mtx-02"
+META = dict(kind="device",pin="cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9",
+            evidence="3230d90ba25cf77ab590958071a66903a3be5f4e4fc6349b50de8d7c69e9fcb6",stopped=False)
+
+
+class Book(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bank = self.root/"evidence"
+        self.d = self.bank/"first"
+        self.fake = self.root/"does-not-exist"
+        self.pin = ADD(self.bank,"first",META,SRC,self.fake)
+
+    def test_stopped_only(self):
+        control=dict(META,kind="prefix-rejection")
+        with self.assertRaisesRegex(ValueError,"rejected control"):
+            M["validate_meta"](control)
+        M["validate_meta"](dict(control,stopped=True))
+        with self.assertRaisesRegex(ValueError,"invalid premature"):
+            M["validate_meta"](dict(META,kind="merge",stopped=True))
+
+    def test_full(self):
+        out = CHECK(self.bank,self.fake)
+        digest = M["receipt"](out)
+        (self.root/"catalog.json").write_bytes(out)
+        self.assertEqual(CHECK(self.bank,self.fake,digest),out)
+        self.assertEqual(VERIFY(self.d,self.pin,self.fake)["measurements"],3)
+        with self.assertRaises(ValueError):
+            ADD(self.bank,"first",META,SRC,self.fake)
+        for var in (dict(META,kind="shell"),dict(META,stopped=True),dict(META,extra=0)):
+            with self.assertRaises(ValueError):
+                ADD(self.bank,"second",var,SRC,self.fake)
+        with self.assertRaises(ValueError):
+            ADD(self.bank,"../other",META,SRC,self.fake)
+        with self.assertRaises(ValueError):
+            CHECK(self.bank,self.fake,"1"*64)
+        (self.bank/"extra").mkdir()
+        with self.assertRaises(ValueError):
+            CHECK(self.bank,self.fake,digest)
+
+    def test_single_warm_parent(self):
+        find=M["screen_for_warm"]
+        def record(label,n,profile):
+            directory=self.bank/label
+            (directory/"data").mkdir(parents=True)
+            raw=M["encode"](dict(n=n,profile=profile))
+            (directory/"data"/"plan.json").write_bytes(raw)
+            study=dict(META,kind="warm",pin=M["receipt"](raw))
+            (directory/"index.json").write_bytes(M["encode"](dict(study=study)))
+        record("trial",8192,"prompt")
+        record("long",32704,"screen")
+        with self.assertRaises(ValueError):
+            find(self.bank,8192)
+        record("short",8192,"screen")
+        self.assertEqual(find(self.bank,8192)[0],self.bank/"short/data")
+        record("again",8192,"screen")
+        with self.assertRaises(ValueError):
+            find(self.bank,8192)
+        (self.bank/"short/data/plan.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            find(self.bank,32704)
+
+    def test_receipts(self):
+        for name in ("summary.json","index.json","verified.json"):
+            f = self.d/name
+            data = f.read_bytes()
+            f.write_bytes(data+b"\n")
+            with self.assertRaises(ValueError):
+                VERIFY(self.d,self.pin,self.fake)
+            f.write_bytes(data)
+        with self.assertRaises(ValueError):
+            VERIFY(self.d,"0"*64,self.fake)
+
+    def test_linkage(self):
+        parent = dict(plan=META["pin"],evidence=META["evidence"])
+        pk,sk = META["pin"],META["evidence"]
+        # Use the flat plan layout of a quality replay without staging a model.
+        def fake_quality(path):
+            (path/"data/plan.json").write_bytes((path/"data/records/plan.json").read_bytes())
+            (path/"index.json").write_bytes(M["encode"](dict(study=dict(META,kind="selective"))))
+        fake_quality(self.d)
+        self.assertEqual(M["prior"](self.bank,pk,sk,("selective",)),[str(self.d/"data"),pk,sk])
+        self.assertEqual(M["parents"](self.bank,"repeat",dict(first_pin=pk,first_evidence=sk)),
+                         ["--first",str(self.d/"data"),"--first-pin",pk,"--first-evidence",sk])
+        for kind in ("schema","active-kv","fast-k32","native-width"):
+            self.assertEqual(M["parents"](self.bank,kind,dict(screen=parent)),
+                             ["--screen",str(self.d/"data"),pk,sk])
+            with self.assertRaises(ValueError):
+                M["parents"](self.bank,kind,dict(screen=dict(parent,plan="f"*64)))
+        (self.d/"index.json").write_bytes(M["encode"](dict(study=dict(META,kind="selective",stopped=True))))
+        for kind in ("schema","active-kv"):
+            self.assertEqual(M["parents"](self.bank,kind,dict(screen=parent)),
+                             ["--screen",str(self.d/"data"),pk,sk])
+        for kind in ("fast-k32","native-width"):
+            with self.assertRaises(ValueError):
+                M["parents"](self.bank,kind,dict(screen=parent))
+        fake_quality(self.d)
+        for pin,stamp,kinds in ((pk,"8"*64,("selective",)),("../bad",sk,("selective",)),(pk,sk,("panel",))):
+            with self.assertRaises(ValueError):
+                M["prior"](self.bank,pin,stamp,kinds)
+        for typ,plan in (
+            ("panel",dict(phase="confirmation",qualification={})),
+            ("panel",dict(phase="diagnostic",qualification=dict(seen=parent))),
+            ("panel",dict(phase="trial",qualification={})),
+            ("repeat",dict(first_pin=pk,first_evidence="8"*64))):
+            with self.assertRaises(ValueError):
+                M["parents"](self.bank,typ,plan)
+        self.assertEqual(M["parents"](self.bank,"panel",dict(phase="diagnostic",qualification={})),[])
+        ADD(self.bank,"again",META,SRC,self.fake)
+        fake_quality(self.bank/"again")
+        with self.assertRaises(ValueError):
+            M["prior"](self.bank,pk,sk,("selective",))
+
+    def test_paths(self):
+        for bad in (b"{}",b"/Users/" + b"local-user",b"/private/log"):
+            f = self.d/"data"/"records"/"accidental.json"
+            f.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                VERIFY(self.d,self.pin,self.fake)
+            if bad!=b"{}":
+                with self.assertRaises(ValueError):
+                    M["read"](f)
+            f.unlink()
+        sample = self.d/"data"/"records"/"clock.json"
+        original = self.root/"original.json"
+        sample.rename(original)
+        sample.symlink_to(original)
+        with self.assertRaises(ValueError):
+            VERIFY(self.d,self.pin,self.fake)
+
+    def test_parser(self):
+        for bad in (b'{"x":1,"x":1}',b'{"s":NaN}',b'{"s":Infinity}',b'{}{}'):
+            with self.assertRaises(ValueError):
+                M["parse"](bad)
+
+
+if __name__=="__main__":
+    unittest.main()
