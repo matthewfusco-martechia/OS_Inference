@@ -21,6 +21,7 @@ if [[ $# == 1 ]]; then
   stage=()
   producer=()
   short_rows=()
+  controls=()
   affine=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -28,6 +29,7 @@ if [[ $# == 1 ]]; then
     swift=(--swift)
     stage=(--stage)
     producer=(--parent "$PB")
+    controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
     short_rows=(--native)
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
@@ -114,6 +116,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
   "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \

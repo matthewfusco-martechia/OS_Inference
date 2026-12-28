@@ -29,3 +29,9 @@ The [single-prompt follow-up](../Review/Research/ProjectDictionaryAudit/README.m
 On [one 32K dictionary](../Review/docs/prefill/project-cycle2/evidence/dictionary-01/verified.json), both readers returned all eight fields, matched 64 predictions and agreed on all active cache bytes after the read and after generation. The two traces had 148 successful samples and no missed polls. This completes a separate correctness check. The interrupted study remains excluded and provides no speed comparison.
 
 The [next diagnostic](../Review/Research/ProjectListOrder/README.md) uses a previously seen logbook. Two name swaps isolate whether the missing field follows its position in the question. Those edits carry no credit on the unseen panel.
+
+## Key precision across independent launches
+
+Two fresh launches per length matched all [256 archived K32 predictions](../Review/docs/prefill/project-cycle2/evidence/audit-k32-01/verified.json). The active rows of all 240 cache planes matched at both checkpoints, after reading and after generation. Of the forced predictions, 112 ran through the first stop and 144 followed it. Peak sampled residency was 10.84 GiB. Both 32K processes had a missed poll at exit. This supports repeatability inside one format. It cannot establish cross-format history reuse or recover a wrong answer.
+
+The [8K control](../Review/Research/ProjectControl8K/README.md) requires independent cache audits before timing each combination of projection route and key width. The first 8K comparison still counts as a regression. Setup and time to the first prediction are separate clocks.
