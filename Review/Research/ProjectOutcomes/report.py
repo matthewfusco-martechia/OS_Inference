@@ -360,6 +360,30 @@ def resident_cost(times):
             f'{times["targets"]["60"]["target_s"]:.2f} s goal. These are scenarios based on prior traces.</p></details>')
 
 
+def arithmetic_cost(times):
+    study=checked(HERE.parent/"ProjectArithmeticRates/report.json",
+                  "5ed046ab119e0e156fa9cb7f508f1a8eaa93a96c5b47bad2a828762d2eb8f146")
+    rows=[]
+    for n in ("8192","32704"):
+        x=study["lengths"][n]
+        if any(abs(x["ac_means_s"][arm]-times[n][f"mean_{arm}_s"])>1e-8 for arm in ("original","current")):
+            raise ValueError("different AC controls for arithmetic estimate")
+        goal=x["targets"]["30"]
+        rows.append([LENGTH[int(n)],f'{goal["target_s"]:.3f} s',f'{x["single_fastest_s"]:.3f} s',
+                     f'{x["cumulative_s"]:.3f} s',f'{goal["excess_s"]*1000:,.2f} ms',
+                     f'{x["targets"]["60"]["excess_s"]:.3f} s'])
+    return ('<details><summary>Would the best measured matrix rates be enough?</summary>'+
+            table(["Length","30% goal","One rate","Four rates","Over 30% goal","Over 60% goal"],rows,
+                  "Estimated arithmetic time with every other cost set to zero. One rate uses the fastest "
+                  "median for every operation. Four rates use the best median measured for each class.")+
+            '<p>At 8K, a single rate would make the 30% goal look attainable by just '
+            f'{-1000*study["lengths"]["8192"]["targets"]["30"]["single_fastest_excess_s"]:.2f} ms. '
+            'Pricing each projection type and each attention product separately reverses that result. '
+            'The calculation assumes serial work and uses small repeated input panels from different runs. '
+            'It gives no end-to-end timing or hardware limit. The next backend must show its own rate on '
+            'each real operation, then preserve the answers and active history in the full reader.</p></details>')
+
+
 def fresh(bank):
     out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
            'the timer. The goal is 60% less time than the original route at each length.</p>']
@@ -402,6 +426,7 @@ def fresh(bank):
                    'separate active-history audits matched. The same incorrect answers still count '
                    'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
+        out.append(arithmetic_cost(s["timings"]))
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
