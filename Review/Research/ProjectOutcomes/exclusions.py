@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "c-screen-8192-01":("combined",35,"d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559"),
     "query-01":("query",9,"4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216"),
     "ac-01":("preflight",1,"c2d8bfeb3610d9c85a53d6c2717de9949c6b7130bcb803271a3edf19c0ee0025"),
     "mtx-01":("setup",0,"cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9"),
@@ -73,6 +74,9 @@ def copy_stops(work,target):
 def replay(folder,kind,n,pin,files,tokenizer):
     if kind in ("setup","preflight"):
         return {}
+    if kind=="combined":
+        review=runpy.run_path(str(HERE.parent/"ProjectCombinedStop/review.py"))["review"]
+        return review(folder,pin,tokenizer)
     if kind in ("repeat","query"):
         if kind=="query":
             cls=runpy.run_path(str(HERE.parent/"ProjectQueryRecovery/recovery.py"))["Study"]
