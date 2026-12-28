@@ -40,6 +40,10 @@ One [isolated BF16 attention merge](evidence/merge-01/verified.json) reduced the
 
 The [second isolated comparison](evidence/shuffle-01/verified.json) used a SIMD shuffle to reuse exponential results. It took 357.38 µs per warm batch versus 474.42 µs for its own standard control, reducing this operation by 24.67%. It won 484 of 504 pairs over 63 positions, saved 117.04 µs per batch, and matched all 232,243,200 checked BF16 words. This clears the 100 µs minimum for a separate decoder comparison. The two variants ran in separate experiments. Neither operation benchmark supplies an end-to-end result.
 
+**Hold the decoder change.** The [one-binary comparison](evidence/shuffle-run-01/verified.json) reproduced 1,346 IDs across 15 launches, including both fallback prompts. The 16K candidate won four of six timed pairs. Pair 3 was the first loss, adding 536 µs per generated ID. Average decode fell from 45.854 to 45.217 ms per ID. Mean savings were positive in each launch order, but the [decision rule](../../../Research/ProjectShuffleReview/README.md) required six wins.
+
+On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less in total and the last ID arrived 180.19 ms later. The merge runs only after the first ID. All 12 timed launches sampled 23–92% GPU use before launch. Those snapshots cannot identify the cause of the variation. Both long prompts reached their first stop on ID five. The forced continuation does not measure natural replies. No active cache comparison or new MLX run was performed. Keep the standard path.
+
 The [short attention test](../../../Research/ProjectShortLogits/README.md) asks whether a follow-up with 26 new queries can skip two empty SIMD groups. It preserves the compiled kernel, positions and active lanes. Only a saving of at least 5 ms and 10% across 40 dispatches with repeat wins and exact output could justify a separate conversation test. Fresh long documents use different dispatches.
 
 ## Performance
@@ -54,6 +58,8 @@ The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K*
 The [calculation](evidence/ac-02/summary.json) transfers the earlier measured stage shares to this AC comparison. It holds the rest of the work fixed. If only projections change, reaching 60% would need 2.56–2.62× at 8K and 6.44–7.28× at 32K. The 30% milestone requires about 1.15× and 1.19–1.20× respectively across both stages. The rates describe what a new approach must demonstrate. They are estimates.
 
 The [32K attention budget](../../../Research/ProjectAttentionBudget/README.md) separates the 585 calls on chunks with earlier history from the first chunk, conversion and cache writes. An earlier dictionary trace measured 26.62 useful trillion operations per second including softmax, compared with 30.51 across the seven projections. Reaching 30% by changing those attention calls alone would require 47.73–49.68. Eliminating their entire measured cost would still leave 29.07–29.41 seconds, above the 21.70-second target. These estimates depend on how overlapping commands are attributed. Reordering partial sums can change the rounded answer. Keep the existing ordered reductions.
+
+The [row-maximum study](../../../Research/ProjectMaxima/README.md) found a signed-zero case where regrouping the attention maxima can change bits. Guarding the operation preserves the arithmetic on finite normal maxima. Under an optimistic model the maximum calculation would have to consume at least 20.34% of resident attention time to reach the 10% operator threshold. The existing trace does not isolate that cost. Leave this change off the device queue.
 
 The [8K packed path](evidence/p-packed-8192-01/verified.json) saved 2.54% in six pairs and lost 2.56% when it ran first. It won four of six, short of the consistency requirement. These are comparisons within the project reader. They cannot be added to earlier first-read gains.
 

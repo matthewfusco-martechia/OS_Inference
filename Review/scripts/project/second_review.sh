@@ -31,6 +31,7 @@ if [[ $# == 1 ]]; then
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
+    "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
@@ -54,6 +55,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
+  "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py
+  "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py

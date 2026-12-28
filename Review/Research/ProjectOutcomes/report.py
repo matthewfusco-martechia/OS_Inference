@@ -1281,6 +1281,11 @@ def decoder_screen(name,r):
                     str(v["prelaunch_gpu_above_15"]),str(v["missing_prelaunch_gpu"])])
     splits=r["by_first"]
     omission=r["omit_one_mean_saved_us"]
+    first_wins=sum(p["first_id_delta_ms"]<0 for p in r["pairs"])
+    last_wins=sum(p["last_id_delta_ms"]<0 for p in r["pairs"])
+    decode_ms=r["mean_last_id_delta_ms"]-r["mean_first_id_delta_ms"]
+    if abs(decode_ms + 63*r["mean_saved_us"]/1000)>1e-6:
+        raise ValueError("Decode and callback clocks disagree")
     return (f'<h3>16K generation with the new merge · {status}</h3>'+
             table(["Kernel","Mean time per ID","Peak footprint","GPU above 15%","GPU unknown"],rows,
                   "One executable, six matched pairs in alternating order on one repeated prompt. "
@@ -1292,6 +1297,11 @@ def decoder_screen(name,r):
             f'Omitting one pair at a time gave {min(omission):+.2f} to {max(omission):+.2f} µs. '
             f'The minimum for both mean and median was {float(r["historical"]["floor_gap_us_per_id"]):.2f} µs, '
             'the size of the earlier shortfall against MLX. The original failures stand.</p>'
+            f'<p>Relative to the original, the first ID changed by {r["mean_first_id_delta_ms"]:+.2f} ms '
+            f'({first_wins} of six sooner), the next 63 by {decode_ms:+.2f} ms combined, and the final ID '
+            f'by {r["mean_last_id_delta_ms"]:+.2f} ms overall ({last_wins} of six sooner). '
+            'The merge runs after the first ID. Differences before it indicate variation elsewhere. '
+            'The GPU snapshots cannot identify the cause.</p>'
             f'<p>All {r["matched_ids"]:,} IDs matched, including the coding and 32K fallback checks. '
             f'The engine recorded {r["dispatches"]:,} shuffle dispatches. In the 16K test, 59 of 63 '
             'decode intervals follow the first stop. This measures forced generation on one input. '
