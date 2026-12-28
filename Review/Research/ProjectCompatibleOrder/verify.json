@@ -1,0 +1,75 @@
+{
+  "corpus": "763029da51d7971e701fbdffd7cd2b78a6c91be1ee2506832f394eeeea858019",
+  "engine": {
+    "ProjectBudget.cpp": "42c726c7640864665ac12709060c558f2cab381c5113d9056406f6ba34ec6012",
+    "include/OscillaProjectBudget.h": "d3eee5bdb9e63656338ff5826c29b918a18f376df59bd9508d074ccc09370b98"
+  },
+  "layouts": [
+    {
+      "base": 8192,
+      "layout": "ticket",
+      "max_new_retry_ids_per_order": 0,
+      "orders_with_new_retry": 0,
+      "recorded_blocked_retry_ids": [],
+      "recorded_fifo_retry_ids": [],
+      "recorded_new_retry_ids": []
+    },
+    {
+      "base": 8192,
+      "layout": "with_notes",
+      "max_new_retry_ids_per_order": 0,
+      "orders_with_new_retry": 0,
+      "recorded_blocked_retry_ids": [],
+      "recorded_fifo_retry_ids": [],
+      "recorded_new_retry_ids": []
+    },
+    {
+      "base": 32704,
+      "layout": "ticket",
+      "max_new_retry_ids_per_order": 3,
+      "orders_with_new_retry": 29,
+      "recorded_blocked_retry_ids": [
+        9,
+        11,
+        14
+      ],
+      "recorded_fifo_retry_ids": [
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "recorded_new_retry_ids": [
+        14
+      ]
+    },
+    {
+      "base": 32704,
+      "layout": "with_notes",
+      "max_new_retry_ids_per_order": 2,
+      "orders_with_new_retry": 12,
+      "recorded_blocked_retry_ids": [
+        9,
+        11,
+        13
+      ],
+      "recorded_fifo_retry_ids": [
+        5,
+        7,
+        9,
+        11,
+        13
+      ],
+      "recorded_new_retry_ids": []
+    }
+  ],
+  "matched_orders": 128,
+  "matched_pairs": 1024,
+  "native_rows_sha256": "51bc493a19f214020335336a0964f87b525b1440d74b25ab8acfd1539de41d8a",
+  "planner": "98ae83e9109087bd7f81a5022ea9cf0013abaef34c0949c3a418c79a246d893f",
+  "policy": "blocked",
+  "release_qualified": false,
+  "schema": 1
+}

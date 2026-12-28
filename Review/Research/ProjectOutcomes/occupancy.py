@@ -34,15 +34,21 @@ def summarize(kind,files,read):
         elif path=="trace.json" or re.fullmatch(r"[0-9]{2,3}\.json",path):
             r=read(path)
             record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
-        elif path.endswith(".trace.json"):
+        elif path.endswith(".trace.json") or (kind=="dictionary" and path.endswith(".capture.json")):
             r=read(path)
+            if kind=="dictionary":
+                # A failed clock check has no trustworthy elapsed time.
+                review=read(path.replace(".capture.json",".review.json")) if path.replace(".capture.json",".review.json") in files else {}
+                if review.get("outcome",{}).get("phase")!="observed":
+                    continue
+                r=r["trace"]
             # An attempted launch may have failed before the sampler returned.
             if "failed_phase" in r:
                 continue
             need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
     need(len(unattributed)<=1 and not (unattributed and windows),"mixed process clocks")
-    if kind in ("device","lookup","overlap","producers","merge","shuffle"):
+    if kind in ("device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows"):
         need(len(unattributed)==1,"missing block time")
     return dict(windows=windows,undated_ns=unattributed)
 
@@ -58,10 +64,11 @@ def combine(bank):
         category=("Standard decode probes" if kind in ("merge","shuffle") else
                   "Standard follow-up probes" if kind=="follow-up" else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
-                  "Matrix probes" if kind in ("device","lookup","overlap","producers") else
+                  "Short attention probes" if kind=="short-rows" else
+                  "Matrix probes" if kind in ("device","lookup","overlap","producers","word-decode") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
-                    "fast-k32","matched-history","native-width","positions","panel","query","intervention")
+                    "fast-k32","matched-history","dictionary","native-width","positions","panel","query","intervention")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

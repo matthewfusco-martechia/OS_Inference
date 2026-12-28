@@ -20,15 +20,22 @@ if [[ $# == 1 ]]; then
   swift=()
   stage=()
   producer=()
+  short_rows=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     swift=(--swift)
     stage=(--stage)
     producer=(--parent "$PB")
+    short_rows=(--native)
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
+    "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
+    "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
+    "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/check.py --verify ../project-combined ../project-warm-interactive ../project-reliable-interactive | cmp - Research/ProjectBackgroundRelease/results.json
+    "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/typecheck.py --combined ../project-combined --xcode "${XCODE:?Provide pinned Xcode products}" | cmp - Research/ProjectBackgroundRelease/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
+    "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
@@ -44,12 +51,22 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S "$f"
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectWordDecode/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectStableScreen/test_step.py
+  "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
+  "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/order.py | cmp - Research/ProjectCompatibleOrder/order.json
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
+  "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py
+  "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
+  "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
+  "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectExactCodes/proof.py | cmp - Research/ProjectExactCodes/report.json
   for f in Research/ProjectPathCheck/{test_packet,test_staged}.py "$L"/{test_contract,test_dynamic_contract,test_sender}.py Research/ProjectCombinedCheck/test_study.py;do
@@ -82,6 +99,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastAudit/replay_test.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B Research/ProjectFastK32Check/test_fast.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
+  "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
+  "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
     da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10 \
