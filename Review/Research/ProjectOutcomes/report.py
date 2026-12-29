@@ -84,6 +84,10 @@ def load(pin,base=ROOT):
             B["fresh_memory_check"](kind,full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("fresh memory summary changed")
+        if kind=="natural-state":
+            B["natural_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("natural state summary changed")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -962,6 +966,8 @@ def fresh(bank):
             out.append(paired_panels(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
+        if kind=="natural-state":
+            out.append(natural_state(name,r))
         if kind=="timed-state":
             out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
@@ -2312,6 +2318,35 @@ def control8k(name,r):
         out.append('<p>'+('Eligible for another 8K test.' if t["warrants_follow_up_8k_only"] else
                          'Hold the packed K32 route.')+' This diagnostic cannot qualify a fresh document.</p>')
     return "".join(out)+'<p>'+link(name)+'</p>'
+
+
+def natural_state(name,r):
+    B["natural_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for n in (8192,32704):
+        for arm,caption in (("original","Original"),("current","Optimized")):
+            group=r["groups"][f"{n}/{arm}"]
+            def average(key):
+                total=group["totals_ns"][key]
+                return "—" if total is None else f"{total/4e9:.3f}"
+            correct=group["correct_launch_ns"]
+            outcomes=group["outcomes"]
+            rows.append([LENGTH[n],caption,str(group["verified"])+" / 4",average("engine_ttft_ns"),
+                         average("prepared_to_visible_ns"),average("launch_to_visible_ns"),
+                         str(group["correct_stopped"]),str(outcomes["wrong_stop"]),
+                         str(outcomes["capped_wrong"]+outcomes["capped_exact"]),
+                         f"{sum(correct)/len(correct)/1e9:.3f}" if correct and group["verified"]==4 else "—"])
+    status=("All 16 observations verified." if r["complete"] else
+            "Stopped on request "+str(r["failure"]["index"]+1)+". Later requests deferred.")
+    return ('<h3>What happens when the reader stops on its own?</h3><p>'+status+
+            ' Two existing documents at each length, read in both orders. No history reused.</p>'+
+            table(["Length","Reader","Verified","First ID","Ready to text","Launch to text",
+                   "Correct stop","Wrong stop","Cap","Launch to correct"],rows,
+                  "Means in seconds for complete groups. Launch to correct includes only correct stopped "
+                  "answers. A dash means no such measurement.")+
+            '<p>These instrumented natural replies check prompt and active cache state. '
+            'The four inputs differ from the competitor tasks. Original fresh-read timings remain the '
+            'baseline for the 60% goal. '+link(name)+'</p>')
 
 
 def timed_state(name,r):
