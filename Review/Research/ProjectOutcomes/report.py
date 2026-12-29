@@ -16,6 +16,7 @@ LABEL = {"00":"Serial","10":"Share history","01":"Prioritize chat","11":"Both en
 LENGTH = {8192:"8K",32704:"32K"}
 PREFIX = runpy.run_path(str(HERE.parent/"ProjectPrefixSensitivity/sensitivity.py"))
 ACCOUNT = runpy.run_path(str(HERE/"occupancy.py"))
+PEAKS = runpy.run_path(str(HERE/"peak_pairs.py"))
 HANDOFF = {"live":"After generation","dynamic":"During generation"}
 
 
@@ -24,6 +25,30 @@ def checked(path,pin):
     if sha256(data).hexdigest()!=pin:
         raise ValueError("Changed measurement "+str(path))
     return json.loads(data)
+
+
+def panel_contrasts(diagnostic, record, checker):
+    """Attach only views backed by a complete, uniquely matched control."""
+    controls = {}
+    for key, (_, full) in diagnostic.items():
+        if not full["qualification"] and full["complete"] and not full["failures"]:
+            identity = full["plan_sha256"], full["evidence_sha256"]
+            controls.setdefault(identity, []).append(key)
+    for key, (summary, full) in diagnostic.items():
+        if any(f.get("quality_loss") is not True for f in full["failures"]):
+            summary["contrast_note"] = "A memory or privacy check failed. Comparisons withheld."
+            continue
+        paired = bool(full["qualification"])
+        ref = full["qualification"].get("diagnostic") if paired else None
+        if paired and not ref:
+            raise ValueError("Missing registered diagnostic control")
+        identity = (ref["plan"],ref["evidence"]) if paired else (full["plan_sha256"],full["evidence_sha256"])
+        matches = controls.get(identity, [])
+        if len(matches)!=1 or (not paired and matches[0]!=key):
+            summary["contrast_note"] = "No unique complete control. Comparisons withheld."
+            continue
+        summary["by_name"] = checker(record(matches[0]), record(key) if paired else None,
+                                     not full["complete"])
 
 
 def load(pin,base=ROOT):
@@ -72,10 +97,15 @@ def load(pin,base=ROOT):
             summary=dict(summary,pair_gaps_s=gaps)
         if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
             parts = []
+            markers = []
             for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
                 f=f"{i:02}.json"
                 item=checked(path/"data"/f,meta["files"][f])
                 parts.append((item["started_ns"],item["ended_ns"]))
+                if kind in PEAKS["ARMS"]:
+                    markers.append(item["marker"])
+            if kind in PEAKS["ARMS"]:
+                summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
                 raise ValueError("sender trial has an unpaired process")
             gaps=[(c-b)/1e9 for (a,b),(c,d) in zip(parts[::2],parts[1::2],strict=True)]
@@ -98,10 +128,7 @@ def load(pin,base=ROOT):
             p=base/"evidence"/key
             idx=checked(p/"index.json",catalog[key]["stamp"])
             return (p/"data",idx["study"]["pin"],idx["study"]["evidence"],p/"verified.json",idx["report_sha256"])
-        base_key,=[key for key,(_,full) in diagnostic.items() if full["qualification"]=={} and full["complete"]]
-        for key,(summary,full) in diagnostic.items():
-            pair=record(key) if key!=base_key else None
-            summary["by_name"]=checker(record(base_key),pair,not full["complete"])
+        panel_contrasts(diagnostic, record, checker)
     matched=[(name,s,r) for name,(kind,s,r) in bank.items()
              if kind=="matched-history" and r["complete"] and not r["failures"]]
     structured=[(name,r) for name,(kind,s,r) in bank.items()
@@ -831,7 +858,10 @@ def transition(bank):
                          "Four repeated late triggers per arm. A stops before token 64. "
                          "The sender then submits in the gap or while B runs.")+
                    f'<p>{passed}. {s["ordinary_on_time"]} of {s["ordinary"]} ordinary requests arrived in '
-                   'the intended stage. This comparison covers successful, authorized requests. '
+                   f'the intended stage. {s["correct_chats"]} of {s["processes"]} chats and '
+                   f'{s["all_correct"]} of {3*s["processes"]} total answers were correct. '
+                   f'{s["delivered_ids"]} IDs and {s["matched_active_states"]} active states matched. '
+                   'The screen covers four authorized late arrivals per arm. '
                    'Cancellation during the transition requires separate checks. '+link(name)+'</p>')
     return "".join(out)
 
@@ -860,6 +890,26 @@ def warm_breakdown(r):
             'A correct chat can coincide with an incorrect agent answer.</p></details>')
 
 
+def peak_table(s):
+    if "peak_pairs" not in s:
+        return ""
+    rows=[]
+    for p in s["peak_pairs"]:
+        deltas=(*p["resident"], *p["footprint"], p["sampled"], p["mlx"])
+        rows.append([f'{p["control"]:02} → {p["candidate"]:02}',
+                     "Idle" if p["mode"]=="alone" else "Busy",
+                     *(f'{d/2**20:+.3f}' for d in deltas)])
+    return ('<details><summary>Did the processes start at the same memory peak?</summary>'+
+            table(["Control → test","Load","RSS before","RSS after","RSS growth",
+                   "Footprint before","Footprint after","Footprint growth","Sampled","MLX"],rows,
+                  "Candidate minus control in MiB. Process numbers identify the original records. "
+                  "Before and after are lifetime peaks at warm reset and after the request. "
+                  "Growth compares the increases in those peaks. Sampled and MLX are differences "
+                  "in absolute maxima. Neither a retained allocation nor its cause can be inferred "
+                  "from these differences. The qualification rules still use absolute peaks.")+
+            '</details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -881,7 +931,7 @@ def warmed(bank):
                        f'whole and {s["partial_step_receipts"]}/4 partial commands. '
                        f'The interrupted command met the timing rule on {len(s["winning_ordinals"])} of four pairs. '
                        f'{s["all_correct"]} of 32 answers were correct. The schedule tests two fixed offsets. '
-                       'It cannot establish a 95th percentile. '+link(name)+'</p></details>')
+                       'It cannot establish a 95th percentile. '+link(name)+'</p>'+peak_table(s)+'</details>')
         if kind=="veto":
             rows=[]
             for key,label in (("old","After token"),("recheck","Also before submission")):
@@ -898,7 +948,7 @@ def warmed(bank):
                        f'<p>The additional check saved {s["mean_scheduled_saved_ms"]:+.2f} ms on average '
                        f'from the signal. It won {len(s["winning_ordinals"])} of four paired arrivals with a '
                        f'verified interruption window. {len(s["memory_regressions"])} memory checks regressed. '
-                       f'{link(name)}</p></details>')
+                       f'{link(name)}</p>'+peak_table(s)+'</details>')
             continue
         if kind=="service":
             rows=[]
@@ -915,7 +965,8 @@ def warmed(bank):
                              "These means do not estimate a 95th percentile.")+
                        f'<p>The difference in service time between busy and idle changed by '
                        f'{-s["mean_service_excess_saved_ms"]:+.2f} ms. '
-                       f'{len(s["memory_regressions"])} memory checks regressed. {link(name)}</p></details>')
+                       f'{len(s["memory_regressions"])} memory checks regressed. {link(name)}</p>'+
+                       peak_table(s)+'</details>')
             continue
         if kind not in ("warm","boundaries"):
             continue
@@ -1156,7 +1207,8 @@ def recovery(name,kind,r):
         rows = [[escape(k),str(v["correct"])+' / '+str(v["fields"]),str(v["exact"])+' / '+str(v["prompts"])]
                 for k,v in r["totals"].items()]
         diagnostic=r["phase"]=="diagnostic"
-        status=("Stopped at a failed check. " if r["failures"] else "")
+        status=("Stopped at a failed check. " if r["failures"] else
+                "Incomplete. " if not r["complete"] else "")
         if len(rows)>1:
             status+=f'{len(r["pairs"])} matched questions. '
         return (('<h3>Name and position</h3>' if diagnostic else '<h3>Reserved confirmation</h3>')+
@@ -1311,7 +1363,8 @@ def by_name(detail):
     return table(["Reader","Elm early","Elm late","Ash early","Ash late"],rows,
                  "Same four texts per reader, one answer per request. In a paired study only questions "
                  "with both outcomes appear here. Changing the name also changes the question. "
-                 "Moving the record changes its neighbors and distance to the end.")
+                 "Moving the record preserves 512 IDs on each side and changes more distant "
+                 "context and the distance to the question.")
 
 
 def history_changes(check):
@@ -1482,6 +1535,8 @@ def quality(bank):
             out.append(recovery(name,kind,r))
             if kind=="panel" and "by_name" in s:
                 out.append(by_name(s["by_name"]))
+            if kind=="panel" and "contrast_note" in s:
+                out.append('<p>'+escape(s["contrast_note"])+'</p>')
     return section("quality","04  /  Retrieval","Do the answers remain correct?","".join(out))
 
 

@@ -77,3 +77,9 @@ The [8K single-use handoff](../Review/docs/prefill/project-cycle2/evidence/t-edg
 The [complete 8K screen](../Review/docs/prefill/project-cycle2/evidence/v-screen-8192-02/verified.json) won the four loaded pairs at callbacks 8 and 16. Mean scheduled wait fell from 212.69 to 177.30 ms. The mean last output took 14.293 s versus 14.253 s. All 32 turns were correct and all 560 IDs and 32 active states matched.
 
 Keep the change disabled. Loaded sampled memory rose by 7.36 MiB. Lifetime RSS and footprint also rose by about 8 MiB. The [preregistered rule](../Review/Research/ProjectPathCheck/VETO.md) allows no increase on any maximum. The first interrupted attempt is excluded. Four loaded pairs cannot establish p95.
+
+## Single-use 32K chat transfer
+
+The [revised screen](../Review/docs/prefill/project-cycle2/evidence/t-edge-32704-02/verified.json) passed its timing gate. All four late chats reached B and visible text appeared in 392–395 ms, versus 6.326 s on average when deferred. Mean last delivery moved from 57.535 to 57.155 s. The 12 processes matched 672 token IDs and 36 active states. Peak sampled memory was 11.11 GiB. Chats and B were correct. A repeated its previous G64 error, so the total remains 24/36.
+
+Test cancellation at the boundary next. Keep the 8K timing miss and the original 32K interruption visible. This screen cannot establish p95 or authorize release. The [interactive report](../Review/docs/prefill/project-cycle2/index.html) also separates lifetime peaks at warm reset from their growth during the 8K precommit comparison. The original memory gate still fails.
