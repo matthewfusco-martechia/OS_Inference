@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Keep the 32K safety checks separate from latency qualification.** The [safety panel](evidence/c-safety-32704-01/verified.json) preserved both four-token cancellations and all 48 states. The earlier wait expiration before index 9 left no start or terminal. The same registration completed all 30 slots once. Replay rechecks the registration, event order, grants, revocations, admission, net reuse, IDs, states and original scores. A five-digit first field on the edited input shifted the remaining fields under the original parser, despite the three later codes being correct in place. Keep this case and agent A as failures. No switch, promotion or reserved-input trial follows.
+
 Keep [the generation interruption result](evidence/interrupt-32704-01/verified.json) separate from both warm 100-pair comparisons. The early check improved every loaded pair but missed the absolute peak gate and preserved a wrong background answer. Reconcile reset peaks with allocation lifetimes before further scheduling tests. Retain the 32K G64 fallback and require correct K32 controls before serving concurrent requests.
 
 Hold the BF16 prefill value change. Both original and literal scoring stayed at 6/8 for all three [earlier-value arms](evidence/ev-01/verified.json). Preserve the scored failure and the untouched reserved set. Before a wider repair, test whether a decoder-side change can actually affect the decision under the same freely generated correct prefix. Keep assisted diagnostics separate from unassisted answers.

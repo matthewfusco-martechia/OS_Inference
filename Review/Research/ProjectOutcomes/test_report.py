@@ -2633,6 +2633,46 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
                 R["interruption_cost"](rows,s)
 
+    def test_safety_replays_cancel_retry_and_isolates_edited_documents(self):
+        name="c-safety-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["positions"]["edit_before"],(0,3,4,[5,6,6,6]))
+        self.assertEqual(s["positions"]["agent_a"],(0,0,4,[6,6,6]))
+        self.assertEqual(s["summary"]["exact"],30)
+        self.assertEqual(s["summary"]["tasks"],48)
+        html=R["queue_safety"](name,s,r)
+        Parse().feed(html)
+        for term in ("14 controls · 16 loaded groups","2,391 loaded predictions and 48 active states",
+                     "A 0/16, B 14/16 and chat 16/16","private chat started fresh","30,660 authorized rows in 6",
+                     "2 cancellations","10 groups deferred","11.100 GiB","0/4","3/4","diagnostic only"):
+            self.assertIn(term,html)
+        self.assertIn(html,self.output)
+
+    def test_safety_rejects_unearned_sharing_and_incomplete_results(self):
+        from copy import deepcopy
+        name="c-safety-32704-01"
+        _,s,r=self.bank[name]
+        for index,k in ((14,"agent_b"),(16,"chat_short"),(17,"agent_b"),(24,"unrelated"),
+                        (26,"changed_width"),(29,"edit_before")):
+            changed=deepcopy(r)
+            t=changed["runs"][index]["tasks"][k]
+            t["reused"]=0 if t["reused"] else 30660
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,changed)
+        for change in (dict(complete=False),dict(runs=r["runs"][:-1]),dict(matched_active_caches=49)):
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,dict(r,**change))
+
+    def test_safety_rejects_changed_registry_binding(self):
+        name="c-safety-32704-01"
+        d=ROOT/"evidence"/name
+        r=self.bank[name][2]
+        m=R["json"].loads((d/"index.json").read_bytes())
+        m["study"]["evidence"]="7"*64
+        with self.assertRaisesRegex(ValueError,"wrong safety panel"):
+            R["safety_replay"](d/"data",m,r)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
