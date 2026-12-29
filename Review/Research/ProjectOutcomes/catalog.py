@@ -40,6 +40,7 @@ KINDS = {
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
+    "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
@@ -71,6 +72,7 @@ BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","look
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
+ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
@@ -122,18 +124,11 @@ def entries(folder,kind,importing=False):
     if source!=folder and not importing:
         check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
     names = {x.name for x in source.iterdir()}
-    if kind=="receiver":
-        check({"plan.json","00.started"}<=names and all(
-              s=="plan.json" or re.fullmatch(r"0[0-4][.](started|json|failure[.]json)",s) for s in names),
-              "invalid reversed receiver inventory")
-    elif kind=="shared-k32":
-        check({"plan.json","00.started"}<=names and all(
-              s=="plan.json" or re.fullmatch(r"(0[0-9]|1[0-3])[.](started|json|failure[.]json)",s) for s in names),
-              "invalid shared K32 inventory")
-    elif kind=="distinct-chat":
-        check({"plan.json","00.started"}<=names and all(
-              s=="plan.json" or re.fullmatch(r"0[0-5][.](started|json|failure[.]json)",s) for s in names),
-              "distinct private-chat inventory")
+    if kind in ATTEMPTS:
+        allowed = {f"{i:02}.{ext}" for i in range(ATTEMPTS[kind])
+                   for ext in ("started","json","failure.json")}
+        check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
+              "invalid "+kind+" inventory")
     elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
@@ -181,7 +176,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json") or (kind in ("distinct-chat","shared-k32","receiver") and name.endswith(".started")):
+        elif name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -194,7 +189,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat","shared-k32","receiver")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS)),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -268,6 +263,33 @@ def panel_endpoint(doc, pin, stopped):
           "panel failure accounting")
 
 
+def transfer_check(doc,p,s,stopped,parent):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="transfer-cancel" and
+          doc["n"]==32704 and doc["parent"]==parent and doc["prior_32k_a_miss"] is True and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["complete"] is doc["contract_verified"] is (not stopped) and
+          bool(doc["failures"]) is stopped and doc["verified"]==len(doc["runs"]) and
+          1<=doc["attempted"]<=3 and doc["pending"]==list(range(doc["attempted"],3)),
+          "invalid transfer status")
+    if stopped:
+        check(doc["verified"] in (doc["attempted"]-1,doc["attempted"]) and
+              all(f["index"]==doc["attempted"]-1 for f in doc["failures"]),
+              "measurement after failed transfer")
+        return
+    check(doc["attempted"]==doc["verified"]==3 and doc["matched_agent_ids"]==147 and
+          doc["committed_chat_ids"]==7 and doc["cancelled_prefix_ids"]==4 and
+          doc["total_delivered_ids"]==158 and doc["matched_active_states"]==7,
+          "incorrect transfer counts")
+    for i, (r,fault) in enumerate(zip(doc["runs"],("success","cancel-gap","cancel-four"),strict=True)):
+        check(r["fault"]==fault and r["committed"] is (i==0) and r["transferred"] is (i!=1) and
+              r["agent_a_exact"] is False and r["agent_b_exact"] is True and
+              r["agent_ids"]==49 and r["chat_ids"]==(7,0,4)[i] and r["cancelled_ids"]==(0,0,4)[i] and
+              r["matched_active_states"]==(3,2,2)[i] and
+              r["retained"]==(35840+(512 if i==0 else 0))*46080 and
+              0<r["sampled_peak_bytes"]<12*2**30 and not r["failures"],
+              "transfer cancellation or state mismatch")
+
+
 def receiver_check(doc,p,s,stopped,parent):
     check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="receiver" and doc["n"]==32704 and
           doc["parent"]=={key:parent[key] for key in ("pin","stamp")} and
@@ -296,11 +318,11 @@ def replay(folder,meta,tokenizer):
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in (*HOSTS,"shuffle-run","distinct-chat","shared-k32","receiver"):
+    elif k in (*HOSTS,"shuffle-run",*ATTEMPTS):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","distinct-chat","shared-k32","receiver"):
+    if meta["stopped"] and k not in ("dictionary",*ATTEMPTS):
         flags.append("--partial")
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
@@ -313,6 +335,10 @@ def replay(folder,meta,tokenizer):
         check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
               parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
               "different dictionary audit parents")
+    if k=="transfer-cancel":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        origin,_,_=prior(EVIDENCE,parent["pin"],parent["evidence"],("transition",))
+        check(Path(origin)==EVIDENCE/"t-edge-32704-02/data","wrong transfer parent")
     if k=="receiver":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--parent",*prior(EVIDENCE,parent["pin"],parent["stamp"],("shared-k32",))])
@@ -340,6 +366,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="transfer-cancel":
+        transfer_check(doc,p,s,meta["stopped"],parent)
     if k=="receiver":
         receiver_check(doc,p,s,meta["stopped"],parent)
     if k=="yield":

@@ -593,6 +593,27 @@ def shared_keys_check(name,r):
              'This check cannot establish speed or release readiness. '+link(name)+'</p>')
 
 
+def transfer_check(name,r):
+    B["transfer_check"](r,r["pin"],r["stamp"],not r["complete"],r["parent"])
+    title='<h3>Cancelling private chat between 32K agents</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return (title+f'<p>Hold at process {f["index"]+1}. '+escape(f["reason"])+'. '
+                'The three cases must pass together. '+link(name)+'</p>')
+    rows=[]
+    for label,run in zip(("No cancellation","Before B","After four IDs"),r["runs"],strict=True):
+        rows.append([label,"Yes" if run["transferred"] else "No",str(run["chat_ids"]),
+                     "Yes" if run["committed"] else "No",f'{run["retained"]/2**20:,.1f} MiB',
+                     f'{run["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    return (title+table(["Cancel","Transferred","Chat IDs","Published","Retained","Peak sample"],
+                        rows,"Three independent processes. Retained counts the logical cache allocation "
+                        "at the end of B. The final column samples the process.")+
+            '<p>All 147 agent IDs and seven committed cache states matched. Chat delivered seven '
+            'IDs on success and four before cancellation. Both cancellations left the chat slot empty. '
+            'A still failed its original question in every process. The synchronized arrivals test '
+            'logical isolation only. Speed and physical erasure remain unverified. '+link(name)+'</p>')
+
+
 def receiver_check(name,r):
     if (r["timing_eligible"] or r["release_qualified"] or
         not r["complete"]==r["contract_verified"]==r["receiver_a_verified"]):
@@ -716,6 +737,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():

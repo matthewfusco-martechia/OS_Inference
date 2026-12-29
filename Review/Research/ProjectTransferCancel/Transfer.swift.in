@@ -1,0 +1,193 @@
+// Standalone regression. The sole forced scheduling edge is after A exits,
+// before opening B. The issuing thread never calls the inference engine.
+private struct TransferReference {
+    let prompt, cache: String
+    let active: Int
+    let ids: [UInt32]
+
+    static let controls = [
+        // NATURAL CONTROLS
+    ]
+}
+
+fileprivate extension InteractiveRun {
+    func cancelOriginal(_ receipt: LiveReceipt) throws {
+        guard cancelTime == nil, let original = jobs[2],
+              inbox.identify(receipt) === original else { throw LiveError.boundary }
+        cancelTime = now()
+        guard receipt.cancel(), receipt.status == .cancelled else { throw LiveError.boundary }
+    }
+
+    func cancelledTicket(_ original: LiveJob, _ state: LiveSnapshot, _ b: LivePass,
+                         _ submitted: UInt64) throws -> Evidence {
+        guard state.status == .cancelled, let finished = state.finished, let cancelTime,
+              cancelTime <= finished, passes[2] == nil, b.results[2] == nil, b.gates[2] == nil,
+              state.ids.count == callbacks[2].count else { throw LiveError.boundary }
+        if cancelFourth {
+            guard state.ids == Array(TransferReference.controls[2].ids.prefix(4)), state.times.count == 4,
+                  let fourth = callbacks[2].last, fourth <= cancelTime, let visibleAt = visible[2],
+                  let returned = b.returns[2], let resumed = b.resume, returned <= resumed
+            else { throw LiveError.boundary }
+            var record = try evidence(b, original, cases[2], expected: .cancelled, count: 4)
+            record["enqueued_ns"] = submitted
+            record["first_ns"] = state.times[0]
+            record["last_ns"] = state.times[3]
+            record["first_callback_ns"] = callbacks[2][0]
+            record["callback_times_ns"] = callbacks[2]
+            record["visible_ns"] = visibleAt
+            return record
+        }
+        guard state.begin == nil, state.ids.isEmpty, state.times.isEmpty,
+              b.admissions[2] == nil, b.returns[2] == nil, b.resume == nil,
+              visible[2] == nil, b.polls.last?.layer == 0 else { throw LiveError.boundary }
+        let empty = NSNull()
+        return [
+            "slot": original.slot, "prompt_sha256": cases[2].pin, "limit": original.limit,
+            "status": state.status.rawValue, "received_ns": state.received, "enqueued_ns": submitted,
+            "begin_ns": empty, "end_ns": finished, "gate_ns": empty, "return_ns": empty,
+            "ids": state.ids, "token_times_ns": state.times, "callback_times_ns": callbacks[2],
+            "first_callback_ns": empty, "first_ns": empty, "last_ns": empty, "visible_ns": empty,
+            "admission": empty, "reused": empty, "active_tokens": empty,
+            "allocated_bytes": empty, "cache_sha256": empty,
+        ]
+    }
+
+    // Called before reporting and again after the receiver ACK. Keep the
+    // original receipt and capability live until the final check.
+    func terminal(_ expected: LiveStatus) throws {
+        guard inbox.idle, let originalReceipt, let original = jobs[2],
+              inbox.identify(originalReceipt) === original,
+              originalReceipt.status == expected else { throw LiveError.boundary }
+        _ = try inbox.transferWitness(originalReceipt, original, grants[2])
+    }
+
+    func transfer(_ fault: String, label: String) throws -> Evidence {
+        let initial = windows[0], success = fault == "success", gap = fault == "cancel-gap"
+        cancelFourth = fault == "cancel-four"
+        guard handoff, success || gap || cancelFourth, let sender = inbox.sender(grants[2]) else {
+            throw LiveError.unbound
+        }
+        let start = now()
+        enqueued[0] = now()
+        enqueued[1] = now()
+        let producer = InteractiveProducer(sender, ids: cases[2].prompt, window: initial)
+        var complete = false
+        defer {
+            if !complete {
+                initial.abort()
+                _ = originalReceipt?.cancel()
+                inbox.abandonHandoff()
+            }
+        }
+        try agent(0)
+        let waitStart = now(), deadline = waitStart + 5_000_000_000
+        guard initial.trigger == "missed", let signal = initial.signal, signal <= waitStart,
+              producer.finished(by: DispatchTime(uptimeNanoseconds: deadline)),
+              let answer = producer.take(wait: false), answer.separate else { throw LiveError.boundary }
+        let joined = now()
+        let receipt = answer.receipt
+        originalReceipt = receipt
+        guard joined <= deadline, signal <= answer.submitted, answer.replied <= joined,
+              let original = inbox.identify(receipt), inbox.queuedBetweenAgents(original),
+              original.slot == 2, original.shareable == 0, original.limit == 64,
+              original.prompt == cases[2].prompt, original.stops == InteractiveProducer.stops,
+              let pending = inbox.snapshot(original), pending.status == .queued,
+              pending.begin == nil, pending.finished == nil, pending.ids.isEmpty, pending.times.isEmpty,
+              answer.submitted <= pending.received, pending.received <= answer.replied,
+              let a = passes[0], let poll = a.polls.last, poll.layer == 0,
+              let returned = a.returns[0], returned <= signal, poll.time <= signal,
+              callbacks[2].isEmpty, passes[2] == nil else { throw LiveError.boundary }
+        let queued = now()
+        jobs[2] = original
+        enqueued[2] = answer.submitted
+        if gap { try cancelOriginal(receipt) }
+        try agent(1)
+        guard let last = jobs[1], let b = passes[1], let opened = windows[1].opened,
+              let receiver = inbox.snapshot(last), queued <= receiver.received, receiver.received <= opened,
+              let state = inbox.snapshot(original), let outcome = state.finished,
+              pending.received == state.received, state.received < opened,
+              receipt.delivered == state.ids else { throw LiveError.boundary }
+        let resolution: String
+        switch inbox.resolve(receipt, after: last, foreground: grants[2]) {
+        case .delivered(let job):
+            guard success, job === original, passes[2] === b else { throw LiveError.boundary }
+            resolution = "delivered"
+        case .refused(.cancelled):
+            guard !success else { throw LiveError.boundary }
+            resolution = "refused"
+        default:
+            throw EngineError("Unexpected handoff resolution")
+        }
+        let end = now()
+        try terminal(success ? .served : .cancelled)
+        let proof = try inbox.transferWitness(receipt, original, grants[2])
+        if let attempt = proof.transfer {
+            guard !gap, attempt["start_ns"] == poll.time, attempt["received_ns"] == state.received,
+                  let admitted = attempt["admitted_ns"], opened <= admitted,
+                  b.polls.count == 1, let pickup = b.polls.first, pickup.rows == 32703,
+                  pickup.layer == 1, admitted <= pickup.time, pickup.time == state.begin,
+                  b.resume != nil else { throw LiveError.boundary }
+        } else {
+            guard gap, outcome <= receiver.received else { throw LiveError.boundary }
+        }
+        let committed = inbox.handoffProof
+        guard (success ? (committed == proof.transfer && cancelTime == nil) : committed == nil)
+        else { throw LiveError.boundary }
+        let final = try reader.auditLive(scope: scope, inbox: inbox)
+        guard final.count == (success ? 3 : 2), (final[2] != nil) == success else { throw LiveError.boundary }
+        for slot in 0...2 {
+            let ref = TransferReference.controls[slot]
+            guard cases[slot].pin == ref.prompt else { throw LiveError.boundary }
+            if slot == 2 && !success { continue }
+            guard let job = jobs[slot], inbox.snapshot(job)?.ids == ref.ids,
+                  final[slot]?.0 == ref.active, final[slot]?.1 == ref.cache,
+                  passes[slot]?.results[slot]?.reused == (slot == 1 ? 30660 : 0) else {
+                throw EngineError("Natural IDs or active state changed")
+            }
+        }
+        let aa = try jobEvidence(0, final: final), bb = try jobEvidence(1, final: final)
+        let chat = try success ? jobEvidence(2, final: final)
+                               : cancelledTicket(original, state, b, answer.submitted)
+        let probe: Evidence = [
+            "fault": fault, "wait_start_ns": waitStart, "joined_ns": joined, "wait_limit_ms": 5000,
+            "queued_ns": queued, "cancel_ns": cancelTime as Any, "transfer": proof.transfer as Any,
+            "separate": answer.separate, "same_receipt": inbox.identify(receipt) === original,
+            "queued_in_gap": true, "request_count": proof.requests, "direct_retries": proof.retries,
+            "resolution": resolution, "idle": inbox.idle, "published": final[2] != nil,
+        ]
+        complete = true
+        return [
+            "schema": 1, "run": label, "n": 32704, "width": cases[0].width,
+            "mode": initial.mode.rawValue, "value": initial.value, "owner_denied": true,
+            "clock_ns": start, "opened_ns": initial.opened as Any, "signal_ns": signal,
+            "due_ns": initial.due as Any, "trigger": initial.trigger,
+            "submit_ns": answer.submitted, "received_ns": state.received,
+            "reply_ns": answer.replied, "outcome_ns": outcome,
+            "disposition": state.status.rawValue, "route": gap ? "gap" : "agent_b",
+            "end_ns": end, "audited_ns": now(), "agent_a": aa, "agent_b": bb,
+            "chat": chat, "final": liveState(final), "peak_mlx_bytes": Memory.peakMemory,
+            "between": committed as Any, "probe": probe,
+        ]
+    }
+}
+
+func transferCancel(manifest: String, profile: String, emit: (Evidence) throws -> Void) async throws {
+    let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+    // EXACT COMMANDS
+    guard args.count == 7, args[2] == "32704", allowed.contains(Array(args.dropFirst(3))),
+          env["OS_PROJECT_HANDOFF"] == "1", env["OS_PROJECT_COMBINED_ACK"] == "1",
+          env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1", env["OS_REQUIRE_POWER"] == "1",
+          env["HF_HUB_OFFLINE"] == "1", env["TRANSFORMERS_OFFLINE"] == "1",
+          env["OS_RESEARCH_ARCHIVE"] == nil, env["OS_PROBE_TIMING_ONLY"] == nil,
+          let model = env["OSCILLA_MODEL_DIR"] else { throw LiveError.boundary }
+    let n = 32704, value = 64, mode = InteractiveMode.decode
+    // PINNED AUTHORITY
+    trial.handoff = true
+    let result = try trial.transfer(args[5], label: args[4])
+    try emit(result)
+    try withExtendedLifetime((reader, trial)) { try acknowledge() }
+    try trial.terminal(args[5] == "success" ? .served : .cancelled)
+    var removals = 0
+    try reader.forget(scope: scope) { removals += 1 }
+    try demand(removals == 1 && !lease.active, "Transfer reader not revoked")
+}
