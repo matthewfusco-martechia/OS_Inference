@@ -1,0 +1,152 @@
+#if OS_PROJECT_SUSTAINED
+// One window per outer request. Each producer receives a new private grant.
+// A synchronous lane owns the reader, observations and all cache mutations.
+private final class SustainedWindow {
+    let reader: ProjectReader
+    let inbox: LiveInbox
+    let fixtures: [Fixture]
+    let stale: LiveSender
+    let signal: InteractiveWindow
+    let slot: Int?
+    let cancel: Bool
+    private let stops = InteractiveProducer.stops
+    private var callbacks = [[UInt64]](repeating: [], count: 3)
+    private var visible = [Int: UInt64]()
+    private var claimed: LiveJob?
+    private var cancellation: Evidence?
+    private var denial: Evidence?
+
+    init(_ reader: ProjectReader, _ inbox: LiveInbox, _ fixtures: [Fixture], _ stale: LiveSender,
+         _ slot: Int?, _ ordinal: Int, _ cancel: Bool) {
+        self.reader = reader
+        self.inbox = inbox
+        self.fixtures = fixtures
+        self.stale = stale
+        self.slot = slot
+        self.cancel = cancel
+        signal = InteractiveWindow(slot == nil ? .alone : .decode, ordinal)
+    }
+
+    private func challenge() throws {
+        guard denial == nil else { throw LiveError.boundary }
+        let start = now()
+        let bad = stale.submit(fixtures[2].prompt, limit: 64, stops: stops)
+        guard let job = inbox.identify(bad), let s = inbox.snapshot(job), let end = s.finished,
+              s.status == .denied, s.begin == nil, s.ids.isEmpty, s.times.isEmpty,
+              bad.delivered.isEmpty, !bad.cancel(), callbacks[2].isEmpty
+        else { throw LiveError.unbound }
+        denial = ["start_ns": start, "received_ns": s.received, "finished_ns": end, "end_ns": now(),
+                  "status": s.status.rawValue, "ids": s.ids, "begin_ns": s.begin as Any]
+    }
+
+    private func observe(_ job: LiveJob, _ event: LivePass.Event) throws {
+        guard case .token(let ordinal) = event else { return }
+        let at = now(), index = job.slot
+        guard ordinal == callbacks[index].count + 1 else { throw LiveError.boundary }
+        callbacks[index].append(at)
+        if index == 2 {
+            if ordinal == 1 { claimed = job }
+            guard claimed === job, job.shareable == 0 else { throw LiveError.unbound }
+            if cancel && ordinal == 4 {
+                guard let token = inbox.receipt(job), token.delivered.count == 4 else { throw LiveError.unbound }
+                // Explicit fault only. Neither successful arm waits in a callback.
+                let (won, start, end) = try Transfer<Bool>().run { token.cancel() }
+                guard won, token.status == .cancelled, token.delivered.count == 4
+                else { throw LiveError.boundary }
+                cancellation = ["start_ns": start, "end_ns": end, "after": ordinal]
+            }
+        } else {
+            guard slot == index else { throw LiveError.unbound }
+            if ordinal == 1 {
+                guard inbox.polling(job) else { throw LiveError.boundary }
+                try challenge()
+            }
+            signal.token(ordinal)
+        }
+        if visible[index] == nil {
+            guard let s = inbox.snapshot(job), s.ids.count == ordinal, let id = s.ids.last else {
+                throw LiveError.boundary
+            }
+            if !stops.contains(id) {
+                let text = reader.decode(s.ids)
+                if !text.hasSuffix("\u{FFFD}") && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    visible[index] = now()
+                }
+            }
+        }
+    }
+
+    private func record(_ pass: LivePass, _ job: LiveJob, _ status: LiveStatus,
+                        _ count: Int) throws -> Evidence {
+        guard callbacks[job.slot].count == count else { throw LiveError.boundary }
+        var data = try evidence(pass, job, fixtures[job.slot], expected: status, count: count)
+        data["callback_times_ns"] = callbacks[job.slot]
+        data["visible_ns"] = visible[job.slot] as Any
+        return data
+    }
+
+    func execute(_ scope: String, _ agents: [LiveGrant], _ grant: LiveGrant,
+                 _ sender: LiveSender) throws -> (Evidence, LiveReceipt) {
+        var agent: Evidence?, ring: Evidence?
+        let answer: InteractiveReply
+        let pass: LivePass
+        if let slot {
+            let outer = inbox.prepare(agents[slot], fixtures[slot].prompt, limit: 64, share: true, stops: stops)
+            guard inbox.attach(signal, to: outer) else { throw LiveError.unbound }
+            let producer = InteractiveProducer(sender, ids: fixtures[2].prompt, window: signal)
+            do {
+                pass = try reader.runDynamic(scope: scope, job: outer, observe: observe)
+                signal.end()
+                guard producer.finished(by: .now() + 5), let reply = producer.take(wait: false),
+                      reply.separate, let trace = pass.dynamicTrace, let at = signal.opened
+                else { throw LiveError.boundary }
+                answer = reply
+                var row = try record(pass, outer, .served, 28)
+                row["opened_ns"] = at
+                row["polls"] = pass.polls.map {
+                    ["rows": UInt64($0.rows), "layer": UInt64($0.layer), "at_ns": $0.time]
+                }
+                row["requested_ordinal"] = trace.requested as Any
+                row["requested_ns"] = trace.requestTime as Any
+                row["drained_ordinal"] = trace.drained as Any
+                row["drained_ns"] = trace.drainTime as Any
+                row["resume_ns"] = pass.resume as Any
+                row["native_resume_ns"] = trace.resumeTime as Any
+                row["native_end_ns"] = trace.completed as Any
+                ring = try trace.ring.evidence(slot: slot)
+                agent = row
+            } catch {
+                producer.abortAndJoin()
+                throw error
+            }
+        } else {
+            try challenge()
+            let start = now()
+            let job = inbox.prepare(grant, fixtures[2].prompt, limit: 64, share: false, stops: stops)
+            let end = now()
+            guard let receipt = inbox.receipt(job) else { throw LiveError.unbound }
+            answer = InteractiveReply(receipt: receipt, submitted: start, replied: end, separate: false)
+            pass = try reader.runLive(scope: scope, job: job, observe: observe)
+        }
+        guard let job = inbox.identify(answer.receipt), let s = inbox.snapshot(job),
+              let finished = s.finished, let denial, inbox.idle else { throw LiveError.boundary }
+        let chat: Evidence
+        if s.status == .deferred {
+            guard !cancel, claimed == nil, s.begin == nil, s.ids.isEmpty, callbacks[2].isEmpty,
+                  pass.admissions[2] == nil, pass.results[2] == nil else { throw LiveError.boundary }
+            chat = ["status": "deferred", "received_ns": s.received, "end_ns": finished, "ids": s.ids]
+        } else {
+            guard claimed === job, answer.receipt.delivered == s.ids, (cancellation != nil) == cancel
+            else { throw LiveError.unbound }
+            chat = try record(pass, job, cancel ? .cancelled : .served, cancel ? 4 : 7)
+        }
+        let result: Evidence = [
+            "trigger": signal.trigger, "signal_ns": signal.signal as Any,
+            "submit_ns": answer.submitted, "reply_ns": answer.replied, "separate": answer.separate,
+            "denial": denial, "agent": agent as Any, "ring": ring as Any,
+            "chat": chat, "cancellation": cancellation as Any, "work_end_ns": now()
+        ]
+        return (result, answer.receipt)
+    }
+}
+#endif

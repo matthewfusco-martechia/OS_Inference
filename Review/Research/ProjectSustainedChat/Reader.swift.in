@@ -1,0 +1,39 @@
+#if OS_PROJECT_SUSTAINED
+extension ProjectReader {
+    // Bound-session release is deliberately narrower than the ordinary
+    // unbound reset. The lease, lane and exact one-use private job all matter.
+    func retireSustained(scope: String, inbox: LiveInbox, receipt: LiveReceipt, grant: LiveGrant) throws -> Bool {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard liveInbox === inbox, !removal.revoked, let authorization
+        else { throw LiveError.unbound }
+        let prior = branches[2]
+        if let prior {
+            guard prior.prefixUsed == 0, prior.privateRows == 134, prior.capacity == 512
+            else { throw LiveError.boundary }
+        }
+        try authorization.requireActive(owner: owner)
+        try Task.checkCancellation()
+        return withExtendedLifetime(prior) {
+            inbox.retirePrivate(receipt, grant: grant, occupied: prior != nil) { branches[2] = nil }
+        }
+    }
+
+    func sustainedState(scope: String, inbox: LiveInbox) throws -> Evidence {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard liveInbox === inbox, !removal.revoked, let authorization
+        else { throw LiveError.unbound }
+        try authorization.requireActive(owner: owner)
+        let generations = try inbox.sustainedGenerations()
+        guard Set(generations.keys) == Set(branches.keys.map { String($0) }) else { throw LiveError.boundary }
+        let state = try branches.mapValues { ($0.prefixUsed + $0.privateRows, try $0.digest(project)) }
+        let held = branches.values.reduce(project?.allocated ?? 0) { $0 + $1.capacity * tokenBytes }
+        let active = (project?.ids.count ?? 0) + branches.values.reduce(0) { $0 + $1.privateRows }
+        try authorization.requireActive(owner: owner)
+        guard try inbox.sustainedGenerations() == generations else { throw LiveError.unbound }
+        return ["slots": liveState(state), "generations": generations,
+                "allocated_bytes": held, "active_rows": active, "shared_rows": project?.ids.count ?? 0]
+    }
+}
+#endif

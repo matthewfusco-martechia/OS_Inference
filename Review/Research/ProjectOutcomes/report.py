@@ -1398,9 +1398,37 @@ def interruption_windows(name,s):
             'The test is too small for a tail percentile. '+link(name)+'</p></details>')
 
 
+def repeated_chat(name,r):
+    B["sustained_check"](r)
+    s=r["summary"]
+    rows=[]
+    for label,item in zip(("Cancellation","Idle","Busy"),r["runs"],strict=True):
+        rows.append([label,str(item["completed_chats"]),str(item["completed_agents"]),str(item["resumes"]),
+                     str(item["callbacks"]),f'{item["peak_required_kv_bytes"]/2**20:,.1f}',
+                     f'{item["sampled_peak_bytes"]/2**30:.3f}'])
+    detail=table(["Load","Chats","Agents","Resumes","Callbacks","Max KV MiB","Peak GiB"],rows,
+                 "One process per row. Each process serves four windows. The cancelled chat counts no success.")
+    if s["functional_screen"]:
+        pairs=[[str(p["index"]+1),"AB"[p["slot"]],str(p["ordinal"]),wait(p["idle_ns"]/1e6),
+                wait(p["loaded_ns"]/1e6),f'{p["completion_delta_ns"]/1e6:+.2f} ms',
+                "Yes" if p["within_ten_percent"] else "No"] for p in s["matched_windows"]]
+        detail+=table(["Window","Agent","Signal ID","Idle","Busy","Completion delay","Within 10%"],pairs,
+                      "Visible chat waits start at the agent signal or direct idle submission. "
+                      "The two agents work in sequence. Four comparisons do not establish p95.")
+        detail+=f'<p>{s["loaded_correct_tasks_per_minute"]:.2f} correct tasks per loaded service minute. '
+        detail+='The count includes four chats and four agent replies on the same fixtures. '
+        detail+='The separate cancellation process contributes no timing credit.</p>'
+    else:
+        detail+='<p>Functional gate missed. No timing comparison or release credit.</p>'
+    return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="sustained-chat":
+            out.append(repeated_chat(name,r))
+            continue
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
