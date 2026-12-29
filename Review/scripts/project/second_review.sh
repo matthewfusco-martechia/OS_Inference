@@ -75,6 +75,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
+    "$PYTHON" -I -B -S Research/ProjectCriticalPath/test_probe.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
   fi
   for f in Research/ProjectPathCheck/test_pairs.py Research/ProjectPathCheck/test_prefix.py Research/ProjectAC/test_controls.py Research/ProjectAmdahl/test_budget.py \
@@ -89,6 +90,7 @@ if [[ $# == 1 ]]; then
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPanelLocality/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPromptOverlap/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectWordDecode/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py

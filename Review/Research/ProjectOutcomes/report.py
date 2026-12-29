@@ -598,6 +598,26 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def rolling(name,r):
+    B["rolling_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for count in ("8192","32704"):
+        item=r["lengths"][count]
+        m=item["all_roles"]
+        rows.append([LENGTH[int(count)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
+                     "Review" if item["screen_pass"] else "Hold"])
+    return ('<details><summary>When should the kernel fetch the next block of activations?</summary>'+
+            table(["Length","Original","Rolling","Time change","Wins","Original first","Rolling first","Result"],
+                  rows,"Seven projections with real weights and synthetic activations at three layers. "
+                  "The times weight each measured shape by its chunk count.")+
+            '<p>Each new load follows the last use of the previous 16-channel section. '
+            'All 84 FP32 and 1,200 BF16 checks matched. The gate requires a decrease of at least 3.72% '
+            'at 8K and 4.99% at 32K with wins in both orders, consistent shapes and no extra allocation growth. '
+            'Only a later comparison on full requests can measure first-token latency. '+
+            link(name,"Inspect each order and its memory checks")+'</p></details>')
+
+
 def tiles(name,r):
     B["tile_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -758,6 +778,8 @@ def fresh(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="locality":
             out.append(tiles(name,r))
+        if kind=="rolling":
+            out.append(rolling(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
         if kind=="timed-state":
@@ -2621,6 +2643,33 @@ def short_rows(name,r):
             +link(name,"Inspect the dispatch timings")+'</p></details>')
 
 
+def grouped_decode(name,r):
+    B["grouped_check"](r,r["pin"],r["evidence"])
+    fail=r["failed"]
+    if fail=="process":
+        body=f'The measurement process ended with status {r["exit"]}. No speed result is available.'
+    elif fail is not None:
+        counts=fail["planes"]
+        words=sum(p["words"] for p in counts.values())
+        body=(f'The first mismatch occurred at {fail["n"]:,} active rows, phase {fail["phase"]}. '
+              f'{words:,} words and {sum(p["guard_bytes"] for p in counts.values()):,} guard bytes differed. '
+              'The screen stopped immediately. No timing qualifies.')
+    elif not r["guarded"]:
+        body="The process did not pass the run guards. The timing is excluded."
+    else:
+        body=(f'All {r["positions"]} positions matched, including both partial and final state. '
+              f'The original took {r["stock_us"]/1000:.3f} ms and the grouped version took '
+              f'{r["grouped_us"]/1000:.3f} ms per 40-layer batch. Time change {delta(r["saved_pct"])}. '
+              f'The grouped version won {r["wins"]} / {r["pairs"]} pairs. '
+              'Advance requires 600 µs and 5% saved, at least 378 wins and a positive result in each order '
+              'and after omitting any one position.')
+    decision="Eligible for a separate test" if r["allow_engine_study"] else "Hold"
+    return ('<details><summary>One K/V load for five heads · '+decision+'</summary><p>'+body+
+            '</p><p>These synthetic 16K generation steps occur after the first prediction. '
+            'They contribute no improvement to the 8K or 32K first-read result. '+
+            link(name,"Inspect the recorded screen")+'</p></details>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
@@ -2629,6 +2678,9 @@ def decode_probe(bank):
             continue
         if kind=="short-rows":
             out.append(short_rows(name,r))
+            continue
+        if kind=="g5":
+            out.append(grouped_decode(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))

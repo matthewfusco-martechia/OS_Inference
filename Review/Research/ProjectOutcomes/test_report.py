@@ -600,6 +600,34 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_rolling_activation_gate_and_separate_timing(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectPromptOverlap/test_probe.py"))
+        core=data["p"]["summarize"](*data["samples"](data["records"]()))
+        doc=dict(core,registration="a"*64,evidence_sha256="b"*64)
+        out=R["rolling"]("fake",doc)
+        self.assertIn("synthetic activations",out)
+        self.assertIn("4.99%",out)
+        v=doc["lengths"]["8192"]
+        v["screen_pass"]=not v["screen_pass"]
+        with self.assertRaisesRegex(ValueError,"prefetch decision"):
+            R["rolling"]("fake",doc)
+
+    def test_grouped_stop_and_promotion(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectCriticalPath/test_probe.py"))
+        analyze=data["S"]["analyze"]
+        def trial(obj,rc):
+            return dict(analyze(obj,rc),pin="a"*64,evidence="b"*64,guarded=True,exit=rc)
+        g=trial(data["fake"](),0)
+        self.assertIn("Eligible for a separate test",R["grouped_decode"]("fake",g))
+        g["wins"]=377
+        with self.assertRaisesRegex(ValueError,"grouped decision"):
+            R["grouped_decode"]("fake",g)
+        h=trial(data["changed"](),3)
+        self.assertIn("No timing qualifies",R["grouped_decode"]("fake",h))
+        h["wins"]=1
+        with self.assertRaisesRegex(ValueError,"grouped failure"):
+            R["grouped_decode"]("fake",h)
+
     def test_shared_retrieval_checks_each_answer_before_pooling(self):
         part=R["shared_retrieval"](self.bank)
         self.assertIn(part,self.output)
