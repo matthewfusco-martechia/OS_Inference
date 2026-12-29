@@ -129,6 +129,36 @@ class OlderKeysOffline(unittest.TestCase):
                 b["replay"](c.root,meta,Path("test-tokenizer"))
 
 
+class MemoryScreens(unittest.TestCase):
+    def test_phase_report(self):
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreCapCheck/test_study.py"))
+        case=mock["Linked"]()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        for suffix,stop in (("pass",False),("limit",True)):
+            path=case.root/suffix
+            pin,doc=mock["create"](path,32704,case.parents,case.ref,stop)
+            R["B"]["service_check"](doc,pin,doc["evidence"],stop,True)
+            page=R["warmed"]({"trial":("restore-cap",{},doc)})
+            self.assertIn("192 MiB",page)
+            self.assertIn("54.46 MiB" if stop else "2,430.0",page)
+            self.assertIn("Earlier stock failure",page)
+            with self.assertRaises(ValueError):
+                R["B"]["service_check"](doc,pin,doc["evidence"],stop)
+            with self.assertRaises(ValueError):
+                R["B"]["service_check"](dict(doc,live_admission=True),pin,doc["evidence"],stop,True)
+            self.assertEqual(len(R["B"]["entries"](path,"restore-cap")),16 if stop else 23)
+
+    def test_joint_denominator(self):
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectWarmContinuity/test_review.py"))
+        args=mock["make_fixture"]()
+        result=mock["R"]["review"](*args)
+        page=R["joint_service"](result)
+        for sentence in ("100 pairs","continued progress in 0","original p95 decision"):
+            self.assertIn(sentence,page)
+        self.assertEqual(R["joint_service"](dict(result,latency_usable=False)),"")
+
+
 class FitOperandOffline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
