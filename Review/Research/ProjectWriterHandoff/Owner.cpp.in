@@ -1,0 +1,156 @@
+// Single-use continuation, entirely inside one synchronous lease and actor.
+// The original controller remains the unique unmapper of its two banks.
+// This owner may allocate and unmap ONE additional A bank in the copy arm.
+struct Next final : PairGuard {
+    Controller& first;
+    const bool copy;
+    const unsigned fault;
+    std::shared_ptr<PairWatch> track = std::make_shared<PairWatch>();
+    PairInput request{};
+    OscHostReceipt r{};
+    std::array<OscBuffer,240> extra{};
+    uint32_t pending = UINT32_MAX;
+    unsigned allocated = 0;
+    bool spent = false, checked = false, finished = false;
+    Next(Controller& a, bool duplicate, unsigned f) : first(a), copy(duplicate), fault(f) {}
+
+    bool valid() const noexcept {
+        const auto& old=first.receipt;
+        return first.checked && first.current() && first.same(first.request) &&
+            old.accepted==1 && old.staged==3 && !old.denied && old.submitted==1 && old.drained==1 &&
+            old.wrapped==720 && old.returned==720 &&
+            first.pending[0]==UINT32_MAX && first.pending[1]==predictions[1];
+    }
+
+    bool prepare() {
+        if (!valid() || !first.track->drained() || !funded(first.request.prefix,copy)) return false;
+        track->goal=480;
+        request=first.request;
+        request.serial=request.ledger=2;
+        auto& a=request.writer[0];
+        a.seed=predictions[0]; a.emitted=23; a.activePrivate=before+1;
+        for (unsigned i=0;i<240;++i) {
+            const auto& orig=first.request.writer[0].planes[i];
+            if (copy) {
+                void *base=mmap(nullptr,orig.bytes,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON,-1,0);
+                if (base==MAP_FAILED) return false;
+                extra[i]={base,orig.bytes};
+                ++allocated;
+                // Old private payload, ordinal 23 and all inactive poison.
+                memcpy(base,orig.data,orig.bytes);
+                if (memcmp(base,orig.data,orig.bytes)!=0) return false;
+                a.planes[i]=extra[i];
+                a.owners[i]=481+i;
+            }
+            track->expected[i]=first.track->expected[i];
+            track->expected[240+i]={a.planes[i].data,a.planes[i].bytes};
+        }
+        return true;
+    }
+
+    bool same(const PairInput& q) const noexcept {
+        const auto& parent=first.request;
+        if (q.prefix!=parent.prefix || q.scope!=parent.scope || q.reverse!=parent.reverse ||
+            q.serial!=2 || q.ledger!=2 || q.epoch!=parent.epoch ||
+            q.prefixGeneration!=parent.prefixGeneration || allocated!=(copy?240u:0u)) return false;
+        for (unsigned s=0;s<2;++s) {
+            const auto& w=q.writer[s];
+            const auto& held=parent.writer[s];
+            if (w.slot!=s || w.grant!=held.grant || w.attempt!=held.attempt ||
+                w.prompt!=held.prompt || w.authorized!=6144 ||
+                w.seed!=(s?held.seed:predictions[0]) || w.emitted!=(s?22u:23u) ||
+                w.activePrivate!=(s?before:before+1)) return false;
+            for (unsigned i=0;i<240;++i) {
+                const auto& src=held.planes[i];
+                const auto& dst=w.planes[i];
+                const bool duplicate=copy && s==0;
+                if (dst.bytes!=src.bytes || dst.data!=(duplicate?extra[i].data:src.data) ||
+                    (dst.data==src.data)==duplicate ||
+                    w.owners[i]!=(duplicate?481+i:held.owners[i])) return false;
+            }
+        }
+        return true;
+    }
+
+    std::mutex& boundary() noexcept override { return first.lock; }
+    bool separate() const noexcept override { return false; }
+    std::shared_ptr<PairWatch> views() noexcept override { return track; }
+    bool consume(const PairInput& q,uint64_t scratch,uint64_t floor) noexcept override {
+        if (spent) return false;
+        spent=true;
+        return valid() && same(q) && scratch==pairScratch/2 && floor==pairKVFloor &&
+               funded(q.prefix,copy);
+    }
+    bool maySubmit(const PairInput& q) noexcept override {
+        if (!spent || !valid() || !same(q) || !funded(q.prefix,copy) ||
+            !track->intact() || r.submitted || r.denied) return false;
+        if (fault==1) { r.denied=1; r.discarded=1; return false; }
+        return true;
+    }
+    void willCommit() noexcept override {
+        ++r.submitted;
+        r.firstCommit=clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    }
+    void submitted() noexcept override {
+        if (fault==2) r.denied=1; // revoke A's tentative step after commit
+    }
+    void completed() noexcept override {
+        ++r.drained;
+        r.firstDrain=clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    }
+    bool stageIfCurrent(const PairInput& q,unsigned s,uint32_t token) noexcept override {
+        if (s || r.denied || !valid() || !same(q) || r.submitted!=1 || r.drained!=1 ||
+            pending!=UINT32_MAX || token!=24) return false;
+        pending=token;
+        r.staged=1;
+        return true;
+    }
+
+    bool verify(const PairOutcome& done) noexcept {
+        const unsigned count=fault==1 ? 0u : 1u;
+        const unsigned staged=fault ? 0u : 1u;
+        if (!spent || !valid() || !same(request) ||
+            done.end!=(count?PairEnd::Drained:PairEnd::Unsubmitted) ||
+            done.stagedMask!=staged || r.staged!=staged || pending!=(fault?UINT32_MAX:24u) ||
+            r.submitted!=count || r.drained!=count || r.discarded!=1-count ||
+            r.denied!=(fault?1u:0u)) return false;
+        r.wrapped=track->offered; r.returned=track->returned;
+        if (r.wrapped!=480 || r.returned!=480) return false;
+        for (unsigned s=0;s<2;++s) {
+            const auto marker=poison(s,request.reverse);
+            for (unsigned i=0;i<240;++i) {
+                const size_t size=pitch*stride(i), prior=(before+1)*stride(i);
+                const size_t pad=prior+(!s && count ? stride(i) : 0);
+                for (unsigned j=0;j<8;++j) {
+                    auto *d=static_cast<const uint8_t *>(request.writer[s].planes[i].data)+size*j;
+                    if (!std::all_of(d+pad,d+size,[marker](uint8_t x){return x==marker;})) return false;
+                    if (copy && !s) {
+                        auto *src=static_cast<const uint8_t *>(first.request.writer[0].planes[i].data)+size*j;
+                        if (memcmp(src,d,prior) ||
+                            !std::all_of(src+prior,src+size,[marker](uint8_t x){return x==marker;})) return false;
+                    }
+                }
+            }
+        }
+        checked=true;
+        return true;
+    }
+
+    bool deliver() noexcept {
+        std::lock_guard<std::mutex> guard(first.lock);
+        if (finished || !checked || !valid()) return false;
+        finished=true;
+        if (!fault) {
+            const auto token=pending;
+            pending=UINT32_MAX;
+            if (r.denied || token!=24 || !first.receive(first.actor,0,token)) return false;
+            r.accepted=1;
+        }
+        if (!valid()) return false;
+        const auto b=first.pending[1];
+        first.pending[1]=UINT32_MAX;
+        if (b!=predictions[1] || !first.receive(first.actor,1,b)) return false;
+        first.receipt.accepted|=2;
+        return first.current();
+    }
+};
