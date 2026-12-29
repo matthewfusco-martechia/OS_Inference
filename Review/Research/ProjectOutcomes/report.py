@@ -1056,9 +1056,34 @@ def peak_table(s):
             '</details>')
 
 
+def admission_table(name,doc):
+    B["admission_check"](doc)
+    s=doc["summary"]
+    rows=[]
+    for label,item in zip(("Idle","Prompt","Generation"),doc["runs"],strict=True):
+        obs=item["observation"]
+        rows.append([label,"Yes" if obs["route_observed"] else "Miss",
+                     *(f'{obs[key+"_bytes"]/(1<<20):,.2f}' for key in
+                       ("flight_at_chat","active_at_chat_minus_baseline","cache_at_chat",
+                        "peak_rise_across_chat","final_active_delta","kv_private_final"))])
+    decision="Observed" if s["clean_observation"] else "Hold"
+    return ('<details><summary>'+LENGTH[s["n"]]+' · memory at chat admission · '+decision+'</summary>'+
+            table(["Arrival","On route","Paused","Active change","Cached","Peak rise","Final change","Private KV"],
+                  rows,"MiB. Active changes use the warm baseline. Peak rise is the increase in the MLX high-water "
+                       "mark during chat. Overlapping counters cannot be added.")+
+            f'<p>{s["samples"]} boundary samples. Process peak {s["peak_gib"]:.3f} GiB sampled, '
+            f'lifetime RSS {s["lifetime_rss_max_bytes"]/2**30:.3f} GiB, '
+            f'lifetime physical footprint {s["lifetime_footprint_max_bytes"]/2**30:.3f} GiB. '
+            f'{s["all_correct"]} of seven answers were correct. A flat peak can hide transient allocations. '
+            'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="admission":
+            out.append(admission_table(name,r))
+            continue
         if kind=="yield":
             rows=[]
             for key,label in (("full","Whole prediction"),("quarters","Ten layers")):
