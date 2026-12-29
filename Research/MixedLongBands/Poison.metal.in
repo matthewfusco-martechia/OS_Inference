@@ -1,0 +1,14 @@
+    // One fused group owns 64 rows of the SAME 32 channels in each plane.
+    for (uint j = lane; j < 2048u; j += 128u) {
+        const uint addr = (job.row + j / 32u) * 17408u + job.column + j % 32u;
+        activeRows[addr] = bfloat16_t(sentinel);
+        gateCheck[addr] = sentinel;
+        upCheck[addr] = sentinel;
+    }
+    if (job.row == 448u && lane < 32u) {
+        const uint endWord = 512u * 17408u + job.column + lane;
+        activeRows[endWord] = bfloat16_t(-13.0f);
+        gateCheck[endWord] = -13.0f;
+        upCheck[endWord] = -13.0f;
+    }
+    threadgroup_barrier(mem_flags::mem_device);
