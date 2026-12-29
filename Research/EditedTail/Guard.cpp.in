@@ -1,0 +1,62 @@
+// Inside ProjectPrefix.cpp, after OscProjectPrefix and the checked MLX owner.
+// All handles come from this reader's serial lane. No raw handles in receipts.
+static void checkEditedBanks(
+    const OscProjectPrefix *ledger, const OscProjectPrefix *p,
+    const OscModel *model, const char *scope, uint32_t width, size_t cap,
+    uint32_t reused, size_t count, uint32_t limit, uint32_t capacity,
+    const OscBuffer *suffix, OscChatOwners *writer,
+    const OscChatOwners *a, const OscChatOwners *chat
+) {
+    using namespace osc::edited;
+    require(ledger && ledger->sealed && ledger->owner == model && ledger->authorized(scope) &&
+            ledger->width == 2044 && ledger->complete() == matched &&
+            ledger->capacity == mapping && ledger->bytes == bank(mapping,false),
+            "Unverified fitted prefix");
+    require(writer && !writer->consumed && !writer->drained && writer->slot <= 2 &&
+            capacity == writer->pitch, "Unverified edited writer");
+    if (writer->slot == 2) {
+        // The active prefix is used for alias exclusion only. Decode receives no prefix.
+        require(!p && !width && !cap && !reused && count == 2048 && limit == 256 &&
+                a && !a->consumed && !a->drained && !chat, "Expected paused A");
+    } else {
+        require(p == ledger && width == 2044 && cap == 30660 && reused == matched &&
+                count == prompt && limit == output, "Wrong edited request");
+        require(writer->slot == 0 ? !a : (a && a->consumed && a->drained && chat),
+                "Missing or replaced background state");
+    }
+    require((!a || a->slot == 0) &&
+            (!chat || (chat->slot == 2 && chat->consumed && chat->drained)),
+            "Unexpected live slots");
+    const OscChatOwners *live[] = {writer,a,chat};
+    for (size_t i=0; i<3; ++i) {
+        const auto *root = live[i];
+        if (!root) continue;
+        require(root->reader == model && root->scope == scope, "Foreign owner");
+        for (size_t j=0; j<OscChatOwners::N; ++j) {
+            const auto &r = root->roots[j];
+            auto *base = root->logical[j].data;
+            const auto begin = uintptr_t(base);
+            const auto shape = layout(root->pitch,j);
+            require(r.descriptor && r.allocation && r.object && base &&
+                    matches(root->pitch,j,{shape.stride,root->logical[j].bytes,
+                            root->aligned[j].bytes,r.bytes,0}) &&
+                    root->aligned[j].data == base && !ledger->overlaps(base,r.bytes),
+                    "Owner overlaps public allocation");
+            if (!i) require(suffix[j].data == base && suffix[j].bytes == shape.logical,
+                            "Suffix is not the verified logical view");
+            // Intra-bank pairs were checked at pin time. Check cross-bank
+            // control blocks, MTL object identity and full owners (incl. slack).
+            for (size_t k=0; k<i; ++k) if (const auto *peer = live[k]) {
+                for (size_t h=0; h<OscChatOwners::N; ++h) {
+                    const auto &s = peer->roots[h];
+                    const auto old = uintptr_t(peer->logical[h].data);
+                    require(r.object != s.object &&
+                            (r.allocation.owner_before(s.allocation) ||
+                             s.allocation.owner_before(r.allocation)) &&
+                            (begin+r.bytes <= old || old+s.bytes <= begin),
+                            "Overlapping private banks");
+                }
+            }
+        }
+    }
+}
