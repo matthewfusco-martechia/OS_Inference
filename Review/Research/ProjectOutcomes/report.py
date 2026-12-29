@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="restore-fit":
+            budget=B["fit_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if full["budget_check"]!=budget or B["derived"](kind,full)!=summary:
+                raise ValueError("changed restore summary")
         if (kind=="combined" and full["profile"] in ("smoke","screen") and
                 full["complete"] and not registration["stopped"]):
             throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
@@ -1056,6 +1060,37 @@ def peak_table(s):
             '</details>')
 
 
+def restore_table(name,doc):
+    count=doc["verified_active_caches"]
+    stopped=not doc["complete"]
+    budget=B["fit_check"](doc,doc["pin"],doc["evidence"],stopped)
+    if budget!=doc["budget_check"]:
+        raise ValueError("changed reserve check")
+    status="Stopped" if stopped else "Allocation verified"
+    intro='<details><summary>'+LENGTH[doc["size"]]+' · restore a saved project · '+status+'</summary>'
+    if stopped:
+        terminal=doc["terminal"]
+        return (intro+f'<p>{count} of six verified before the {escape(terminal["reason"])} failure. '
+                'No savings claimed. '+link(name)+'</p></details>')
+    rows=[]
+    for label,i in zip(("Edited","Unchanged"),(2,4),strict=True):
+        for j in (i,i+1):
+            row,process=doc["rows"][j],doc["processes"][j]
+            rows.append([label,"Fit" if i!=j else "Stock",f'{row["restored_tokens"]:,}',
+                         f'{row["allocated_bytes"]/2**20:,.1f}',f'{process["sampled_peak_bytes"]/2**30:.3f}',
+                         str(row.get("fit_read_bytes",0)),wait(row["restore_s"]*1000),
+                         wait(row["spawn_visible_s"]*1000)])
+    gain=budget["edit_at"]["charged_bytes_removed"]/2**20
+    return (intro+table(["Document","Route","Reused IDs","KV MiB","Peak GiB","Probe bytes","Restore","To visible"],
+           rows,"KV counts the capacity requested. Peak is the largest process sample. To visible starts at process "
+           "launch. Both clocks include the extra digest scan on the fitted route.")+
+           f'<p>The edit released {gain:,.0f} MiB of reserved capacity. The unchanged document released none. '
+           f'{doc["verified_predictions"]} predictions and {count} active states matched the fresh controls. '
+           'All six answers, including the fresh edit and the initial save, were correct. '
+           'One fixed-order run per condition under a 6 GiB KV limit. A physical reduction, a faster first read '
+           'and concurrent admission at 2.5 GiB remain unproven. '+link(name)+'</p></details>')
+
+
 def admission_table(name,doc):
     B["admission_check"](doc)
     s=doc["summary"]
@@ -1093,6 +1128,9 @@ def admission_table(name,doc):
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="restore-fit":
+            out.append(restore_table(name,r))
+            continue
         if kind=="admission":
             out.append(admission_table(name,r))
             continue

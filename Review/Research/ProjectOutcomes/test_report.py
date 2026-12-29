@@ -552,6 +552,21 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"all fresh requests"):
             R["correct_latency"](incomplete)
 
+    def test_restore_distinguishes_reservations_from_samples(self):
+        from tempfile import TemporaryDirectory
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreFitCheck/test_study.py"))
+        with TemporaryDirectory() as tmp:
+            pin,doc=fixture["make"](Path(tmp).resolve()/"control",8192)
+            doc["budget_check"]=R["B"]["fit_check"](doc,pin,doc["evidence"],False)
+            html=R["warmed"]({"sample":("restore-fit",{},doc)})
+            for label in ("90 MiB of reserved capacity","384 predictions","Peak GiB","To visible","unproven"):
+                self.assertIn(label,html)
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",dict(doc,budget_check=None))
+            doc["processes"][4]["quality"]["exact"]=False
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",doc)
+
     def test_admission_reports_overlapping_counters_without_authorizing_dispatch(self):
         probe=runpy.run_path(str(R["HERE"].parent/"ProjectAdmissionProbe/test_probe.py"))
         for n in (8192,32704):
