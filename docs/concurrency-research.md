@@ -95,3 +95,7 @@ Offline tests check the source and the recorded decision rules on synthetic muta
 The [sealed service replay](../Review/Research/ProjectCorrectThroughput/README.md) counts exact answers with an observed stop and charges failed work. With both sharing and chat priority, the single 8K queue delivered 12.19 correct jobs per minute versus 8.63 serially. The 32K rates were 2.10 versus 1.06. All four 32K configurations missed A. Zero 32K queues finished entirely correctly. Keep sustained capacity and tail latency open.
 
 A [research admission helper](../Review/Research/ProjectMemoryEnvelope/README.md) replicated eight sets of KV charges and both deferrals. The total memory check needs measured, disjoint charges for resident work and scratch. It cannot treat a sample peak as a reservation.
+
+## Do we know the scratch allowance?
+
+The [C and C++ observation bridge](../Review/Research/ProjectAdmissionMetrics/README.md) checks trusted identities, charge disjointness, freshness, both quotas and the unchanged reader decision. On two sealed warm screens the active allocator grew by the same 247.5 MiB despite very different retained prefix lengths. One of twelve 8K chats and six of twelve 32K chats ended without an in-call process sample. Both packages correctly report missing workspace bounds. Keep the adapter advisory. The next test must collect observations at the admission and nested return boundaries.
