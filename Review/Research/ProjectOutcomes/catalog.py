@@ -2083,7 +2083,9 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
+    # OlderValues has mutually exclusive partial and sealed replay modes.
+    # Even a sealed stop must use its recorded evidence digest.
+    if meta["stopped"] and k not in ("older-values","unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="sustained-long":
         ref=parse(read(folder/"plan.json"))["short"]

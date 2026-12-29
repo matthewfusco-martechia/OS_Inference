@@ -231,3 +231,9 @@ The separate [write audit](../Research/MixedWriteProof/README.md) rejects a wron
 The [third K32 control](../Review/docs/prefill/project-cycle2/evidence/rk-32704-03/verified.json) registered the original and edited requests for both agents, followed by a separate private chat control. The inner check saw 99% GPU use at index zero. The first attempt closed with no model sample or prediction. All five requests remain unmeasured in this registration. It contributes no timing, score or memory comparison.
 
 The [second control](../Review/docs/prefill/project-cycle2/evidence/rk-32704-02/verified.json) keeps its three completed requests. Combining partial registrations would break the paired comparison. Keep K32 restoration disabled. Check that the device stays idle before opening any independent registration and require all five requests, all four exact stopped answers and the original state checks.
+
+## Two 32K precision checks stopped before their first prediction
+
+We planned to compare regular K32 with changes to [older prompt values](../Review/docs/prefill/project-cycle2/evidence/oldv-01/verified.json) and [the model’s own generated history](../Review/docs/prefill/project-cycle2/evidence/g-history-01/verified.json). Both started from the same previously seen question order. Each first control stopped at the prelaunch load check. The receipts give the failure code, with no exact load reading. Neither produced a token, a field score, a timing or a comparison. Two and eight later requests respectively stayed unrun.
+
+Preserve both attempts. A new test requires a fresh registration. Keep the original scoring criteria, K32 control and fallback. The report now verifies the older-value stop using the sealed evidence digest alone. That verifier accepts only one of its two replay modes. A regression test distinguishes both unlaunched attempts from scored answers.
