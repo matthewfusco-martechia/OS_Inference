@@ -10,6 +10,35 @@ def capture(kind,files):
 
 
 class Occupancy(unittest.TestCase):
+    def test_state_receipts_and_missing_times(self):
+        for kind in ("timed-state","launch-footprint","tight-cache"):
+            files={"00.json":{"event":{"process":{"spawn_ns":1,"wall_s":.53,"elapsed_s":.52}}},
+                   "01.json":{"failure":{"phase":"spawn"}}}
+            check=M["combine"]({"first":capture(kind,files)})
+            self.assertEqual(check["groups"],{"Prompt and projection tests":[1,520000000]})
+            files["01.json"]["event"]={}
+            with self.assertRaisesRegex(ValueError,"failed launch"):
+                capture(kind,files)
+
+    def test_backend_exclusions_do_not_launch_a_process(self):
+        files={"01.json":dict(clock=dict(elapsed_ns=20,status="ok")),
+               "02.json":dict(reason="over_budget"),"03.started":{},
+               "04.json":dict(clock=dict(elapsed_ns=17,status="timeout")),
+               "05.json":dict(clock=dict(elapsed_ns=1,status="spawn"))}
+        data=M["combine"]({"a":capture("backend-clocks",files)})
+        self.assertEqual(data["groups"],{"Backend observations":[2,37]})
+        self.assertEqual(data["undated"],2)
+        files["02.json"]["clock"]={}
+        with self.assertRaisesRegex(ValueError,"excluded request"):
+            capture("backend-clocks",files)
+
+    def test_decode_and_rolling_are_different_costs(self):
+        panel={k:capture(k,{"records/clock.json":dict(elapsed_ns=42)}) for k in ("rolling","g5")}
+        self.assertEqual(M["combine"](panel)["groups"],{"Matrix probes":[1,42],"Standard decode probes":[1,42]})
+        for k in panel:
+            with self.assertRaisesRegex(ValueError,"missing block"):
+                capture(k,{})
+
     def test_count_and_layout_clocks_keep_their_workload(self):
         bank={"a":capture("activation-counts",{"00.json":dict(process=dict(
                   wall_s=.61,elapsed_s=.60,spawn_ns=1)),"01.failure.json":dict(phase="busy")}),

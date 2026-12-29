@@ -79,6 +79,36 @@ class Report(unittest.TestCase):
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
 
+    def test_host_scenario_is_not_dispatch_authority(self):
+        h=R["launch_budget"]()
+        self.assertIn(h,self.output)
+        self.assertEqual(h.count("<tr>"),5)
+        for x in ("+195.2","-61.4","16 fresh processes","401 samples","planning scenario"):
+            self.assertIn(x,h)
+
+    def test_memory_pairs_and_mismatched_evidence(self):
+        import tempfile
+        for kind,proj,test in (("launch-footprint","LaunchFootprint","footprint"),
+                               ("tight-cache","TightCache","tight")):
+            path=R["HERE"].parent/("Project"+proj)
+            example=runpy.run_path(str(path/("test_"+test+".py")))
+            study=runpy.run_path(str(path/"study.py"))
+            with tempfile.TemporaryDirectory() as root:
+                folder=Path(root).resolve()/"panel"
+                example["records"](folder)
+                p=example.get("PIN",example.get("pin"))
+                _,_,doc=study["review"](folder,p)
+                html=R["fresh_memory"]("sample",kind,doc)
+                self.assertIn("512 matching predictions and 4 checked pairs",html)
+                if kind=="tight-cache":
+                    self.assertEqual(html.count("<tr>"),5)
+                    doc["pairs"][0]["saved_capacity_bytes"]+=1
+                else:
+                    self.assertEqual(html.count("<tr>"),9)
+                    doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
+                with self.assertRaises(ValueError):
+                    R["fresh_memory"]("sample",kind,doc)
+
     def test_handoff_budget_and_measured_intervals(self):
         panel=R["handoff_costs"]()
         self.assertIn(panel,self.output)
@@ -599,6 +629,80 @@ class Report(unittest.TestCase):
             doc["cases"][2]["value_tag"]=0xa511
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
+
+    def test_new_backend_clock_comparison_needs_all_control_clocks(self):
+        helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
+        for n in (1,26,48):
+            record=helper["report"](n,torn=n<48)
+            score=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            part=R["backend_clocks"]("example",score)
+            self.assertIn("Launch to text",part)
+            self.assertIn("Right/min",part)
+            self.assertIn("no matching three-way",part)
+            if n<48:
+                self.assertIn(f"Stopped at position {n} · {n+1} of 48",part)
+                self.assertIn("interrupted",part)
+            else:
+                self.assertIn("All 48 positions accounted for",part)
+                self.assertIn("7.50",part)
+            with self.assertRaisesRegex(ValueError,"terminal disposition"):
+                R["B"]["backend_check"](record,record["pin"],record["evidence"],n==48)
+            with self.assertRaisesRegex(ValueError,"unsupported backend"):
+                R["backend_clocks"]("example",dict(score,eligible_for_claims=True))
+
+    def test_rolling_activation_gate_and_separate_timing(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectPromptOverlap/test_probe.py"))
+        core=data["p"]["summarize"](*data["samples"](data["records"]()))
+        doc=dict(core,registration="a"*64,evidence_sha256="b"*64)
+        out=R["rolling"]("fake",doc)
+        self.assertIn("synthetic activations",out)
+        self.assertIn("4.99%",out)
+        v=doc["lengths"]["8192"]
+        v["screen_pass"]=not v["screen_pass"]
+        with self.assertRaisesRegex(ValueError,"prefetch decision"):
+            R["rolling"]("fake",doc)
+
+    def test_grouped_stop_and_promotion(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectCriticalPath/test_probe.py"))
+        analyze=data["S"]["analyze"]
+        def trial(obj,rc):
+            return dict(analyze(obj,rc),pin="a"*64,evidence="b"*64,guarded=True,exit=rc)
+        g=trial(data["fake"](),0)
+        self.assertIn("Eligible for a separate test",R["grouped_decode"]("fake",g))
+        g["wins"]=377
+        with self.assertRaisesRegex(ValueError,"grouped decision"):
+            R["grouped_decode"]("fake",g)
+        h=trial(data["changed"](),3)
+        self.assertIn("No timing qualifies",R["grouped_decode"]("fake",h))
+        h["wins"]=1
+        with self.assertRaisesRegex(ValueError,"grouped failure"):
+            R["grouped_decode"]("fake",h)
+
+    def test_shared_retrieval_checks_each_answer_before_pooling(self):
+        part=R["shared_retrieval"](self.bank)
+        self.assertIn(part,self.output)
+        for phrase in ("5 / 5","6 / 8","4 / 8","1 / 2","8 / 8","2 / 2",
+                       "only to agent B","delivery 22","Delivery 23","cannot prove erasure"):
+            self.assertIn(phrase,part)
+        complete=lambda tag:any(k==tag and doc["complete"] for k,s,doc in self.bank.values())
+        self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
+        self.assertEqual("also passed in reverse order" in part,complete("receiver"))
+
+    def test_precision_changes_keep_original_slots_and_visible_codes_separate(self):
+        part=R["precision_decision"](self.bank)
+        for phrase in ("Confirmation on hold","the original cache placed 28 correctly",
+                       "narrower key groups placed 47 correctly","increased from 4 to 7 across 8 requests",
+                       "Only 7 requested codes","5 of 9 pairs agreed","All 64 IDs agreed in 0 pairs",
+                       "<td>19</td><td>0</td><td>7</td><td>0</td>","8K mean first-ID",
+                       "assisted stops add no credit"):
+            self.assertIn(phrase,part)
+        self.assertIn(part,self.output)
+        from copy import deepcopy
+        broken=dict(self.bank)
+        broken["k32-02"]=deepcopy(broken["k32-02"])
+        broken["k32-02"][2]["pairs"][0]["candidate"]["exact"]=False
+        with self.assertRaises(ValueError):
+            R["precision_decision"](broken)
 
     def test_order_totals_never_include_assisted_success(self):
         import copy
