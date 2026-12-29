@@ -1,0 +1,279 @@
+{
+  "excluded": {
+    "control8k-01": {
+      "changed_ids": 32,
+      "reason": "arithmetic_change"
+    },
+    "fast-k32-01": {
+      "accepted": 7,
+      "attempts": 8,
+      "failures": [
+        {
+          "exit_code": 0,
+          "index": 7,
+          "reasons": [
+            "verify"
+          ]
+        }
+      ],
+      "reason": "stopped_control"
+    },
+    "half-01": {
+      "promotion": false,
+      "reason": "synthetic_operator_only"
+    },
+    "k32-02": {
+      "exact": 7,
+      "prompts": 8,
+      "reason": "K32_quality_parent_only"
+    },
+    "locality-01": {
+      "bundle_saved_pct": {
+        "32704": 1.2292897679178596,
+        "8192": 0.7549228770053346
+      },
+      "reason": "operator_gate_failed"
+    },
+    "operand-01": {
+      "bundle_saved_pct": {
+        "32704": -0.061236378721576556,
+        "8192": -0.15588601268893912
+      },
+      "reason": "operator_gate_failed"
+    },
+    "pairedattn-01": {
+      "long_saved_pct": -183.75980124541218,
+      "reason": "operator_gate_failed"
+    },
+    "range-01": {
+      "reason": "stopped_quality_loss"
+    },
+    "rolling-01": {
+      "bundle_saved_pct": {
+        "32704": -8.96621120095527,
+        "8192": -9.321832775145511
+      },
+      "reason": "operator_gate_failed"
+    },
+    "sharedk32-32704-01": {
+      "reason": "shared_project_not_fresh",
+      "timing_eligible": false
+    },
+    "stag-01": {
+      "long_saved_pct": -0.002898019240048369,
+      "reason": "operator_gate_failed"
+    },
+    "tight-01": {
+      "g64_capacity_reduction": 47185920,
+      "reason": "different_pitch_no_timing_or_bound",
+      "verified": 8
+    },
+    "v32-01": {
+      "reason": "stopped_quality_loss"
+    }
+  },
+  "profiles": [
+    {
+      "alternative": "m5extended",
+      "control": "ref",
+      "correct_fields": 30,
+      "current_s": 8.25459708325,
+      "matching_64_id_timing_pairs": 4,
+      "minimum": {
+        "cli_kv_bytes": 448266240,
+        "kv_with_chat_bytes": 566231040,
+        "project_kv_with_chat_bytes": 519045120,
+        "protected_chat_bytes": 117964800,
+        "rounded_up_sample_bytes": 10236822584,
+        "row_bytes": 46080,
+        "undercharge_using_project_bytes": 47185920
+      },
+      "original_s": 10.32047352075,
+      "paired_requests": 4,
+      "possible_fields": 32,
+      "prior_stopped": null,
+      "saved_pct": 20.017264065901795,
+      "score_source": "RouteRegret AC-02 repeated observations",
+      "separate_active_pairs": 1,
+      "strict": 2,
+      "ticket": {
+        "forced_ids": 64,
+        "host": "Apple M5 Pro",
+        "k_group": 64,
+        "kv_bits": 4,
+        "model": "Qwen3-14B affine4 group64 YaRN4",
+        "n": 8192,
+        "phase": "fresh-prepared-first-ID",
+        "pitch": 9728,
+        "power": "AC Power",
+        "ram_bytes": 51539607552,
+        "registration": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+        "reused_ids": 0,
+        "stamp": "707b523d0452a67d4f7ccab635e695c47973cba2a57dca1d0a6f7ec0ee94bc0b",
+        "study": "ac-02",
+        "summary_sha256": "5d8b8616897c9a68343413b28c5e03e93ba27d4d154927a8d54f979444a1bac5",
+        "v_group": 64,
+        "width": 2048
+      },
+      "timed_active_proof_pairs": 0,
+      "truncated": 0,
+      "wins": 4,
+      "wrong": 2
+    },
+    {
+      "alternative": "m5attnl",
+      "control": "ref",
+      "correct_fields": 8,
+      "current_s": 45.09126231225,
+      "matching_64_id_timing_pairs": 4,
+      "minimum": {
+        "cli_kv_bytes": 1557135360,
+        "kv_with_chat_bytes": 1675100160,
+        "project_kv_with_chat_bytes": 1627914240,
+        "protected_chat_bytes": 117964800,
+        "rounded_up_sample_bytes": 11757569056,
+        "row_bytes": 46080,
+        "undercharge_using_project_bytes": 47185920
+      },
+      "original_s": 54.255506469,
+      "paired_requests": 4,
+      "possible_fields": 32,
+      "prior_stopped": null,
+      "saved_pct": 16.89090150137328,
+      "score_source": "RouteRegret AC-02 repeated observations",
+      "separate_active_pairs": 1,
+      "strict": 0,
+      "ticket": {
+        "forced_ids": 64,
+        "host": "Apple M5 Pro",
+        "k_group": 64,
+        "kv_bits": 4,
+        "model": "Qwen3-14B affine4 group64 YaRN4",
+        "n": 32704,
+        "phase": "fresh-prepared-first-ID",
+        "pitch": 33792,
+        "power": "AC Power",
+        "ram_bytes": 51539607552,
+        "registration": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+        "reused_ids": 0,
+        "stamp": "707b523d0452a67d4f7ccab635e695c47973cba2a57dca1d0a6f7ec0ee94bc0b",
+        "study": "ac-02",
+        "summary_sha256": "5d8b8616897c9a68343413b28c5e03e93ba27d4d154927a8d54f979444a1bac5",
+        "v_group": 64,
+        "width": 2044
+      },
+      "timed_active_proof_pairs": 0,
+      "truncated": 2,
+      "wins": 4,
+      "wrong": 2
+    },
+    {
+      "alternative": "K32/V64 native",
+      "control": "K32/V64 reference",
+      "correct_fields": 23,
+      "current_s": 45.38145978125,
+      "matching_64_id_timing_pairs": 4,
+      "minimum": {
+        "cli_kv_bytes": 1643642880,
+        "kv_with_chat_bytes": 1768161280,
+        "project_kv_with_chat_bytes": 1718353920,
+        "protected_chat_bytes": 124518400,
+        "rounded_up_sample_bytes": 11873420248,
+        "row_bytes": 48640,
+        "undercharge_using_project_bytes": 49807360
+      },
+      "original_s": 50.53435899,
+      "paired_requests": 4,
+      "possible_fields": 24,
+      "prior_stopped": "fast-k32-01",
+      "saved_pct": 10.196823135264632,
+      "score_source": "Published Fast-K32 narrative, not inferred from matching predictions",
+      "separate_active_pairs": 4,
+      "strict": 3,
+      "ticket": {
+        "forced_ids": 64,
+        "host": "Apple M5 Pro",
+        "k_group": 32,
+        "kv_bits": 4,
+        "model": "Qwen3-14B affine4 group64 YaRN4",
+        "n": 32704,
+        "phase": "fresh-prepared-first-ID",
+        "pitch": 33792,
+        "power": "AC Power",
+        "ram_bytes": 51539607552,
+        "registration": "e90de834c8b97a1cc9d4c2b7a9efad230cbd5ba051a7003fc7e47c562898df9d",
+        "reused_ids": 0,
+        "stamp": "80c1c38600a6c07146e4125ee11d45cd8d02fafcfa0161baf6499b8231d014a1",
+        "study": "fast-k32-02",
+        "summary_sha256": "b8d49524fb0071767d928a768731f5d5424651355362c1a41212f80c889b7e02",
+        "v_group": 64,
+        "width": 2044
+      },
+      "timed_active_proof_pairs": 0,
+      "truncated": 0,
+      "wins": 4,
+      "wrong": 1
+    }
+  ],
+  "resources_example": [
+    {
+      "action": "existing_policy",
+      "blockers": [
+        "incorrect_or_capped",
+        "no_same_request_state",
+        "no_verified_peak_bound",
+        "no_live_device_or_binary_attestation",
+        "no_release_qualification"
+      ],
+      "grant": false,
+      "historical_comparator": "m5extended",
+      "illustrative_host_bytes": 11428529208,
+      "launch": false,
+      "live_winner": null,
+      "observed_host_gap_bytes": 0,
+      "protected_kv_bytes": 566231040,
+      "study": "ac-02"
+    },
+    {
+      "action": "existing_policy",
+      "blockers": [
+        "sample_veto_host",
+        "incorrect_or_capped",
+        "no_same_request_state",
+        "no_verified_peak_bound",
+        "no_live_device_or_binary_attestation",
+        "no_release_qualification"
+      ],
+      "grant": false,
+      "historical_comparator": null,
+      "illustrative_host_bytes": 12949275680,
+      "launch": false,
+      "live_winner": null,
+      "observed_host_gap_bytes": 64373792,
+      "protected_kv_bytes": 1675100160,
+      "study": "ac-02"
+    },
+    {
+      "action": "existing_policy",
+      "blockers": [
+        "sample_veto_host",
+        "incorrect_or_capped",
+        "no_same_request_state",
+        "same_plan_stopped_attempt_retained",
+        "no_verified_peak_bound",
+        "no_live_device_or_binary_attestation",
+        "no_release_qualification"
+      ],
+      "grant": false,
+      "historical_comparator": null,
+      "illustrative_host_bytes": 13071680472,
+      "launch": false,
+      "live_winner": null,
+      "observed_host_gap_bytes": 186778584,
+      "protected_kv_bytes": 1768161280,
+      "study": "fast-k32-02"
+    }
+  ],
+  "schema": 1,
+  "scope": "Historical comparisons on different panels. No cross-profile latency ranking. Ceiling-rounded sampled bytes may veto a hypothetical replay, never certify fit. No weights, prompts, execution, attestation, verified bounds or dispatch grant."
+}

@@ -47,9 +47,18 @@ def summarize(kind,files,read):
             for row in rows:
                 a,b=row["start"],row["end"]
                 record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
+        elif kind=="turn-window" and re.fullmatch(r"[01][0-9]\.json",path):
+            item=read(path)
+            start=item["start"]
+            since=start["unix_ns"]-start["monotonic_ns"]
+            record(since+item["spawn_ns"],since+item["reaped_ns"],item["reaped_ns"]-item["spawn_ns"])
+        elif kind=="pointwise" and path=="records/clock.json":
+            c=read(path)
+            record(round(c["start_unix"]*1e9),round(c["end_unix"]*1e9),
+                   round((c["end_uptime_s"]-c["start_uptime_s"])*1e9))
         elif path=="records/clock.json":
             d=read(path)
-            if kind=="staggered-attention" and d["exit"]=="launch_error":
+            if kind in ("staggered-attention","slab-schedule") and d["exit"]=="launch_error":
                 continue
             elapsed=d["elapsed_ns"]
             need(type(elapsed) is int and elapsed>0,"invalid block time")
@@ -134,11 +143,11 @@ def combine(bank):
         category=("Standard decode probes" if kind in ("merge","shuffle","g5") else
                   "Backend observations" if kind=="backend-clocks" else
                   "Mapping lifetime probes" if kind in ("prefix-device","prefix-joint","private-drain") else
-                  "Standard follow-up probes" if kind in ("follow-up","follow-compile") else
+                  "Standard follow-up probes" if kind in ("follow-up","follow-compile","turn-window") else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
-                  "History attention probes" if kind in ("history-fragments","paired-panels","staggered-attention") else
-                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
+                  "History attention probes" if kind in ("history-fragments","paired-panels","staggered-attention","slab-schedule") else
+                  "Matrix probes" if kind in ("matrix-plan","pointwise","affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
                     "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
