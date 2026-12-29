@@ -1,0 +1,33 @@
+// A single page owned by this request through the drain of every native command.
+// The first word selects the arithmetic before any decoding begins.
+private final class ScaleProof {
+    let mode: String
+    let pages: OscBuffer
+    let peak = Int(Memory.peakMemory)
+
+    init() throws {
+        guard let value = ProcessInfo.processInfo.environment["OS_ORDER_SCALE"],
+              let tag = ["stock", "scaled"].firstIndex(of: value)
+        else { throw ActiveKV.Failure.history }
+        mode = value
+        let p = UnsafeMutableRawPointer.allocate(byteCount: 16384, alignment: 16384)
+        memset(p, 255, 16384)
+        p.storeBytes(of: UInt32(tag), as: UInt32.self)
+        pages = OscBuffer(data: p, bytes: 16384)
+    }
+
+    deinit { pages.data?.deallocate() }
+
+    func proof(_ prompt: String) throws -> [String: Any] {
+        guard let p = pages.data else { throw ActiveKV.Failure.history }
+        func word(_ j: Int) -> Int { Int(p.load(fromByteOffset: j * 4, as: UInt32.self)) }
+        guard word(0) == (mode == "scaled" ? 1 : 0),
+              (1..<4096).allSatisfy({ j in
+                  (j >= 16 && j < 1024 && j % 16 < 10) || word(j) == Int(UInt32.max)
+              })
+        else { throw ActiveKV.Failure.history }
+        let words = (0..<63).map { step in (0..<10).map { word((step+1)*16 + $0) } }
+        return ["schema": 1, "mode": mode, "prompt_sha256": prompt,
+                "bytes": pages.bytes, "mlx_prefill_peak_bytes": peak, "commands": words]
+    }
+}

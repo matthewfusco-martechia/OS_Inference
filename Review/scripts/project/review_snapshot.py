@@ -141,6 +141,15 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+OrderRobustness/test_study.py
+OrderRobustness/test_check.py
+DigitChoice/test_study.py
+DigitChoice/test_catalog.py
+DigitAudit/test_review.py
+CurrentRow/test_study.py
+FitRead/test_stage.py
+FitTrial/test_study.py
+RecoveryPanels/test_check.py
 WarmContinuity/test_review.py
 RestoreCap/test_stage.py
 RestoreCapCheck/test_study.py

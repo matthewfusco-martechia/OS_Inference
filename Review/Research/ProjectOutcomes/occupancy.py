@@ -134,7 +134,8 @@ def combine(bank):
                     "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
-                    "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history","layer-history","older-keys")
+                    "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","digit-choice",
+                    "current-row","fit-trial","order-robustness","generated-history","layer-history","older-keys")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

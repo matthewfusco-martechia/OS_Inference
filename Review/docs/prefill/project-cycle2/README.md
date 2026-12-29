@@ -6,6 +6,16 @@
 
 ## User-visible results
 
+**The first wrong digit was a clear preference.** In the [four 32K observations](evidence/digit-01/verified.json), both profiles saw the same free 43-ID prefix. At index 43, K32/V64 favored the correct Birch digit over the repeated Cedar digit by 5.25 raw logit units (21 BF16 steps). K32/V32 favored Cedar by 4.00 (16 steps). Each losing digit ranked second. A different tie rule would leave both choices unchanged. Each observer matched all 64 IDs and both 240-plane snapshots of its own unobserved control. The comparison covers one previously scored question.
+
+**Keeping the last 64 prompt values in BF16 did not recover the missing field.** In the [value-only test](evidence/tailv-01/verified.json), both controls and the modified reader got 6/8 on the reordered question. All three stopped at index 48. The only different prediction came at index 63, after that stop in the forced audit. The study stopped after the first three launches. Its six remaining launches earned no credit.
+
+**Native 32K prefill reduced the K32 wait by 10.20% in a four-request check.** On [four seen inputs](evidence/fast-k32-02/verified.json), the same binary with native prefill took 45.381 s on average, down from 50.534 s. It won in both orders and on every request. Derived 64-ID completion fell from 53.351 to 48.198 s. Generation stayed near 22.37 tokens/s. Mean sampled peak across timed launches rose from 10.794 to 11.024 GiB. The maximum across all 16 launches was 11.058 GiB. One poll at confirmed process exit returned no sample.
+
+All 1,024 predictions matched the registered K32 controls. Four separate audit pairs matched all active planes after the prompt and after decoding. Both paths scored 23/24 fields and 3/4 strict replies. Both omitted Elm. The [first attempt](evidence/fast-k32-01/verified.json) remains failed. The new study uses previously tested inputs, two of which share a public prefix, with one timed observation per setting. It does not change the original AC baseline, prove natural-stop latency or authorize deployment.
+
+The [free and assisted comparison](../../../Research/ProjectDigitAudit/README.md) separates two mistakes. With K32/V64 the reader chose Birch and then stopped. With K32/V32 it emitted Cedar again before continuing to Elm. A separate BF16 run followed the correct 48-ID prefix and completed freely. The supplied separator remains assisted.
+
 **Four 8K interruptions passed the sustained service screen.** In the [three-process test](evidence/sustained-8192-01/verified.json), all four first callbacks under load were within 10% of their own idle controls. They took 177.84–179.10 ms. Eight correct tasks in 25.12 s give 19.11 correct tasks per minute for this repeated workload. One cancelled chat in a separate process left no committed state. Both agents completed and later chat recovered. Peak sampled memory was 9.72 GiB. These four windows cannot establish p95 or performance on new tasks.
 
 For longer tests, [count each window](../../../Research/ProjectWarmContinuity/README.md) that kept chat responsive, continued background generation and finished all three answers correctly. Keep this count separate from the p95 thresholds. The [bounded-cache comparison](../../../Research/ProjectRestoreCapCheck/README.md) will isolate the earlier memory failure with an independent 12 GiB process guard.
