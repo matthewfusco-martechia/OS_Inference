@@ -16,6 +16,10 @@ In the [32K warm interruption review](../../../Research/ProjectWarmParity/README
 
 **A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.
 
+The [late memory review](../../../Research/ProjectChunkDrain/README.md) found an increase of 218–219 MiB in sampled dirty memory near the end of all four 32K reads. A matched test will check whether waiting for GPU work to finish can lower that peak. Each schedule must save 64 MiB on both documents without raising any of four memory peaks or adding more than 3% to first-token time.
+
+The [Swift host bridge](../../../Research/ProjectPrefixBridge/README.md) keeps the shared history charged while native borrowers finish. The serial owner must independently reconcile a completed release before a new allocation. The CPU fixture passes 1,090 checks. The feature remains off in the application.
+
 The [host registry](../../../Research/ProjectPrefixRegistry/README.md) tested 553 allocation and ownership checks with scaled CPU pages. In its 32K example a complete G64 fallback would need 3,150 MiB before retirement and 1,800 MiB after it. The [device probe](../../../Research/ProjectPrefixDevice/README.md) separately checks the final MLX and Metal references. Neither exercise authorizes early reuse in a live chat.
 
 The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
