@@ -37,6 +37,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundProbe/test_probe.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectMixedIssue/test_probe.py --source "$PB/sourcem5attnl"
+    "$PYTHON" -I -B -S Research/ProjectHistoryFragments/test_fragments.py --parent "$PB/sourcem5attnl"
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined

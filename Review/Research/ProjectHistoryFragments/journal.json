@@ -1,0 +1,81 @@
+{
+  "converter": [
+    64,
+    1,
+    1
+  ],
+  "frozen_harness": {
+    "adjacent.py": "6dd77ec03fabd2570300a0e5c0d93441fa46eab87395481a2ffa950e05d963d1",
+    "journal.json": "92a38c742dc3acc9f6f96e49044de9d0ee83110b7829be8d83ab8f8ca117d689",
+    "sources.py": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b"
+  },
+  "generator": "2633c7b3a9f75e487b2ca82752c3def3378c49fae71643ecea94b6f313a3812c",
+  "group": [
+    32,
+    4,
+    1
+  ],
+  "methods": [
+    "resident",
+    "fragments"
+  ],
+  "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+  "packed_slabs": "floor(start/32)",
+  "parent": "m5attnl",
+  "parent_inputs": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+  },
+  "rounds": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "schema": 1,
+  "scripts": {
+    "M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf",
+    "m5_next_barrier.py": "872d58ed90c298047bfd6470eeb6b8310c751a3cb8beee06b8c1be1a96c2191a",
+    "m5_next_verify.py": "8574f8774279ab12dc28b032f91751bdf0eff12d19d56204556de0fa9cba0331"
+  },
+  "selector": "32704 only",
+  "shared_bytes": 0,
+  "source": "d85e276ff70541fe3909e480be66485e3bf0041a895c967e07c815d8225f0e97",
+  "staged": {
+    "FragmentAudit.swift": "1c2caec0dd5c5aade2df20b82a658918735df00e23b89f042943099064f45dfe",
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextBench.swift": "4f037af796d484fb6ff2062f2f977e9aafc06d989ccd0fe96368a3249257b01e",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "M5HistoryFragments.swift": "8a58cdf88d39eed3351c41030c2334457490a60682e0b6453d322c2e99bf3008",
+    "M5HistoryFragmentsSource.swift": "4ea017f379101861a53e0eb0c3915f5b921a61f0e3c286b1324da76b193a8cea",
+    "build.sh": "0210356a7b3d42f924a68803edab7248ab863532914ae9909ebd4558ad1004ba"
+  }
+}

@@ -53,3 +53,11 @@ The [final affine diagnostic](../Review/Research/ProjectMatrixContiguous/README.
 [The final MPS affine attempt](../Review/docs/prefill/project-cycle2/evidence/contiguous-01/verified.json) passed the inverse reorder, matched the archived six reference hashes and completed its first command. The candidate disagreed at 35,614,124 FP32 and 15,435,069 BF16 positions out of 35,651,584 each. It also missed the first controlled rounding example. All values were finite. The evidence does not distinguish rounding, internal arithmetic and other causes.
 
 Retire this representation. Seven shapes remain unstarted by design. These are exact word comparisons on synthetic inputs, with no conclusion about task accuracy or throughput. Keep the packed implementation and MLX fallback.
+
+## Two M5 arithmetic experiments
+
+The [matrix probe](../Review/Research/ProjectMixedIssue/README.md) compares two BF16 matrix interfaces after every 16 terms. It stops before timing if any FP32 accumulator or BF16 result changes. Only an exact match allows the scheduling test.
+
+The [attention probe](../Review/Research/ProjectHistoryFragments/README.md) groups the eight values each SIMD lane needs. It keeps the original cache, measures the cost of building the new layout and checks every output across 18 shapes. To merit a separate full trial it needs at least 10% savings across the long shapes and a win in both orders.
+
+Source checks and mapping proofs passed. Both GPU studies are pending. These synthetic tests cannot establish a first-token speedup.

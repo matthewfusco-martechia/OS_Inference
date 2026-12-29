@@ -61,8 +61,10 @@ KINDS = {
     "word-decode":"ProjectWordDecode/probe.py",
     "affine":"ProjectMatrixNext/probe.py",
     "contiguous":"ProjectMatrixContiguous/probe.py",
+    "history-fragments":"ProjectHistoryFragments/fragments.py",
+    "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("affine","contiguous","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -148,7 +150,7 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
-    elif kind in ("affine","contiguous"):
+    elif kind in ("affine","contiguous","mixed-issue"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
@@ -299,6 +301,16 @@ def replay(folder,meta,tokenizer):
     if k=="short-rows":
         check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
               doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="mixed-issue":
+        check(doc["pin"]==p and doc["evidence_sha256"]==s and
+              doc["eligible_for_release"] is doc["promotion"] is False and doc["synthetic_only"] is True
+              and doc["environment_verified"] is True and doc["clock_missing"] is False
+              and doc["incomplete_event_bytes"]==0 and
+              doc["complete"] is (doc["failure"] is None),"synthetic mixed-issue scope")
+        check((doc["arithmetic_exact"] or not doc["timing_commands_including_warmups"]) and
+              (not doc["complete"] or len(doc["checks"])==6 and len(doc["timing_results"])==2)
+              and all(v["promotion"] is False for v in doc["sensitivity"].values()),
+              "timing requires arithmetic agreement")
     if k=="contiguous":
         parent=EVIDENCE/"affine-01"
         check(receipt(read(parent/"index.json"))=="5bb794b214459c2727f99cabb80bd6e3674e44737d619439dbc2c1465bfa99ca",
@@ -318,6 +330,16 @@ def replay(folder,meta,tokenizer):
               and len(doc["rows"])==8 and doc["complete"] is (doc["failure"] is None)
               and (doc["complete"] or not any(v["advance"] for v in doc["lengths"].values())),
               "unsupported matrix advance")
+    if k=="history-fragments":
+        check(doc["registration"]==p and doc["evidence_sha256"]==s and doc["synthetic"] is True and
+              doc["eligible_for_release"] is False and doc["shapes"]==18 and doc["pairs"]==144 and
+              doc["inverse_words"]==doc["kv_words"]==602869760 and doc["aligned_planes"]==72 and
+              doc["attention_words_per_pass"]==188426240 and doc["short_fallbacks"]==3 and
+              doc["exact"] is (not doc["failures"]),"history fragment registration")
+        passed=(doc["exact"] and doc["long_totals"]["at_least_ten_percent"] and
+                all(t["faster"] for t in doc["long_by_order"].values()))
+        check(doc["advance_to_first_reads"] is passed and (doc["proxy_if_proportional"] is None)==(not passed),
+              "invalid fragment advancement")
     if k=="word-decode":
         check(doc["registration"]==p and doc["evidence_sha256"]==s and
               doc["eligible_for_release"] is False,"matrix scope")
@@ -347,7 +369,8 @@ def replay(folder,meta,tokenizer):
             check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
-    check(proc.returncode==0 or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+    check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
+          or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

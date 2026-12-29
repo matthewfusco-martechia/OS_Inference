@@ -327,6 +327,40 @@ class Report(unittest.TestCase):
         for value in ("Hold","-2.50%","Entry to first ID","Packed K32 vs original G64"):
             self.assertIn(value,view)
 
+    def test_mixed_arithmetic_must_precede_speed(self):
+        row=dict(words=5000,bad32=17,bad16=0,first_bad_k=16)
+        data=dict(promotion=False,eligible_for_release=False,synthetic_only=True,
+                  complete=False,failure="arithmetic_rejected",checks=[row],
+                  timing_commands_including_warmups=0,timing_results=[])
+        s=R["mixed_issue"]("trial",data)
+        for word in ("K=16","5,000 positions","17 FP32 and 0 BF16","No speed measurements"):
+            self.assertIn(word,s)
+        with self.assertRaises(ValueError):
+            R["mixed_issue"]("trial",dict(data,timing_commands_including_warmups=1))
+        with self.assertRaises(ValueError):
+            R["mixed_issue"]("trial",dict(data,promotion=True))
+        clean=dict(row,bad32=0,first_bad_k=0)
+        a={"median_gpu_ns":1_123_000}
+        methods=dict(nax_nax=a,nax_classic=a,classic_classic=a)
+        done=dict(data,checks=[clean]*6,complete=True,failure=None,
+                  timing_commands_including_warmups=42,
+                  timing_results=[dict(k=k,methods=methods) for k in (5120,17408)])
+        self.assertIn("1.123 ms",R["mixed_issue"]("trial",done))
+
+    def test_fragment_result_scopes_the_winner(self):
+        stats=dict(resident_x2_ns=200_000_000,fragments_x2_ns=180_000_000,saved_pct=10)
+        observed=dict(eligible_for_release=False,synthetic=True,inverse_words=602869760,exact=True,
+                      long_totals=stats,long_by_order=dict(resident_first=stats,fragments_first=stats),
+                      advance_to_first_reads=True)
+        html=R["fragment_result"]("example",observed)
+        for expected in ("Eligible for a separate","602,869,760","Standard first","Reordered first",
+                         "100.00 ms","90.00 ms","−10.00%","15 long shapes"):
+            self.assertIn(expected,html)
+        self.assertIn("Hold",R["fragment_result"]("example",dict(observed,advance_to_first_reads=False)))
+        self.assertNotIn("100.00 ms",R["fragment_result"]("example",dict(observed,exact=False)))
+        with self.assertRaises(ValueError):
+            R["fragment_result"]("example",dict(observed,eligible_for_release=True))
+
     def test_contiguous_arithmetic_and_layout_are_separate(self):
         absent=dict(status="not_run",repack_verified=False,layout_bound=False,encoded=False,
                     submitted=False,command_completed=False)
