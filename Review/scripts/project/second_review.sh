@@ -61,6 +61,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_stage.py --combined ../project-combined --native
     "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_stage.py
+    "$PYTHON" -I -B -S Research/ProjectWarmKeys/stage.py
     "$PYTHON" -I -B -S Research/ProjectSharedPacked/test_stage.py --combined ../project-combined --pbench "$PB"
     "$PYTHON" -I -B Research/ProjectWidthInventory/test_study.py --combined ../project-combined --tokenizer "$TOKENIZER"
     "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
@@ -136,6 +138,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPrecisionJoin/test_review.py
   matrices=()
   panels=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -153,6 +156,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshStrategy/prefix.py | cmp - Research/ProjectFreshStrategy/report.json
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectWarmAnswers/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_study.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()

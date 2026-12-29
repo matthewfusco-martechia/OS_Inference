@@ -64,10 +64,10 @@ def reader(s):
         guard generated.count == 64 else { throw EngineError("Incomplete forced response") }
         let regionAfter = try regionSnapshot(tensors, buffers, regionN)
         let stop = generated.firstIndex { $0 == 151643 || $0 == 151645 }
-        let stopped = try stop.map { try regionSnapshot(tensors, buffers, regionN + $0) }
+        let regionAtStop = try stop.map { try regionSnapshot(tensors, buffers, regionN + $0) }
         let regionEnd = try regionSnapshot(tensors, buffers, regionN + 63)
         regionAudit = ["mode": regionMode, "public": regionPrefix, "prompt": regionBefore,
-                       "prompt_after": regionAfter, "stop": stopped as Any, "full": regionEnd]""")
+                       "prompt_after": regionAfter, "stop": regionAtStop as Any, "full": regionEnd]""")
     return s
 
 

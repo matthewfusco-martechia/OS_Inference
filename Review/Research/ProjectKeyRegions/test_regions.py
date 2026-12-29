@@ -103,6 +103,10 @@ class Geometry(unittest.TestCase):
             {g["ENTRY"],g["CONTRACT"],g["READER"],g["HOST"]+"/StopContract.swift",
              metal["KERNEL"],metal["BACKEND"],"build.sh"})
         r=files[g["READER"]].decode()
+        self.assertIn("var stopped: Error?",r)
+        self.assertNotIn("let stopped = try stop.map",r)
+        self.assertEqual(r.count("regionAtStop"),2)
+        self.assertIn('"stop": regionAtStop as Any',r)
         self.assertIn("write(values, 3, 64)",r)
         self.assertIn("write(keys, 0, wide ? 64 : 32)",r)
         self.assertIn("buffers[i].data == UnsafeMutableRawPointer",r)

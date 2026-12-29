@@ -867,6 +867,21 @@ class Report(unittest.TestCase):
         self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
         self.assertEqual("also passed in reverse order" in part,complete("receiver"))
 
+    def test_unavailable_controls_never_equal_stopped_answers(self):
+        source=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionJoin/test_review.py"))
+        bank=source["public"]()
+        self.assertEqual(R["precision_controls"](bank),"")
+        rows=source["add"](bank)
+        text=R["precision_controls"](bank)
+        for phrase in ("1 of 1 comparable controls match","2 of 3 planned","birch_not_recovered"):
+            self.assertIn(phrase,text)
+        for r in rows[:2]:
+            r["state"]["final_sha256"]="d"*64
+        rows[1]["comparison"]["reference_final_sha256"]="d"*64
+        text=R["precision_controls"](bank)
+        self.assertIn("0 of 1 comparable controls match",text)
+        self.assertIn("sham · final",text)
+
     def test_precision_changes_keep_original_slots_and_visible_codes_separate(self):
         part=R["precision_decision"](self.bank)
         for phrase in ("Confirmation on hold","the original cache placed 28 correctly",
@@ -1076,6 +1091,53 @@ class Report(unittest.TestCase):
         report["g64"]["service_correct"]+=report["g64"]["preload_checks"]
         with self.assertRaises(ValueError):
             R["warm_answers"](report)
+
+    def test_answer_coverage_on_the_collector_format(self):
+        # A synthetic replay checks that the independent answer review accepts
+        # the actual warm collector schema. Never append its data to the catalog.
+        from tempfile import TemporaryDirectory
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectWarmKeys/test_study.py"))
+        service,p,pin=fixture["screen"]()
+        encode=fixture["encode"]
+        reviewer=runpy.run_path(str(R["HERE"].parent/"ProjectWarmAnswers/review.py"))["review"]
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp).resolve()
+            (path/"plan.json").write_bytes(encode(p))
+            for i in range(16):
+                row=fixture["capture"](p,pin,i)
+                (path/f"{i:02}.json").write_bytes(encode(row))
+            report,registry=service.done(path,pin)
+            (path/"registry.json").write_bytes(encode(registry))
+            (path/"verified.json").write_bytes(encode(report))
+            stamp=sha256(encode(registry)).hexdigest()
+            actual=service.replay(path,stamp)
+            evidence=reviewer(screen=(path,pin,stamp))
+            self.assertTrue(evidence["k32_quality_verified"])
+            self.assertIn("all three correct answers",R["warm_answers"](evidence))
+            self.assertIn("0 of 12 loaded",R["warm_key_panel"]("sample",actual))
+
+    def test_k32_warm_keeps_missed_service_and_cancel_separate(self):
+        guard=dict(complete=True,release_qualified=False,paired_p95_established=False)
+        pre=dict(guard,contract_verified=True,receiver="agent_b",cancelled_prefix_ids=4,
+                 matched_active_states=3,revoked_calls=3,delivered_ids=63,removals=1,timing_eligible=False)
+        panel=R["warm_key_panel"]
+        self.assertIn("excluded from service",panel("unit",dict(summary=pre,runs=[{}])))
+        with self.assertRaises(ValueError):
+            panel("unit",dict(summary=dict(pre,revoked_calls=2),runs=[{}]))
+        cell=dict(n=2,user_ms=382,submit_ms=370,queue_ms=93,last_s=64)
+        data=dict(alone=cell,deadline=cell,decode=dict(cell,n=4))
+        screen=dict(guard,profile="screen",n=32704,processes=16,loaded=12,standalone=4,all_correct=40,
+                    matched_active_states=40,correct_chats=16,delivered_ids=784,warmup_ids=112,
+                    warmup_reused=0,missed_polls=0,swapouts=0,eligible=True,peak_gib=11,
+                    peak_required_kv_bytes=1805*2**20,timing_descriptive_only=True,
+                    screen_pass=False,ordinary_delivered=False,use_one_for_generation=False,
+                    means=dict(one=data,two=data))
+        rows=[dict(mode="alone")]*4+[dict(mode="decode",on_time_service=i!=7) for i in range(12)]
+        self.assertIn("1 of 12 loaded",panel("unit",dict(summary=screen,runs=rows)))
+        for change in (dict(screen_pass=True),dict(ordinary_delivered=True),dict(delivered_ids=896),
+                       dict(peak_gib=12),dict(paired_p95_established=True),dict(release_qualified=True)):
+            with self.assertRaises(ValueError):
+                panel("unit",dict(summary=dict(screen,**change),runs=rows))
 
     def test_warm_visibility_is_an_additional_timing_gate(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectVisibleCallback/test_review.py"))
