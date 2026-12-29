@@ -64,6 +64,14 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="activation-counts":
+            B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("activation summary changed")
+        if kind=="restore-fit":
+            budget=B["fit_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if full["budget_check"]!=budget or B["derived"](kind,full)!=summary:
+                raise ValueError("changed restore summary")
         if (kind=="combined" and full["profile"] in ("smoke","screen") and
                 full["complete"] and not registration["stopped"]):
             throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
@@ -110,12 +118,19 @@ def load(pin,base=ROOT):
         if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
             parts = []
             markers = []
+            arrivals = []
             for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
                 f=f"{i:02}.json"
                 item=checked(path/"data"/f,meta["files"][f])
                 parts.append((item["started_ns"],item["ended_ns"]))
+                if kind=="warm":
+                    arrivals.append(item)
                 if kind in PEAKS["ARMS"]:
                     markers.append(item["marker"])
+            if kind=="warm":
+                plan=checked(path/"data"/"plan.json",meta["files"]["plan.json"])
+                complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
+                summary=dict(summary,correct_stop=complete(plan,full,arrivals))
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -157,6 +172,12 @@ def load(pin,base=ROOT):
             extra=dict(schema=info,schema_on_ids=ids)
         for key,summary,full in matched:
             summary["history_check"]=review(base/"evidence/k32-02",matched=full,**extra)
+    for kind,summary,full in bank.values():
+        if kind=="cross-history" and full["complete"]:
+            if len(matched)!=1:
+                raise ValueError("missing matched control for crossed histories")
+            compare=runpy.run_path(str(HERE.parent/"ProjectCrossHistory/study.py"))["agreement"]
+            summary["matched_agreement"]=compare(full,matched[0][2])
     if "k32-02" in bank and "ac-02" in bank:
         # Join by the original registered questions, never by a model name or a row number alone.
         split=runpy.run_path(str(HERE.parent/"ProjectQualitySplit/split.py"))
@@ -182,6 +203,8 @@ def load(pin,base=ROOT):
         if any(catalog[key]["stamp"]!=pin for key,(pin,_,_) in order_review["PINS"].items()):
             raise ValueError("order attribution needs all three registered packages")
         bank["order-01"][1]["order_attribution"]=order_review["review"](base/"evidence")
+        isolate=runpy.run_path(str(HERE.parent/"ProjectLossIsolation/review.py"))
+        bank["order-01"][1]["loss_check"]=isolate["review"](base/"evidence")
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -526,6 +549,26 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def census(name,r):
+    B["activation_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for item in r["rows"]:
+        b=item["upper_pct"]
+        rows.append([LENGTH[item["n"]],str(item["rows"]),f'{item["correct_positions"]} / 8',
+                     f'{b["64"]:.3f}%',f'{b["256"]:.3f}%',
+                     "Below 3%" if item["below_three_pct"] else "Needs full row check"])
+    decision=('The probe stopped during '+escape(r["failure"]["phase"])+'. No paired conclusion.'
+              if r["failure"] else 'Both lengths fall below the 3% screen. Retire this shortcut.'
+              if r["retire_both"] else 'A larger bound still requires exact comparison of every word.')
+    return ('<h3>Can repeated rows remove whole matrix tiles?</h3>'+
+            (table(["Input","Sites","Fields","64 rows","256 rows","Screen"],rows,
+                   "Best modeled savings at two packing widths. Checking and copying are assumed free.")
+             if rows else "")+
+            '<p>'+decision+' Eight sampled words can rule out identical rows. Matching samples cannot '
+            'authorize reuse. The probe synchronizes each site, so it earns no speed credit. '
+            +link(name,"Review counts and controls")+'</p>')
+
+
 def tiles(name,r):
     B["tile_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -685,6 +728,8 @@ def fresh(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="locality":
             out.append(tiles(name,r))
+        if kind=="activation-counts":
+            out.append(census(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -1056,6 +1101,37 @@ def peak_table(s):
             '</details>')
 
 
+def restore_table(name,doc):
+    count=doc["verified_active_caches"]
+    stopped=not doc["complete"]
+    budget=B["fit_check"](doc,doc["pin"],doc["evidence"],stopped)
+    if budget!=doc["budget_check"]:
+        raise ValueError("changed reserve check")
+    status="Stopped" if stopped else "Allocation verified"
+    intro='<details><summary>'+LENGTH[doc["size"]]+' · restore a saved project · '+status+'</summary>'
+    if stopped:
+        terminal=doc["terminal"]
+        return (intro+f'<p>{count} of six verified before the {escape(terminal["reason"])} failure. '
+                'No savings claimed. '+link(name)+'</p></details>')
+    rows=[]
+    for label,i in zip(("Edited","Unchanged"),(2,4),strict=True):
+        for j in (i,i+1):
+            row,process=doc["rows"][j],doc["processes"][j]
+            rows.append([label,"Fit" if i!=j else "Stock",f'{row["restored_tokens"]:,}',
+                         f'{row["allocated_bytes"]/2**20:,.1f}',f'{process["sampled_peak_bytes"]/2**30:.3f}',
+                         str(row.get("fit_read_bytes",0)),wait(row["restore_s"]*1000),
+                         wait(row["spawn_visible_s"]*1000)])
+    gain=budget["edit_at"]["charged_bytes_removed"]/2**20
+    return (intro+table(["Document","Route","Reused IDs","KV MiB","Peak GiB","Probe bytes","Restore","To visible"],
+           rows,"KV counts the capacity requested. Peak is the largest process sample. To visible starts at process "
+           "launch. Both clocks include the extra digest scan on the fitted route.")+
+           f'<p>The edit released {gain:,.0f} MiB of reserved capacity. The unchanged document released none. '
+           f'{doc["verified_predictions"]} predictions and {count} active states matched the fresh controls. '
+           'All six answers, including the fresh edit and the initial save, were correct. '
+           'One fixed-order run per condition under a 6 GiB KV limit. A physical reduction, a faster first read '
+           'and concurrent admission at 2.5 GiB remain unproven. '+link(name)+'</p></details>')
+
+
 def admission_table(name,doc):
     B["admission_check"](doc)
     s=doc["summary"]
@@ -1090,9 +1166,48 @@ def admission_table(name,doc):
             +extra+'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
 
 
+def warm_stops(s):
+    review=s["correct_stop"]
+    if (review["n"]!=s["n"] or review["profile"]!=s["profile"] or review["release_qualified"] is not False
+        or review["kv_bytes"]!=2560<<20 or review["process_limit_exclusive"]!=12<<30):
+        raise ValueError("changed completion scope")
+    rows=[]
+    for item in review["panels"]:
+        roles=item["roles"]
+        status=item["correct"]+item["incorrect"]+item["truncated"]
+        if status!=item["attempts"] or status!=sum(v["attempts"] for v in roles.values()):
+            raise ValueError("missing completion")
+        def result(slot):
+            if slot not in roles:
+                return "—"
+            v=roles[slot]
+            t=v["scheduled"]["mean_ms"]
+            return f'{v["correct"]}/{v["attempts"]} · '+(wait(t) if t is not None else "no success")
+        def times(key):
+            v=roles["chat"][key]
+            avg=wait(v["mean_ms"]) if v["mean_ms"] is not None else "—"
+            return avg+(" · "+wait(v["p95_ms"]) if v["p95_ms"] is not None else "")
+        label={"alone":"Idle","deadline":"Reading","decode":"Generating"}[item["mode"]]
+        rows.append([label,"1" if item["depth"]=="one" else "2",times("scheduled"),times("submitted"),
+                     result("agent_a"),result("agent_b"),
+                     f'{item["correct"]}/{status}',str(item["truncated"]),f'{item["service_per_minute"]:.2f}',
+                     f'{item["process_per_minute"]:.2f}'])
+    return ('<details><summary>'+LENGTH[s["n"]]+' · correct completed answers · '+
+            {"prompt":"reading","generation":"generation","screen":"depth screen"}[s["profile"]]+'</summary>'+
+            table(["Chat","Depth","Scheduled","Submitted","A","B","All","Truncated","Service/min","Process/min"],
+                  rows,"Mean wait through the stop callback, with p95 only for 100 correct chats. Agent counts "
+                  "and times start at enqueue. All counts correct tasks over attempts.")+
+            '<p>Failures consume time. Service counts overlapping work once. Process includes loading and private '
+            'warmup. Both rates count only correct, naturally stopped replies under a 2,560 MiB KV allowance. '
+            'The visible-text target is evaluated separately.</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="restore-fit":
+            out.append(restore_table(name,r))
+            continue
         if kind=="admission":
             out.append(admission_table(name,r))
             continue
@@ -1153,6 +1268,8 @@ def warmed(bank):
             continue
         if kind not in ("warm","boundaries"):
             continue
+        if kind=="warm":
+            out.append(warm_stops(s))
         length = LENGTH[s["n"]]+(" · more frequent polls" if kind=="boundaries" else "")
         if kind=="boundaries" and s["profile"]=="screen":
             columns=[]
@@ -1568,6 +1685,56 @@ def history_changes(check):
              if check["continuation"] else ""))
 
 
+def loss_table(q):
+    if (q["changes_scores"] is not False or q["release_qualified"] is not False or
+        q["documents"]!=1 or q["crosses_measured"]!=0 or q["assisted_only"]["after_natural_stop_comparable"]):
+        raise ValueError("changed loss scope")
+    g=q["g64_first_digit"]
+    a,b=q["k32_birch"],q["k32_boundary"]
+    data=[]
+    for label,v in [("G64 · Hazel",g),("K32 · Birch",a),("K32 · separator",b)]:
+        data.append([label,str(v["index"]),str(v["equal_immediate_history"]),
+                     str(len(v["previous_differences"])),str(v["choices"][0]),str(v["choices"][1])])
+    stop={r["first_blocks_eight"] for k,r in q["budget"].items() if k.startswith("g64_")}
+    if (stop!={23} or a["correct_prior_fields_each"]!=6 or b["correct_prior_fields_each"]!=7):
+        raise ValueError("wrong ordered prefix")
+    return ('<details><summary>32K · what preceded the two list errors?</summary>'+
+            table(["Decision","Index","Equal suffix","Earlier differences","Original ID","Reordered ID"],data,
+                  "Zero-based output indices. Both sides use the free replies on one logbook. Equal suffix "
+                  "counts matching IDs immediately before the decision.")+
+            '<p>Six correct fields preceded the Birch error, and seven preceded the premature stop. Both '
+            'orders still requested Birch then Elm at index 42. The first digit differed, 2 versus 7. At '
+            'index 48 one reply stopped and the other continued. The earlier answers and the questions '
+            'also differed, so matching a suffix cannot isolate the cause.</p>'
+            '<p>In all three G64 orders only 40 IDs remained after index 23. Even without any further labels, '
+            'six digit groups and their separators needed 41 IDs under the observed grammar. '
+            'The separate supplied-space continuation receives no free-answer credit.</p></details>')
+
+
+def cross_table(name,q,agreement):
+    B["cross_check"](q,q["plan_sha256"],q["evidence_sha256"],q["partial"])
+    if not q["complete"]:
+        return ('<p>Crossed histories stopped after '+str(q["attempts"])+' attempts. No conclusion. '
+                +link(name)+'</p>')
+    if not agreement or agreement["equal_proposals"]!=49 or agreement["stop"]!=151645:
+        raise ValueError("missing history overlap")
+    rows=[]
+    for label,j in (("Birch","42"),("Separator","48")):
+        pair=q["contrasts"][j]
+        describe={"question":"Question","supplied_history":"Supplied order","unresolved":"Unresolved"}
+        def show(choices):
+            return " / ".join(map(str,choices))
+        rows.append([label,j,show(pair["own_proposals"]),show(pair["crossed_proposals"]),
+                     describe[pair["pattern"]],"Yes" if pair["earlier_stop_proposed"] else "No"])
+    return ('<details><summary>32K · exchanging previously emitted answer prefixes</summary>'+
+            table(["Choice","Index","Own IDs","Crossed IDs","Pattern","Prior stop"],rows,
+                  "Each pair uses the original question first. A prior stop makes the later proposal "
+                  "conditional on overriding that stop.")+
+            '<p>All 49 common proposals matched the earlier original-history control. The supplied prefixes '
+            'can violate the requested order. Neither crossed continuation is a free answer. '
+            'No scores change and no additional documents were opened. '+link(name)+'</p></details>')
+
+
 def known_prefix(name,r,check=None):
     if not r["complete"] or r["failures"]:
         return ('<h3>Answer prefix check stopped</h3><p>No conditional comparison qualifies. '+
@@ -1766,6 +1933,8 @@ def quality(bank):
     for name,(kind,s,r) in bank.items():
         if kind=="matched-history":
             out.append(known_prefix(name,r,s.get("history_check")))
+        if kind=="cross-history":
+            out.append(cross_table(name,r,s.get("matched_agreement")))
         if kind=="fast-k32":
             out.append(fast_screen(name,r))
         if kind=="dictionary":
@@ -1776,6 +1945,7 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+                out.append(loss_table(s["loss_check"]))
         if kind=="early-keys":
             out.append(early_keys(name,r))
         if kind=="tail-values":

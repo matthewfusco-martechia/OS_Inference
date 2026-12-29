@@ -1,0 +1,55 @@
+// One preflight on the already authenticated reader. Only digest records are
+// probed. Keep the sequential cursor and its cumulative hash untouched.
+extension ProjectArchive {
+    func fittedRows(_ prompt: [UInt32], width requested: Int, authorized cap: Int,
+                    lease: any ProjectAuthorization, owner: String) throws -> Int {
+        try checkpoint()
+        guard fitRequested, !fitStarted, !writer, !stopped, next == 0,
+              transferred == Self.headerBytes + Self.tagBytes,
+              (1...2048).contains(requested), cap > 0, cap < prompt.count,
+              cap % requested == 0 else { throw ArchiveError.invalid }
+        fitStarted = true
+        let start = DispatchTime.now().uptimeNanoseconds
+        defer {
+            fitSeconds = Double(DispatchTime.now().uptimeNanoseconds - start) * 1e-9
+            if !fitComplete { stopped = true }
+        }
+        try lease.authorize(self, owner: owner)
+        try fitStable()
+        var matched = 0
+        if width == requested {
+            let header = Self.headerBytes + Self.tagBytes
+            let stride = 32 + Self.tagBytes + Self.layers * (layerBytes + Self.tagBytes)
+            var hash = SHA256()
+            for chunk in 0..<min(cap / width, chunks) {
+                try lease.requireActive(owner: owner)
+                let expected = try open(32, index: chunk * (Self.layers + 1) + 1,
+                                        at: header + chunk * stride)
+                let part = prompt[matched..<(matched + width)]
+                part.map(\.littleEndian).withUnsafeBytes { hash.update(bufferPointer: $0) }
+                try checkpoint()
+                guard expected == Data(hash.finalize()) else { break }
+                matched += width
+            }
+        }
+        try fitStable()
+        try lease.authorize(self, owner: owner)
+        fitRows = matched
+        fitComplete = true
+        return matched
+    }
+
+    private func fitStable() throws {
+        try checkpoint()
+        guard os_project_fit_stable(file) else { throw ArchiveError.invalid }
+        try checkpoint()
+    }
+
+    func confirmFit(_ completed: Int) throws {
+        // The original reader may already have stopped on the first mismatch.
+        // Even a different number of valid rows rejects the entire fitted copy.
+        guard fitComplete, completed == fitRows, next == (completed / width) * Self.layers
+        else { throw ArchiveError.invalid }
+        try fitStable()
+    }
+}

@@ -1,0 +1,96 @@
+// Isolated, one-shot diagnostic for the two AC-02 dictionary profiles.
+import CryptoKit
+import Foundation
+import MLX
+
+final class ActivationCounts {
+    static let only = ActivationCounts()
+    private let n = @N@
+    private let width = @WIDTH@
+    private let steps = [1, 5, 7, 9]
+    private var prompt: [UInt32] = []
+    private var records = [[Int]]()
+    private var failed = false
+    private var used = false
+
+    // Eight raw BF16 words, including the sign of zero. Hash collisions
+    // in the set are resolved by equality on every field.
+    private struct Tag: Hashable {
+        let a, b, c, d, e, f, g, h: UInt16
+        init(_ v: [UInt16], _ i: Int) {
+            a = v[i]; b = v[i+1]; c = v[i+2]; d = v[i+3]
+            e = v[i+4]; f = v[i+5]; g = v[i+6]; h = v[i+7]
+        }
+    }
+
+    func begin(_ ids: [UInt32], _ limit: Int, _ bits: Int, _ reused: Int) throws {
+        let args = CommandLine.arguments
+        let env = ProcessInfo.processInfo.environment
+        guard !used, args.count == 7, args[1] == "probe",
+              Array(args.suffix(4)) == ["--max-tokens","64","--kv-bits","4"],
+              env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
+              @MODE@,
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              ids.count == n, reused == 0, limit == 64, bits == 4 else {
+            throw EngineError("Unregistered activation request")
+        }
+        used = true
+        let data = try JSONEncoder().encode(ids)
+        let sum = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard sum == "@PROMPT@" else { throw EngineError("Changed activation input") }
+        prompt = ids
+    }
+
+    func sample(_ x: MLXArray, _ chunk: Int, _ layer: Int, _ site: Int) {
+        let ordinal = records.count
+        let m = width - (chunk == n / width - 1 ? 1 : 0)
+        let channels = site == 9 ? 17408 : 5120
+        guard used, !failed, prompt.count == n, ordinal < (n / width) * 39 * 4,
+              ordinal / 156 == chunk, ordinal / 4 % 39 == layer, steps[ordinal % 4] == site,
+              x.dtype == .bfloat16, x.shape == [1, m, channels] else {
+            failed = true
+            return
+        }
+        // Gather in integer space on the selected GPU stream. Only m*16
+        // bytes reach the CPU per site. No tag or array is retained.
+        let indices = MLXArray((0..<8).map { Int32(1 + $0 * (channels / 8)) })
+        let tiny = x.view(dtype: .uint16).take(indices, axis: 2, stream: .gpu)
+        guard tiny.dtype == .uint16, tiny.shape == [1, m, 8] else { failed = true; return }
+        let words = tiny.asArray(UInt16.self)
+        guard words.count == m * 8, !words.contains(where: { ($0 & 0x7f80) == 0x7f80 }) else {
+            failed = true
+            return
+        }
+        var tags = Set<Tag>()
+        var first = [UInt32: Tag]()
+        tags.reserveCapacity(m)
+        for row in 0..<m {
+            let tag = Tag(words, 8 * row)
+            tags.insert(tag)
+            if layer == 0 && site == 1 {
+                let id = prompt[chunk * width + row]
+                if let saved = first[id], saved != tag { failed = true; return }
+                first[id] = tag
+            }
+        }
+        records.append([chunk, layer, site, m, tags.count])
+    }
+
+    func completed() throws {
+        guard used, !failed, records.count == (n / width) * 39 * 4 else {
+            throw EngineError("Incomplete activation counts")
+        }
+        prompt = []
+    }
+
+    func emit(_ digest: String, _ bytes: Int) throws {
+        guard digest == "@CACHE@", bytes == n * 46080 else {
+            throw EngineError("Unexpected prefill state")
+        }
+        let fields: [Any] = [n, records]
+        var line = Data("ACTIVATION_COUNTS ".utf8)
+        line.append(try JSONSerialization.data(withJSONObject: fields))
+        line.append(10)
+        FileHandle.standardError.write(line)
+    }
+}

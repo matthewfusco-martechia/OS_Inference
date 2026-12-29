@@ -1,0 +1,42 @@
+// The lock, descriptor and directory entry belong to the original reader.
+// Reject an observed unlink, replacement, write or truncation, including one
+// outside the smaller subset of layers that a partial restore actually opens.
+bool os_project_fit_stable(OSProjectFile *f) {
+    if (!f || f->writing || f->file < 0) return false;
+    const auto same = [&](const struct stat& s) {
+        const auto& a = f->fitOpened;
+        if (!privateFile(s) || s.st_dev != a.st_dev || s.st_ino != a.st_ino ||
+            s.st_size != a.st_size || s.st_mode != a.st_mode) return false;
+#ifdef __APPLE__
+        return s.st_mtimespec.tv_sec == a.st_mtimespec.tv_sec &&
+               s.st_mtimespec.tv_nsec == a.st_mtimespec.tv_nsec &&
+               s.st_ctimespec.tv_sec == a.st_ctimespec.tv_sec &&
+               s.st_ctimespec.tv_nsec == a.st_ctimespec.tv_nsec;
+#else
+        return s.st_mtim.tv_sec == a.st_mtim.tv_sec && s.st_mtim.tv_nsec == a.st_mtim.tv_nsec &&
+               s.st_ctim.tv_sec == a.st_ctim.tv_sec && s.st_ctim.tv_nsec == a.st_ctim.tv_nsec;
+#endif
+    };
+    struct stat live{}, named{};
+    return !fstat(f->file, &live) && same(live) &&
+           !fstatat(f->dir, f->name.c_str(), &named, AT_SYMLINK_NOFOLLOW) && same(named);
+}
+
+bool os_project_fit_read(OSProjectFile *f, size_t offset, void *dst, size_t n) {
+    constexpr size_t header = 24 + 28, record = 32 + 28;
+    if (!f || !dst || f->writing || n != record || f->position != header ||
+        offset < header || offset > f->size || n > f->size - offset) return false;
+    auto* p = static_cast<uint8_t*>(dst);
+    while (n) {
+        // The original file size came from a positive off_t. We proved
+        // offset + n <= size above. Never seek the sequential descriptor.
+        const ssize_t count = pread(f->file, p, n, off_t(offset));
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) return false;
+        const auto used = size_t(count);
+        n -= used;
+        offset += used;
+        p += used;
+    }
+    return true;
+}
