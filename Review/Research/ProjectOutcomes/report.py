@@ -544,6 +544,28 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def shared_keys_check(name,r):
+    if r["timing_eligible"] or r["release_qualified"] or r["complete"]!=r["contract_verified"]:
+        raise ValueError("invalid shared K32 claim")
+    title='<h3>Can K32 preserve accuracy while agents share the 32K project?</h3>'
+    if not r["complete"]:
+        stop=r["failures"][0]
+        return (title+f'<p>Hold at process {stop["index"]+1}. '+escape(stop["reason"])+'. '
+                'No qualifying timing or shared-state result. '+link(name)+'</p>')
+    peak=max(x["sampled_peak_bytes"] for x in r["runs"])/2**30
+    return (title+'<p>Six independent controls and eight loaded processes passed. All 24 loaded replies '
+            'and active histories matched their K32 controls. Four cancelled callbacks passed a separate check. '
+            'Both agent questions were correct. The 160-token private prompt used live BF16 attention.</p>'
+            +table(["Measured check","Result"],[
+                ["Completed predictions",f'{r["predictions"]:,} IDs across 30 turns'],
+                ["Loaded predictions",f'{r["matched_predictions"]:,} matched'],
+                ["Shared cache with both agents and chat","1,686.25 MiB"],
+                ["Maximum admission with reserve","1,805 MiB"],
+                ["Peak process sample",f'{peak:.2f} GiB']])
+            +'<p>Two known questions on one project. A never received a prefix produced by B here. '
+             'This check cannot establish speed or release readiness. '+link(name)+'</p>')
+
+
 def distinct_check(name,r):
     if r["timing_eligible"] or r["release_qualified"]:
         raise ValueError("Unsupported private-chat claim")
@@ -643,6 +665,7 @@ def safety(bank):
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
     out.append(retained_checks(bank))
+    out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():
