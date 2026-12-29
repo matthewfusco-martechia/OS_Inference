@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Keep the current decoder and device settings.** The [16K grouped pass](evidence/g5-01/verified.json) reproduced every checked word but took 3.15% longer. It lost at all 63 position medians. It runs after the first token. The [blind timing comparison](../../../Research/ProjectRouteRegret/README.md) also found no first-read advantage over the existing length table. Waiting for two calibration wins cost 4.310 s at 8K and 11.600 s at 32K across the replay. Held-out order peaks exceeded the memory allowance estimated from the calibration pairs.
+
+The [two-lane calculation](../../../Research/ProjectOverlapCeiling/README.md) predicts at most 3.047% at 8K and 1.053% at 32K from issuing adjacent chunks together under its stated timing assumptions. Preserve both original paths. A new matrix or attention design must measure the whole request.
+
 **A 32K midpoint edit reduced reserved cache by 630 MiB.** The [six-process comparison](evidence/fit-32704-01/verified.json) reused 16,352 authorized rows on an edit and 30,660 when unchanged. The unchanged document saved no allocation. All 384 predictions and six active cache checks matched. The 630 MiB measures reserved capacity. Physical memory and first-read latency require independent tests.
 
 The [8K service rehearsal](evidence/rs-8192-01/verified.json) completed all ten processes at the 2,560 MiB KV limit, recording 2,112 forced IDs and no agent quality failures. The chat fixture held a private allocation. Its answers and arrival latency were outside this test. Check whether the edited mapping admits the second agent at 32K before expanding the workload.

@@ -141,6 +141,10 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+ClockPreflight/test_init.py
+OverlapCeiling/test_ceiling.py
+PipelinePriming/test_gate.py
+RouteRegret/test_regret.py
 StableScreen/test_release.py
 StableScreen/test_step.py
 CombinedSafety/test_guard.py
@@ -184,6 +188,8 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("OverlapCeiling/ceiling.py","report.json"),
+        ("RouteRegret/regret.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):
         yield source,(),target,False,False
