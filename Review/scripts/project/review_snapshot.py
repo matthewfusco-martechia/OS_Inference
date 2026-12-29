@@ -152,6 +152,7 @@ BulkCritical/test_bulk.py
 FreshPipeline/test_pipeline.py
 RequestSchedule/test_schedule.py
 EarlierValue/test_study.py
+EarlierPanel/test_panel.py
 OperandAttribution/test_review.py
 MissAttribution/test_review.py
 MissTrial/test_study.py

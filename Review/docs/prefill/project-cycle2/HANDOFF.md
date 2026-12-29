@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Hold the BF16 prefill value change. Both original and literal scoring stayed at 6/8 for all three [earlier-value arms](evidence/ev-01/verified.json). Preserve the scored failure and the untouched reserved set. Before a wider repair, test whether a decoder-side change can actually affect the decision under the same freely generated correct prefix. Keep assisted diagnostics separate from unassisted answers.
+
 Keep the [paired recheck](../../../Research/ProjectLaunchFootprint/README.md) with the timed-state audit. Sixteen launches agree on predictions and active state within each document. The footprint check exposes a 239–247 MiB increase on fresh 32K reads despite identical KV capacity. Investigate temporary buffers and cached allocations under the same inputs before tuning the budget. Neither study qualifies as a replacement timing baseline.
 
 **Timed cache pairs.** [State 02](evidence/state-02/index.json) passed eight of eight with separate successful outer exits. Replaying [the natural-stop prerequisite](../../../Research/ProjectNaturalState/README.md) produced all four prompt and final-state pairs. Use its own new build and registration. Keep the 8K controls first. Match the historical predictions only through each actual stop, compare active bytes at the corresponding cursor, and include the failed answers in task throughput. The last 32K process had one poll classified as a possible exit, within the original guard. No other polls were missed. Do not infer a speed or quality gain from the forced-length clocks.
