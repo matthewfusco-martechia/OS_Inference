@@ -2734,6 +2734,37 @@ def answer_service(bank):
             ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
 
 
+def precision_controls(bank):
+    module=runpy.run_path(str(HERE.parent/"ProjectPrecisionJoin/review.py"))
+    check=module["review"](bank)
+    if any(check[k] for k in ("historical_state_observed","release_qualified","eligible_for_unseen",
+                              "timing_eligible")):
+        raise ValueError("precision controls overclaim")
+    if not check["planned"]:
+        return ""
+    rows=[]
+    for kind,title in zip(module["STUDIES"],("Keys","Values","Questions","Generated history"),strict=True):
+        item=check["studies"][kind]
+        if item["status"]=="absent":
+            continue
+        fail=item["first_failure"]
+        cause=('Run '+str(fail["index"]+1)+' · '+escape(", ".join(fail["codes"]))) if fail else "—"
+        cells=[escape(entry["status"].replace("_"," ")) for entry in item["pairs"]]
+        rows.append([link(item["study"],title),*cells,cause])
+    issues="".join("<li>"+escape(x["study"]+" · "+x["question"]+" · "+", ".join(x["snapshots"]))+
+                   "</li>" for x in check["unexplained"])
+    detail=('<p>Unexplained active-state differences</p><ul>'+issues+'</ul>') if issues else ""
+    return ('<details><summary>Do identical controls retain the same 32K state?</summary>'+
+            f'<p>{check["matched"]} of {check["compared"]} comparable controls match. '
+            f'{check["unavailable"]} of {check["planned"]} planned comparisons are unavailable. '
+            'Each row uses the same document. A failed intervention can still have matching controls.</p>'+
+            table(["Study","Sham","Original","Exchange","First failure"],rows,
+                  "The ordinary K32 controls must agree with the instrumented reader before comparing builds.")+
+            detail+'<p>Each match covers the prompt, 64 predictions, first stop and state after prefill '
+            'and after 63 appends. The last snapshot includes forced predictions after the visible reply. '
+            'The original order study supplied scores and IDs only. No improvement is credited.</p></details>')
+
+
 def precision_decision(bank):
     """Keep the first unassisted score separate from answers after interventions."""
     ledger=runpy.run_path(str(HERE.parent/"ProjectPrecisionDecision/review.py"))["review"](bank)
@@ -2825,6 +2856,8 @@ def quality(bank):
     out = [raw_fields(bank)]
     if "k32-02" in bank:
         out.append(precision_decision(bank))
+    if {"choice-01","order-01"}<=set(bank):
+        out.append(precision_controls(bank))
     if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
         out.append(answer_service(bank))
         if "p-packed-32704-02" in bank:

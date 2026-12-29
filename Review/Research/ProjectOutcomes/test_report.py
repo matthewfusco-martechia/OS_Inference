@@ -867,6 +867,21 @@ class Report(unittest.TestCase):
         self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
         self.assertEqual("also passed in reverse order" in part,complete("receiver"))
 
+    def test_unavailable_controls_never_equal_stopped_answers(self):
+        source=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionJoin/test_review.py"))
+        bank=source["public"]()
+        self.assertEqual(R["precision_controls"](bank),"")
+        rows=source["add"](bank)
+        text=R["precision_controls"](bank)
+        for phrase in ("1 of 1 comparable controls match","2 of 3 planned","birch_not_recovered"):
+            self.assertIn(phrase,text)
+        for r in rows[:2]:
+            r["state"]["final_sha256"]="d"*64
+        rows[1]["comparison"]["reference_final_sha256"]="d"*64
+        text=R["precision_controls"](bank)
+        self.assertIn("0 of 1 comparable controls match",text)
+        self.assertIn("sham · final",text)
+
     def test_precision_changes_keep_original_slots_and_visible_codes_separate(self):
         part=R["precision_decision"](self.bank)
         for phrase in ("Confirmation on hold","the original cache placed 28 correctly",

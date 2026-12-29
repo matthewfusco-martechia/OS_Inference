@@ -13,8 +13,8 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 COLLECTOR = "844b2867bda841152e26c4d4a8a67b8ee486b5ace47178c5852e5e0eaef425f9"
-GENERATOR = "56e11e1dc39d6d3443a1c09bf8395f101f615631dd2f2adbbb8f2bafdbaefac0"
-STAGE = "fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c"
+GENERATOR = "a03966c9e5e8bfc4bf596010035d35a0412364289fef68bff8a9248e1a1b8f02"
+STAGE = "e70c87a0dc9b5ab8a1c34bcf10eb6b0601df5a86280697a9b5e05a61f301902f"
 SHARED = "7073e6800a72bce689c3fe8ada085e623abd040cd0b56ef839a5b426a1d89386"
 
 

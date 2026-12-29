@@ -2,6 +2,10 @@
 
 This is a diagnostic on **two previously scored requests for one project**. Agent A's original answer corrupts the early code, omits the middle one and gives the late and private codes one place early. K32 restored all four. B was already correct through stop. The criterion here is reproducing that recovery on A while retaining B. The experiment cannot establish performance, general accuracy or suitability for release.
 
+## Build record
+
+The first source build stopped before registration. A diagnostic snapshot in the generated ProjectReader.swift reused the name of an existing cancellation error. The original stage began with fae9a0d9489d. The next stage renames that local and its reference to regionAtStop. No model process ran on the failed build. The experiment, schedules, eligibility and arithmetic are unchanged.
+
 ## Fixed experiment
 
 One isolated binary, eight fresh processes, no sharing, no supplied history, no stop intervention and no retry. G and K denote affine4 key groups of 64 and 32 channels respectively. Values always use 64. The first letter applies to the original 15 complete public chunks of 2,044 rows. The second applies from row 30,660 through the remaining prompt and all generated feedback.
@@ -36,7 +40,7 @@ python3 -I -B -S "$R/test_regions.py" --combined ../project-combined -v
 python3 -I -B -S "$R/stage.py" --combined ../project-combined
 ~~~
 
-The last two commands require the privately pinned combined source from 17f588fd5390862e688b91859d83eeaf2ef7096e. The dry stage must be `fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c`. Neither command writes a slot. Public replay uses this folder, ProjectSharedKeysCheck and its frozen source and scoring helpers, the standard project verification manifest, the three linked evidence packages and the pinned offline tokenizer. No model weights, binary, stage directory or private parent source are needed for replay.
+The last two commands require the privately pinned combined source from 17f588fd5390862e688b91859d83eeaf2ef7096e. The dry stage must be `e70c87a0dc9b5ab8a1c34bcf10eb6b0601df5a86280697a9b5e05a61f301902f`. Neither command writes a slot. Public replay uses this folder, ProjectSharedKeysCheck and its frozen source and scoring helpers, the standard project verification manifest, the three linked evidence packages and the pinned offline tokenizer. No model weights, binary, stage directory or private parent source are needed for replay.
 
 ## Coordinator only
 
