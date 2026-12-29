@@ -61,6 +61,14 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_handoff_budget_and_measured_intervals(self):
+        panel=R["handoff_costs"]()
+        self.assertIn(panel,self.output)
+        self.assertEqual(panel.count("False fit"),2)
+        for item in ("1,792.50","1,798.75","1,805.00","-5.00","44 admissions","1.682","4.064",
+                     "237.324","232.988","No measured speedup"):
+            self.assertIn(item,panel)
+
     def test_backend_clocks_and_different_outcomes(self):
         panel=R["backend_answers"]()
         self.assertIn(panel,self.output)

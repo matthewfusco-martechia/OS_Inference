@@ -1231,6 +1231,39 @@ def warm_stops(s):
             'The visible-text target is evaluated separately.</p></details>')
 
 
+def handoff_costs():
+    gate=checked(HERE.parent/"ProjectWidthAdmission/results.json",
+                 "53290fc6a530391731da738b750731474c49b7a124032cba89870aabc058b51b")
+    host=runpy.run_path(str(HERE.parent/"ProjectChatHandoff/baseline.py"))
+    r=gate["shared_receiver"]
+    mib=lambda x:f'{x/2**20:,.2f}'
+    rows=[]
+    for k,label in (("naive","Stock charges"),("correct_reserve_only","Only reserve changed"),
+                    ("required_k32","Both charges changed")):
+        rows.append([label,mib(r[k]),mib(r["cap"]-r[k]),"Defer" if r[k]>r["cap"] else "False fit"])
+    clocks=[]
+    for n in (8192,32704):
+        p=host["profile"](n)
+        s=p["recheck_decode"]
+        clocks.append([LENGTH[n],f'{s["after_discard_to_drain"]:.3f}',f'{s["private"]:.3f}',
+                       f'{s["intended"]:.3f}',f'{p["recheck_alone"]["intended"]:.3f}'])
+    return ('<details><summary>32K receiver · a 1,800 MiB cache budget can admit too much</summary>'+
+            table(["Charges for agent B","Total MiB","Remaining MiB","Decision"],rows,
+                  "Synthetic admission. Keep A, the public mapping and the previous chat charged. "
+                  "Add a new private tail and reserve space for another chat.")+
+            f'<p>The CPU guard checked {gate["simulated_admissions"]} admissions. Key groups of 32 instead of '
+            '64 need more metadata. Both the tail and reserve must reflect this. A lower budget may allow '
+            'a new independent original reader. An existing history cannot change format in place. Temporary '
+            'device memory remains unknown, so no route is enabled by this check.</p></details>'
+            '<details><summary>How much time is available at the chat handoff?</summary>'+
+            table(["Context","Discard to drain","Chat service","Loaded","Idle"],clocks,
+                  "Mean milliseconds on four precommit interruptions per length. Loaded and idle measure "
+                  "signal to visible text. Service starts at chat admission.")+
+            '<p>The earlier runs include a missed 32K agent response and failed memory checks. A new CPU '
+            'fixture keeps read-only bindings alive across one drained boundary. The short discard interval '
+            'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -2341,7 +2374,7 @@ def render(bank,pin):
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+handoff_costs()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 
