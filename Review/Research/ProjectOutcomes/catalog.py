@@ -16,6 +16,7 @@ EVIDENCE = ROOT/"docs/prefill/project-cycle2/evidence"
 SRC = HERE.parent
 KINDS = {
     "ac":"ProjectAC/controls.py",
+    "activation-counts":"ProjectActivationCheck/study.py",
     "combined":"ProjectCombinedCheck/study.py",
     "interactive":"ProjectLiveCheck/interactive.py",
     "projections":"ProjectPathCheck/packed.py",
@@ -135,6 +136,10 @@ def entries(folder,kind,importing=False):
                    for ext in ("started","json","failure.json")}
         check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
               "invalid "+kind+" inventory")
+    elif kind=="activation-counts":
+        check({"plan.json","00.started"}<=names<={"plan.json"}|{
+              f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
+              "activation inventory")
     elif kind=="restore-fit":
         base={"plan.json","started","terminal.json"}
         check(base<=names<=base|{f"0{i}.{suffix}" for i in range(6) for suffix in ("json","started")},
@@ -190,7 +195,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind=="restore-fit" or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","activation-counts") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -203,7 +208,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","activation-counts")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -499,6 +504,30 @@ def fit_check(doc,pin,stamp,stopped):
     return budget
 
 
+def activation_check(doc,pin,evidence,stopped):
+    rows=doc["rows"]
+    check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped) and
+          (doc["failure"] is not None) is stopped and
+          all(doc[k] is False for k in ("reuse_authorized","timing_eligible","release_qualified")) and
+          doc["verified"]==len(rows) and 0<=len(rows)<=2 and (len(rows)==2) is doc["complete"] and
+          doc["retire_both"] is (doc["complete"] and all(r["below_three_pct"] for r in rows)),
+          "invalid activation scope")
+    if stopped:
+        check(doc["failure"]["marker"]["index"]==len(rows) and doc["failure"]["phase"],
+              "lost activation failure")
+    for i,r in enumerate(rows):
+        n=(8192,32704)[i]
+        bound=r["upper_pct"]
+        check(r["n"]==n and r["predictions"]==64 and r["active_bytes"]==n*46080 and
+              r["correct_positions"]==(8,0)[i] and r["exact"] is (i==0) and
+              r["reuse_authorized"] is False and r["rows"]==(624,2496)[i] and
+              set(r["sites"])=={"1","5","7","9"} and
+              all(t["sites"]==r["rows"]//4 and t["live_rows"]==39*(n-1) for t in r["sites"].values()) and
+              r["process"]["sampled_below_12_gib"] and r["process"]["swapouts"]==0 and
+              0<=bound["256"]<=bound["64"]<=100 and r["below_three_pct"] is (bound["64"]<3),
+              "activation controls")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -509,7 +538,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","activation-counts",*ATTEMPTS):
         flags.append("--partial")
     if k=="restore-fit":
         plan=parse(read(folder/"plan.json"))
@@ -561,7 +590,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","shuffle-run"):
+    if k not in (*BLOCKS,"ac","follow-up","shuffle-run","activation-counts"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -570,6 +599,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="activation-counts":
+        activation_check(doc,p,s,meta["stopped"])
     if k=="restore-fit":
         doc["budget_check"]=fit_check(doc,p,s,meta["stopped"])
     if k=="locality":

@@ -622,6 +622,26 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["cross_table"]("example",doc,info)
 
+    def test_activation_is_an_upper_bound_and_preserves_failures(self):
+        import tempfile
+        probe=runpy.run_path(str(R["HERE"].parent/"ProjectActivationCheck/test_study.py"))
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()/"source"
+            probe["make"](root)
+            v=probe["review"](root,probe["PIN"])[2]
+            text=R["census"]("activation-test",v)
+            for word in ("624","2496","0 / 8","2.933%","2.204%","no speed credit","Retire this shortcut"):
+                self.assertIn(word,text)
+            for key in ("timing_eligible","reuse_authorized","release_qualified"):
+                with self.assertRaises(ValueError):
+                    R["census"]("bad",dict(v,**{key:True}))
+            v.update(verified=1,complete=False,retire_both=False,rows=v["rows"][:1],
+                     failure=dict(phase="sampling",marker=dict(index=1)))
+            self.assertIn("during sampling",R["census"]("stopped",v))
+            v["rows"][0]["correct_positions"]=0
+            with self.assertRaises(ValueError):
+                R["census"]("drift",v)
+
     def test_terminal_wait_display_and_attempts(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
         for n in (8192,32704):
