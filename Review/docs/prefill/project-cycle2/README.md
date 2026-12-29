@@ -8,7 +8,9 @@
 
 The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
 
-A [matrix arithmetic check](../../../Research/ProjectHalfExact/README.md) first compares the accumulator after every block of 16 products. A changed FP32 result rejects the path even if the stored BF16 output would hide it. Only an exact pass allows a separate speed test with input conversion included.
+**Keep BF16 for matrix products.** On the M5 Pro, the [lossless operand test](evidence/half-01/verified.json) matched all 84,213,760 FP32 accumulator words and their BF16 casts across 30 synthetic cases. Preconverted inputs sustained about 32 TOP/s with either type. Including conversion, the candidate managed 6.35 versus 13.79 TOP/s for the 8K mix and 5.66 versus 13.21 for 32K. Neither case reached the [40 TOP/s test threshold](../../../Research/ProjectHalfExact/README.md). This rejects the conversion path before model testing. The full reader’s measured speed and retrieval scores are unchanged.
+
+The [checkpoint observer](../../../Research/ProjectBoundedRoute/README.md) can account for mapped weights during the existing hash scan. The offline replay covers all 20 AC schedule entries and 16 timing slots. Memory overhead is still unbounded, so the standard reader remains selected.
 
 The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
 
