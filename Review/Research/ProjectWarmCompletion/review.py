@@ -74,7 +74,6 @@ def measure(plan,run,i,trial):
     events=trial["events"]
     check(len(events)==1 and trial["index"]==i and trial["arm"]==run["arm"] and
           trial["swap_before"]==trial["swap_after"] and run["swapouts"]==0 and
-          0<run["sampled_peak_bytes"]<LIMIT and
           abs(trial["elapsed_ns"]-run["elapsed_s"]*1e9)<1 and
           0<run["service_ns"]<trial["elapsed_ns"],"changed trial or budget")
     event=events[0]
@@ -98,13 +97,44 @@ def measure(plan,run,i,trial):
                 service_ns=finish-start,process_ns=trial["elapsed_ns"])
 
 
-def statistics(values):
+def resource_hold(summary,runs,records):
+    """Separate measured resource failures from missing or inconsistent evidence."""
+    high,missed=[],[]
+    peak=polls=0
+    for i,(run,trial) in enumerate(zip(runs,records,strict=True)):
+        trace=trial["trace"]
+        # The primary replay has already checked every counter and poll timestamp.
+        samples,misses=trace["samples"],trace["missed"]
+        value=trace["sampled_peak_bytes"]
+        check(type(value) is int and value>0 and value==run["sampled_peak_bytes"] and
+              run["sampled_below_12_gib"] is (value<LIMIT) and
+              len(samples)==run["samples"]>0 and len(misses)==run["missed_polls"] and
+              len(samples)+len(misses)==trace["attempted"] and trace["swapouts"]==0,
+              "resource receipt mismatch")
+        peak=max(peak,value)
+        polls+=len(misses)
+        if value>=LIMIT:
+            high.append(i)
+        if misses:
+            missed.append(i)
+    check(summary["peak_gib"]==peak/2**30 and summary["missed_polls"]==polls and
+          summary["swapouts"]==0,"resource summary mismatch")
+    if not high and not missed:
+        return None
+    check(summary["eligible"] is False and (summary["profile"]=="screen" or
+          (summary["observations_complete"] is False and summary["target_met"] is False)),
+          "resource failure credited")
+    return dict(over_limit_indices=high,missed_poll_indices=missed,missed_polls=polls,
+                sampled_peak_bytes=peak)
+
+
+def statistics(values,resources_ok=True):
     valid=[v for v in values if v is not None]
-    return dict(observed=len(valid),mean_ms=mean(valid)/1e6 if valid else None,
-                p95_ms=W["rank95"](valid)/1e6 if len(valid)==len(values)==100 else None)
+    return dict(observed=len(valid),mean_ms=mean(valid)/1e6 if resources_ok and valid else None,
+                p95_ms=W["rank95"](valid)/1e6 if resources_ok and len(valid)==len(values)==100 else None)
 
 
-def group(rows):
+def group(rows,resources_ok=True):
     totals=Counter()
     roles={}
     for slot in rows[0]["items"]:
@@ -113,16 +143,17 @@ def group(rows):
         totals.update(counts)
         roles[slot]=dict(attempts=len(items),correct=counts["correct"],incorrect=counts["incorrect"],
                          truncated=counts["truncated"],
-                         scheduled=statistics([a["scheduled_ns"] for a in items]),
-                         submitted=statistics([a["submitted_ns"] for a in items]))
+                         scheduled=statistics([a["scheduled_ns"] for a in items],resources_ok),
+                         submitted=statistics([a["submitted_ns"] for a in items],resources_ok))
     correct=totals["correct"]
     service=sum(x["service_ns"] for x in rows)
     process=sum(x["process_ns"] for x in rows)
     return dict(launches=len(rows),attempts=totals.total(),correct=correct,incorrect=totals["incorrect"],
                 truncated=totals["truncated"],all_correct=sum(
                     all(job["status"]=="correct" for job in row["items"].values()) for row in rows),
-                service_seconds=service/1e9,process_seconds=process/1e9,service_per_minute=correct*60e9/service,
-                process_per_minute=correct*60e9/process,roles=roles)
+                service_seconds=service/1e9,process_seconds=process/1e9,
+                service_per_minute=correct*60e9/service if resources_ok else None,
+                process_per_minute=correct*60e9/process if resources_ok else None,roles=roles)
 
 
 def review(plan,report,records):
@@ -152,6 +183,8 @@ def review(plan,report,records):
               len({k[1] for k in groups})==1 and all(len(v)==100 for v in groups.values()),"tail groups")
         for a,b in zip(runs[::2],runs[1::2],strict=True):
             check({a["mode"],b["mode"]}=={"alone",busy},"unpaired arrival")
-    panels=[dict(mode=k[0],depth=k[1],**group(rows)) for k,rows in sorted(groups.items())]
+    hold=resource_hold(summary,runs,records)
+    panels=[dict(mode=k[0],depth=k[1],**group(rows,hold is None)) for k,rows in sorted(groups.items())]
     return dict(pin=report["pin"],n=plan["n"],profile=profile,kv_bytes=CAP,
-                process_limit_exclusive=LIMIT,panels=panels,release_qualified=False)
+                process_limit_exclusive=LIMIT,resources_ok=hold is None,resource_hold=hold,
+                panels=panels,release_qualified=False)

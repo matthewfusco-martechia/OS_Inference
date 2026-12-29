@@ -6,6 +6,14 @@
 
 ## User-visible results
 
+The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
+
+**A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.
+
+The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
+
+The [warm comparisons](../../../Research/ProjectWarmCompletion/README.md) separate time to the first visible digit from time to a correct completed reply. A full comparison uses 100 matched idle and loaded pairs. Even a favorable latency ratio misses the target if chat reaches the wrong interruption point. The report counts deferred retries, native resumptions, individual tasks and groups with all three answers correct separately. Missing memory samples or a peak at or above 12 GiB hold the whole comparison. The underlying scores and elapsed time stay available.
+
 The [opening comparison](index.html) shows the four matched runs per length. Expand each length to check the document, which reader went first, both first-token clocks, requested fields and strict outcome. Both readers answered one of two 8K documents and neither 32K document correctly. The 32K logbook reached its output limit. Every speedup includes those failed answers.
 
 The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.

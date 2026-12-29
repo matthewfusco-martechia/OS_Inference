@@ -40,6 +40,7 @@ KINDS = {
     "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
+    "follow-compile":"ProjectFollowUpCompile/follow.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
@@ -194,7 +195,7 @@ def entries(folder,kind,importing=False):
               "not a sealed combined trial")
     elif kind=="shuffle-run":
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
-    elif kind=="follow-up":
+    elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
@@ -234,7 +235,7 @@ def entries(folder,kind,importing=False):
         if name.endswith(".jsonl"):
             for line in data.splitlines():
                 parse(line)
-        elif kind=="follow-up" and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
         elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
@@ -1207,6 +1208,37 @@ def warm_key_check(doc,preflight):
           "warm K32 service windows")
 
 
+def follow_compile_check(doc,p,s):
+    check(doc["pin"]==p and doc["evidence_sha256"]==s and
+          doc["promotion"] is doc["aligned_pass"] is False and
+          doc["purpose"]=="first_use_localization_only" and
+          doc["order"]==["first_diagnostic","stock","last_diagnostic"] and
+          doc["missing_gate_ns"]==124070542 and doc["target_exclusive_ns"]==300000000,
+          "changed first-use scope")
+    first,stock,last=doc["observations"]
+    check([v["arm"] for v in (first,stock,last)]==["phase","stock","phase"],"diagnostic order")
+    outer=[doc["first"],doc["last"]]
+    for v,w in zip(outer,(first,last),strict=True):
+        uncovered=v["creation_outside_gpu_ns"]
+        check(v["visible_ns"]==round(1e6*w["visible_ms"]) and v["prediction_ns"]>0 and
+              0<=v["creation_union_ns"]<=v["prediction_ns"] and
+              0<=v["gpu_observed_union_ns"]<=v["prediction_ns"],"diagnostic interval")
+        if v["incomplete_gpu"] or not v["gpu_observed_union_ns"]:
+            check(uncovered is None,"missing GPU clocks")
+        else:
+            check(type(uncovered) is int and 0<=uncovered<=v["creation_union_ns"] and
+                  v["neither_creation_nor_gpu_ns"]==v["prediction_ns"]-uncovered-v["gpu_observed_union_ns"]>=0,
+                  "GPU overlap")
+    a,b=outer
+    visible=a["visible_ns"]-b["visible_ns"]
+    span=[v["creation_outside_gpu_ns"] for v in outer]
+    gap=None if None in span else span[0]-span[1]
+    expected=None if gap is None or not all(v["expected_families"] for v in outer) else (
+        a["visible_ns"]>=300000000>b["visible_ns"] and min(visible,gap)>=124070542)
+    check(doc["visible_difference_ns"]==visible and doc["uncovered_difference_ns"]==gap and
+          doc["threshold_crossed"] is expected,"changed diagnostic threshold")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -1295,7 +1327,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1304,6 +1336,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="follow-compile":
+        follow_compile_check(doc,p,s)
     if k=="backend-clocks":
         check(proc.returncode==int(meta["stopped"]),"backend observer return code")
         doc["scorecard"]=backend_check(doc,p,s,meta["stopped"])
@@ -1504,7 +1538,7 @@ def derived(kind,result):
         return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}
-    if kind=="follow-up":
+    if kind in ("follow-up","follow-compile"):
         return {k:v for k,v in result.items() if k!="observations"}
     if kind=="ac":
         with_effects = runpy.run_path(str(HERE/"paired.py"))["ac"](result)
