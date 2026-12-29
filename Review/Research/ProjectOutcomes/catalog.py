@@ -46,8 +46,10 @@ KINDS = {
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
     "shared-packed":"ProjectSharedPackedCheck/study.py",
+    "width-inventory":"ProjectWidthInventory/study.py",
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
+    "postnorm":"ProjectInterruptionBudget/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -82,8 +84,9 @@ BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","look
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"shared-packed":10, "receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
+ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
+            "distinct-chat":6, "transfer-cancel":3}
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -314,6 +317,34 @@ def transfer_check(doc,p,s,stopped,parent):
               r["retained"]==(35840+(512 if i==0 else 0))*46080 and
               0<r["sampled_peak_bytes"]<12*2**30 and not r["failures"],
               "transfer cancellation or state mismatch")
+
+
+def inventory_check(doc,p,s,stopped,parent):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="width-inventory" and
+          doc["n"]==32704 and doc["parent"]=={k:parent[k] for k in ("pin","stamp")} and
+          doc["whole_device_bound_bytes"] is None and doc["dispatch_authorized"] is
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["complete"] is doc["inventory_verified"] is doc["contract_verified"] is (not stopped) and
+          bool(doc["failures"]) is stopped and doc["verified"]==len(doc["runs"])<=5,
+          "wrong inventory scope")
+    if stopped:
+        check(doc["failures"][0]["index"] in range(5),"wrong inventory failure")
+        return
+    check(doc["controls_verified"] and len(doc["runs"])==5 and not doc["pending"] and
+          (doc["predictions"],doc["cancelled_prefix_ids"],doc["total_delivered_ids"])==(189,4,193) and
+          (doc["matched_predictions"],doc["cache_audits"],doc["matched_active_caches"])==(126,9,6)
+          and (doc["admissions"],doc["samples"])==(11,30),"incomplete inventory controls")
+    for r,(stored,active) in zip(doc["runs"],((32768,32731),(32768,32731),(512,166),
+                                            (36352,34968),(33280,32897)),strict=True):
+        x=r["inventory"]
+        check(x["active_rows"]==active and x["stored_rows"]==stored and
+              x["retained_bytes"]==stored*48640 and x["active_bytes"]==active*48640 and
+              x["dispatch_authorized"] is False and x["whole_device_bound_bytes"] is None,
+              "inventory accounting")
+    shared,private=[r["inventory"] for r in doc["runs"][3:]]
+    check(shared["max_accepted_kv_bytes"]==1805<<20 and shared["cancelled_prefix_ids"]==4 and
+          shared["paused_unobserved_mapping_bytes"]==30720*48640 and not shared["deferred"] and
+          private["deferred"] and private["denied_required_bytes"]==6365<<19,"inventory defer outcome")
 
 
 def packed_parents(root,parent):
@@ -714,7 +745,7 @@ def replay(folder,meta,tokenizer):
     if k=="shared-packed":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(packed_parents(EVIDENCE,parent))
-    if k=="receiver":
+    if k in ("receiver","width-inventory"):
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--parent",*prior(EVIDENCE,parent["pin"],parent["stamp"],("shared-k32",))])
     if k=="distinct-chat":
@@ -755,13 +786,19 @@ def replay(folder,meta,tokenizer):
         receiver_check(doc,p,s,meta["stopped"],parent)
     if k=="shared-packed":
         packed_service_check(doc,p,s,meta["stopped"],parent)
-    if k=="yield":
+    if k=="width-inventory":
+        inventory_check(doc,p,s,meta["stopped"],parent)
+    if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
               r["matched_active_states"]==32 and r["warmup_ids"]==112 and
               r["delivered_ids"]=={8192:560,32704:504}[r["n"]] and r["correct_chats"]==16 and
               r["release_qualified"] is r["paired_p95_established"] is False and
               r["by_arm"]["full"]["decode"]["completed_blocks"]==0,"yield scope")
+        if k=="postnorm":
+            reader=runpy.run_path(str(SRC/"ProjectInterruptionBudget/study.py"))
+            again=reader["Budget"].outcome(doc["runs"],dict(n=8192,profile="screen"))
+            check(again==r and r["n"]==8192 and len(r["pairs"])==4,"interruption clock drift")
     if k=="shared-k32":
         runpy.run_path(str(SRC/"ProjectSharedKeysCheck/link.py"))["verify"](folder,meta,doc)
     if k=="distinct-chat":
