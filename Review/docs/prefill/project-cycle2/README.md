@@ -6,6 +6,12 @@
 
 ## User-visible results
 
+**Fast chat at 8K still missed a completion limit.** A [fresh 42-process screen](evidence/c-screen-8192-02/verified.json) started from its own first control. All 96 answers across the 32 loaded groups were correct. The 2,016 delivered predictions and 96 active states matched their isolated controls. In four scenarios with compatible histories, average wait for visible chat fell from 17.510 s in serial service to 0.737 s with sharing and priority. Mean time until the last output fell from 23.896 s to 16.256 s. Peak sampled usage was 11.021 GiB with no missed polls or swapouts.
+
+One long chat arrived after prediction eight. With both features enabled, that group finished in 20.895 s versus 15.659 s with sharing alone, a 33.44% increase against a 10% limit. Keep the combined setting on hold. These are scheduled examples with repeated inputs. No tail percentile or first-read benefit follows.
+
+**Two writers passed a single extra prediction.** The [ten-process pilot](evidence/duo-8192-02/verified.json) matched 440 control IDs and 452 tentative IDs in both orders. Just 12 of the tentative IDs extended the histories. A veto before submission delivered neither prediction, cancellation after submission delivered only B, and revocation after A was accepted delivered only A. All ten steps overlapped a memory sample. No completed-answer or speed claim follows.
+
 **Four exact 32K answers after fitting the key cache.** Across [twelve fresh processes](evidence/fit-trial-01/verified.json), the ordinary K32 reader and its shadow each got 2/4 answers and 29/32 ordered fields. The fitted reader got 4/4 and 32/32. Three questions use the same logbook in different orders and one uses a dictionary. All four questions were previously scored. Each reader supplied its own earlier predictions.
 
 | Question | Ordinary | Shadow | Fitted | First changed prediction, starting at zero |
