@@ -129,3 +129,9 @@ The [registered pilot](../Review/Research/ProjectRestoreFitCheck/README.md) comp
 The [32K precommit screen](../Review/docs/prefill/project-cycle2/evidence/v-screen-32704-01/verified.json) saved 46.03 ms on average over four loaded arrivals. All 504 predictions and 32 active states matched. The 16 chats were correct, while A missed all eight requests. Two idle and three busy memory maxima rose. Keep the change off despite four timing wins and a 10.898 GiB maximum process sample.
 
 The [prior depth screens](../Review/Research/ProjectWarmCompletion/README.md) now include stop delivery and correct work per minute with failures visible. The [planner test](../Review/Research/ProjectRestoreAdmission/README.md) verifies near-limit decisions for eight synthetic cases, including deferral of the original 32K midpoint reservation and a later replacement. Loaded admission at that budget remains unproven.
+
+## Admission after a midpoint edit
+
+The [service test](../Review/Research/ProjectRestoreService/README.md) binds both fitted restore controls and requires the smaller service run before the 32K case. Under the 2,560 MiB KV ceiling the predicted charge for the second agent changes from 3,060 to 2,430 MiB. Replacing the first agent would require 3,172.5 MiB and must still defer without mutation.
+
+These are ledger predictions and CPU contract checks. Each served output and active cache must match its own fresh control. The synthetic foreground fragment stresses allocation and interruption only. No live memory saving, chat accuracy or deployment decision follows from the protocol.

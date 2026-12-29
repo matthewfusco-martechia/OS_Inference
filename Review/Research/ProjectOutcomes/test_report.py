@@ -604,6 +604,72 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"accounting claim"):
                 R["admission_table"]("synthetic",obj)
 
+    def test_answer_suffixes_and_conditional_controls(self):
+        q=runpy.run_path(str(R["HERE"].parent/"ProjectLossIsolation/review.py"))["review"]()
+        self.assertIn("41 IDs",R["loss_table"](q))
+        with self.assertRaises(ValueError):
+            R["loss_table"](dict(q,changes_scores=True))
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectCrossHistory/test_study.py"))["CrossTests"]()
+        self.addCleanup(test.doCleanups)
+        test.setUp()
+        path,pin=test.save("overlap",choices={3:22,4:17,5:151645,6:220})
+        doc=test.r.replay(path,pin)
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,None)
+        info=dict(equal_proposals=49,stop=151645)
+        self.assertIn("Supplied order",R["cross_table"]("example",doc,info))
+        doc["contrasts"]["42"]["pattern"]="question"
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,info)
+
+    def test_restore_service_scope_and_failure(self):
+        import tempfile
+        from unittest.mock import patch
+        from copy import deepcopy
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreService/test_service.py"))
+        with tempfile.TemporaryDirectory() as d,patch.dict(mock["C"],compound=mock["synthetic"]):
+            f=Path(d).resolve()
+            def fit(n,prior=None):
+                folder=f/f"fit{n}"
+                pin,v=mock["t"]["make"](folder,n,prior)
+                return folder,pin,v["evidence"]
+            short=fit(8192)
+            parents=mock["s"]["prerequisite"](short,fit(32704,short),mock["ctx"])
+            p,a=mock["panel"](f/"small",8192,parents)
+            _,b=mock["panel"](f/"large",32704,parents,(f/"small",p,a["evidence"]))
+            self.assertIn("2,112",R["service_table"]("small",a))
+            for word in ("3,060.0","2,430.0","3,172.5","2,048","fresh-a","no chat score","replacement for A"):
+                self.assertIn(word,R["warmed"]({"long":("restore-service",{},b)}))
+            self.assertEqual(len(R["B"]["entries"](f/"large","restore-service")),23)
+            bad=deepcopy(b)
+            bad["jobs"][9]["deferred"]=[]
+            with self.assertRaises(ValueError):
+                R["service_table"]("bad",bad)
+            with self.assertRaises(ValueError):
+                R["service_table"]("bad",dict(b,agent_quality_failures=[]))
+            b.update(complete=False,terminal=dict(b["terminal"],reason="postflight"))
+            self.assertIn("No admission claim",R["service_table"]("stopped",b))
+
+    def test_activation_is_an_upper_bound_and_preserves_failures(self):
+        import tempfile
+        probe=runpy.run_path(str(R["HERE"].parent/"ProjectActivationCheck/test_study.py"))
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()/"source"
+            probe["make"](root)
+            v=probe["review"](root,probe["PIN"])[2]
+            text=R["census"]("activation-test",v)
+            for word in ("624","2496","0 / 8","2.933%","2.204%","no speed credit","Retire this shortcut"):
+                self.assertIn(word,text)
+            for key in ("timing_eligible","reuse_authorized","release_qualified"):
+                with self.assertRaises(ValueError):
+                    R["census"]("bad",dict(v,**{key:True}))
+            v.update(verified=1,complete=False,retire_both=False,rows=v["rows"][:1],
+                     failure=dict(phase="sampling",marker=dict(index=1)))
+            self.assertIn("during sampling",R["census"]("stopped",v))
+            v["rows"][0]["correct_positions"]=0
+            with self.assertRaises(ValueError):
+                R["census"]("drift",v)
+
     def test_terminal_wait_display_and_attempts(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
         for n in (8192,32704):

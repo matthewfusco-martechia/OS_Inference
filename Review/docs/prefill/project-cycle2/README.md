@@ -48,6 +48,10 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Keep small feed-forward products.** A [cancellation example](../../../Research/ProjectFFNSkip/README.md) changes the BF16 output even when a discarded term is below half the upward spacing of the FP32 accumulator. An exact zero-product test would require separate support counts. Reaching the 30% milestone by accelerating only the down projection would require 56.5–57.4% less time in it at 8K and 95.4–97.9% at 32K. Even deleting this entire projection would miss the 60% goal.
+
+**Can identical rows avoid enough projection work?** The [first-layer calculation](../../../Research/ProjectFreshElision/README.md) limits the modeled contribution to at most 0.48% at 8K and 1.08% at 32K. Later layers need independent checks. The [two-process diagnostic](../../../Research/ProjectActivationCheck/README.md) counts distinct samples across 624 and 2,496 sites on the two seen dictionary prompts, then calculates an optimistic bound on removable tiles. These synchronized probes cannot establish any reduction in first-token time, authorize reuse or correct the 32K answer.
+
 **Dispatch remains in research mode.** The [native replay](../../../Research/ProjectAdaptiveDispatch/README.md) matched all 16 recorded routes and first-token deltas using synthetic grants and memory bounds. It rejected changed prompts, stale grants and an over-budget pair when either allowance was just one byte too small. Require live memory bounds, full quality checks and verified package identity before routing a real request.
 
 **Check the route before reusing a timing.** The [compiled profile data](../../../Research/ProjectRouteEvidence/README.md) bind the two AC comparisons to their exact prompt digests, expected predictions, observed dispatch markers, binaries, checkpoint and power state. At both lengths the timed reader allocated 1,024 more cache rows (45 MiB) than the project planner would request. Check that difference against both ceilings. Host identity is declared, measurements are from seen inputs and software versions need independent validation. Keep both rows limited to research.
@@ -105,6 +109,8 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**Can the second agent start after an edit?** The [serial service check](../../../Research/ProjectRestoreService/README.md) requires both reviewed 6 GiB restore trials before changing the cache ceiling to 2,560 MiB. At 32K the predicted cost for B falls from 3,060 to 2,430 MiB with a smaller verified mapping. A subsequent replacement of A must still defer at 3,172.5 MiB without changing either history. The private foreground fragment occupies the entire reserve and tests interruption. It supplies no chat quality or speed result.
 
 The [32K recheck](evidence/v-screen-32704-01/verified.json) won four of four loaded arrivals. Checking the inbox before GPU submission cut the scheduled wait for visible text from 283.35 to 237.32 ms. The queue fell from 49.65 to 4.24 ms. All 16 chats were correct, while agent A still missed all eight 32K requests. All 504 predictions and 32 active states matched. The peak sample was 10.898 GiB with zero missed polls and zero swap-outs.
 
@@ -179,6 +185,10 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**The K32 misses can start after entirely correct fields.** In the [offline comparison](../../../Research/ProjectLossIsolation/README.md), both variants had returned the same six required codes in their respective orders before choosing different first digits for Birch. Nine immediately preceding IDs matched. In the other comparison seven correct fields and 35 identical recent IDs preceded a stop versus a space. Earlier choices and the question order differ. All three G64 replies also ran out of room to finish the list by index 23 under their observed digit grammar.
+
+The [conditional history test](../../../Research/ProjectCrossHistory/README.md) requires three exact controls before four reciprocal exchanges. Compare next-ID proposals at 42 and 48 on this single previously scored logbook. A supplied prefix earns no answer credit and cannot qualify a reader, unlock protected documents or establish a speed gain.
 
 The [conditional value test](../../../Research/ProjectTailValues/README.md) keeps the same final 64 prompt positions but substitutes BF16 values during decoding. It requires an intact first triplet in which the key-only change failed to recover Birch. An interrupted run or changed control cannot unlock this comparison. This is the same synthetic document and score. Even two failures would leave earlier prompt processing and more distant history unresolved.
 
