@@ -105,6 +105,14 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedReceiverCheck/test_study.py --tokenizer "$TOKENIZER"
+  receivers=()
+  choices=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    receivers=(--combined ../project-combined)
+    choices=(--parent ../project-quality2/.build/project/select-k32)
+  fi
+  "$PYTHON" -I -B Research/ProjectLateReceiver/test_study.py --tokenizer "$TOKENIZER" ${receivers[@]+"${receivers[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectChoiceMargin/test_study.py ${choices[@]+"${choices[@]}"}
   "$PYTHON" -I -B Research/ProjectSharedPackedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"

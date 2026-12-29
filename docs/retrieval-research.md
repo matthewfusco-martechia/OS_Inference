@@ -123,3 +123,9 @@ On [eight seen 32K requests](../Review/docs/prefill/project-cycle2/evidence/k32-
 On one shared project the two independent replies covered the five distinct facts in aggregate with either cache. With G64, only B got the early and middle codes. With K32, A also got those two codes and placed its other two correctly. [Per-request checks](../Review/Research/ProjectSharedAttribution/README.md) preserve the individual answers. Eight pairs with packed G64 projections reproduced the original error. The first K32 private difference is delivered at 22, so a four-ID cancellation covers only the common portion. Test the next delivery separately before extrapolating cancellation coverage.
 
 Confirmation remains closed. The initial 8K first-ID and forced completion clocks both regressed. Reordered questions, new precision profiles and paired service controls must pass their own gates. No unseen prompt was opened and no default changed.
+
+## Matched project answers and the first divergent digit
+
+The [matched control](../Review/docs/prefill/project-cycle2/evidence/c-smoke-32704-01/verified.json) scored 14/21 natural completions through stop on the same project commands as the [K32 run](../Review/docs/prefill/project-cycle2/evidence/sharedk32-32704-01/verified.json) at 21/21. Removing the solo controls leaves 12/18 and 18/18. The gain is seven repetitions of one answer with 88.75 MiB of additional peak retained capacity. All service gains remain separate from the order-sensitive list.
+
+The [decision observer](../Review/Research/ProjectChoiceMargin/README.md) preserves the prompt, greedy IDs and active state when inspecting two BF16 decisions on that list. The [late cancellation test](../Review/Research/ProjectLateReceiver/README.md) requires both prefix directions before moving cancellation past the first distinguishing digit. These are prepared experiments. No new completion, erasure or latency claim follows from their CPU fixtures.

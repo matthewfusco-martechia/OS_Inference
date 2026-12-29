@@ -228,6 +228,12 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+**Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
+
+**What happened at the first wrong choice?** The [decision observer](../../../Research/ProjectChoiceMargin/README.md) compares the expected digit against the competing digit at index 42, then checks space against stop at index 48 in three known orders. Preserve the difference between stopping after seven correct fields and stopping after a prior error. Match 64 predictions and all active cache planes before interpreting a pair.
+
+**Follow the first differing private digit.** The [later cancellation check](../../../Research/ProjectLateReceiver/README.md) depends on verified prefix receipt in both directions. The first four IDs coincide. Delivery 22 separates the two answers and delivery 23 depends on that digit. Recovering cleanly after this boundary tests logical isolation. Physical data erasure is outside this experiment.
+
 **A recovered its answer as the first agent on the shared project.** The [32K K32 check](evidence/sharedk32-32704-01/verified.json) completed 14 processes. The [independent answer review](../../../Research/ProjectSharedAnswers/README.md) finds 7/7 correct natural completions through stop for A, 7/7 for B and 7/7 for chat. The earlier G64 evidence had 0/22 for A. Nine fixed-length turns were scored separately. These are repeated questions on one known project. A never received B’s history here. Reversing that direction and checking the separate order-sensitive list remain necessary.
 
 All 762 predictions and 24 active cache comparisons from loaded requests matched their K32 controls. One cancelled stream delivered four IDs before cancellation. Two admissions were deferred. Every retry was correct. The peak process sample was 11.44 GiB with no swap-outs. Responses delayed by deferral remain in the record. The study gives no timing credit or automatic route approval.

@@ -1,0 +1,85 @@
+// Fresh process only. These borrowed pages remain live through all 63 waits.
+private final class ChoiceMargin {
+    static let vocab = 151936, strideBytes = 311296
+    static let candidates = Array(15...24) + [220, 151643, 151645]
+    let mode: String
+    let pages: OscBuffer
+    let peak = Int(Memory.peakMemory)
+
+    init() throws {
+        guard let requested = ProcessInfo.processInfo.environment["OS_CHOICE_MARGIN"],
+              ["off", "on"].contains(requested) else { throw ActiveKV.Failure.history }
+        mode = requested
+        if mode == "off" {
+            pages = OscBuffer(data: nil, bytes: 0)
+        } else {
+            let n = 2 * Self.strideBytes
+            let p = UnsafeMutableRawPointer.allocate(byteCount: n, alignment: 16384)
+            memset(p, 255, n) // Untouched BF16 entries will be nonfinite.
+            pages = OscBuffer(data: p, bytes: n)
+        }
+    }
+
+    deinit { pages.data?.deallocate() }
+
+    func proof(_ prompt: String) throws -> [String: Any] {
+        var records = [[String: Any]]()
+        if let start = pages.data {
+            for (i, index) in [42,48].enumerated() {
+                records.append(try Self.read(start.advanced(by: i * Self.strideBytes), index))
+            }
+        }
+        return ["schema": 1, "mode": mode, "prompt_sha256": prompt,
+                "bytes": pages.bytes, "mlx_prefill_peak_bytes": peak, "records": records]
+    }
+
+    // Reconstruct the reduction over the exact rounded values with first-index ties.
+    private static func read(_ p: UnsafeRawPointer, _ index: Int) throws -> [String: Any] {
+        let size = 2 * vocab
+        let words = (0..<7).map { Int(p.load(fromByteOffset: size + 4 * $0, as: UInt32.self)) }
+        let step = index - 1
+        guard Array(words[0..<4]) == [32704 + step, 32705 + step, Int(UInt32.max), index % 3],
+              words[4] == words[6], words[5] < vocab,
+              UnsafeRawBufferPointer(start: p.advanced(by: size + 28), count: strideBytes - size - 28)
+                  .allSatisfy({ $0 == 255 })
+        else { throw ActiveKV.Failure.history }
+        func bits(_ id: Int) -> Int { Int(p.load(fromByteOffset: id * 2, as: UInt16.self)) }
+        func score(_ id: Int) -> Float { Float(bitPattern: UInt32(bits(id)) << 16) }
+
+        var winner = 0, outside: Int?
+        for id in 0..<vocab {
+            let x = score(id)
+            guard x.isFinite else { throw ActiveKV.Failure.extent }
+            if x > score(winner) { winner = id }
+            if !candidates.contains(id), x > (outside.map(score) ?? -Float.infinity) { outside = id }
+        }
+        guard winner == words[4], let other = outside else { throw ActiveKV.Failure.history }
+
+        // Direct counts at every registered token, then a separate, unlabeled
+        // gap/tie histogram for all other entries to check ranks in replay.
+        let ranks = candidates.map { id -> [Int] in
+            var greater = 0, tied = 0
+            let x = score(id)
+            for j in 0..<vocab {
+                if score(j) > x { greater += 1 }
+                if score(j) == x { tied += 1 }
+            }
+            return [id, bits(id), greater, tied]
+        }
+        let thresholds = Set(candidates.map(score)).sorted(by: >)
+        var bands = [Int](repeating: 0, count: 2 * thresholds.count + 1)
+        for id in 0..<vocab where !candidates.contains(id) {
+            let x = score(id)
+            var k = 0
+            while k < thresholds.count && x < thresholds[k] { k += 1 }
+            let equal = k < thresholds.count && x == thresholds[k]
+            bands[2 * k + (equal ? 1 : 0)] += 1
+        }
+        var h = SHA256()
+        h.update(bufferPointer: UnsafeRawBufferPointer(start: p, count: size + 28))
+        return ["index": index, "step": step, "ring": step % 3, "witness": words,
+                "cpu_argmax": winner, "finite": vocab, "selected": ranks, "bands": bands,
+                "outside_max": bits(other), "outside_first": candidates.filter({ $0 < other }).count,
+                "payload_sha256": ActiveKV.hex(h.finalize())]
+    }
+}
