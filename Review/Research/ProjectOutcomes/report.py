@@ -64,6 +64,12 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="backend-clocks":
+            replayed={k:v for k,v in full.items() if k!="scorecard"}
+            secondary=B["backend_check"](replayed,meta["study"]["pin"],meta["study"]["evidence"],
+                                         registration["stopped"])
+            if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
+                raise ValueError("backend score drift")
         if kind=="restore-service":
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -2512,7 +2518,7 @@ def hours(bank):
                   "Excludes builds, setup checks, excluded attempts, gaps, waiting and unrelated work.")+
             f'<p>Measured processes took {ledger["total_ns"]/3.6e12:.2f} hours in total on the local M5 Pro. '
             f'The {ledger["dated"]} timestamped intervals did not overlap. '
-            f'{ledger["undated"]} block measurements include elapsed time only. '
+            f'{ledger["undated"]} additional measurements include elapsed time only. '
             'The total describes process time. It does not measure GPU utilization or cloud billing.</p>')
 
 
@@ -2706,6 +2712,66 @@ def decode_probe(bank):
     return "".join(out)
 
 
+def backend_clocks(name,score):
+    if (score["release"] is not False or score["eligible_for_claims"] is not False
+            or score["energy_j"] is not None or score["sustained_capacity"] is not None):
+        raise ValueError("unsupported backend claim")
+    status=("All 48 positions accounted for" if score["complete"] else
+            f'Stopped at position {score["terminal"]} · {score["observed_positions"]} of 48 accounted for')
+    rows=[]
+    outcomes=[]
+    notes=[]
+    for count in (8192,32704):
+        for policy in ("natural","forced"):
+            for arm,label in (("original","OS original"),("llama","llama.cpp"),("mlx","MLX-LM")):
+                g=score["groups"][f"{count}/{policy}/{arm}"]
+                nameplate=f'{LENGTH[count]} · {policy} · {label}'
+                def mean(key):
+                    total=g["valid_waits"][key]["total"]
+                    return wait(total/4e6) if total is not None else "—"
+                conditional=g["conditional_correct"]["launch_to_correct_ns"]
+                correct=conditional["median_observed"]
+                tpm=g["correct_per_observer_minute"]
+                forced=g["forced_work"]
+                peak=g["observed_peak_bytes"]
+                rows.append([nameplate,str(g["valid"])+" / 4",mean("engine_ttft_ns"),
+                             mean("prepared_to_visible_ns"),mean("launch_to_visible_ns"),
+                             wait(correct/1e6) if correct is not None else "—",
+                             f'{g["stopped_correct"]} / 4',f'{tpm:.2f}' if tpm is not None else "—",
+                             f'{forced["decode_ids_per_second"]:.2f}' if forced else "—",
+                             f'{peak/2**30:.3f}' if peak is not None else "—"])
+                outcomes.append([nameplate,str(g["wrong_stopped"]),str(g["capped_exact"]+g["capped_wrong"]),
+                                 str(g["failed"]),str(g["unrun"]),str(g["excluded"]),
+                                 str(len(g["archive_drift"])),f'{g["legacy"]} / {g["fields_observed"]}' if g["valid"] else "—",
+                                 str(g["unknown_attempt_costs"])])
+                for f in g["failures"]:
+                    notes.append(escape(f'{nameplate} · {f["task"]} · {f["reason"]}'))
+    drift=sum(s=="drift" for s in score["prefix"].values())
+    pairs=sum(s in ("drift","agree") for s in score["prefix"].values())
+    return ('<h3>Time to first text and a correct answer</h3><p>'+escape(status)+'. '
+            'Each row schedules four previously seen requests. The first three time columns are means '
+            'only when all four clocks are available. Correct answer time is the median from launch to '
+            'the first stop among strictly correct answers in that row. A cap without a stop fails.</p>'+
+            table(["Same four tasks","Valid","First ID","Ready to text","Launch to text","Correct answer",
+                   "Correct","Right/min","ID/s","Peak GiB"],rows,
+                  "First ID uses the engine clock. Text is the first nonblank decoded prefix in the host, "
+                  "before UI display. Launch includes process startup. The ready clock starts at the host signal.")+
+            '<p>Right/min charges all four timed attempts, including failures, and omits the rate for an '
+            'unknown cost. Forced generation measures 63 additional IDs per attempt and charges output '
+            'after stop. The peak is a sampled estimate. A dash means the measure is unavailable.</p>'+
+            '<details><summary>Failures, budget exclusions and control checks</summary>'+
+            table(["Condition","Wrong stop","No stop","Failed","Unrun","Excluded","IDs changed","Fields","Unknown cost"],
+                  outcomes,"Fields use the original rule on valid attempts. IDs changed compares valid answers with archived output.")+
+            ('<p>'+'<br>'.join(notes)+'</p>' if notes else '')+
+            f'<p>Natural and forced IDs differed through the first stop on {drift} of {pairs} available pairs. '
+            'MLX-LM exceeded the 12 GiB limit on each archived 32K document, so no matching three-way '
+            'comparison is available there. OS and MLX-LM use aligned 4-bit weights. llama.cpp uses Q4_K_M '
+            'and a q4_0 cache. Prompt chunks, cache precision and token delivery boundaries differ. '
+            'This comparison covers whole configurations and provides no release, energy or sustained throughput '
+            'claim. The separate 60% target retains its original uninstrumented baseline. '+
+            link(name,"See each attempt and the scoring checks")+'</p></details>')
+
+
 def backend_answers():
     reader=runpy.run_path(str(HERE.parent/"ProjectBackendQuality/review.py"))
     bank=reader["review"]()
@@ -2779,7 +2845,9 @@ def render(bank,pin):
                    'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
-                   'cannot establish the 95th percentile.</p>'+fallback()+backend_answers()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
+                   'cannot establish the 95th percentile.</p>'+fallback()+backend_answers()+
+                   ''.join(backend_clocks(k,v["scorecard"]) for k,(kind,_,v) in bank.items() if kind=="backend-clocks")+
+                   decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
                    "".join(link(name,name) for name in bank)+'</div>'+
                    '<p><a href="OPERATIONS.md">Interrupted runs and preflight failures</a> have a '
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')

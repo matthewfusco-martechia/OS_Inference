@@ -18,6 +18,7 @@ KINDS = {
     "ac":"ProjectAC/controls.py",
     "activation-counts":"ProjectActivationCheck/study.py",
     "timed-state":"ProjectTimedState/study.py",
+    "backend-clocks":"ProjectBackendObserver/observer.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
     "generated-history":"ProjectGeneratedHistory/study.py",
     "combined":"ProjectCombinedCheck/study.py",
@@ -147,6 +148,10 @@ def entries(folder,kind,importing=False):
                    for ext in ("started","json","failure.json")}
         check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
               "invalid "+kind+" inventory")
+    elif kind=="backend-clocks":
+        fixed={"plan.json","seal.json","00.started"}
+        check(fixed<=names<=fixed|{f"{i:02}.{ext}" for i in range(48) for ext in ("started","json")},
+              "backend clock inventory")
     elif kind=="timed-state":
         check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
@@ -214,7 +219,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","restore-service","activation-counts","timed-state") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -227,7 +232,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -846,6 +851,27 @@ def activation_check(doc,pin,evidence,stopped):
               "activation controls")
 
 
+def backend_check(doc,pin,evidence,stopped):
+    check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
+          and doc["release"] is doc["eligible_for_claims"] is False and
+          doc["energy_j"] is doc["user_display_ns"] is None and
+          (doc["terminal"] is not None) is stopped and
+          doc["observed"]==(doc["terminal"]+1 if stopped else 48) and 1<=doc["observed"]<=48,
+          "backend terminal disposition")
+    score=runpy.run_path(str(SRC/"ProjectClockAccuracy/score.py"))["review"](doc,pin,evidence)
+    check(score["eligible_for_claims"] is score["release"] is False and
+          score["sustained_capacity"] is score["energy_j"] is None and
+          len(score["groups"])==12 and sum(g["scheduled"] for g in score["groups"].values())==48 and
+          not any(score["availability"]["32704/"+k]["three_way"] for k in ("forced","natural")),
+          "budget or scoring scope")
+    if not stopped:
+        check(sum(g["valid"] for g in score["groups"].values())==40 and
+              sum(g["excluded"] for g in score["groups"].values())==8 and
+              all(score["availability"]["8192/"+k]["three_way"] for k in ("forced","natural")),
+              "incomplete backend comparison")
+    return score
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -856,7 +882,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="restore-service":
         flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json"))))
@@ -932,6 +958,9 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="backend-clocks":
+        check(proc.returncode==int(meta["stopped"]),"backend observer return code")
+        doc["scorecard"]=backend_check(doc,p,s,meta["stopped"])
     if k=="g5":
         grouped_check(doc,p,s)
         check(proc.returncode==int(bool(doc["failed"]) or not doc["guarded"]),"grouped return code")
@@ -1092,7 +1121,7 @@ def replay(folder,meta,tokenizer):
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
