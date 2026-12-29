@@ -159,6 +159,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \

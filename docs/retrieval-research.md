@@ -79,3 +79,9 @@ An [independent reconstruction](../Review/Research/ProjectOrderAttribution/READM
 The [three orderings](../Review/docs/prefill/project-cycle2/evidence/order-01/verified.json) show why changing the stop alone cannot explain every miss. In one reply Elm already displaced Birch. The [new reader](../Review/Research/ProjectEarlyRetrieval/README.md) keeps just the last 64 prompt keys in BF16 for decoding. This costs 5 MiB plus audit overhead. Source records, generated keys, values and the original question remain unchanged.
 
 The [replay](../Review/Research/ProjectEarlyRetrievalCheck/README.md) requires the reference and the shadow to agree on 64 predictions and active state. Preserve both positional and presence checks before the first natural stop. Stop at the first regression or missing gain. The software checks passed. The one-document device diagnostic is pending and cannot authorize unseen inputs or deployment.
+
+## Separate the contribution of values from keys
+
+The earlier 32K logbook exposed two different seven-of-eight answers. One stopped early. Another repeated a field before giving the last code. The [conditional value comparison](../Review/Research/ProjectTailValues/README.md) holds the keys and prompt attention fixed, substitutes only 64 prompt values at decode, and requires fresh reference and shadow predictions. The official score stops at the first natural stop. Supplied histories cannot earn credit here.
+
+The CPU controls passed. Registration requires a prior three-process key test with an intact state comparison and a scored failure to recover Birch. A resource failure, successful key screen or altered witness prevents a comparison. No device result or broader quality gain is claimed.

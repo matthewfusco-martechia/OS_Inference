@@ -1676,8 +1676,8 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
-def early_keys(name,r):
-    B["early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+def early_keys(name,r,values=False):
+    B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
     cases={"sham":"Oak second","original":"Original","exchange":"Elm second"}
     for t in r["triplets"]:
@@ -1690,7 +1690,14 @@ def early_keys(name,r):
     decision=("All three orders cleared this diagnostic." if r["complete"] else
               "Stopped at launch "+str(r["failures"][0]["index"]+1)+" of nine. "+
               escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
-    return ('<h3>Does preserving the last 64 prompt keys help?</h3>'+
+    intro='<h3>Does preserving the last 64 prompt keys help?</h3>'
+    if values:
+        status=("The first value comparison passed its control checks." if r["sham_comparable"] else
+                "No comparable value result was obtained.")
+        intro=('<h3>Does preserving the last 64 prompt values help?</h3>'+
+               '<p>The preceding key-only trial did not recover Birch. '+status+
+               ' The window, grouped keys and prompt attention remain fixed.</p>')
+    return (intro+
             (table(["Order","K32","BF16 tail","First change","Same before 42","Strict","Decision"],rows,
                    "The question and decoder limits stay fixed. A different history before index 42 prevents "
                    "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
@@ -1771,6 +1778,8 @@ def quality(bank):
                 out.append(order_attribution(s["order_attribution"]))
         if kind=="early-keys":
             out.append(early_keys(name,r))
+        if kind=="tail-values":
+            out.append(early_keys(name,r,values=True))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
