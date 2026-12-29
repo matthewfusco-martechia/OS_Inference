@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
+
+A [matrix arithmetic check](../../../Research/ProjectHalfExact/README.md) first compares the accumulator after every block of 16 products. A changed FP32 result rejects the path even if the stored BF16 output would hide it. Only an exact pass allows a separate speed test with input conversion included.
+
 The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
 
 **A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.

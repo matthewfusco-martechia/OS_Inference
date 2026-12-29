@@ -101,6 +101,10 @@ def load(pin,base=ROOT):
             B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed mapping proof")
+        if kind=="half-exact":
+            B["half_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed half result")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -677,11 +681,44 @@ def contiguous_backend(name,r):
                   "No inference timing or task result is inferred from the layout check."))
 
 
+def half_result(name,r):
+    B["half_check"](r,r["pin"],r["evidence_sha256"])
+    heading='<h3>Can half precision keep every matrix update exact?</h3>'
+    count=f'{len(r["audits"])} of 30 checks ran across {r["checked_trace_words"]:,} positions per format. '
+    if not r["complete"]:
+        data=escape(r["failure"].replace("_"," "))
+        if r["failure"] in ("arithmetic_rejected","route_rejected"):
+            a=r["audits"][-1]
+            pos=f' at K={a["first_bad_k"]:,}' if a["first_bad_k"] else ""
+            data=(f'{escape(a["shape"])} on {escape(a["fixture"])}{pos} had {a["bad32"]:,} FP32 and '
+                  f'{a["bad16"]:,} BF16 differences and {a["bad_route"]:,} routing errors')
+        return (heading+'<p>'+count+'The trial stopped. '+data+'. '
+                f'It issued {r["timing_commands_including_warmups"]} timing commands including warm-ups. '
+                'No rate qualifies. '+link(name)+'</p>')
+    scenarios=r["sensitivity"]
+    rows=[]
+    for n,label in (("8192","8K"),("32704","32K")):
+        z=scenarios[n]
+        for mode,title in (("hot","Preconverted"),("charged","Including conversion")):
+            a,b=z[mode]["weighted_tops"]
+            verdict="Pass" if z[mode]["threshold_pass"] else "Hold"
+            rows.append([label,title,f"{a:.2f}",f"{b:.2f}",verdict])
+    eligible=all(s["eligible_for_weight_test"] for s in scenarios.values())
+    verdict="A separate test with real weights is warranted." if eligible else "Keep the original matrix path."
+    return (heading+'<p>'+count+verdict+' '+link(name)+'</p>'+
+            table(["Work mix","Operand cost","BF16 TOP/s","Candidate TOP/s","Gate"],rows,
+                  "These are synthetic GPU rates weighted by useful arithmetic. Each class needs six of eight wins "
+                  "and positive medians in both orders. Both scenarios must reach 40 TOP/s. "
+                  "No model quality or first-token speed is measured here."))
+
+
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
         if kind=="mixed-issue":
             out.append(mixed_issue(name,r))
+        if kind=="half-exact":
+            out.append(half_result(name,r))
         if kind=="history-fragments":
             out.append(fragment_result(name,r))
         if kind=="contiguous":
