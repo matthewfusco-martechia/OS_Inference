@@ -1,0 +1,190 @@
+import Foundation
+import CryptoKit
+import MLX
+import Metal
+
+private enum Failure: Error { case invalid }
+private func check(_ ok: Bool) throws { if !ok { throw Failure.invalid } }
+private func hash(_ d: Data) -> String {
+    SHA256.hash(data:d).map { String(format:"%02x",$0) }.joined()
+}
+private func bytes<T>(_ x: [T]) -> Data { x.withUnsafeBytes { Data($0) } }
+private func words<T>(_ d: Data, _ t: T.Type) -> [T] {
+    d.withUnsafeBytes { Array($0.bindMemory(to:t)) }
+}
+private func copy(_ x: MLXArray, _ dt: DType, _ width: Int) throws -> Data {
+    try check(x.dtype == dt && x.shape == [1,8,2,width])
+    let d = x.asData(access:.copy).data
+    try check(d.count == 16*width*(dt == .uint32 ? 4 : 2))
+    return d
+}
+
+// Two real historical rows plus two distinct current rows in each head.
+private func historical(_ codes: Data, _ scales: Data, _ biases: Data,
+                        _ current: MLXArray) throws -> Data {
+    let start=2, offset=4
+    struct Params { let bits = 4 }
+    let packed = Params()
+    func duplicate(_ d: Data, _ dt: DType, _ width: Int) -> MLXArray {
+        let x = MLXArray(d, [1,8,2,width], dtype:dt)
+        return concatenated([x,x],axis:2)
+    }
+    @ATTENTION_INPUT@
+    let k: (MLXArray,MLXArray,MLXArray?) = (duplicate(codes,.uint32,16), duplicate(scales,.bfloat16,4), duplicate(biases,.bfloat16,4))
+    let dense = attentionInput(k, current, 32)
+    try check(dense.shape == [1,8,4,128] && dense.dtype == .bfloat16)
+    let tail = try copy(dense[.ellipsis, start..<offset, 0...],.bfloat16,128)
+    let expected = try copy(current,.bfloat16,128)
+    try check(tail == expected)
+    return try copy(dense[.ellipsis, 0..<start, 0...],.bfloat16,128)
+}
+
+private final class Buffer {
+    let storage: MTLBuffer
+    let initial: Data?
+    let count: Int
+    init(_ device: MTLDevice, _ count: Int, _ data: Data? = nil) throws {
+        self.initial=data
+        self.count=count
+        guard count>0, let b = device.makeBuffer(length:count+512,options:.storageModeShared)
+        else { throw Failure.invalid }
+        storage=b
+        memset(b.contents(),0xa5,count+512)
+        if let data {
+            try check(data.count==count)
+            data.copyBytes(to:b.contents().advanced(by:256).assumingMemoryBound(to:UInt8.self),count:count)
+        }
+    }
+    func read() throws -> Data {
+        let p=storage.contents()
+        for i in 0..<256 {
+            try check(p.load(fromByteOffset:i,as:UInt8.self)==0xa5 &&
+                      p.load(fromByteOffset:256+count+i,as:UInt8.self)==0xa5)
+        }
+        let result=Data(bytes:p.advanced(by:256),count:count)
+        if let initial { try check(initial==result) }
+        return result
+    }
+}
+
+private struct Machine {
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let fit, decoder: MTLLibrary
+    init() throws {
+        guard let d=MTLCreateSystemDefaultDevice(), let q=d.makeCommandQueue(),
+              d.name=="Apple M5 Pro", ProcessInfo.processInfo.physicalMemory == UInt64(48)<<30,
+              MLX.Device.defaultDevice().deviceType == .gpu else { throw Failure.invalid }
+        device=d
+        queue=q
+        let a=MTLCompileOptions()
+        a.languageVersion = .version3_1
+        a.mathMode = .safe
+        fit = try d.makeLibrary(source:fitMSL,options:a)
+        let b=MTLCompileOptions()
+        b.languageVersion = .version3_1
+        b.mathMode = .relaxed
+        b.preprocessorMacros=["OSCILLA_SDPA_TK4":NSNumber(value:1)]
+        decoder = try d.makeLibrary(source:decoderMSL,options:b)
+    }
+    func execute(_ lib: MTLLibrary, _ name: String, _ inputs: [Data], _ outputs: [Int],
+                 _ fitPass: Bool, _ grouped: Bool=false) throws -> [Data] {
+        guard let function=lib.makeFunction(name:name), let cb=queue.makeCommandBuffer(),
+              let enc=cb.makeComputeCommandEncoder() else { throw Failure.invalid }
+        let pipe=try device.makeComputePipelineState(function:function)
+        try check(pipe.threadExecutionWidth==32 && pipe.maxTotalThreadsPerThreadgroup>=160)
+        let buffers=try inputs.map { try Buffer(device,$0.count,$0) } + outputs.map { try Buffer(device,$0) }
+        enc.setComputePipelineState(pipe)
+        for (i,b) in buffers.enumerated() {
+            enc.setBuffer(b.storage,offset:256,index:i==10 ? 13 : i)
+        }
+        if !fitPass {
+            var length: UInt32=2, capacity: UInt32=33792
+            var scale: Float=1 / Float(128).squareRoot()
+            enc.setBytes(&length,length:4,index:10)
+            enc.setBytes(&capacity,length:4,index:11)
+            enc.setBytes(&scale,length:4,index:12)
+        }
+        enc.dispatchThreadgroups(MTLSize(width:fitPass ? 64 : 8,height:1,depth:fitPass ? 1 : 2),
+            threadsPerThreadgroup:MTLSize(width:32,height:(fitPass || grouped) ? 1 : 5,depth:1))
+        enc.endEncoding()
+        cb.commit()
+        cb.waitUntilCompleted()
+        try check(cb.status == .completed && cb.error==nil)
+        let data=try buffers.map { try $0.read() }
+        return Array(data.dropFirst(inputs.count))
+    }
+    func readKeys(_ codes: Data, _ scales: Data, _ biases: Data, _ grouped: Bool) throws -> [Data] {
+        func pitched(_ d: Data, _ stride: Int) -> Data {
+            var x=Data(repeating:0x5a,count:8*33792*stride)
+            for h in 0..<8 {
+                let dst=h*33792*stride, src=h*2*stride
+                x.replaceSubrange(dst..<(dst+stride*2),with:d[src..<(src+stride*2)])
+            }
+            return x
+        }
+        var query=Array(repeating:UInt16(0),count:40*128)
+        for h in 0..<40 { query[128*h + (h%5)*29 + 1]=0x3f80 }
+        let one=pitched(bytes([UInt16](repeating:0x3f80,count:32)),4)
+        let inputs=[bytes(query),pitched(codes,64),pitched(scales,8),pitched(biases,8),
+                    pitched(Data(repeating:0,count:16*64),64),one,one]
+        let name=grouped ? "osc_cache_attention4_gqa5" : "osc_cache_attention4"
+        return try execute(decoder,name,inputs,[80*256,80*4,80*4,2048*4],false,grouped)
+    }
+}
+
+private func observe(_ machine: Machine, _ mode: String) throws -> [String:Any] {
+    let raw=bytes(sampleWords)
+    let x=MLXArray(raw,[1,8,2,128],dtype:.bfloat16)
+    let width=32
+    @QUANTIZED@
+    guard let offsets=part.biases else { throw Failure.invalid }
+    let codes=try copy(part.wq,.uint32,16)
+    let scales=try copy(part.scales,.bfloat16,4)
+    let biases=try copy(offsets,.bfloat16,4)
+    let source=try copy(x,.bfloat16,128)
+    try check(raw==source)
+    let proposed: [Data]
+    if mode=="off" { proposed=[scales,biases,Data(repeating:0,count:256)] }
+    else {
+        proposed=try machine.execute(machine.fit,"fit_coefficients",[source,codes,scales,biases],
+                                     [128,128,256],true)
+    }
+    let s=mode=="fit" ? proposed[0] : scales, b=mode=="fit" ? proposed[1] : biases
+    let current=MLXArray(bytes(Array(sampleWords.reversed())),[1,8,2,128],dtype:.bfloat16)
+    let prefill=try historical(codes,s,b,current)
+    let first=try machine.readKeys(codes,s,b,false)
+    let second=try machine.readKeys(codes,s,b,true)
+    try check(first==second)
+    let g=7, i=32*g
+    let witness: [String:Any]=[
+        "mode":mode,"fixture":g,"codes":Array(words(codes,UInt32.self)[4*g..<(4*g+4)]),
+        "scale":words(s,UInt16.self)[g],"bias":words(b,UInt16.self)[g],
+        "metadata":["role":"K","bits":4,"group":32,"mode":"affine","input":"bfloat16",
+                    "codes":"uint32","scales":"bfloat16","biases":"bfloat16"] as [String:Any],
+        "unpack_uint32":Array(words(first[3],UInt32.self)[i..<(i+32)]),
+        "prefill_uint16":Array(words(prefill,UInt16.self)[i..<(i+32)])]
+    return ["mode":mode,"witness":witness,"input":hash(source),"codes":hash(codes),
+            "stock":[hash(scales),hash(biases)],"proposed":proposed.map(hash),
+            "selected":[hash(s),hash(b)],"current":hash(try copy(current,.bfloat16,128)),
+            "prefill":hash(prefill),"generic":first.map(hash),"gqa5":second.map(hash)]
+}
+
+@main enum FitOperandMain {
+    static func main() throws {
+        let env=ProcessInfo.processInfo.environment
+        try check(CommandLine.arguments.count==1 && env["OS_CORE_QUEUE"]=="1" &&
+                  env["OS_LOCAL_M5_QUEUE"]=="1" && env["OS_REQUIRE_POWER"]=="1" &&
+                  env["OS_FIT_OPERAND"]==stagePin)
+        let m=try Machine()
+        var results=[[String:Any]]()
+        for name in ["off","shadow","fit"] {
+            let report=try autoreleasepool { try observe(m,name) }
+            results.append(report)
+        }
+        let out: [String:Any]=["schema":1,"stage":stagePin,"host":m.device.name,
+                              "ram_bytes":ProcessInfo.processInfo.physicalMemory,"rows":results]
+        let data=try JSONSerialization.data(withJSONObject:out,options:[.sortedKeys,.withoutEscapingSlashes])
+        FileHandle.standardOutput.write(data+Data([10]))
+    }
+}

@@ -64,6 +64,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_stage.py
     "$PYTHON" -I -B -S Research/ProjectWarmKeys/stage.py
+    "$PYTHON" -I -B -S Research/ProjectLateWarm/stage.py
     "$PYTHON" -I -B -S Research/ProjectSharedPacked/test_stage.py --combined ../project-combined --pbench "$PB"
     "$PYTHON" -I -B Research/ProjectWidthInventory/test_study.py --combined ../project-combined --tokenizer "$TOKENIZER"
     "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
@@ -80,8 +81,11 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectCreatorRollback/stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectReceiverDrain/test_drain.py --combined ../project-combined
     layer_source=(--source ../qwen-prefill)
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
@@ -157,6 +161,7 @@ if [[ $# == 1 ]]; then
   fi
   "$PYTHON" -I -B -S Research/ProjectMixedOperands/test_probe.py ${matrices[@]+"${matrices[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPairedPanels/test_panels.py ${panels[@]+"${panels[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectStaggeredAttention/test_stagger.py ${panels[@]+"${panels[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectNaturalState/test_natural.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
@@ -167,6 +172,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectWarmAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectLateWarm/test_study.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()
@@ -198,16 +204,25 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
+  "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py
   fi
   "$PYTHON" -I -B -S Research/ProjectPrefixDevice/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectPrefixJoint/test_joint.py
   "$PYTHON" -I -B -S Research/ProjectWarmParity/test_review.py
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_budget.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/counterexample.py | cmp - Research/ProjectRouteBudget/result.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/route.py | cmp - Research/ProjectBoundedRoute/report.json
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
@@ -242,6 +257,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/test_frontier.py
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
+  "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
+  "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py
@@ -281,6 +298,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectLayerHistory/test_study.py --tokenizer "$TOKENIZER" ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectOlderKeys/test_study.py ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/test_criteria.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/review.py | cmp - Research/ProjectFieldStability/report.json
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/criteria.py | cmp - Research/ProjectRecoveryCriteria/report.json
+  "$PYTHON" -I -B -S Research/ProjectFitOperand/test_fit_operand.py
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}

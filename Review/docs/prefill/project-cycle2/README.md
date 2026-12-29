@@ -6,9 +6,35 @@
 
 ## User-visible results
 
+**Two caches recovered 47 of 48 fields and answered different numbers of questions correctly.** On eight previously scored 32K requests, K32/V64 gave seven exact replies and K32/V32 gave five. Both use four bits per value. The numbers in their names describe group sizes. The [cross-check of 68 streams](../../../Research/ProjectFieldStability/README.md) found 43 distinct combinations of input and reader settings. Replayed controls and reordered questions do not add independent documents.
+
+K32/V32 produced Elm at the end of the original logbook, after repeating Cedar in place of Birch. It also added text to two other replies. K32/V64 remains the research comparator. Keep strict answer checks alongside the [synthetic coefficient study](../../../Research/ProjectRecoveryCriteria/README.md). Even when the fit reduced aggregate squared error, each accepted group made at least one tested query worse. An [operand probe](../../../Research/ProjectFitOperand/README.md) checks the arithmetic before any model trial.
+
+**Staggering attention did not shorten the work.** The [15 long G64 operator comparisons](evidence/stag-01/verified.json) totaled 404.017 ms for the resident schedule and 404.029 ms for the alternative, including conversion. The order of testing changed the direction of the tiny difference. All checked words matched and observed peak allocation growth stayed level. Neither order reached the 10% threshold for a whole-request trial.
+
+**The selector now checks the model allowance separately.** [CPU replay](../../../Research/ProjectRouteBudget/README.md) showed that moving a single 16 KiB page to scratch fooled the original selector in all 16 archived trials. The corrected comparison rule refuses every shortfall and preserves the decision at the exact 8,307,916,800-byte mapping floor. It remains disabled for live use. Other mappings and transient storage require their own proofs.
+
+**The small shared mapping passed on the M5 Pro.** In the [physical release test](evidence/pd-01/verified.json), each API checked 92.5 MiB in total across four 512-row mappings. Both G64 and K32 passed with Metal releasing first and with MLX releasing first. All 960 finalizers per API ran, and each mapping was unmapped exactly once. Four stale generations and four duplicate claims were rejected. No model was loaded and no reservation was issued. The [full-history check](../../../Research/ProjectPrefixJoint/README.md) still has to bind release to the host registry.
+
+**What fits while chat interrupts two long reads?** In the [three-process 32K observation](evidence/admission-32704-01/verified.json), 119 predictions and seven active states matched the separate controls. Chat passed three times. The second agent passed both times and A reproduced its existing miss twice, leaving five of seven tasks correct. The sample peak was 10.876 GiB, with no missed polls or swap-outs during a process. The largest KV reservation was 1,710 MiB. Mapping the model and reserving this KV together require at least 10,100,981,760 bytes under the [accounting policy](../../../Research/ProjectMemoryObservations/README.md). Other host allocations and scratch still need verified bounds.
+
+The [private chat cancellation check](../../../Research/ProjectCreatorRollback/README.md) keeps a newly committed private reply intact while a cancelled creator drains. CPU fixtures deferred the next agent 16 times before acknowledgement. A live owner still needs to attest release. The [independent safety check](../../../Research/ProjectCombinedSafety/README.md) verifies the complete prefix before another process can start. Neither authorizes automatic admission.
+
+**Target the feed-forward and attention stages together.** The [command timings](../../../Research/ProjectGateWork/README.md) suggest that matching the fastest observed feed-forward command at each layer, operation and width would cut current waits by 1.39% and 2.01%. If both feed-forward and attention intervals fell by 4%, projected savings would be 3.14% and 3.33%. These are estimates based on earlier measurements. The 60% fresh-read target remains open.
+
+**Retire the two-panel attention schedule.** The [synthetic M5 Pro trial](evidence/pairedattn-01/verified.json) reused each fully visible key and value fragment across two query panels. All checked results matched, including 188,426,240 attention words per pass. Across 15 long shapes the sum of medians rose from 402.83 to 1,143.07 ms with conversion included. The candidate lost all 120 long pairs and both run orders. The [staggered trial](../../../Research/ProjectStaggeredAttention/README.md) kept the original four groups. Neither schedule advances.
+
+**Keep the combined scheduler on hold.** The [42-process 32K screen](evidence/c-screen-32704-01/verified.json) found that when two agents could share 30,660 public IDs, the average time to the last output fell from 107.08 to 61.10 seconds across four scenarios (42.93%). With unrelated histories it rose from 105.83 to 112.29 seconds (6.10%). In the unrelated short-chat case at 250 ms, adding priority to sharing alone took 139.547 seconds versus 118.419, above the 10% limit. Each setting ran once per scenario. Run order and the long gap between launches limit attribution. This screen does not qualify a p95 wait or measure fresh-read speed.
+
+All 1,792 loaded predictions and 96 active states matched controls. Agent A repeated its wrong answer in all 32 queues. The second agent and chat both passed 32 of 32. No queue got all three right. The largest of 4,540 samples left only 5.67 MiB below 12 GiB. No polls were missed or system swap-outs observed within launches, but system counts rose between launches. Memory between samples remains unknown. See [the comparison and completion limits](index.html#queue).
+
+Two pending checks examine interruption. The [ownership check](../../../Research/ProjectPrefixJoint/README.md) follows one cancelled 30,660-row public history through the last MLX and Metal users, a single unmap and a separate accounting step. The [private-answer check](../../../Research/ProjectLateWarm/README.md) requires the model to continue a private answer after resuming. Returning only a stop token cannot earn credit. Both checks need their own prerequisites before a device test.
+
 The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
 
-A [matrix arithmetic check](../../../Research/ProjectHalfExact/README.md) first compares the accumulator after every block of 16 products. A changed FP32 result rejects the path even if the stored BF16 output would hide it. Only an exact pass allows a separate speed test with input conversion included.
+**Keep BF16 for matrix products.** On the M5 Pro, the [lossless operand test](evidence/half-01/verified.json) matched all 84,213,760 FP32 accumulator words and their BF16 casts across 30 synthetic cases. Preconverted inputs sustained about 32 TOP/s with either type. Including conversion, the candidate managed 6.35 versus 13.79 TOP/s for the 8K mix and 5.66 versus 13.21 for 32K. Neither case reached the [40 TOP/s test threshold](../../../Research/ProjectHalfExact/README.md). This rejects the conversion path before model testing. The full reader’s measured speed and retrieval scores are unchanged.
+
+The [checkpoint observer](../../../Research/ProjectBoundedRoute/README.md) can account for mapped weights during the existing hash scan. The offline replay covers all 20 AC schedule entries and 16 timing slots. Memory overhead is still unbounded, so the standard reader remains selected.
 
 The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
 
@@ -370,6 +396,12 @@ For an offline replay, set `PYTHON` to a Python 3.11+ interpreter with tokenizer
 
 ~~~bash
 bash scripts/project/second_review.sh "$CATALOG_PIN"
+~~~
+
+To reproduce the public review checks on macOS, use a trusted `development` checkout with Swift 6 and a C++17 compiler. From its `Review` directory, run the [snapshot verifier](../../../scripts/project/review_snapshot.py) with the same independent digest and local tokenizer. It replays the evidence, runs the offline fixtures and lists skipped tests by suite. It needs no checkpoint, GPU execution, private history or cloud login. For a separate matching native checkout, pass `--engine` with its root.
+
+~~~bash
+"$PYTHON" -I -B -S scripts/project/review_snapshot.py "$CATALOG_PIN" --tokenizer "$TOKENIZER"
 ~~~
 
 The command checks the raw data, failed-attempt inventory, parent registrations and report. Append `--tests` in the research checkout with the registered Git history. To run the source-dependent Swift and staging tests, also set `OS_PROJECT_MAC_SOURCE=1`, `PB` to the private pbench source directory and `XCODE` to its pinned Xcode build root. The full source tests require the native worktrees named by the sender and background release fixtures. No inference runs as part of this command.

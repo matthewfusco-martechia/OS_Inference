@@ -1,0 +1,97 @@
+// Untimed audit, only the last 64-row threadgroup of a rotating head.
+// Every SIMD group sees the original grid position, pitches and bounds.
+// Only the output address is rebased to a compact [remainingRows,128].
+import Foundation
+import MLX
+
+enum StaggerAudit {
+    private static func make(_ candidate: Bool) -> MLXFast.MLXFastKernel {
+        MLXFast.metalKernel(
+            name: candidate ? "osc_q_phase_capture" : "osc_q_base_capture",
+            inputNames: ["q", "tokenK", "tokenV", "scaleIn", "headIn"],
+            outputNames: ["resultRows", "auditWords"],
+            source: """
+                osc_q_capture<bfloat16_t>(
+                    q, tokenK, tokenV, resultRows, q_shape[2], tokenK_shape[1], scaleIn[0],
+                    q_strides, uint3(31u, uint(headIn[0]), 0u), simdgroup_index_in_threadgroup,
+                    thread_index_in_simdgroup, auditWords);
+                """,
+            header: candidate ? M5StaggerSource.auditB : M5StaggerSource.auditA,
+            ensureRowContiguous: false)
+    }
+    private static let original = make(false)
+    private static let changed = make(true)
+
+    // Each lane writes one tag and 360 FP32 words per K/V slab. The
+    // candidate stores inverted bits so an omitted pair of zero writes
+    // doesn't compare equal. Compare raw integers including signed zeros.
+    static func observe(_ q: MLXArray, _ state: [MLXArray], _ k: MLXArray,
+                        _ v: MLXArray, _ start: Int, _ scale: Float, _ oracle: MLXArray,
+                        _ diff: (MLXArray, MLXArray) throws -> Int) throws -> [String:Any] {
+        let m = q.dim(2)
+        let rows = m - 31 * 64
+        let slabs = (start + m + 31) / 32
+        let full = (start + 31 * 64) / 32
+        let width = m > 2044 ? 2048 : 2044
+        let head = (7 * (start / width)) % 40
+        let count = (361 * slabs + 66) * 128
+        guard (59...64).contains(rows), (1...1022).contains(slabs), full < slabs,
+              let dense = M5AttentionNext.convert("resident", state, k, v, start)
+        else { throw Failure() }
+        let inputs = [q, dense[0], dense[1], MLXArray([scale]), MLXArray([Int32(head)])]
+        func capture(_ kernel: MLXFast.MLXFastKernel) -> [MLXArray] {
+            let out = kernel(inputs, grid: (32, 4, 1), threadGroup: (32, 4, 1),
+                             outputShapes: [[rows,128],[count]], outputDTypes: [.bfloat16,.uint32])
+            eval(out)
+            return out
+        }
+        let a = capture(original)
+        let b = capture(changed)
+        let ref = oracle[0, head, 1984..., 0...]
+        let diffA = try diff(a[0], ref)
+        let diffB = try diff(b[0], ref)
+        let wordsA = a[1].asData(access: .noCopy)
+        let wordsB = b[1].asData(access: .noCopy)
+        for view in [wordsA, wordsB] {
+            guard view.dType == .uint32, view.shape == [count], view.strides.last == 1,
+                  view.data.count == 4 * count else { throw Failure() }
+        }
+        var mismatch = 0, nonfinite = 0, tags = 0
+        try withExtendedLifetime((a,b)) {
+            try wordsA.data.withUnsafeBytes { (pa: UnsafeRawBufferPointer) in
+                try wordsB.data.withUnsafeBytes { (pb: UnsafeRawBufferPointer) in
+                    guard let p = pa.baseAddress, let r = pb.baseAddress,
+                          UInt(bitPattern: p) % 4 == 0, UInt(bitPattern: r) % 4 == 0
+                    else { throw Failure() }
+                    let x = pa.bindMemory(to: UInt32.self)
+                    let y = pb.bindMemory(to: UInt32.self)
+                    for i in 0..<(128 * slabs) {
+                        let tag = UInt32(4 * i)
+                        let base = i * 361
+                        let phase: UInt32 = (i / 32) % 2 == 0 ? 1 : 2
+                        if x[base+360] != tag + (i / 128 < full ? 0 : 3)
+                            || y[base+360] != tag + (i / 128 < full ? phase : 3) { tags += 1 }
+                        for j in base..<(base+360) {
+                            let left = x[j], right = ~y[j]
+                            if left != right { mismatch += 1 }
+                            if (left & 0x7f800000) == 0x7f800000 ||
+                               (right & 0x7f800000) == 0x7f800000 { nonfinite += 1 }
+                        }
+                    }
+                    for j in (128 * slabs * 361)..<count {
+                        let left = x[j], right = ~y[j]
+                        if left != right { mismatch += 1 }
+                        if (left & 0x7f800000) == 0x7f800000 ||
+                           (right & 0x7f800000) == 0x7f800000 { nonfinite += 1 }
+                    }
+                }
+            }
+        }
+        return ["event":"trace", "head":head, "slabs":slabs, "visible":full,
+                "fp32_words":count - slabs * 128, "route_words":slabs * 128,
+                "tile_bf16":rows * 128, "resident_diff":diffA, "staggered_diff":diffB,
+                "bad32":mismatch, "nonfinite":nonfinite, "bad_route":tags,
+                "peak":Memory.peakMemory]
+    }
+    struct Failure: Error {}
+}

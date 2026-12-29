@@ -111,6 +111,19 @@ Decision advise(const Request& r) noexcept {
         return {Disposition::Defer, Cause::SampleLimit, left, right};
     if (p.originalPeakBytes > left.process || p.peakBytes > right.process)
         return {Disposition::Denied, Cause::InsufficientBound, left, right};
+    // admission-8192-02 verified both rounded mappings for the AC-02 checkpoint.
+    // sameLedger has matched both arms' MODEL charges. Scratch cannot cover them.
+    if (p.checkpoint != "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754" ||
+        p.plan != "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440")
+        return {Disposition::ExistingPolicy, Cause::NoEvidence, left, right};
+    uint64_t remaining = 5354389504ULL + 2953527296ULL;
+    for (size_t i = 0; i < a.bounds->count && remaining; ++i) {
+        const auto& item = a.bounds->charges[i];
+        if (item.kind == OSC_METRIC_MODEL)
+            remaining = item.bytes >= remaining ? 0 : remaining - item.bytes;
+    }
+    if (remaining)
+        return {Disposition::Denied, Cause::InsufficientBound, left, right};
     return {Disposition::Compare, Cause::PairedReplay, left, right, match};
 }
 

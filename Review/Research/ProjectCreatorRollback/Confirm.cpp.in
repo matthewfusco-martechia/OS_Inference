@@ -1,0 +1,34 @@
+bool OscPrefixBridge::confirmedCancellation(const Snapshot& s,const Change& t) noexcept {
+    // valid() checked current identity, generation, ledger, all three owners
+    // and the exact reader bindings. Also bind the prompt/output split. A
+    // 159+8 history can have the same active rows as a 160+7 history.
+    if (!s.slots[2] || !key_.serial || t.outer.serial!=key_.serial ||
+        t.child.serial!=t.serial || t.outer.active || !t.child.active ||
+        t.after.chat.id!=t.child.assets.tail || t.after.chat.active!=t.child.active ||
+        t.outer.grant.approved.slot!=0 || t.outer.grant.approved.work!=OSC_KV_CREATE ||
+        t.child.grant.approved.slot!=2 || t.child.grant.approved.work!=OSC_KV_CHAT ||
+        t.child.grant.approved.tokens!=160 || t.child.grant.approved.limit!=64 ||
+        s.nowNs>=t.outer.expires || s.nowNs>=t.child.expires) return false;
+    const auto& retained=*s.slots[2];
+    if (retained.tokens!=160 || retained.limit!=64 || retained.sharedRows ||
+        retained.publicRevision || retained.capacity!=512 ||
+        retained.emitted+159!=t.child.active) return false;
+    // The owner gets no suggested values to echo. Copy the numeric fields
+    // before another authority call can invalidate any borrowed labels.
+    const auto& a=t.outer.grant.approved;
+    const auto& c=t.child.grant.approved;
+    const RetainedChatReceipt want{s.current.reader,s.current.generation,s.current.scope,
+        s.current.lease,s.ledger,a.owner,a.request,t.outer.serial,t.outer.assets.prefix,
+        c.owner,c.request,t.child.serial,c.prompt,retained.backing,t.child.active,s.nowNs};
+    const auto expires=t.outer.expires<t.child.expires?t.outer.expires:t.child.expires;
+    const auto r=retainedAfterCancellation();
+    if (r.observedNs<want.observedNs || r.observedNs>=expires ||
+        r.reader!=want.reader || r.generation!=want.generation || r.scope!=want.scope ||
+        r.lease!=want.lease || r.ledger!=want.ledger || r.creatorOwner!=want.creatorOwner ||
+        r.creatorRequest!=want.creatorRequest || r.creatorSerial!=want.creatorSerial ||
+        r.candidate!=want.candidate || r.chatOwner!=want.chatOwner || r.chatRequest!=want.chatRequest ||
+        r.chatSerial!=want.chatSerial || r.prompt!=want.prompt || r.backing!=want.backing ||
+        r.active!=want.active) return false;
+    lastNs_=r.observedNs;
+    return true;
+}

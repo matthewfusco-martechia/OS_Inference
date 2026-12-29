@@ -38,6 +38,8 @@ Run from the review root with Python 3.10+ and C++17. The check verifies source 
 python3 -I -B -S Research/ProjectAdaptiveDispatch/check.py
 ~~~
 
-The 451 checks exercise both lengths and tasks, wrong routes, stale authority, mismatched backing IDs, changed prompts, overflow, exact byte boundaries and the 16 timed receipts in both execution orders. The test reconstructs the original per-arm sums of first-ID times from the recorded deltas. Absolute clock origins, host grants and workspaces are test data. No new first-token times were collected.
+The 503 checks exercise both lengths and tasks, wrong routes, stale authority, mismatched backing IDs, changed prompts, overflow, exact byte boundaries and the 16 timed receipts in both execution orders. The test reconstructs the original per-arm sums of first-ID times from the recorded deltas. Absolute clock origins, host grants and workspaces are test data. No new first-token times were collected.
+
+The [independent replay](../ProjectRouteBudget/README.md) found that conserving the total can still leave the checkpoint underfunded. The selector now requires at least 8,307,916,800 model bytes on these exact profiles. The two comparison arms share the same model charges. Surplus route scratch cannot make up a missing model byte. This lower bound alone cannot authorize a launch.
 
 The timed control and alternative both answered only two of four requests correctly at 8K and zero of four at 32K. The four active-cache diagnostics cover dictionaries alone. Keep the [full quality and release checks](../../docs/prefill/project-cycle2/ROADMAP.md) open. Before live dispatch, measure and bound disjoint costs, verify the real selected and executed routes in a matching application build, reproduce all active state and answer checks under both orders, and qualify on unseen inputs when eligible.

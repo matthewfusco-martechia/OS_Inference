@@ -32,13 +32,15 @@ Use the registered AC host, approved Python, existing lock wrapper, original ali
 set -eu
 export OS_CORE_QUEUE=1 OS_LOCAL_M5_QUEUE=1 OS_REQUIRE_POWER=1
 R=Research/ProjectFollowUpCompile/follow.py
-SLOT=follow-compile-01
+SLOT=follow-compile-02
 bash "$LOCK" "$PY" -I -B -S "$R" build "$SLOT"
 # Set PIN to the printed SHA-256 of data/plan.json.
 bash "$LOCK" "$PY" -I -B -S "$R" collect "$SLOT" --pin "$PIN" --model "$STANDARD_MODEL"
 # Set EVIDENCE to evidence_sha256 from that successful collection.
 "$PY" -I -B -S "$R" replay ".build/$SLOT/data" --pin "$PIN" --evidence "$EVIDENCE"
 ```
+
+**Preserve the first failed build.** Slot 01 stopped before registration or model execution. The verifier expected the classic SwiftPM object path. The active toolchain uses Swift Build. Its Release link list and dependency files identified 195 Cmlx objects and distinguished the instrumented Metal file from two other files named `device.cpp`. The revised check accepts exactly one supported layout. It rejects missing, duplicated or misattributed objects. Use the new slot for the first timed attempt.
 
 The pinned sibling retains a merged Release Cmlx.o. Build makes a disposable local-only Swift package using the original Cmlx target and public file contents. Only the scratch copy of device.cpp gains timing hooks. SwiftPM builds Release with four jobs and NDEBUG. The diagnostic links those objects instead of Cmlx.o, the other 21 original objects, three stock bundles and the earlier phase stamps. The build needs a Swift 6.3-compatible Xcode and the existing Release inventory. The package has no external dependencies. This is a different binary with possible code-generation and scheduling effects. Never substitute it for the stock executable. Archive only plan.json, rows.jsonl and seal.sha256 from data, never the scratch package, objects, bundles, machine paths or binaries.
 

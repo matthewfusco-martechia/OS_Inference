@@ -169,5 +169,82 @@ class Diagnostics(unittest.TestCase):
         self.assertNotIn("missed the 100 µs minimum", block())
 
 
+class JointWitness(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base=Path(tmp.name).resolve()
+        self.bank=self.base/"evidence"
+        self.fake=self.base/"unused"
+        fixtures=runpy.run_path(str(ROOT.parent/"ProjectPrefixJoint/test_joint.py"))
+        source=fixtures["folder"](self.base/"small",*fixtures["parent"]())
+        prior=fixtures["J"].prerequisite(*source)
+        self.data,pin,stamp=fixtures["folder"](self.base/"full",*fixtures["joint"](prior))
+        self.meta=dict(kind="prefix-joint",pin=pin,evidence=stamp,stopped=False)
+        local=patch.dict(ARCHIVE["replay"].__globals__,EVIDENCE=self.bank)
+        local.start()
+        self.addCleanup(local.stop)
+        device=dict(kind="prefix-device",pin=source[1],evidence=source[2],stopped=False)
+        ARCHIVE["add"](self.bank,"small",device,source[0],self.fake)
+        self.catalog=self.base/"catalog.json"
+        self.catalog.write_bytes(ARCHIVE["all_studies"](self.bank,self.fake))
+
+    def test_replay_requires_cataloged_prerequisite(self):
+        def run():
+            ARCHIVE["generate"](self.data,self.meta,self.fake)
+        small=self.bank/"small"
+        raw=self.catalog.read_bytes()
+        for change in (None,{"stamp":"0"*64},{"registration":"0"*64},{"stopped":True}):
+            cat=ARCHIVE["parse"](raw)
+            if change is None:
+                del cat["studies"]["small"]
+            else:
+                cat["studies"]["small"].update(change)
+            self.catalog.write_bytes(ARCHIVE["encode"](cat))
+            with self.assertRaises(ValueError):
+                run()
+        self.catalog.write_bytes(raw)
+        for name in ("verified.json","index.json","data/steps.json","data/seal.sha256"):
+            f=small/name
+            data=f.read_bytes()
+            f.write_bytes(data+b" ")
+            with self.assertRaises(ValueError):
+                run()
+            f.write_bytes(data)
+        small.rename(self.base/"removed")
+        with self.assertRaisesRegex(ValueError,"missing or ambiguous"):
+            run()
+
+    def test_narrow_lifetime_report(self):
+        ARCHIVE["add"](self.bank,"full",self.meta,self.data,self.fake)
+        raw=ARCHIVE["all_studies"](self.bank,self.fake)
+        self.catalog.write_bytes(raw)
+        pin=ARCHIVE["receipt"](raw)
+        bank=REPORT["load"](pin,self.base)
+        page=REPORT["warmed"](bank)
+        for text in ("30,660 active rows","30,720-row allocation","separate synthetic acknowledgment",
+                     "1,555.0 MiB","zero live bytes","evidence/small/","evidence/full/"):
+            self.assertIn(text,page)
+        self.assertEqual(REPORT["ACCOUNT"]["combine"](bank)["groups"],{"Mapping lifetime probes":[6,6]})
+        kind,s,result=bank["full"]
+        with self.assertRaises(ValueError):
+            REPORT["warmed"]({"full":bank["full"]})
+        for change in (dict(grant_bytes=1),dict(timing_eligible=True),dict(model=0),
+                       dict(parent_evidence="0"*64),dict(registry_takes=3),dict(withheld_acks=0),
+                       dict(max_observed_bytes=dict(result["max_observed_bytes"],wait4_peak_rss=4<<30))):
+            with self.assertRaises(ValueError):
+                REPORT["warmed"](dict(bank,full=(kind,s,dict(result,**change))))
+        with self.assertRaises(ValueError):
+            ARCHIVE["validate_meta"](dict(self.meta,stopped=True))
+        steps=ARCHIVE["parse"]((self.data/"steps.json").read_bytes())
+        with self.assertRaises(ValueError):
+            REPORT["ACCOUNT"]["summarize"](kind,["steps.json"],lambda _: steps[::-1])
+        parent=self.bank/"small/data/seal.sha256"
+        parent.write_bytes(b"0"*64+b"\n")
+        with self.assertRaises(ValueError):
+            REPORT["load"](pin,self.base)
+
+
 if __name__ == "__main__":
     unittest.main()

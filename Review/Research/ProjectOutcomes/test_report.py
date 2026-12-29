@@ -34,12 +34,534 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class OlderKeysOffline(unittest.TestCase):
+    """Synthetic result streams and command inspection only. No active trial inventory."""
+    def setUp(self):
+        self.f=runpy.run_path(str(R["HERE"].parent/"ProjectOlderKeys/test_study.py"))
+        self.x=self.f["Suite"]()
+        self.x.setUp()
+        self.addCleanup(self.x.doCleanups)
+        self.b=R["B"]
+
+    def test_scope_stops_inventory_and_rendering(self):
+        from copy import deepcopy
+        c=self.x.chain()
+        for i in range(3):
+            self.x.emit(c,i)
+        good=c.replay()
+        show=lambda d:R["older_keys"]("fixture",d)
+        for text in ("6/8","8/8","32,746","3 of 3","382.5 MiB","5.90625 MiB","history by 48"):
+            self.assertIn(text,show(good))
+        for edit in (lambda d:d.update(release_qualified=True),lambda d:d.update(assisted=True),
+                     lambda d:d.update(timing_eligible=True),lambda d:d.update(pending=[3]),
+                     lambda d:d["cases"][0]["token_ids"].__setitem__(63,99),
+                     lambda d:d["cases"][0].update(correct_positions=7),
+                     lambda d:d["cases"][2]["state"].update(stop_callback_ns=0),
+                     lambda d:d["cases"][1]["state"].update(cut_sha256="1"*64),
+                     lambda d:d["cases"][2]["state"]["ledger"].update(reserve_bytes=0),
+                     lambda d:d["cases"][2]["state"].update(changed_samples=0),
+                     lambda d:d["cases"][2]["comparison"].update(same_first_48_ids=True),
+                     lambda d:d["cases"][2]["comparison"].update(first_changed_cut_plane=23)):
+            broken=deepcopy(good)
+            edit(broken)
+            with self.assertRaises(ValueError):
+                show(broken)
+        self.assertEqual(len(self.b["entries"](c.root,"older-keys")),10)
+        (c.root/"03.attempt.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            self.b["entries"](c.root,"older-keys")
+        first=self.x.chain("first")
+        (first.root/"00.attempt.json").write_bytes(self.b["encode"](
+            dict(index=0,plan=first.pin,previous=first.pin)))
+        self.assertIn("1 of 3",show(first.replay()))
+        neg=self.x.chain("negative")
+        for i in range(3):
+            self.x.emit(neg,i,self.x.study.anchor)
+        stopped=neg.replay()
+        self.assertIn("birch not recovered",show(stopped))
+        with self.assertRaises(ValueError):
+            show(dict(stopped,first_failure=None))
+
+    def test_registered_parent_flags_and_spent_process(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        b=self.b
+        c=self.x.chain()
+        self.x.emit(c,0)
+        self.x.emit(c,1,self.x.study.correct("sham"))
+        stopped=c.replay()
+        self.assertEqual(stopped["pending"],[2])
+        plan=c.plan
+        def lookup(root,pin,evidence,kinds,allow_stopped=False):
+            kind=kinds[0]
+            if kind in ("choice-margin","list-order"):
+                return [str(root/("choice-01" if kind=="choice-margin" else "order-01")/"data"),pin,evidence]
+            self.assertTrue(allow_stopped)
+            label="early-02" if kind=="early-keys" else "value-example"
+            link=plan["keys" if kind=="early-keys" else "values"]
+            self.assertEqual((pin,evidence),(link["pin"],link["evidence"]))
+            return [str(root/label/"data"),pin,evidence]
+        def read(path):
+            if path.parent.name in ("early-02","value-example") and path.name=="index.json":
+                return b["encode"](dict(study=dict(stopped=True)))
+            if path.name=="plan.json" and path.parent.parent.name in ("early-02","value-example"):
+                link=plan["keys" if path.parent.parent.name=="early-02" else "values"]
+                return b["encode"](dict(stage=link["stage"],registered_cli=dict(k32=link["binary"]),keys=plan["keys"]))
+            return b["read"](path)
+        meta=dict(kind="older-keys",pin=c.pin,evidence=stopped["evidence_sha256"],stopped=True)
+        proc=SimpleNamespace(returncode=1,stdout=b["encode"](stopped))
+        with patch.dict(b["replay"].__globals__,prior=lookup,read=read),patch("subprocess.run",return_value=proc) as call:
+            self.assertEqual(b["replay"](c.root,meta,Path("test-tokenizer")),stopped)
+            cmd=call.call_args.args[0]
+            self.assertEqual(cmd[4:6],["replay",str(c.root)])
+            self.assertIn("--partial",cmd)
+            for key in ("keys","values"):
+                i=cmd.index("--"+key)
+                self.assertEqual(cmd[i+2:i+4],[plan[key]["pin"],plan[key]["evidence"]])
+            self.assertEqual(cmd[-2:],["--tokenizer","test-tokenizer"])
+            for bad in (dict(plan,jobs=plan["jobs"]*2),dict(plan,cut=32747),
+                        dict(plan,keys=dict(plan["keys"],holds=[])),dict(plan,choice_index="a"*64),
+                        dict(plan,parent_evidence="0"*64),dict(plan,layers=list(range(6)))):
+                with self.assertRaises(ValueError):
+                    b["older_parents"](b["EVIDENCE"],bad)
+            proc.returncode=0
+            with self.assertRaises(ValueError):
+                b["replay"](c.root,meta,Path("test-tokenizer"))
+
+
+class FitOperandOffline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.b=R["B"]
+        cls.v=runpy.run_path(str(R["HERE"].parent/"ProjectFitOperand/review.py"))
+
+    def fixture(self,order):
+        from tempfile import TemporaryDirectory
+        tmp=TemporaryDirectory(dir=R["HERE"])
+        self.addCleanup(tmp.cleanup)
+        folder=Path(tmp.name).resolve()
+        d=self.v
+        plan=d["encode"](d["plan"]("f"*64,d["digest"]((d["HERE"]/"study.py").read_bytes())))
+        pin=d["digest"](plan)
+        answer=d["answer"](order)
+        raw=d["encode"](dict(pin=pin,exit=0,stderr=False,state="captured",response=answer))
+        (folder/"plan.json").write_bytes(plan)
+        (folder/"attempt.json").write_bytes(d["encode"](d["attempt"](pin)))
+        (folder/"result.json").write_bytes(raw)
+        return folder,dict(kind="fit-operand",pin=pin,evidence=d["seal"](pin,raw),stopped=False)
+
+    def test_two_synthetic_orders(self):
+        for order,label in (("prefill_one_round","one final BF16"),("prefill_split_round","after the product")):
+            folder,m=self.fixture(order)
+            doc=self.b["replay"](folder,m,None)
+            s=self.b["derived"](m["kind"],doc)
+            self.assertNotIn("binary",s)
+            self.assertFalse(s["release_qualified"] or s["timing_eligible"] or s["model_executed"])
+            body=R["fit_operand_view"]("fit-operand-01",doc)
+            self.assertIn(label,body)
+            self.assertIn("No model",body)
+            self.assertIn("31 of 64",body)
+            self.assertIn("12,288",body)
+
+    def test_disallow_stopped_foreign_and_extra_files(self):
+        folder,m=self.fixture("prefill_one_round")
+        for bad in (dict(m,stopped=True),dict(m,evidence="a"*64),dict(m,pin="a"*64)):
+            self.assertRaises(ValueError,self.b["replay"],folder,bad,None)
+        (folder/"label.json").write_bytes(b"{}")
+        self.assertRaises(ValueError,self.b["replay"],folder,m,None)
+
+    def test_wrong_native_word_with_new_digest(self):
+        folder,m=self.fixture("prefill_split_round")
+        d=self.v
+        raw=d["parse"]((folder/"result.json").read_bytes())
+        raw["response"]["rows"][1]["witness"]["unpack_uint32"][0]^=1
+        raw=d["encode"](raw)
+        (folder/"result.json").write_bytes(raw)
+        m["evidence"]=d["seal"](m["pin"],raw)
+        self.assertRaises(ValueError,self.b["replay"],folder,m,None)
+
+
+class ReceiverDrain(unittest.TestCase):
+    """Synthetic counters from the CPU fixture. Never inspect an unsealed capture."""
+    @classmethod
+    def setUpClass(cls):
+        cls.b=R["B"]
+        cls.f=runpy.run_path(str(R["HERE"].parent/"ProjectReceiverDrain/test_drain.py"))
+        cls.parent="c-screen-32704-01"
+        cls.name="receiver-drain-test"
+
+    def fixture(self,miss=False,unequal=False,wire_only=False):
+        from tempfile import TemporaryDirectory
+        from shutil import copytree
+        tmp=TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root=Path(tmp.name).resolve()
+        bank=root/"evidence"
+        copytree(ROOT/"evidence"/self.parent,bank/self.parent)
+        q=self.b["parse"]((ROOT/"catalog.json").read_bytes())["studies"][self.parent]
+        catalog={self.parent:q}
+        d=bank/self.name/"data"
+        d.mkdir(parents=True)
+        f=self.f
+        emit=f["encode"]
+        pin=f["PIN"]
+        (d/"plan.json").write_bytes(emit(f["PLAN"]))
+        rows=f["panel"]()
+        if miss:
+            f["receipt"](rows[2])["after"]["cached_bytes"]+=1
+        if wire_only:
+            # Reverse the CPU fixture's synthetic resident/dirty effect. At those same polls
+            # lower only the mapped wired term, with total wired falling by the same amount.
+            for j in (1,2):
+                f["receipt"](rows[j])["peak_resident_bytes"]=f["receipt"](rows[0])["peak_resident_bytes"]
+                for base,trial in zip(rows[0]["trace"]["samples"],rows[j]["trace"]["samples"],strict=True):
+                    b,t=base["rows"]["TOTAL"],trial["rows"]["TOTAL"]
+                    amount=b["resident_bytes"]-t["resident_bytes"]
+                    t["resident_bytes"]+=amount
+                    t["dirty_bytes"]+=amount
+                    t["wired_bytes"]-=amount
+                    trial["rows"]["mapped file"]["wired_bytes"]-=amount
+        if unequal:
+            for key in ("before","after"):
+                f["receipt"](rows[1])[key]["cached_bytes"]-=512<<20
+        for i,row in enumerate(rows):
+            (d/f"0{i}.json").write_bytes(emit(row))
+        doc,registry=f["U"]["collect"](d,pin,f["RAW"])
+        (d/"registry.json").write_bytes(emit(registry))
+        (d/"verified.json").write_bytes(emit(doc))
+        meta=dict(kind="receiver-drain",pin=pin,evidence=f["digest"](emit(registry)),stopped=False)
+        files=self.b["generate"](d,meta,None)
+        for k,raw in files.items():
+            (d.parent/k).write_bytes(raw)
+        stamp=f["digest"](files["index.json"])
+        catalog[self.name]=self.b["verify"](d.parent,stamp,None)
+        return root,meta,catalog
+
+    def load(self,root,catalog):
+        raw=self.b["encode"](dict(schema=1,studies=catalog))
+        (root/"catalog.json").write_bytes(raw)
+        return R["load"](self.b["receipt"](raw),root)
+
+    def test_sealed_memory_and_miss_render(self):
+        for missed in (False,True):
+            root,meta,catalog=self.fixture(missed)
+            bank=self.load(root,catalog)
+            s=bank[self.name][1]
+            self.assertEqual(s["mechanism_passed"],not missed)
+            self.assertFalse(s["release_qualified"] or s["quality_passed"])
+            account=R["ACCOUNT"]["combine"]({self.name:bank[self.name]})
+            self.assertEqual(account["dated"],4)
+            self.assertEqual(account["total_ns"],sum(r["elapsed_ns"] for r in bank[self.name][2]["runs"]))
+            html=R["queues"](bank)
+            self.assertIn("Control 3 vs clear 2 · "+("missed pool" if missed else "passed"),html)
+            self.assertIn("A repeated the wrong answer four times",html)
+            parser=Parse()
+            parser.feed(html)
+            self.assertFalse(parser.stack)
+            with self.assertRaises(ValueError):
+                R["queues"]({self.name:bank[self.name]})
+
+    def test_unmatched_start_is_visible_without_moving_the_goal(self):
+        root,_,catalog=self.fixture(unequal=True)
+        bank=self.load(root,catalog)
+        self.assertTrue(bank[self.name][1]["mechanism_passed"])
+        self.assertIn("512.00 MiB cached",R["queues"](bank))
+
+    def test_mapped_only_pass_is_not_a_resident_saving(self):
+        root,_,catalog=self.fixture(wire_only=True)
+        bank=self.load(root,catalog)
+        _,s,r=bank[self.name]
+        self.assertTrue(r["mechanism_passed"])
+        self.assertEqual(len(s["counters"]),6)
+        for point in s["counters"]:
+            self.assertTrue(point["mapped_only"])
+            self.assertEqual([point["change"][k] for k in ("peak","mapped_wired","excess")],[512<<20]*3)
+            self.assertEqual([point["change"][k] for k in ("resident","dirty","max_resident","max_dirty")],[0]*4)
+        html=R["queues"](bank)
+        self.assertIn("Only the mapped excess changed the estimate",html)
+        self.assertIn("Sampled resident and dirty maxima were unchanged",html)
+        self.assertIn("3 vs 2 · B private chunk",html)
+        self.assertNotIn("Only the mapped excess",R["receiver_explanation"](
+                R["receiver_counters"](self.f["assess"](self.f["panel"]()),self.f["panel"]())))
+        r["runs"][0]["private_chunk"]["peak_ns"]+=1
+        records=[self.b["parse"]((root/"evidence"/self.name/"data"/f"0{i}.json").read_bytes()) for i in range(4)]
+        with self.assertRaises(ValueError):
+            R["receiver_counters"](r,records)
+
+    def test_missing_changed_or_unlinked(self):
+        root,meta,catalog=self.fixture()
+        entry=catalog[self.parent]
+        for bad in [None,dict(entry,stopped=True),dict(entry,measurements=44),
+                    dict(entry,stamp="0"*64),dict(entry,registration="0"*64),dict(entry,kind="interactive")]:
+            fake={self.name:catalog[self.name]}
+            if bad:
+                fake[self.parent]=bad
+            with self.assertRaises(ValueError):
+                self.load(root,fake)
+        bank=root/"evidence"
+        for doc in (bank/self.parent/"data/24.json",bank/self.name/"data/02.json"):
+            raw=doc.read_bytes()
+            doc.write_bytes(raw+b" ")
+            with self.assertRaises(ValueError):
+                self.load(root,catalog)
+            doc.write_bytes(raw)
+
+    def test_stopped_partial_or_forged_success(self):
+        root,meta,catalog=self.fixture(True)
+        study=root/"evidence"/self.name
+        with self.assertRaises(ValueError):
+            self.b["validate_meta"](dict(meta,stopped=True))
+        with self.assertRaises(ValueError):
+            self.b["replay"](study/"data",dict(meta,evidence="f"*64),None)
+        for key in ("verified.json","summary.json"):
+            obj=self.b["parse"]((study/key).read_bytes())
+            obj["mechanism_passed"]=True
+            (study/key).write_bytes(self.b["encode"](obj))
+        ix=self.b["parse"]((study/"index.json").read_bytes())
+        ix.update(report_sha256=self.b["receipt"]((study/"verified.json").read_bytes()),
+                  summary_sha256=self.b["receipt"]((study/"summary.json").read_bytes()))
+        raw=self.b["encode"](ix)
+        (study/"index.json").write_bytes(raw)
+        catalog[self.name]["stamp"]=self.b["receipt"](raw)
+        with self.assertRaises(ValueError):
+            self.load(root,catalog)
+        (study/"data/03.json").rename(study/"data/03.started")
+        with self.assertRaises(ValueError):
+            self.b["entries"](study/"data","receiver-drain",True)
+
+
+class Staggered(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.f=runpy.run_path(str(R["HERE"].parent/"ProjectStaggeredAttention/test_stagger.py"))
+        cls.kind="staggered-attention"
+
+    def trial(self,rows,**fields):
+        return dict(self.f["analyze"](rows,**fields),pin=self.f["PIN"],evidence_sha256="a"*64)
+
+    def test_recompute_both_orders_and_growth(self):
+        import copy
+        render=R["staggered_attention"]
+        r=self.trial(self.f["events"]())
+        self.assertTrue(r["advance_to_first_reads"])
+        self.assertIn("424,364,544",render("example",r))
+        changes=[lambda d:d["by_shape"][3]["times"]["resident"].pop(),
+                 lambda d:d["long_totals"].update(useful_ops=0),
+                 lambda d:d["long_by_order"]["resident_first"].update(faster=False),
+                 lambda d:d.update(promotion=True),lambda d:d.update(advance_to_first_reads=False),
+                 lambda d:d["clock"].update(swapouts=1),lambda d:d["progress"].update(fp32_words=0),
+                 lambda d:d["by_shape"][4]["peak_growth_bytes"].update(staggered=1)]
+        for mutate in changes:
+            bad=copy.deepcopy(r)
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                render("example",bad)
+        rows=list(self.f["events"]())
+        rows[7]["peak"]+=1
+        growth=self.trial(rows)
+        self.assertFalse(growth["advance_to_first_reads"])
+        self.assertIn("allocation growth",render("example",growth))
+        for order in (0,1):
+            rows=list(self.f["events"]())
+            for row in rows:
+                if row.get("event")=="sample" and row["method"]=="staggered":
+                    row["ns"]=100 if (row["trial"]//2 in (0,3,5,6))==bool(order) else 60
+            result=self.trial(rows)
+            self.assertEqual(result["long_totals"]["saved_pct"],20)
+            self.assertIn("timing gate failed",render("example",result))
+            with self.assertRaises(ValueError):
+                render("example",dict(result,advance_to_first_reads=True))
+
+    def test_rejected_diagnostic_never_becomes_timing(self):
+        rows=list(self.f["events"]())[:4]
+        rows[-1]["bad32"]=1
+        result=self.trial(rows,exit=1)
+        snippet=R["staggered_attention"]("example",result)
+        self.assertIn("No timing comparison",snippet)
+        self.assertNotIn("<table>",snippet)
+        for fields in (dict(complete=True),dict(failures=[]),dict(advance_to_first_reads=True),
+                       dict(long_totals={}),dict(trailing_bytes=1)):
+            with self.assertRaises(ValueError):
+                R["staggered_attention"]("example",dict(result,**fields))
+
+    def test_cpu_catalog_and_raw_replay(self):
+        import tempfile
+        b=R["B"]
+        s=self.f["s"]
+        plan=s["encode"](s["layout"](s["meta"],"c"*64,s["OBJECTS"]))
+        pin=s["digest"](plan)
+        for attempt in ("passed","negative","rejected","interrupted","launch_error"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve()
+                slot=root/"raw"/"records"
+                slot.mkdir(parents=True)
+                (slot/"plan.json").write_bytes(plan)
+                rows=list(self.f["events"]())
+                if attempt=="negative":
+                    for row in rows:
+                        if row["event"]=="sample" and row["method"]=="staggered":
+                            row["ns"]=110
+                elif attempt=="launch_error":
+                    rows=[]
+                elif attempt!="passed":
+                    rows=rows[:4]
+                    if attempt=="rejected":
+                        rows[-1]["bad_route"]=1
+                samples,clock=self.f["frame"](rows,pin,exit="launch_error" if attempt=="launch_error" else int(attempt=="rejected"))
+                (slot/"samples.jsonl").write_bytes(samples)
+                if attempt!="interrupted":
+                    (slot/"clock.json").write_bytes(s["encode"](clock))
+                stopped=attempt not in ("passed","negative")
+                raw=s["replay"](slot.parent,pin,partial=stopped)
+                meta=dict(kind=self.kind,pin=pin,evidence=raw["evidence_sha256"],stopped=stopped)
+                bank=root/"evidence"
+                stamp=b["add"](bank,"cpu",meta,slot.parent,None)
+                registration=b["verify"](bank/"cpu",stamp,None)
+                doc=b["encode"](dict(schema=1,studies=dict(cpu=registration)))
+                (root/"catalog.json").write_bytes(doc)
+                loaded=R["load"](b["receipt"](doc),root)
+                self.assertEqual(loaded["cpu"][2],raw)
+                self.assertEqual(raw["advance_to_first_reads"],attempt=="passed")
+                self.assertIn("evidence/cpu/verified.json",R["fresh"](loaded))
+                occupancy=R["ACCOUNT"]["combine"](loaded)
+                self.assertEqual(occupancy["undated"],int(attempt not in ("interrupted","launch_error")))
+                if attempt not in ("interrupted","launch_error"):
+                    self.assertIn("History attention probes",occupancy["groups"])
+                target=bank/"cpu"/"data/records/samples.jsonl"
+                target.write_bytes(samples.replace(b'"head": 7',b'"head": 8',1) if samples else b"{}\n")
+                with self.assertRaises(ValueError):
+                    R["load"](b["receipt"](doc),root)
+                with self.assertRaises(ValueError):
+                    b["stagger_check"](raw,pin,meta["evidence"],not stopped)
+                (slot/"samples.jsonl").write_bytes(samples+b"{")
+                with self.assertRaises(ValueError):
+                    b["entries"](slot.parent,self.kind)
+
+
+class UnrelatedRepeat(unittest.TestCase):
+    """CPU fixtures mutate only public clocks. Never start the combined host."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module=runpy.run_path(str(R["HERE"].parent/"ProjectUnrelatedRepeat/test_study.py"))
+        fixture=cls.module["Check"]
+        fixture.setUpClass()
+        cls.addClassCleanup(fixture.doClassCleanups)
+        cls.f=fixture()
+        cls.kind="unrelated-repeat"
+
+    def test_repeat_preserves_prior_and_flags_swap_hold(self):
+        import copy
+        runs=copy.deepcopy(self.f.synthetic)
+        summary=self.f.audit(runs)
+        self.assertIsNone(summary["failure"])
+        summary["stamp"]="c"*64
+        html=R["unrelated_repeat"]("example",summary)
+        Parse().feed(html)
+        for text in ("17.84% increase still fails","FIFO first","Priority first","Over 10%","8/12",
+                     "83,024 pages","1,048.5 s","No p95 or release credit."):
+            self.assertIn(text,html)
+        for edit in (lambda x:x.update(p95_eligible=True), lambda x:x.update(correct_stops=12),
+                     lambda x:x["original"].update(completion_guard=True),
+                     lambda x:x["runs"][1].update(arm="10"),
+                     lambda x:x["comparison"]["pairs"][0].update(within_10pct=True)):
+            bad=copy.deepcopy(summary)
+            edit(bad)
+            with self.assertRaises(ValueError):
+                R["unrelated_repeat"]("example",bad)
+        for sample in runs[3]["vm"]:
+            sample["swapouts_pages"]+=23
+        for k in ("swap_before","swap_after"):
+            runs[3][k]+=23
+        held=dict(self.f.audit(runs),stamp="d"*64)
+        self.assertTrue(held["complete"])
+        html=R["unrelated_repeat"]("example",held)
+        self.assertIn("Comparison withheld",html)
+        self.assertNotIn("FIFO first",html)
+        with self.assertRaises(ValueError):
+            R["unrelated_repeat"]("example",dict(held,comparison=summary["comparison"]))
+
+    def test_import_complete_interrupted_and_failed(self):
+        import shutil,tempfile
+        b=R["B"]
+        m=self.module["S"]
+        parent=self.module["R"]["PARENT"]
+        for status in ("complete","interrupted","failed"):
+            with self.subTest(status=status),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve()
+                folder=root/"raw"
+                count=4 if status=="complete" else int(status=="interrupted")
+                prior=self.f.save(folder,count)
+                if count<4:
+                    marker=m["link"](self.f.plan,self.f.pin,count,prior)
+                    (folder/f"{count:02}.started").write_bytes(b["encode"](marker))
+                    if status=="failed":
+                        (folder/f"{count:02}.failed").write_bytes(b["encode"](dict(marker,reason="swap protection")))
+                data=root/"sealed"
+                doc=m["seal"](self.f.base,folder,self.f.pin,data)
+                meta=dict(kind=self.kind,pin=doc["pin"],evidence=doc["stamp"],stopped=count<4)
+                with self.assertRaises(ValueError):
+                    b["unrelated_check"](doc,self.f.pin,doc["stamp"],count==4)
+                bank=root/"evidence"
+                stamp=b["add"](bank,"cpu",meta,data,None)
+                reg=b["verify"](bank/"cpu",stamp,None)
+                shutil.copytree(parent,bank/parent.name)
+                u=self.module["R"]
+                old=dict(registration=u["PLAN"],stamp=u["INDEX"],kind="combined",measurements=45,stopped=False)
+                raw=b["encode"](dict(schema=1,studies={"cpu":reg,parent.name:old}))
+                (root/"catalog.json").write_bytes(raw)
+                loaded=R["load"](b["receipt"](raw),root)
+                self.assertEqual(doc,loaded["cpu"][2])
+                display=R["queues"](loaded)
+                self.assertIn("evidence/cpu/verified.json",display)
+                self.assertEqual("Stopped at slot" in display,count<4)
+                self.assertNotIn("0/0 correct stops",display)
+                clock=R["ACCOUNT"]["combine"]({"cpu":loaded["cpu"]})
+                self.assertEqual(clock["dated"],count)
+                self.assertEqual(clock["total_ns"],sum(q["process_ns"] for q in doc["runs"]))
+                (bank/"cpu"/"data"/"00.started").write_bytes(b"{}")
+                with self.assertRaises(ValueError):
+                    R["load"](b["receipt"](raw),root)
+
+
 class Report(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pin = sha256((ROOT/"catalog.json").read_bytes()).hexdigest()
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
+
+    def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
+        name="c-screen-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        rendered=R["queue_screen"](name,s,r)
+        Parse().feed(rendered)
+        for label in ("Hold the matched-arrival test.","17.84% increase","139.547 s","118.419 s",
+                      "107.08 s","61.10 s","−42.93%","+6.10%","5.67 MiB","30,660"):
+            self.assertIn(label,rendered)
+        self.assertIn("Unrelated · short chat · read after 250 ms · Completion limit exceeded",self.output)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,dict(s,eligibility_for_matched_arrivals=True),r)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,s,dict(r,complete=False))
+
+    def test_late_warm_requires_actual_digits(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectLateWarm/test_study.py"))
+        cls=h["Late"]
+        cls.setUpClass()
+        self.addCleanup(cls.doClassCleanups)
+        a=cls()
+        d=a.summarize(a.rows)
+        self.assertIn("2/2 depths",R["late_warm"]("trial",d))
+        d=a.summarize([h["capture"](a.study.original,a.p,a.pin,i,k) for i,k in enumerate((28,27))])
+        output=R["late_warm"]("trial",d)
+        self.assertIn("0/2 depths",output)
+        self.assertIn("Only the stop remained",output)
+        self.assertIn("Agent already finished",output)
+        d["summary"]["late_feedback_verified"]=True
+        with self.assertRaises(ValueError):
+            R["late_warm"]("trial",d)
 
     def test_document(self):
         p = Parse()
@@ -993,6 +1515,18 @@ class Report(unittest.TestCase):
         complete=lambda tag:any(k==tag and doc["complete"] for k,s,doc in self.bank.values())
         self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
         self.assertEqual("also passed in reverse order" in part,complete("receiver"))
+
+    def test_cross_profile_veto_and_original_fields(self):
+        text=R["field_stability"](self.bank)
+        for word in ("Same 47 fields","43 prompt and profile","index 43","5/8","7/8","Cedar","Birch",
+                     "No profile solved","BF16","Absent","At cap"):
+            self.assertIn(word,text)
+        self.assertIn(text,self.output)
+        copy=dict(self.bank)
+        k,s,f=copy.pop("order-01")
+        self.assertEqual(R["field_stability"](copy),"")
+        copy["order-01"]=(k,s,dict(f,complete=False))
+        self.assertRaises(ValueError,R["field_stability"],copy)
 
     def test_unavailable_controls_never_equal_stopped_answers(self):
         source=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionJoin/test_review.py"))

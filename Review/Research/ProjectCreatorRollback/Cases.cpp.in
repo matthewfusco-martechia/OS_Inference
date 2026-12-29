@@ -1,0 +1,320 @@
+unsigned stopped=0, newB=0, withheld=0, clean=0, blocked=0, noStart=0;
+bool equivalent(OscLiveBinding a,OscLiveBinding b) {
+    return a.id==b.id && a.active==b.active && a.capacity==b.capacity &&
+           a.bytes==b.bytes && a.shared==b.shared;
+}
+
+// One unpublished A mapping. Retain both callback tokens across cancellation.
+struct Work {
+    Client h;
+    Owner& o;
+    OscLiveGate& g;
+    uint64_t row;
+    OscLiveTicket a{},chat{};
+    std::unique_ptr<OscProjectPrefix> mapping;
+    std::unique_ptr<View> view;
+    explicit Work(uint64_t bytes,bool replacing=false,unsigned slot=0)
+        :h(bytes),o(h.o),g(h.gate),row(bytes) {
+        if (replacing) {
+            auto original=h.begin(2);
+            h.r.publish(original,o.incoming(2),7);
+            CHECK(h.progress().status==OSC_BRIDGE_CLEAR);
+        }
+        auto q=o.incoming(slot);
+        CHECK(q.input.work==OSC_KV_CREATE && q.budget.candidate_bytes==30720*row);
+        CHECK(q.budget.required_bytes==(35840+512*uint64_t(replacing))*row);
+        a=h.begin(slot);
+        mapping.reset(h.create(a));
+        CHECK(mapping && !h.clear());
+        view=std::make_unique<View>(*mapping);
+    }
+    void serve(bool publish=true) {
+        h.r.pause();
+        auto q=o.incoming(2);
+        CHECK(q.input.work==OSC_KV_CHAT && q.input.in_flight_bytes==33280*row &&
+              !q.input.shared_rows && q.budget.tail_bytes==512*row);
+        CHECK(q.budget.required_bytes==(33792+512*uint64_t(bool(o.held.chat.id)))*row);
+        chat=h.begin(2);
+        CHECK(chat.serial==a.serial+1 && !chat.prefix && a.prefix!=chat.tail);
+        CHECK(!osc_live_current(&g,a) && !osc_live_abort(&g,a));
+        if (publish) {
+            h.r.publish(chat,q,7);
+            o.receipt=o.held.chat;
+            CHECK(o.receipt.id==chat.tail && !o.receipt.shared && o.receipt.active==166);
+            CHECK(!o.held.a.id && !o.held.b.id && !o.held.prefix.id);
+        } else {
+            o.childCancelled=true;
+            CHECK(!osc_live_current(&g,chat) && osc_live_abort(&g,chat));
+        }
+        o.s.paused.reset();
+    }
+    void cancel(bool explicitNotice=true,bool ownerChecked=false) {
+        o.localCancel=explicitNotice;
+        // A Swift task cancellation throws before checking the ticket. The
+        // other legal ordering is a local withdrawal seen at current().
+        if (ownerChecked) CHECK(explicitNotice && !osc_live_current(&g,a));
+        CHECK(osc_live_abort(&g,a) && !osc_live_abort(&g,a));
+#if OS_PROJECT_CREATOR_ROLLBACK
+        o.recordLocalCancel();
+#endif
+        CHECK(!osc_live_publish(&g,a,&o.held) && !osc_live_publish(&g,chat,&o.held));
+        o.proofRequired=true;
+    }
+    void keep() {
+        CHECK(equivalent(o.receipt,o.held.chat) && !o.held.a.id && !o.held.b.id && !o.held.prefix.id);
+        CHECK(g.pending().serial==chat.serial && g.pending().pendingBytes==33280*row);
+        CHECK(!h.clear() && !g.settle());
+        auto seen=o.observations;
+        OscLiveTicket none{};
+        CHECK(h.r.begin(o.incoming(1),none,false)==OSC_LIVE_DEFER && !none.serial);
+        CHECK(o.observations==seen && o.debits==2);
+        ++blocked;
+    }
+    void quarantine(Report result) {
+        CHECK(result.status==OSC_BRIDGE_STOPPED && !h.clear() && !g.settle());
+        CHECK(!result.observedPrefix && result.gatePending>=33792*row);
+        OscLiveTicket none{};
+        const auto calls=o.observations;
+        CHECK(h.r.begin(o.incoming(1),none)==OSC_LIVE_DENY && !none.serial);
+        CHECK(o.observations==calls);
+        ++stopped;
+    }
+    void release(bool mlxFirst=true) {
+        mapping.reset();
+        if (mlxFirst) view->ml();
+        view->gpu();
+        view->metal.reset();
+        if (!mlxFirst) view->ml();
+        view.reset();
+    }
+    ~Work() { if (view) release(); }
+};
+
+// A cancelled chat does not change the ordinary successful creator path.
+void unaffected(uint64_t row) {
+    Work w(row);
+    w.serve(false);
+    auto& h=w.h;
+    CHECK(osc_live_current(&w.g,w.a));
+    h.r.publish(w.a,w.o.incoming(0),28);
+    CHECK(w.g.pending().pendingBytes==512*row && !w.o.held.chat.id);
+    CHECK(h.progress().status==OSC_BRIDGE_CLEAR && !w.o.confirms);
+    CHECK(osc_live_detach(&w.g,&w.o.held,11));
+    w.o.held=w.g.pending().after;
+    w.o.update();
+    w.o.proofRequired=true;
+    auto p=h.progress();
+    CHECK(p.status==OSC_BRIDGE_POLL);
+    w.release();
+    auto u=h.progress(&p.cursor);
+    CHECK(u.status==OSC_BRIDGE_PROOF && h.progress(&u.cursor).status==OSC_BRIDGE_CLEAR);
+    ++clean;
+}
+
+#if OS_PROJECT_CREATOR_ROLLBACK
+void recreate(Work& w) {
+    auto& h=w.h;
+    auto& o=w.o;
+    ++o.revision;
+    o.proofRequired=false;
+    auto q=o.incoming(1);
+    CHECK(q.input.work==OSC_KV_CREATE && !q.input.held_prefix_bytes && q.input.candidate_rows==hit);
+    CHECK(q.budget.held_bytes==512*w.row && q.budget.required_bytes==36352*w.row);
+    CHECK(o.prompt[hit]!=o.later[hit] && o.prompt[0]!=o.privateInput[0]);
+    CHECK(!osc_live_current(&w.g,w.a) && !osc_live_current(&w.g,w.chat));
+    CHECK(h.clear() && equivalent(o.receipt,o.held.chat) && o.debits==2);
+    auto b=h.begin(1);
+    CHECK(b.serial>w.chat.serial && b.prefix!=w.a.prefix && b.tail!=w.a.tail &&
+          b.tail!=w.chat.tail && w.g.pending().ledger==8 && !w.g.pending().before.prefix.id);
+    CHECK(!osc_prefix_bridge_create(&o,&w.g,w.a,&metadata,o.scopeName(),o.prompt.data(),hit,2044));
+    std::unique_ptr<OscProjectPrefix> fresh(osc_prefix_bridge_create(
+        &o,&w.g,b,&metadata,o.scopeName(),o.later.data(),hit,2044));
+    CHECK(fresh && !h.clear() && !osc_live_abort(&w.g,w.a));
+    h.r.publish(b,q,21);
+    CHECK(h.progress().status==OSC_BRIDGE_CLEAR && equivalent(o.receipt,o.held.chat));
+    CHECK(!o.held.a.id && o.held.b.id==b.tail && o.held.b.shared==hit && o.held.prefix.id==b.prefix);
+    ++newB;
+    // Drop only the new background and settle that distinct transition.
+    CHECK(osc_live_detach(&w.g,&o.held,11));
+    o.held=w.g.pending().after;
+    o.update();
+    o.proofRequired=true;
+    auto p=h.progress();
+    CHECK(p.status==OSC_BRIDGE_POLL && p.cursor.transition>b.serial);
+    fresh.reset();
+    auto u=h.progress(&p.cursor);
+    CHECK(u.status==OSC_BRIDGE_PROOF && h.progress(&u.cursor).status==OSC_BRIDGE_CLEAR);
+    CHECK(o.certified==2 && equivalent(o.receipt,o.held.chat));
+    o.proofRequired=false;
+    CHECK(osc_live_detach(&w.g,&o.held,4));
+    o.held=w.g.pending().after;
+    o.update();
+    CHECK(h.progress().status==OSC_BRIDGE_CLEAR && h.clear());
+}
+
+void allow(uint64_t row,bool mlxFirst) {
+    Work w(row);
+    w.serve();
+    w.cancel(true,!mlxFirst);
+    auto& h=w.h;
+    w.keep();
+    auto first=h.progress();
+    CHECK(first.status==OSC_BRIDGE_POLL && first.cursor.transition==w.chat.serial);
+    CHECK(first.cursor.ledger==7 && first.gatePending==33280*row && first.otherPending==2560*row);
+    CHECK(first.attachedChat==512*row && first.privateFallbackRequired==69120*row && first.kvShort);
+    auto poll=first.cursor;
+    auto bad=poll; bad.transition=w.a.serial; h.stale(bad);
+    bad=poll; ++bad.generation; h.stale(bad);
+    bad=poll; ++bad.scope; h.stale(bad);
+    bad=poll; ++bad.lane; h.stale(bad);
+    bad=poll; ++bad.ledger; h.stale(bad);
+    auto wrong=w.o.held; ++wrong.chat.id;
+    Report rejected{};
+    CHECK(!osc_prefix_bridge_progress(&w.o,&w.g,&wrong,&poll,&rejected));
+    CHECK(!rejected.status && !rejected.observedPrefix);
+    w.mapping.reset();
+    CHECK(h.progress(&poll).status==OSC_BRIDGE_POLL);
+    if (mlxFirst) w.view->ml();
+    w.view->gpu();
+    CHECK(h.progress(&poll).status==OSC_BRIDGE_POLL); // finalizer alone is insufficient
+    w.view->metal.reset();
+    if (!mlxFirst) {
+        CHECK(h.progress(&poll).status==OSC_BRIDGE_POLL);
+        w.view->ml();
+    }
+    w.view.reset();
+    w.keep();
+    CHECK(h.progress().status==OSC_BRIDGE_POLL);
+    auto proof=h.progress(&poll);
+    CHECK(proof.status==OSC_BRIDGE_PROOF && proof.observedPrefix==30720*row);
+    CHECK(proof.gatePending==33280*row && proof.otherPending==2560*row && proof.attachedChat==512*row);
+    CHECK(!proof.kvShort && proof.privateFallbackRequired==38400*row);
+    h.stale(poll);
+    w.keep();
+    w.o.stuck=true;
+    auto held=h.progress(&proof.cursor);
+    CHECK(held.status==OSC_BRIDGE_PROOF && !held.observedPrefix && held.gatePending==33280*row);
+    w.keep();
+    ++withheld;
+    w.o.stuck=false;
+    CHECK(h.progress(&proof.cursor).status==OSC_BRIDGE_CLEAR && h.clear() && w.o.certified==1);
+    h.stale(proof.cursor);
+    CHECK(w.o.acknowledgements==2 && w.o.confirms>=7 && w.o.s.ledger==8);
+    recreate(w);
+}
+
+enum Reject { Default, NotCancelled, NoChat, Replaced, WrongIssuer, LostReceipt, DifferentRequest,
+              OldCreator, WrongGeneration, SubstitutedOwner, StaleSample, ExpiredSample,
+              ChangedSlot, ChangedSplit, ChangedOwner, ChangedLedger, ChangedScope, ExpiredOwnership,
+              LostAfterTake, RevokedAfterTake, BadAck, ExplicitShutdown, LastCallback };
+
+void reject(uint64_t row,Reject why) {
+    Work w(row,why==Replaced,why==WrongIssuer?1:0);
+    w.serve(why!=NoChat);
+    w.cancel(why!=NotCancelled);
+    auto& o=w.o;
+    auto& h=w.h;
+    auto acks=o.acknowledgements;
+    if (why==Default) o.useDefault=true;
+    if (why==LostReceipt) ++o.committed.backing;
+    if (why==DifferentRequest) ++o.committed.chatRequest;
+    if (why==OldCreator) ++o.committed.creatorSerial;
+    if (why==WrongGeneration) ++o.committed.generation;
+    if (why==SubstitutedOwner) o.committed.chatOwner=o.s.owners[1];
+    if (why==StaleSample) o.sampleOverride=49;
+    if (why==ExpiredSample) o.sampleOverride=90;
+    auto p=h.progress();
+    if (why<=ExpiredSample) {
+        w.quarantine(p);
+        CHECK(o.acknowledgements==acks);
+        return;
+    }
+    CHECK(p.status==OSC_BRIDGE_POLL);
+    if (why==ChangedSlot) ++o.s.slots[2]->backing;
+    if (why==ChangedSplit) { --o.s.slots[2]->tokens; ++o.s.slots[2]->emitted; }
+    if (why==ChangedOwner) ++o.s.owners[2];
+    if (why==ChangedLedger) ++o.s.ledger;
+    if (why==ChangedScope) ++o.s.current.scope;
+    if (why==ExpiredOwnership) o.s.nowNs=o.now=90;
+    if (why==LastCallback) {
+        w.view->gpu(true);
+    }
+    w.release();
+    auto q=h.progress(&p.cursor);
+    if (why<=ExpiredOwnership || why==LastCallback) {
+        w.quarantine(q);
+        CHECK(o.acknowledgements==acks);
+        return;
+    }
+    CHECK(q.status==OSC_BRIDGE_PROOF && q.observedPrefix==30720*row);
+    if (why==LostAfterTake) o.retained=false;
+    if (why==RevokedAfterTake) o.inactive=true;
+    if (why==ExplicitShutdown) {
+        CHECK(osc_prefix_bridge_stop(&o,&w.g));
+        h.stale(q.cursor);
+        CHECK(!h.clear() && w.g.pending().pendingBytes==33792*row && !o.certified);
+        ++stopped;
+        return;
+    }
+    if (why==BadAck) o.overrideAck={2,5,w.a.serial,8,33280*row};
+    w.quarantine(h.progress(&q.cursor));
+    CHECK(!o.certified && o.acknowledgements==acks+(why==BadAck));
+}
+
+void noGrant(uint64_t row,Fault fault,int status) {
+    Work w(row);
+    w.serve();
+    w.cancel();
+    auto p=w.h.progress();
+    w.release();
+    auto proof=w.h.progress(&p.cursor);
+    CHECK(w.h.progress(&proof.cursor).status==OSC_BRIDGE_CLEAR);
+    OscLiveTicket b{};
+    auto q=w.o.incoming(1);
+    if (fault==WrongPrompt) {
+        // A's suffix is never B's grant, even when all public tokens match.
+        CHECK(osc_live_begin(&w.g,&q,w.o.prompt.data(),N,&b)==status);
+    } else {
+        w.o.fault=fault;
+        CHECK(w.h.r.begin(q,b)==status);
+    }
+    CHECK(!b.serial && w.o.debits==2);
+    CHECK(equivalent(w.o.receipt,w.o.held.chat) && !w.o.held.a.id && !w.o.held.b.id);
+    CHECK(osc_prefix_bridge_stop(&w.o,&w.g));
+    ++noStart;
+}
+#endif
+} // namespace
+
+int main() {
+    for (auto row:{G,K}) {
+        unaffected(row);
+#if OS_PROJECT_CREATOR_ROLLBACK
+        for (bool order:{true,false}) allow(row,order);
+        for (int i=Default;i<=LastCallback;++i) reject(row,Reject(i));
+        noGrant(row,MissingBounds,OSC_LIVE_DEFER);
+        noGrant(row,Foreign,OSC_LIVE_DENY);
+        noGrant(row,Stale,OSC_LIVE_DENY);
+        noGrant(row,WrongPrompt,OSC_LIVE_DEFER);
+#else
+        Work w(row);
+        w.serve();
+        w.cancel();
+        w.quarantine(w.h.progress());
+        CHECK(!w.o.confirms && !w.o.acknowledgements);
+#endif
+    }
+    const auto loss=osc_prefix_losses();
+    CHECK(mapped==unmapped && livePages.empty() && !loss.unresolved && clean==2);
+#if OS_PROJECT_CREATOR_ROLLBACK
+    CHECK(loss.unclaimed==38 && loss.failed==2 && newB==4 && withheld==4);
+    CHECK(stopped==46 && blocked==16 && noStart==8);
+#else
+    CHECK(loss.unclaimed==2 && !loss.failed && !newB && !withheld && stopped==2);
+#endif
+    std::cout<<"{\"checks\":"<<count<<",\"stopped\":"<<stopped<<",\"new_b\":"<<newB
+             <<",\"withheld\":"<<withheld<<",\"deferred_before_ack\":"<<blocked
+             <<",\"unchanged\":"<<clean<<",\"pages\":"<<unmapped
+             <<",\"b_refusals_after_ack\":"<<noStart<<",\"quarantined_unclaimed\":"<<loss.unclaimed
+             <<",\"injected_finalizer_failures\":"<<loss.failed<<"}\n";
+}
