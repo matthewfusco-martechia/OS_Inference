@@ -488,6 +488,29 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def distinct_check(name,r):
+    if r["timing_eligible"] or r["release_qualified"]:
+        raise ValueError("Unsupported private-chat claim")
+    title='<h3>Two different private tickets with the same cache length</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return title+'<p>Hold after '+escape(f["profile"])+'. '+escape(", ".join(f["reasons"]))+'. '+link(name)+'</p>'
+    labels={"fresh-t0":"First ticket alone","fresh-t1":"Second ticket alone","layer":"Reading",
+            "decode":"Generating","cancel-chat":"Cancelled chat","cancel-agent":"Cancelled agent"}
+    rows=[]
+    for a in r["cases"]:
+        rows.append([labels[a["profile"]],str(a["matched_ids"]),str(a["cancelled"]),
+                     {"chat_t0":"First","chat_t1":"Second"}[a["final_private"]],
+                     f'{a["process"]["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    return (title+f'<p>{r["matched_ids"]} predictions matched, including the two cancelled prefixes. '
+            'Both prompts have 128 tokens. Six different digits precede 119 identical tokens. '
+            'The private cache holds 134 active rows after either completed answer. '+link(name)+'</p>'+
+            table(["Case","Matched IDs","Cancellations","Final ticket","Peak sample"],rows,
+                  "Fresh controls had to pass before any interruption. Paused work and both private slots "
+                  "reserve 427.5 MiB during the interruption. Matching active digests cannot demonstrate "
+                  "memory erasure. These six checks do not qualify latency or deployment."))
+
+
 def background_check(name,s):
     m=s["process"]
     title="Verified for one session" if s["contract_verified"] else "Hold for incomplete sampling or memory"
@@ -564,6 +587,7 @@ def safety(bank):
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
     out.append(retained_checks(bank))
+    out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():
         if kind=="sender-device":
