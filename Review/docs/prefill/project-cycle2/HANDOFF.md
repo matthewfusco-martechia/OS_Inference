@@ -4,7 +4,7 @@ Use [OS_Inference](https://github.com/matthewfusco-martechia/OS_Inference) for r
 
 ## What to resume
 
-The [32K combined screen](evidence/c-screen-32704-01/verified.json) failed one of eight completion checks. Preserve launches 15 and 16. Recheck the unrelated short request at 250 ms in both switch orders, paying for chat, the deferred second call and release. Independently recheck the 5.67 MiB sample margin on launch 24. Record active and cached bytes before the second reader and its first ordinary evaluation, plus lifetime memory. Stop on a changed ID, state, ownership, missed poll, swap-out or budget failure. Keep the original missed answer on A and withhold matched arrivals until the failure is resolved.
+The [32K combined screen](evidence/c-screen-32704-01/verified.json) failed one of eight completion checks. Preserve launches 15 and 16. The [four repeats](evidence/unrelated-32704-01/verified.json) at 250 ms met the completion check in both switch orders including chat, deferral and release. Independently recheck the 5.67 MiB sample margin on launch 24. Record active and cached bytes before the second reader and its first ordinary evaluation, plus lifetime memory. Stop on a changed ID, state, ownership, missed poll, swap-out or budget failure. Keep the original missed answer on A and withhold matched arrivals until the failure is resolved.
 
 Use the [approved roadmap and scorecard](ROADMAP.md). Work on hardware-adaptive selection and memory admission together next. Keep the three parallel efforts focused on first reads, concurrency and retrieval quality. Check 8,192 and 32,704 fresh IDs separately at zero reuse against same-device, same-power controls. Preserve the 60% target, every original score, fallback checks, the isolation and cancellation gates, and the protected confirmation set.
 
@@ -13,6 +13,12 @@ At each handoff list the tested device and build, active queue owner, unfinished
 The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/README.md) covers the archived M5 Pro AC routes on four specific prepared inputs. It uses synthetic resource certificates. Keep live selection disabled. The [memory audit](../../../Research/ProjectAdmissionMetrics/README.md) identifies the missing admission data. Next, observe live accounting without changing the scheduler, then verify the real executed path and exact results. Keep fallback, cache capacity, software identity and both power sources separate.
 
 ## Active research checks · 29 December
+
+Hold the [delayed chat screen](evidence/post-screen-8192-01/verified.json). All four loaded pairs are included. The two waits after signal eight improved by 14.23 and 20.03 ms. At signal sixteen one worsened by 5.38 ms and the other improved by only 0.47 ms. Preserve the 6.59% standalone lifetime RSS increase and withhold 32K or tail-latency credit.
+
+Measure the two [separate 32K peaks](../../../Research/ProjectRestoreChunkProbe/README.md) with new controls and the original archive and score checks. The independent display guard rejects B marks reporting fewer active bytes than A and the live ticket held at B’s start. Keep the frozen collector. The [foreground review](../../../Research/ProjectForegroundReserve/README.md) found 1,147,150,376 bytes of net allocator growth above the entire KV allowance in each of eight loaded windows. Use this observation only to reject an underfunded request on that exact profile. It grants no live capacity.
+
+The [K32/V64 plan](../../../Research/ProjectRestorePitch/README.md) must defer B at 2,565 MiB. Test fresh edited responses first. A new archive identity, compatible memory layout, exact predictions, state and authorization checks are prerequisites to any restoration. A padded 2,304-row calculation leaves no spare KV bytes. A post-drain copy would need evidence that the old storage has retired.
 
 The [separate key and value checks](../../../Research/ProjectSplitPanel/README.md) require both native controls, plausible sample intervals, the full plane inventory and the unchanged scorer. Read the source of the first requested field separately from the six-ID opening test, agreement through the first stop and all 64 predictions. Publish either side independently and retain earlier failures. Keep reserved inputs closed.
 

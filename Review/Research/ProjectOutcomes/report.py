@@ -65,6 +65,16 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="restore-probe":
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            extra=runpy.run_path(str(B["SRC"]/"ProjectRestoreChunkProbe/panel.py"))
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](extra["display_replay"](path/"data",m,base/"evidence"))!=B["encode"](full)
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("different restore probe evidence")
         if kind in ("history-split","k32-completion"):
             m=meta["study"]
             B["validate_meta"](m)
@@ -2301,7 +2311,12 @@ def handoff_costs():
             'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
 
 
-def interruption_windows(name,s):
+def interruption_windows(name,s,r):
+    policy=runpy.run_path(str(B["SRC"]/B["KINDS"]["postnorm"]))
+    correct=all(row["exact"]==row["jobs"] for row in r["runs"])
+    decision=policy["decision"](r["runs"],s["eligible"] and correct)
+    if B["encode"](decision)!=B["encode"]({k:s[k] for k in decision}):
+        raise ValueError("changed interruption decision")
     pairs=s["pairs"]
     wins=[p["signal"] for p in pairs if p["win"]]
     if (not s["complete"] or s["n"]!=8192 or s["release_qualified"] or s["paired_p95_established"] or
@@ -2317,11 +2332,23 @@ def interruption_windows(name,s):
             pair.append(f'{saved/1e6:+.2f}')
         rows.append(pair+["Yes" if p["win"] else "No"])
     loaded=s["by_arm"]["postnorm"]["decode"]
+    control=s["by_arm"]["full"]["decode"]
+    metrics={"sampled_peak_bytes":"sampled memory","peak_mlx_bytes":"MLX peak",
+             "lifetime_rss_bytes":"lifetime RSS","lifetime_footprint_bytes":"lifetime footprint"}
+    growth=[]
+    for mode,key in s["memory_regressions"]:
+        left,right=(s["by_arm"][arm][mode]["peaks"][key] for arm in policy["ARMS"])
+        label="Standalone" if mode=="alone" else "Loaded"
+        growth.append(f'{label} {metrics[key]} rose from {left/2**20:.2f} to {right/2**20:.2f} MiB '
+                      f'({(right/left-1)*100:.2f}% against a 2% ceiling). ')
     return ('<details><summary>8K · check for chat after layers 20 and 40 · '+
             ("Retest" if s["advance"] else "Hold")+'</summary>'+
             table(["Signal","Layer","Send","Submit to drain","Due to drain","Chat service","Visible","Win"],rows,
                   "Milliseconds saved compared with a whole prediction. Negative values mean longer waits. "
                   "Only an interruption during the specified command can win. The clock columns overlap.")+
+            f'<p>Mean scheduled wait under load went from {control["means_ms"]["arrival"]:.2f} '
+            f'to {loaded["means_ms"]["arrival"]:.2f} ms. The mean saving was '
+            f'{s["mean_arrival_saved_ms"]:.2f} ms against a 10 ms minimum. '+''.join(growth)+'</p>'+
             f'<p>{len(wins)} of four pairs passed. The later signal landed during the layer 40 command '
             f'{s["layer40_inflight"]} of two times. The candidate issued {loaded["agent_commands"]} agent commands '
             f'and repeated {loaded["recomputed_layers"]} layers. {s["all_correct"]} of 32 answers were correct. '
@@ -2633,6 +2660,10 @@ def warmed(bank):
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
+        if kind=="restore-probe":
+            extra=runpy.run_path(str(B["SRC"]/"ProjectRestoreChunkProbe/panel.py"))
+            out.append(extra["view"](name,r,link,table))
+            continue
         if kind in ("restore-service","restore-cap"):
             out.append(service_table(name,r))
             continue
@@ -2649,7 +2680,7 @@ def warmed(bank):
             out.append(admission_table(name,r))
             continue
         if kind=="postnorm":
-            out.append(interruption_windows(name,s))
+            out.append(interruption_windows(name,s,r))
             continue
         if kind in ("private-service","prompt-polling"):
             out.append(private_view(name,kind,s))

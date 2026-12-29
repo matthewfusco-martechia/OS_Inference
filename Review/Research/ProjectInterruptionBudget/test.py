@@ -177,11 +177,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["by_arm"]["postnorm"]["decode"]["completed_blocks"],310)
         self.assertEqual(r["by_arm"]["postnorm"]["decode"]["recomputed_layers"],120)
         view=runpy.run_path(str(HERE.parent/"ProjectOutcomes/report.py"))["interruption_windows"]
-        rendered=view("example",r)
+        raw={"runs":base}
+        rendered=view("example",r,raw)
         for part in ("4 of four","2 of two","120 layers","Due to drain","Submit to drain"):
             self.assertIn(part,rendered)
         for mask in (dict(release_qualified=True),dict(layer40_inflight=1),dict(n=32704)):
-            self.assertRaises(ValueError,view,"example",dict(r,**mask))
+            self.assertRaises(ValueError,view,"example",dict(r,**mask),raw)
         self.assertFalse(Budget.outcome(base[:-1],p)["advance"])
         self.assertRaises(ValueError,Budget.outcome,base[1:],p)
         for key,value in (("covered_layer",20),("on_time_service",False),("ticket_correct",False),

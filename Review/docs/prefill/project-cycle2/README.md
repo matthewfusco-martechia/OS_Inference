@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Earlier chat pickup helped at 8K, with two limits missed.** [Sixteen processes](evidence/post-screen-8192-01/verified.json) delivered 560 predictions and 32 matching active states. All 32 replies were correct. While agents generated text, checking for chat after layers 20 and 40 reduced mean scheduled wait from 197.31 to 189.97 ms. Three of four pairs won, but the 7.34 ms average saving fell short of 10 ms. Maximum standalone lifetime RSS rose from 142.45 to 151.84 MiB, up 6.59% against a 2% ceiling. Peak sampled process memory across all arms was 9.508 GiB with zero additional swap-outs. Keep the normal scheduler.
+
+The [edited-project capacity calculation](../../../Research/ProjectRestorePitch/README.md) projects **2,565 MiB** for K32/V64 with both agents, the full chat and a second chat reserve. That is 5 MiB too much. A 2,304-row chat with padded temporary value metadata would fit exactly in the calculation. Actual restored service and accuracy remain untested for this layout.
+
 **More accurate cache entries can still send attention to the wrong key.** A [synthetic test](../../../Research/ProjectKeyCorrection/README.md) restored one coordinate per group of 32. Native squared reconstruction error fell 10.76% with no individual coordinate getting worse. Yet the dot product got worse for 457 of 1,280 queries. One example reversed the order of two keys. Hold the 165 MiB addition. These are CPU arithmetic checks. They measure no change in model accuracy.
 
 **Direct scheduling of 32K attention was slower in both orders.** The latest [direct scheduling test](evidence/slabs-01/verified.json) preserved the checked arithmetic across 18 shapes and took 1.12% longer on the long synthetic work. Keep the existing path for real documents.
