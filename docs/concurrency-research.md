@@ -345,3 +345,13 @@ The second agent needed 4.22% longer to its first prediction. Overall completion
 The [8K private chat comparison](../Review/docs/prefill/project-cycle2/evidence/priv-head-8192-01/verified.json) ran all 128 prompt rows through the model. Passing the last 32 rows to the vocabulary head reduced nominal logits storage by 27.82 MiB. All 16 final vectors, 560 delivered IDs, 32 active states and 32 answers matched.
 
 Loaded pickup to visible text took 196.30 ms with the existing head and 200.59 ms with the shorter one. Two of four pairs improved after pickup. Only one improved on both the submission and pickup clocks. The largest loaded sample increased 3.17 MiB and idle lifetime footprint rose by 16,456 bytes. One pair contributed 219.87 ms of the 235.41 ms total idle saving. Keep the full head. The separate 160-ID prompt needs its own measurement. Four pairs cannot establish p95.
+
+## Splitting only the last chunk would miss the earlier peak
+
+The [edited 32K comparison](../Review/docs/prefill/project-cycle2/evidence/rch-32704-03/verified.json) completed a save and all four loaded services in stock, marked, marked, stock order. All 1,600 predictions, active cache comparisons, branch snapshots and admission results agreed with the original controls. Three of the four fresh agent answers were wrong. The private chat has no quality score.
+
+Using one-based chunk numbers, the MLX allocator first reached its maximum in chunk 6 of 8 on both marked runs. The process samples peaked in chunk 7 on the first and 8 on the second. All tied observations were inside those intervals. The largest process sample across all five launches was 11.1631 GiB. The loaded MLX peak was 10.7901 GiB throughout.
+
+Keep the unsplit path. A final-only split cannot address the observed first allocator peak. Inspect the lifetimes of allocations starting by chunk 3 and keep the separate unchanged-project chat comparison independent. This restored workload provides no fresh first-token or quality gain.
+
+For a 64 MiB reduction on both marked runs, examine B from chunk 3 onward. In the [second marked run](../Review/docs/prefill/project-cycle2/evidence/rch-32704-03/verified.json) a sample fully inside chunk 3 reached 11,302.86 MiB, just 24.20 MiB below the process maximum. Leaving that earlier sample unchanged would prevent a 64 MiB reduction even if all later work became free. On both runs the recorded MLX maximum before chunk 5 was only 40.44 MiB below the final peak. These differences bound changes that preserve earlier samples. They do not forecast savings on another launch.
