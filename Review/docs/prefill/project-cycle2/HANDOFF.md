@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**32K memory control.** Keep [chunk-02](evidence/chunk-02/verified.json) closed. The dictionary control stopped on the swap guard after 17 samples. Its observed peak of 11,268,392,040 bytes provides no allocation bound. The candidate never ran. No speed, memory, quality or attribution claim follows. A new decision needs all eight processes under the original limits and fresh registration. Do not combine attempts.
+
 **Do not promote four polling points.** The [8K screen](evidence/p-poll-8192-01/verified.json) matched 1,008 delivered IDs, 48 active states and 48 answers across 16 processes. Extra checks yielded four qualifying earlier pickups and 10.97 ms mean scheduled savings. The second background request took 4.22% longer to its first ID and overall finish was 4.80% later, exceeding the 3% guard. Lifetime RSS rose 368 KiB and lifetime footprint rose 98,058,168 bytes despite lower sampled memory. No swap-outs. No p95 qualification. Retain the original schedule and measure whether fewer synchronization points preserve the chat gain.
 
 **Sustained 32K chat is still unqualified.** [The second launch](OPERATIONS.md) stopped on the system swap guard. Only the cancellation arm has a receipt. It committed seven of eight requests with five correct and one cancellation. Do not reuse the spent launch, infer a paired p95 or run the dependent K32 service test. A fresh registration must retain the original 8K parent, check the two original background misses, and complete all three arms on a quiet machine.
