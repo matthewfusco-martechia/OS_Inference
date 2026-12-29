@@ -1,0 +1,199 @@
+
+#if OS_PROJECT_PAIRED_HOST
+// Inside the reader compilation unit to borrow the actual mapping, tail and
+// private lock. Only this synthetic probe has an entry point.
+private func phCheck(_ ok: Bool) throws {
+    guard ok else { throw EngineError("Paired host invariant") }
+}
+private func phNow() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+private func phHex(_ hash: SHA256.Digest) -> String {
+    hash.map { String(format: "%02x", $0) }.joined()
+}
+
+private final class PairedActor {
+    let lease: CheckpointLease
+    let expected: [[UInt32]] = @EXPECTED@
+    var events = [[UInt32](), [UInt32]()]
+    var times = [[UInt64](), [UInt64]()]
+    var poisoned = false
+    init(_ lease: CheckpointLease) { self.lease = lease }
+    func valid() -> Bool {
+        guard !poisoned else { return false }
+        do { try lease.requireActive(owner: lease.scope); return true }
+        catch { poisoned = true; return false }
+    }
+    func observe(_ slot: Int, _ id: UInt32, final: Bool) -> Bool {
+        let at = phNow()
+        guard valid(), (0..<2).contains(slot), events[slot].count < 23,
+              final == (events[slot].count == 22), id == expected[slot][events[slot].count]
+        else { poisoned = true; return false }
+        events[slot].append(id)
+        times[slot].append(at)
+        return true
+    }
+}
+
+extension ProjectReader {
+    private func pairPrepare(_ prompt: [UInt32], _ agent: Int, _ actor: PairedActor) throws -> ProjectBranch {
+        let scope = owner, shared = 6144, limit = 22
+        let mapping = project
+        func checkpoint() throws { try phCheck(actor.valid() && !revoked) }
+        func boundary(_ end: Int) throws { try phCheck(end == 8191); try checkpoint() }
+        let spec = try plan(prompt, shareable: shared)
+        guard spec.authorized == shared, spec.width == 2048, spec.consumed == 8191,
+              let map = mapping,
+              osc_project_match(map.value, scope, prompt, prompt.count, shared, 2048) == shared
+        else { throw ProjectAccessError.mismatched }
+        let input = LMInput(tokens: MLXArray(prompt.map(Int32.init)))
+        let onToken: (UInt32) -> Bool = { actor.observe(agent, $0, final: false) }
+        try checkpoint()
+@PRIVATE_TAIL@
+        try phCheck(actor.valid() && generated.count == 22 && actor.events[agent] == generated &&
+                    branch.prefixUsed == shared && branch.capacity == 2560 && branch.privateRows == 2069)
+        return branch
+    }
+
+    // The caller holds the reader lock. Never escape the Swift Data borrow
+    // when initializing or checking an independently owned native bank.
+    private func pairPlanes(_ branches: [ProjectBranch], _ h: OpaquePointer, compare: Bool) throws {
+        for (s,b) in branches.enumerated() {
+            try phCheck(b.tensors.count == 240)
+            for (i,t) in b.tensors.enumerated() {
+                let (words, dtype) = rowLayout[i%3]
+                let view = t.asData(access: .noCopy)
+                try phCheck(t.dtype == dtype && view.shape == [1,8,2560,words] &&
+                            Array(view.strides.suffix(3)) == [2560*words,words,1])
+                let ok = view.data.withUnsafeBytes { (v: UnsafeRawBufferPointer) -> Bool in
+                    if compare {
+                        return osc_pair_compare(h, UInt32(s), UInt32(i), v.baseAddress, v.count)
+                    }
+                    return osc_pair_copy(h, UInt32(s), UInt32(i), v.baseAddress, v.count)
+                }
+                try phCheck(ok)
+            }
+        }
+    }
+
+    private func pairDigest(_ s: Int, _ h: OpaquePointer, _ p: ProjectMapping) throws -> String {
+        var hash = SHA256()
+        for i in 0..<240 {
+            let stride = i%3 == 0 ? 64 : 4
+            let view = osc_pair_plane(h, UInt32(s), UInt32(i))
+            let shared = try p.view(i)
+            guard let tail = view.data, view.bytes == 8 * 2560 * stride
+            else { throw ProjectAccessError.mismatched }
+            for head in 0..<8 {
+                hash.update(bufferPointer: UnsafeRawBufferPointer(
+                    start: shared.advanced(by: head * 6144 * stride), count: 6144 * stride))
+                hash.update(bufferPointer: UnsafeRawBufferPointer(
+                    start: tail.advanced(by: head * 2560 * stride), count: 2070 * stride))
+            }
+        }
+        return phHex(hash.finalize())
+    }
+
+    func pairTrial(_ prompts: [[UInt32]], _ lease: CheckpointLease, _ arm: String,
+                   _ order: String, _ fault: Int) throws -> [String:Any] {
+        let control = PairedActor(lease), actor = PairedActor(lease)
+        guard let grant = authorization, grant === lease, lease.scope == owner,
+              cacheBudget == 2560 << 20, prompts.count == 2,
+              prompts.allSatisfy({$0.count == 8192}), prompts[0] != prompts[1],
+              prompts[0].prefix(6144).elementsEqual(prompts[1].prefix(6144)),
+              control.valid(), branches.isEmpty, project == nil else { throw ProjectAccessError.mismatched }
+        var hashes = [String]()
+        for s in 0..<2 {
+            let usage = try generate(prompts[s], scope: owner, agent: s, shareable: 6144, limit: 22,
+                                     reuse: true, audit: true) { control.observe(s, $0, final: false) }
+            guard control.valid(), usage.reused == s*6144, usage.prefixUsed == 6144,
+                  usage.generated == 22, usage.privateTokens == 2069, usage.activeTokens == 8213,
+                  usage.allocatedBytes == (6144 + (s+1)*2560)*tokenBytes, let sha = usage.cacheSHA256
+            else { throw ProjectAccessError.mismatched }
+            hashes.append(sha)
+        }
+        try enter(owner)
+        defer { lane.unlock() }
+        guard actor.valid(), let p = project, p.owner === handle, p.capacity == 6144, p.ids.count == 6144,
+              p.width == 2048, branches.count == 2, hashes[0] != hashes[1],
+              p.allocated == tokenBytes*6144 else { throw ProjectAccessError.mismatched }
+        let bank = UInt64(2560*tokenBytes)
+        // Pre-debit all four additional tails before preparing either. A paused
+        // candidate is charged in-flight, never reclassified as a private chat.
+        for k in 0..<4 {
+            let debit = try admit(OSC_KV_RUN, count: 8192, limit: 64, shared: 6144, paused: UInt64(k)*bank)
+            try phCheck(debit == bank)
+        }
+        var prepared = [ProjectBranch]()
+        for s in 0..<2 {
+            let b = try pairPrepare(prompts[s], s, actor)
+            let sha = try b.digest(p)
+            try phCheck(sha == hashes[s] && actor.events[s] == control.events[s])
+            prepared.append(b)
+        }
+        let held = UInt64(p.allocated + branches.values.reduce(0) { $0 + $1.capacity*tokenBytes })
+        try phCheck(held == 519045120 && Self.chatReserve == bank && actor.valid())
+        let context = Unmanaged.passUnretained(actor).toOpaque()
+        guard let h = osc_pair_open(handle.value, p.value, owner, arm == "serial", order == "ba",
+                UInt32(fault), context, { ctx in
+                    guard let ctx else { return false }
+                    return Unmanaged<PairedActor>.fromOpaque(ctx).takeUnretainedValue().valid()
+                }, { ctx,s,t in
+                    guard let ctx else { return false }
+                    return Unmanaged<PairedActor>.fromOpaque(ctx).takeUnretainedValue()
+                        .observe(Int(s), t, final: true)
+                }) else { throw ProjectAccessError.mismatched }
+        var closed = false
+        defer {
+            if !closed { _ = osc_pair_close(h) }
+            withExtendedLifetime((p, prepared, actor, self)) {}
+        }
+        for s in 0..<2 {
+            let ok = osc_pair_prompt(h, UInt32(s), prompts[s], 8192, actor.events[s][21])
+            try phCheck(ok)
+        }
+        try pairPlanes(prepared, h, compare: false)
+        var r = OscHostReceipt()
+        let begin = phNow()
+        try phCheck(osc_pair_run(h,&r) && actor.valid())
+        try pairPlanes(prepared, h, compare: true)
+        let accepted = [3,0,2,1][fault]
+        let submissions = arm == "serial" ? 2 : (fault == 1 ? 0 : 1)
+        try phCheck(Int(r.accepted) == accepted && Int(r.staged) == [3,0,2,3][fault] &&
+                    Int(r.denied) == [0,1,1,2][fault] && r.submitted == r.drained &&
+                    Int(r.submitted) == submissions && r.wrapped == 720 && r.returned == 720 &&
+                    Int(r.discarded) == (fault == 1 ? 1 : 0))
+        var rows = [[String:Any]]()
+        let promptHashes = @PROMPTS@
+        for s in 0..<2 {
+            let delivered = accepted & (1 << s) != 0
+            guard let heldBranch = branches[s], actor.events[s].count == (delivered ? 23 : 22),
+                  project === p else { throw ProjectAccessError.mismatched }
+            let old = try heldBranch.digest(p), shadow = try prepared[s].digest(p)
+            let active = delivered ? try pairDigest(s,h,p) : shadow
+            try phCheck(old == hashes[s] && shadow == old && (delivered == (active != old)))
+            let entry: [String:Any] = [
+                "slot":s, "case":s == 0 ? "agent_a" : "agent_b", "prompt_sha256":promptHashes[s],
+                "control_ids":control.events[s], "control_ns":control.times[s], "control_sha256":hashes[s],
+                "ids":actor.events[s], "callback_ns":actor.times[s], "prepared_sha256":shadow,
+                "active_tokens":8191 + actor.events[s].count, "active_sha256":active, "held_sha256":old
+            ]
+            rows.append(entry)
+        }
+        let unmapped = osc_pair_close(h)
+        closed = true
+        try phCheck(unmapped == 480 && actor.valid())
+        let counts: [String:Any] = [
+            "submitted":r.submitted, "drained":r.drained, "discarded":r.discarded, "staged_mask":r.staged,
+            "accepted_mask":r.accepted, "callbacks":actor.events[0].count + actor.events[1].count,
+            "revoked_mask":r.denied,"wrapped":r.wrapped,"returned":r.returned,"unmapped":unmapped,
+            "published":0,"retries":0
+        ]
+        let memory: [String:UInt64] = [
+            "held_bytes":held, "prepared_bytes":2*bank,"writer_bytes":2*bank,"reserve_bytes":bank,
+            "required_bytes":held+5*bank, "scratch_bytes":23_101_440,"retiring_bytes":0,"credited_bytes":0
+        ]
+        return ["begin_ns":begin, "commit_ns":Array([r.firstCommit,r.secondCommit].prefix(submissions)),
+                "drain_ns":Array([r.firstDrain,r.secondDrain].prefix(submissions)),
+                "counts":counts, "memory":memory, "branches":rows]
+    }
+}
+#endif

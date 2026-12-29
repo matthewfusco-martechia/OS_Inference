@@ -34,6 +34,44 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class RecallComparison(unittest.TestCase):
+    def setUp(self):
+        self.t=runpy.run_path(str(R["B"]["SRC"]/"ProjectRecallReadback/test_check.py"))
+        self.ctx=self.t["Tests"]()
+        self.addCleanup(self.ctx.doCleanups)
+        self.ctx.setUp()
+
+    def test_render_and_link(self):
+        c=self.ctx
+        c.through(12)
+        d,summary,_=c.verified()
+        b=R["B"]
+        self.assertEqual(summary,b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],False))
+        html=R["recall_view"]("fixture-01",d)
+        for s in ("All four","12 of 12","First change at 48","First change at 42","View replay",
+                  "Only the answer before the first stop","official then literal"):
+            self.assertIn(s,html)
+        self.assertEqual(37,len(b["entries"](c.root,"recall-groups")))
+        (c.root/"12.attempt.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            b["entries"](c.root,"recall-groups")
+
+    def test_skip_on_eos(self):
+        c=self.ctx
+        c.through(2)
+        ids=self.t["T"]["fixture"](c.s,2)["token_ids"]
+        ids[48]=151645
+        c.emit(2,ids)
+        d,summary,_=c.verified()
+        b=R["B"]
+        self.assertEqual(summary,b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],True))
+        html=R["recall_view"]("fixture-01",d)
+        self.assertIn("9 skipped",html)
+        self.assertIn("7/8",html)
+        with self.assertRaises(ValueError):
+            b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],False)
+
+
 class OlderKeysOffline(unittest.TestCase):
     """Synthetic result streams and command inspection only. No active trial inventory."""
     def setUp(self):

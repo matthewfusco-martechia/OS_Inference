@@ -262,6 +262,33 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/test_ready.py
+  "$PYTHON" -I -B -S Research/ProjectFirstTurnReady/test_ready.py --source
+  "$PYTHON" -I -B -S Research/ProjectFirstTurnTrial/test_trial.py --source
+  "$PYTHON" -I -B -S Research/ProjectBulkCritical/test_bulk.py
+  "$PYTHON" -I -B -S Research/ProjectFreshPipeline/test_pipeline.py
+  "$PYTHON" -I -B -S Research/ProjectRequestSchedule/test_schedule.py
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/review.py | cmp - Research/ProjectReadyRoute/report.json
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/review.py --header | cmp - Research/ProjectReadyRoute/Cards.h
+  "$PYTHON" -I -B -S Research/ProjectBulkCritical/bulk.py | cmp - Research/ProjectBulkCritical/report.json
+  "$PYTHON" -I -B -S Research/ProjectFreshPipeline/pipeline.py | cmp - Research/ProjectFreshPipeline/report.json
+  "$PYTHON" -I -B -S Research/ProjectRequestSchedule/schedule.py | cmp - Research/ProjectRequestSchedule/report.json
+  "$PYTHON" -I -B -S Research/ProjectEarlierValue/test_study.py ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectOperandAttribution/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectMissAttribution/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectMissTrial/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectPanelStop/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPairedDecode/test_pair.py --root .
+  "$PYTHON" -I -B -S Research/ProjectPairedHost/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectPairedCustody/test_custody.py
+  "$PYTHON" -I -B -S Research/ProjectPairedPilot/test_verify.py
+  "$PYTHON" -I -B -S Research/ProjectPairedPilot/test_panel.py
+  "$PYTHON" -I -B Research/ProjectPairedPilot/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectOverlapAdmission/test_overlap.py --root .
+  "$PYTHON" -I -B -S Research/ProjectOlderCheck/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectRecallRepair/test_repair.py --source ../qwen-prefill
+  "$PYTHON" -I -B -S Research/ProjectRecallTrial/test_study.py --source ../qwen-prefill
+  "$PYTHON" -I -B -S Research/ProjectRecallReadback/test_check.py
   "$PYTHON" -I -B -S Research/ProjectColumnSplit/test_split.py
   "$PYTHON" -I -B -S Research/ProjectColumnSplit/fixture.py | cmp - Research/ProjectColumnSplit/fixture.json
   "$PYTHON" -I -B -S Research/ProjectColumnSplit/split.py | cmp - Research/ProjectColumnSplit/split.json
@@ -463,6 +490,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  adca91405ff739e574d615ff44238147020f7df30f4148132333009130f56b13
+  cfa03cc359213d551ad2fb95449cc975c0ae5466063dc7eedde6038f0e6e2e01
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

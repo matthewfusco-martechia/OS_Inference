@@ -225,3 +225,11 @@ The first [16K follow-up trial](../Review/docs/prefill/project-cycle2/evidence/t
 The [50 synthetic commands](../Review/docs/prefill/project-cycle2/evidence/point-01/verified.json) matched 262,144,000 final FP32 words. Weighted time fell 1.52% overall, below 4.99%. The 5,120-term projection won 5/8 pairs. Reject this variant on the M5 Pro. Fresh time to first token stays unchanged.
 
 The [request trace analysis](../Review/Research/ProjectRequestPath/README.md) puts 117.02 and 172.10 ms outside measured GPU command intervals. [An independent CPU worker](../Review/Research/ProjectColumnSplit/README.md) would need exact intermediate arithmetic, a large sustained useful rate after packing and demonstrated overlap. Keep both readers and require [prefix comparisons](../Review/Research/ProjectMatrixParity/README.md) before any packed test.
+
+## Memory savings with unchanged answer errors
+
+[Three 32K pairs](../Review/docs/prefill/project-cycle2/evidence/chunk-01/verified.json) reduced the sampled process high water by 355–368 MiB. The fourth pair did not start. IDs and active state matched within the observed pairs, including the wrong answers. The [independent 8K state experiment](../Review/docs/prefill/project-cycle2/evidence/state-01/verified.json) also stopped on a busy device. Neither qualifies for promotion.
+
+One [narrow dot](../Review/Research/ProjectBulkCritical/README.md) would change operands. [CPU preparation](../Review/Research/ProjectFreshPipeline/README.md) and [interleaved row bands](../Review/Research/ProjectRequestSchedule/README.md) miss the projected threshold under prior operating rates. Keep the verified fallback. The [preflight](../Research/BenchmarkInputs/README.md) matched 104 files and rejected both incorrect Release selections. No launch permission follows.
+
+The [whole-request comparison](../Research/FreshRequestCost/README.md) counts all 54 archived processes across three registrations. It keeps the 12 detached audits separate. Native took 48.490 seconds through observed exit against 53.661 for the reference on the four 32K K32 pairs. The difference is dominated by prompt processing. Both missed the logbook. Verify actual stop receipts and visible text before considering any routing change.

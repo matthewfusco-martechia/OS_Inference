@@ -1,0 +1,58 @@
+#pragma once
+#if !defined(OS_PROJECT_PAIRED_HOST) || OS_PROJECT_PAIRED_HOST != 1
+#error "Private paired fixture only"
+#endif
+#include <array>
+#include <chrono>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <time.h>
+
+namespace oscilla {
+// A view retirement never calls the Swift actor or releases a model or map.
+// Only after the last actual callback token disappears can the actor unmap.
+struct PairWatch {
+    std::mutex lock;
+    std::condition_variable retired;
+    std::array<OscProjectView,720> expected{};
+    std::array<unsigned,720> state{};
+    unsigned offered = 0, returned = 0;
+    bool bad = false;
+
+    struct Token {
+        std::shared_ptr<PairWatch> book;
+        size_t slot;
+        Token(std::shared_ptr<PairWatch> b, const void *p, size_t n) : book(std::move(b)) {
+            std::lock_guard<std::mutex> l(book->lock);
+            slot = book->offered;
+            if (slot >= 720 || book->expected[slot].data != p || book->expected[slot].bytes != n)
+                throw std::runtime_error("Unexpected paired view");
+            ++book->offered;
+            book->state[slot] = 1;
+        }
+        void release(const void *p, size_t n) noexcept {
+            std::lock_guard<std::mutex> l(book->lock);
+            const auto& v = book->expected[slot];
+            if (v.data != p || v.bytes != n || book->state[slot] != 1) book->bad = true;
+            book->state[slot] = 2;
+        }
+        ~Token() {
+            std::lock_guard<std::mutex> l(book->lock);
+            if (book->state[slot] != 2) book->bad = true;
+            book->state[slot] = 3;
+            ++book->returned;
+            book->retired.notify_all();
+        }
+    };
+    bool intact() {
+        std::lock_guard<std::mutex> l(lock);
+        return !bad && offered == 720 && !returned;
+    }
+    bool drained() {
+        std::unique_lock<std::mutex> l(lock);
+        return retired.wait_for(l, std::chrono::seconds(5), [&]{return returned == offered;})
+            && !bad && returned == 720;
+    }
+};
+} // namespace oscilla

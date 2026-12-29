@@ -27,6 +27,8 @@ KINDS = {
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
     "older-keys":"ProjectOlderKeys/study.py",
+    "older-values":"ProjectOlderValues/study.py",
+    "recall-groups":"ProjectRecallTrial/study.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
     "generated-history":"ProjectGeneratedHistory/study.py",
     "unrelated-repeat":"ProjectUnrelatedRepeat/study.py",
@@ -57,6 +59,7 @@ KINDS = {
     "turn-window":"ProjectTurnCommitTrial/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
     "private-drain":"ProjectPrivateDrain/probe.py",
+    "paired-pilot":"ProjectPairedPilot/study.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "late-warm":"ProjectLateWarm/study.py",
@@ -130,11 +133,11 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
-QUALITY = ("older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("older-keys","older-values","recall-groups","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 BLOCKS += ("matrix-plan","slab-schedule","pointwise","matrix-parity")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
+ATTEMPTS = {"paired-pilot":10, "key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 SEALED += ("warm-keys","late-warm","receiver-drain","sustained-long")
@@ -251,7 +254,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind=="older-keys":
+    elif kind in ("older-keys","older-values"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-2]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "older key inventory")
@@ -260,10 +263,10 @@ def entries(folder,kind,importing=False):
         allowed={"plan.json"} | {f"{i:02}.{suffix}.json" for i in range(n)
                                 for suffix in ("attempt","result","trace","failure")}
         check({"plan.json","00.attempt.json"}<=names<=allowed,"quality probe inventory")
-    elif kind=="layer-history":
+    elif kind in ("layer-history","recall-groups"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
-              "one-layer inventory")
+              "layer or precision inventory")
     elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -1054,6 +1057,19 @@ def history_check(doc,p,s,stopped):
                   all(comp["changed_samples"][k]>0 for k in ("changed_k","changed_v")) and
                   all(max(x["sampled_bytes"],x["footprint_high_water"],x["mlx_prefill_peak"])<12<<30 for x in obs),
                   "unsupported generated history improvement")
+
+
+def recall_check(data,plan,doc,pin,stamp,stopped):
+    return runpy.run_path(str(SRC/"ProjectRecallReadback/check.py"))["planes"](
+        data,plan,doc,pin,stamp,stopped)
+
+
+def older_values(root,plan,doc=None,meta=None):
+    v=runpy.run_path(str(SRC/"ProjectOlderCheck/review.py"))
+    flags=v["resolve"](root,plan,prior,older_parents,older_check,parse)
+    if doc is not None:
+        v["validate"](plan,doc,meta["pin"],meta["evidence"],meta["stopped"],older_check)
+    return flags
 
 
 def older_parents(root,plan):
@@ -2027,6 +2043,12 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k=="paired-pilot":
+        path=SRC/KINDS[k]
+        primary=runpy.run_path(str(path))["replay"](folder,p,s,tokenizer)
+        checked=runpy.run_path(str(path.with_name("panel.py")))["close"](folder,p,s,meta["stopped"])
+        check(encode(checked)==encode(primary),"writer readback disagrees")
+        return primary
     if k in ("restore-probe","restore-keys"):
         review=runpy.run_path(str(SRC/KINDS[k]))
         doc=review["replay"](folder,p,s,tokenizer)
@@ -2086,11 +2108,11 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k in ("layer-history","order-robustness"):
+    if k in ("layer-history","order-robustness","recall-groups"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
-    if k in ("early-keys","choice-margin","layer-history","order-robustness"):
+    if k in ("early-keys","choice-margin","layer-history","order-robustness","recall-groups"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -2110,6 +2132,9 @@ def replay(folder,meta,tokenizer):
     if k=="older-keys":
         plan=parse(read(folder/"plan.json"))
         flags.extend(older_parents(EVIDENCE,plan))
+    if k=="older-values":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(older_values(EVIDENCE,plan))
     if k=="question-precision":
         plan=parse(read(folder/"plan.json"))
         flags.extend(question_parents(EVIDENCE,plan))
@@ -2323,6 +2348,9 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="recall-groups":
+            check(proc.returncode==int(meta["stopped"]),"recall trial exit status")
+            recall_check(folder,plan,doc,p,s,meta["stopped"])
         if k in ("digit-choice","current-row","fit-trial","order-robustness"):
             recovery_check(folder,k,doc,p,s,meta["stopped"])
         if k=="cross-history":
@@ -2356,6 +2384,9 @@ def replay(folder,meta,tokenizer):
                   ("order_pin","order_evidence","parent_pin","parent_evidence","keys","choice_index","stage")),
                   "older key dependency or status mismatch")
             older_check(doc,p,s,meta["stopped"])
+        if k=="older-values":
+            check(proc.returncode==int(meta["stopped"]),"older value status")
+            older_values(EVIDENCE,plan,doc,meta)
         if k=="question-precision":
             check(all(plan[key]==doc[key] for key in
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
@@ -2384,7 +2415,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","older-values","recall-groups","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
@@ -2393,6 +2424,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="paired-pilot":
+        return runpy.run_path(str(SRC/"ProjectPairedPilot/panel.py"))["summarize"](result)
     if kind=="k32-completion":
         return runpy.run_path(str(SRC/KINDS[kind]))["verified_view"](
             result,result["pin"],result["evidence"],not result["complete"])
