@@ -606,6 +606,24 @@ class Report(unittest.TestCase):
             for phrase in ("Each checked row","0 sampled bytes","<table"):
                 self.assertNotIn(phrase,page)
 
+    def test_parity_checks_raw_signed_zero_and_withholds_dispatch(self):
+        v=runpy.run_path(str(R["HERE"].parent/"ProjectMatrixParity/test_trial.py"))
+        p=v["P"]
+        row=v["artificial"]("mapping",1)
+        doc=p["classify"]([row])
+        doc["observed_on_ac"]=True
+        html=R["matrix_parity"]("test",doc)
+        Parse().feed(html)
+        for s in ("Exact control failed","1 of 10","row 0, column 1","1 of 512","Keep the standard path"):
+            self.assertIn(s,html)
+        with self.assertRaises(ValueError):
+            R["matrix_parity"]("test",dict(doc,dispatch=True))
+        doc=p["classify"]([],dict(name="mapping",arm="sme",code=0,problem="timeout"))
+        doc["observed_on_ac"]=False
+        html=R["matrix_parity"]("test",doc)
+        for s in ("0 of 10","Power or swap","No arithmetic conclusion","timeout"):
+            self.assertIn(s,html)
+
     def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
         name="c-screen-32704-01"
         kind,s,r=self.bank[name]

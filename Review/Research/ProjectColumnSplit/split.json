@@ -1,0 +1,149 @@
+{
+  "cpu_sha256": "1e950d2f744ad564c8b7c69ec08bc7175bda898bec389a0754af84b7a1c842da",
+  "decision": "keep_current",
+  "dispatch": false,
+  "estimates": {
+    "8192": {
+      "charged_gate_up_s": 3.605352,
+      "cpu_logical_bytes": 1141682560512,
+      "helper_useful_teraops": 14.236079,
+      "ideal_coverage_pct": 5.459612,
+      "metal_minimum_bytes": 73058379264,
+      "minimum_za_logical_gbs": 332.047151,
+      "overlap75_gpu2_tops": 26.934229,
+      "overlap75_tops": 18.22978,
+      "remaining_serial_ms": 1.251481,
+      "required_overlap_pct_at_5_tops": 93.143088,
+      "required_tops": 4.249685,
+      "scenario_max_saved_pct": 5.365119,
+      "service_limit_ms": 21.473808,
+      "stages": 156,
+      "za_operand_bytes": 1112329420800
+    },
+    "32704": {
+      "charged_gate_up_s": 14.61858,
+      "cpu_logical_bytes": 4566643760640,
+      "helper_useful_teraops": 56.838295,
+      "ideal_coverage_pct": 4.052498,
+      "metal_minimum_bytes": 123313881600,
+      "minimum_za_logical_gbs": 336.187228,
+      "overlap75_gpu2_tops": 75.760356,
+      "overlap75_tops": 32.047961,
+      "remaining_serial_ms": 0.710552,
+      "required_overlap_pct_at_5_tops": 96.099596,
+      "required_tops": 4.294661,
+      "scenario_max_saved_pct": 3.983305,
+      "service_limit_ms": 21.209363,
+      "stages": 624,
+      "za_operand_bytes": 4449317683200
+    }
+  },
+  "metal_suffix_sha256": "231601837212fb5ec02d0762cd1dd8c9e2f3094008aebfffb2dd836731ad1a97",
+  "parity": "blocked_missing_parity",
+  "shapes": {
+    "2043": {
+      "additional_named_vs_unfused_or_fused": 39933440,
+      "avoided_concat_round_trip": 142258176,
+      "bf16_concat_copy": 0,
+      "compact_suffix": 17782272,
+      "cpu": {
+        "a_write": 20971520,
+        "expanded_b_write": 44564480,
+        "packed_weights_read": 12533760,
+        "pair_write": 17782272,
+        "tile_read": 35564544,
+        "tile_write": 35651584,
+        "x_read": 20920320,
+        "za_a_read": 1426063360,
+        "za_b_read": 5704253440
+      },
+      "metal": {
+        "full_active_write": 71129088,
+        "join_pair_read": 17782272,
+        "low_pair_write": 0,
+        "lower_packed_min": 87736320,
+        "x_min": 20920320
+      },
+      "workspace": 22151168,
+      "za_updates": 89128960
+    },
+    "2044": {
+      "additional_named_vs_unfused_or_fused": 39942144,
+      "avoided_concat_round_trip": 142327808,
+      "bf16_concat_copy": 0,
+      "compact_suffix": 17790976,
+      "cpu": {
+        "a_write": 20971520,
+        "expanded_b_write": 44564480,
+        "packed_weights_read": 12533760,
+        "pair_write": 17790976,
+        "tile_read": 35581952,
+        "tile_write": 35651584,
+        "x_read": 20930560,
+        "za_a_read": 1426063360,
+        "za_b_read": 5704253440
+      },
+      "metal": {
+        "full_active_write": 71163904,
+        "join_pair_read": 17790976,
+        "low_pair_write": 0,
+        "lower_packed_min": 87736320,
+        "x_min": 20930560
+      },
+      "workspace": 22151168,
+      "za_updates": 89128960
+    },
+    "2047": {
+      "additional_named_vs_unfused_or_fused": 22151168,
+      "avoided_concat_round_trip": 142536704,
+      "bf16_concat_copy": 0,
+      "compact_suffix": 17817088,
+      "cpu": {
+        "a_write": 20971520,
+        "expanded_b_write": 44564480,
+        "packed_weights_read": 12533760,
+        "pair_write": 17817088,
+        "tile_read": 35634176,
+        "tile_write": 35651584,
+        "x_read": 20961280,
+        "za_a_read": 1426063360,
+        "za_b_read": 5704253440
+      },
+      "metal": {
+        "full_active_write": 71268352,
+        "join_pair_read": 142536704,
+        "low_pair_write": 124719616,
+        "lower_packed_min": 87736320,
+        "x_min": 41922560
+      },
+      "workspace": 22151168,
+      "za_updates": 89128960
+    },
+    "2048": {
+      "additional_named_vs_unfused_or_fused": 22151168,
+      "avoided_concat_round_trip": 142606336,
+      "bf16_concat_copy": 0,
+      "compact_suffix": 17825792,
+      "cpu": {
+        "a_write": 20971520,
+        "expanded_b_write": 44564480,
+        "packed_weights_read": 12533760,
+        "pair_write": 17825792,
+        "tile_read": 35651584,
+        "tile_write": 35651584,
+        "x_read": 20971520,
+        "za_a_read": 1426063360,
+        "za_b_read": 5704253440
+      },
+      "metal": {
+        "full_active_write": 71303168,
+        "join_pair_read": 142606336,
+        "low_pair_write": 124780544,
+        "lower_packed_min": 87736320,
+        "x_min": 41943040
+      },
+      "workspace": 22151168,
+      "za_updates": 89128960
+    }
+  }
+}

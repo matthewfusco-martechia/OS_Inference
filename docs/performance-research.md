@@ -219,3 +219,9 @@ The [18-shape test](../Review/docs/prefill/project-cycle2/evidence/slabs-01/veri
 The [M5 Pro matrix comparison](../Review/docs/prefill/project-cycle2/evidence/matrix-plan-01/verified.json) reproduced the selected arithmetic using checkpoint weights and synthetic activations. Projection time increased 49.97% at 8K and 46.86% at 32K. The 64-term collective lost every comparison. Keep the existing kernel. No fresh first-token result changed.
 
 The first [16K follow-up trial](../Review/docs/prefill/project-cycle2/evidence/turn-window-01/verified.json) stopped at process 13 of 15. Keep its 12 verified responses and exclude all timings. The [host study](../Review/Research/ProjectFollowUpSubmission/README.md) places a 263.782 ms setup difference before the earliest recorded submission. It leaves GPU overlap unresolved.
+
+## Pointwise convolution missed the registered threshold
+
+The [50 synthetic commands](../Review/docs/prefill/project-cycle2/evidence/point-01/verified.json) matched 262,144,000 final FP32 words. Weighted time fell 1.52% overall, below 4.99%. The 5,120-term projection won 5/8 pairs. Reject this variant on the M5 Pro. Fresh time to first token stays unchanged.
+
+The [request trace analysis](../Review/Research/ProjectRequestPath/README.md) puts 117.02 and 172.10 ms outside measured GPU command intervals. [An independent CPU worker](../Review/Research/ProjectColumnSplit/README.md) would need exact intermediate arithmetic, a large sustained useful rate after packing and demonstrated overlap. Keep both readers and require [prefix comparisons](../Review/Research/ProjectMatrixParity/README.md) before any packed test.

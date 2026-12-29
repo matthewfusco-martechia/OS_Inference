@@ -262,6 +262,17 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectColumnSplit/test_split.py
+  "$PYTHON" -I -B -S Research/ProjectColumnSplit/fixture.py | cmp - Research/ProjectColumnSplit/fixture.json
+  "$PYTHON" -I -B -S Research/ProjectColumnSplit/split.py | cmp - Research/ProjectColumnSplit/split.json
+  "$PYTHON" -I -B -S Research/ProjectMatrixParity/test_trial.py --vendor ../project-interactive-check/Apps/BaselineBench/.build/xcode/SourcePackages/checkouts/mlx-swift/Source/Cmlx/mlx-generated
+  "$PYTHON" -I -B -S Research/ProjectHeterogeneous/test_decision.py --developer /Applications/Xcode.app/Contents/Developer
+  "$PYTHON" -I -B -S Research/ProjectK16Cases/test_cases.py
+  "$PYTHON" -I -B -S Research/ProjectSMEParity/test_fixture.py
+  "$PYTHON" -I -B -S Research/ProjectRequestPath/test_path.py
+  "$PYTHON" -I -B -S Research/ProjectHeterogeneous/decision.py | cmp - Research/ProjectHeterogeneous/report.json
+  "$PYTHON" -I -B -S Research/ProjectK16Cases/cases.py | cmp - Research/ProjectK16Cases/summary.json
+  "$PYTHON" -I -B -S Research/ProjectRequestPath/path.py | cmp - Research/ProjectRequestPath/report.json
   "$PYTHON" -I -B -S Research/ProjectRestoreChatPitch/test_pitch.py --parent ../project-admission
   "$PYTHON" -I -B -S Research/ProjectBatchAdmission/test_step.py --root .
   "$PYTHON" -I -B -S Research/ProjectRestoreChatPitch/ledger.py | cmp - Research/ProjectRestoreChatPitch/report.json

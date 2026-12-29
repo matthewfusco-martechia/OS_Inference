@@ -16,6 +16,10 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Retire [pointwise projection](evidence/point-01/verified.json). The 5,120-term shape missed the six-win requirement. Neither order reached the registered rate and time thresholds, despite final FP32 agreement. Preserve the ordinary rectangular kernel. Keep [host verification](../../../Research/ProjectRequestPath/README.md) outside prepared time to first token.
+
+[Heterogeneous execution](../../../Research/ProjectHeterogeneous/README.md) requires an independent arithmetic resource. Run the locked [CPU and Metal test](../../../Research/ProjectMatrixParity/README.md) over the [mapping](../../../Research/ProjectSMEParity/README.md) and [nine other cases](../../../Research/ProjectK16Cases/README.md). A single differing FP32 prefix including signed zero retires this [column split](../../../Research/ProjectColumnSplit/README.md). Stop on failure, record the first differing words and leave untested inputs uncredited. Full agreement would permit a separate test with real packed operands. It earns no deployment or speed credit.
+
 The [two edited-project checks](evidence/rch-32704-02/verified.json) stopped at the busy-device guard before the first child. Preserve both failures and the original input, wait for settled idle readings under the same exclusive lock and replay the five positions. Measure the edited peak twice. Keep that result separate from the unchanged project with one save, one stock run and two paired head comparisons.
 
 [BatchAdmission](../../../Research/ProjectBatchAdmission/README.md) reproduces an overwrite if A and B share adjacent feedback slots. Test an 8K one-step replacement with two private control sets. Check AB and BA against serial, every active row, cancellations before submission and after drain, and independent callback acceptance. No batch or live grant is enabled.

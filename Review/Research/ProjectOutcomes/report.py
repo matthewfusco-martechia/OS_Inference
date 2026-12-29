@@ -86,7 +86,7 @@ def load(pin,base=ROOT):
                 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
                 or B["encode"](counts)!=B["encode"](summary)):
                 raise ValueError("different quality observations")
-        if kind in ("turn-window","matrix-plan","pointwise"):
+        if kind in ("turn-window","matrix-plan","pointwise","matrix-parity"):
             m=meta["study"]
             items=B["entries"](path/"data",kind)
             if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
@@ -1236,6 +1236,37 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def matrix_parity(name,r):
+    answers={"interrupted":"Process stopped","oracle_failure":"Exact control failed",
+             "arithmetic_mismatch":"Accumulator mismatch","identical_fixture_words":"All fixture words matched"}
+    if (r["disposition"] not in answers or r["release"] or r["reader_eligible"] or
+        r["dispatch"] or r["timing_eligible"] or r["model_loaded"]):
+        raise ValueError("parity scope")
+    verdict=answers[r["disposition"]]
+    rows=r["checked"]
+    detail=[]
+    out=[f'<details><summary>M5 Pro · CPU SME and Metal · {verdict}</summary>',
+         f'<p>Compared {r["compared"]} of 10 synthetic cases. Checked {r["words_per_arm"]:,} FP32 words per arm after successive 16-term updates. The case order is fixed. Each case stops the series at the first failed check.</p>']
+    for row in rows:
+        note="Exact reference" if row["exact_control"] else "CPU against Metal"
+        failure=row["first"]
+        reason="Matched"
+        if failure is not None:
+            reason=(f'First differing K={failure["k"]} at row {failure["row"]}, column {failure["column"]}. '
+                    f'{failure["words_different"]} of 512 words differed at this update. '+
+                    ", ".join(f'{escape(t)} {escape(b)}' for t,b in failure["bits"].items()))
+        detail.append([escape(row["name"]),note,str(row["panels"]),str(row["failed_panels"]),reason])
+    if detail:
+        out.append(table(["Case","Check","Updates","Failed","FP32 words · zero-based coordinates"],detail))
+    problem=r["failure"]
+    if problem:
+        out.append(f'<p>The {escape(problem["arm"])} process stopped during {escape(problem["name"])} ({escape(problem["problem"])}, code {problem["code"]}). No arithmetic conclusion for that case.</p>')
+    if not r["observed_on_ac"]:
+        out.append("<p>Power or swap requirements failed.</p>")
+    out.append("<p>Keep the standard path. No checkpoint, throughput, first-token, accuracy or release result. "+link(name)+"</p></details>")
+    return "".join(out)
+
+
 def pointwise(name,r):
     if r["eligible_for_release"] or r["eligible_for_dispatch"] or not r["synthetic"]:
         raise ValueError("pointwise scope")
@@ -1595,6 +1626,8 @@ def fresh(bank):
             out.append(mixed_operands(name,r))
         if kind=="matrix-plan":
             out.append(matrix_plan(name,r))
+        if kind=="matrix-parity":
+            out.append(matrix_parity(name,r))
         if kind=="pointwise":
             out.append(pointwise(name,r))
         if kind=="turn-window":
