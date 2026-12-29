@@ -48,6 +48,8 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Dispatch remains in research mode.** The [native replay](../../../Research/ProjectAdaptiveDispatch/README.md) matched all 16 recorded routes and first-token deltas using synthetic grants and memory bounds. It rejected changed prompts, stale grants and an over-budget pair when either allowance was just one byte too small. Require live memory bounds, full quality checks and verified package identity before routing a real request.
+
 **Check the route before reusing a timing.** The [compiled profile data](../../../Research/ProjectRouteEvidence/README.md) bind the two AC comparisons to their exact prompt digests, expected predictions, observed dispatch markers, binaries, checkpoint and power state. At both lengths the timed reader allocated 1,024 more cache rows (45 MiB) than the project planner would request. Check that difference against both ceilings. Host identity is declared, measurements are from seen inputs and software versions need independent validation. Keep both rows limited to research.
 
 **Test the weight layout in isolation first.** [Moving each 64×64 tile’s codes next to its scale and bias](../../../Research/ProjectFreshArchitecture/README.md) reduces the number of address regions touched in one group. Every byte still participates in the full reduction. Keeping a second copy of all seven projections for 39 layers would cost 6.75 GiB. With packing assumed free, existing arithmetic rates suggest 1.51–2.67% lower whole-request time at 8K and 2.02–3.31% at 32K. These are modelled scenarios. Measure packing, fallback, device time and exact output before integrating any change.
@@ -103,6 +105,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 ## Memory and cancellation
 
 **How much correct work finished?** The [queue replay](../../../Research/ProjectCorrectThroughput/README.md) counts exact replies with an observed stop and charges the full duration of failed calls. Under the same 2,560 MiB KV ceiling, sharing plus chat priority raised correct jobs per service minute from 8.63 to 12.19 at 8K and from 1.06 to 2.10 at 32K. Including process setup and exit, the rates were 7.45 to 10.06 and 1.03 to 1.96 respectively. These are ratios from one queue per setting. At 32K every setting still had an incorrect A answer, so zero full queues succeeded. Keep the independent foreground latency and sustained-load checks open.
+
+**A sampled peak cannot establish available scratch space.** The [host accounting audit](../../../Research/ProjectAdmissionMetrics/README.md) found no process sample at all during 1/12 short chats and 6/12 long-context chats in the two warm screens. Active MLX grew by 247.5 MiB at each length. The retained caches occupied 517.5 and 1,597.5 MiB respectively because a separate mapped prefix was also present. The new C interface requires a current lease and a disjoint charge for every live resource. Neither archived screen supplies those inputs. Keep admission in observation mode.
 
 The [C++ admission check](../../../Research/ProjectMemoryEnvelope/README.md) reproduced eight archived queues and compares each proposed reservation against both a KV quota and a total working memory allowance. Even when a hypothetical total would fit, two unshared 32K requests still exceed the real KV quota with A retained. Both correctly defer. The device calculation needs independent model, live allocation and workspace bounds before it can control dispatch.
 
