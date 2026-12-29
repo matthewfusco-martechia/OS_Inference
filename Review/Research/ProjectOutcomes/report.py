@@ -3147,14 +3147,16 @@ def native_widths(name,r):
         def gib(key):
             return f'{profile[key]/(1<<30):.3f} GiB' if profile[key] is not None else "—"
         rows.append([escape(k.upper()),str(profile["processes"]),f'{profile["correct"]} / {profile["fields"]}',
-                     str(profile["strict"]),gib("allocation_bytes"),gib("sampled_peak_bytes")])
+                     str(profile["strict"]),str(profile["stops"]),gib("allocation_bytes"),
+                     gib("sampled_peak_bytes"),str(profile["exit_misses"])])
     result=('<h3>32K · cache precision on the same Metal schedule</h3>'+
             f'<p><strong>{release}</strong> {r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched '
             'the earlier outputs for the corresponding precision. The two profiles can give different answers. '
             'Timing runs omit physical cache audits. '+link(name)+'</p>'+
-            table(["Profile","Runs","Correct fields","Exact replies","Allocated KV","Peak sample"],rows,
-                  "The same eight seen requests were scheduled once per profile on the native path. "
-                  "The last unpaired measurement is excluded from timing."))
+            table(["Profile","Runs","Correct fields","Exact replies","Stops","Allocated KV","Peak sample",
+                   "Polls missed at exit"],rows,
+                  "Eight seen requests were scheduled once per profile. Only complete pairs enter timing. "
+                  "Peaks are samples. An exit poll can miss a process that has already finished."))
     clocks=[]
     for k,label in (("ttft_s","First ID"),("forced_completion_s","Through ID 64")):
         if k not in r["clocks"]:
@@ -3167,6 +3169,18 @@ def native_widths(name,r):
     if clocks:
         result+=table(["Clock","G64","K32","Median change","Mean change","Omit one"],clocks,
                       "Both means must hold overall, within each order and after dropping any one prompt.")
+    if r["complete"]:
+        orders=[]
+        for key,label in (("ttft_s","First ID"),("forced_completion_s","Through ID 64")):
+            m=r["clocks"][key]
+            for p in ("g64","k32"):
+                row=m["by_first"][p]
+                orders.append([label,p.upper(),f'{row["wins"]} / {row["pairs"]}',
+                               f'{row["g64_mean"]:.3f} s',f'{row["k32_mean"]:.3f} s',
+                               delta(-row["delta_pct"])])
+        result+=table(["Clock","First build","Faster with K32","G64 mean","K32 mean","Change"],orders,
+                      "Different requests ran in each order. These groups cannot isolate an order effect. "
+                      "Timing through 64 predictions includes work after a stop.")
     return result
 
 
@@ -3473,6 +3487,8 @@ def timed_state(name,r):
 
 def history_precision(name,r):
     B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    if reference_load_stop(r):
+        return reference_stop(name, "Precision on the model’s own reply", r)
     rows=[]
     for t in r["triplets"]:
         a,_,c=[r["cases"][i] for i in t["indices"]]
@@ -3523,9 +3539,11 @@ def key_regions(name,r):
                      *(str(q["counts"][k]) for k in ("correct","shifted","missing")),
                      str(q["stop_index"]) if q["stop_index"] is not None else "Absent",
                      *("Match" if x["first_through_stop"] is None else str(x["first_through_stop"]) for x in pairs),
+                     "Match" if pairs[1]["first_id"] is None else str(pairs[1]["first_id"]),
                      "Hold" if row["failures"] else "Exact" if q["exact_and_stopped"] else "Miss"])
-    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Answer"],rows,
-               "Four fields per answer. Stop and first differences through stop are zero-based indices.") if rows else ""
+    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Δ KK all 64","Answer"],rows,
+               "Four fields per answer. The first two differences count through the stop. "
+               "The last includes forced predictions after the stop. Indices start at zero.") if rows else ""
     if r["complete"]:
         wins=[m for m,v in r["mixed"].items() if v["recovered_without_loss"]]
         result=("Both mixed settings reproduced both KK answers." if len(wins)==2 else
@@ -3533,6 +3551,13 @@ def key_regions(name,r):
                 "Neither mixed setting reproduced both KK answers without a loss.")
     else:
         result="Stopped at request "+str(1+r["failures"][0]["index"])+". No recovery decision."
+        left=len(r["pending"])
+        if left:
+            result+=(" One request remained unrun." if left==1 else f" {left} requests remained unrun.")
+        if r["runs"] and r["runs"][-1]["failures"]:
+            q=r["runs"][-1]["quality"]
+            if q["counts"]["correct"]==4 and q["stop_id"] is None:
+                result+=" All four fields matched on that request, but the model never stopped. The answer failed."
     return ('<h3>Which part of the 32K project needs finer keys?</h3><p>'+result+
             ' The first letter covers 30,660 public tokens. The second covers the private prompt and '
             'generated history. G uses groups of 64 and K uses groups of 32. Values always use groups of 64. '
@@ -3911,9 +3936,25 @@ def recall_view(name,r):
     return runpy.run_path(str(B["SRC"]/"ProjectRecallReadback/check.py"))["view"](name,r,link,table)
 
 
+def reference_load_stop(r):
+    return (not r["complete"] and not r["triplets"] and len(r["cases"])==1 and
+            r["cases"][0].get("mode")=="reference" and
+            r["cases"][0].get("phase")=="collect" and "token_ids" not in r["cases"][0] and
+            r["failures"]==[dict(index=0,codes=["load"])])
+
+
+def reference_stop(name,subject,r):
+    return ("<h3>32K · "+escape(subject)+"</h3>"
+            "<p>The prelaunch load check stopped the first control. "
+            "No prediction, accuracy score or timing was recorded. "
+            f'{len(r["pending"])} later requests stayed unrun. '+link(name)+"</p>")
+
+
 def older_keys(name,r,values=False):
     subject="values" if values else "keys"
     B["older_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    if values and reference_load_stop(r):
+        return reference_stop(name,"Older prompt values",r)
     rows=[]
     for a in r["cases"]:
         mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 "+subject}[a["mode"]]

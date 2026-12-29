@@ -6,6 +6,20 @@
 
 ## User-visible results
 
+**Smaller key groups recovered three exact replies on eight known 32K requests.** [Same native schedule](evidence/widths-01/verified.json) with 4-bit keys and values. Moving from 64 to 32 key channels per group raised the field score from 28 to 47 out of 48. The first-token mean fell 0.47 s overall but rose 0.59 s in the four pairs that ran G64 first. Retain the standard setting.
+
+**The 16K follow-up remains unverified.** The [new run](evidence/turn-window-02/verified.json) stopped during the second process while collecting memory samples. One of 15 processes passed. No timing result.
+
+**Fewer output rows saved memory in a restored project chat.** [Computing the final 64 of 2,048 rows](evidence/rti-32704-01/verified.json) preserved every word of the final vocabulary scores. The MLX peak fell 143.87 MiB in both orders. The first chat token arrived 94–110 ms sooner, but the whole processes took 19–526 ms longer. Hold the change pending repeated full-service tests.
+
+**Four correct fields can still make a failed answer.** In the [32K key comparison](evidence/regions-32704-01/verified.json), finer keys on the public project alone matched both K32 answers through the stop token. With finer keys only on the private prompt and generated history, the first answer included all four expected fields but repeated material and never stopped within 64 predictions. The run ended there. Keep both controls and the fallback.
+
+**Two 32K precision tests stopped before the first answer.** The [older prompt values](evidence/oldv-01/verified.json) and [generated reply history](evidence/g-history-01/verified.json) tests both stopped at the first control’s prelaunch check. We recorded no predictions or timings. The retrieval question remains open.
+
+**The edited 32K project peaked before the last chunk.** [All five processes](evidence/rch-32704-03/verified.json) completed with 1,600 matching predictions. MLX first reached its peak in chunk 6 of 8 twice. The process samples peaked in chunks 7 and 8. The highest sample was 11.1631 GiB. Keep the original reader. Three of the four original agent answers were incorrect. This test measured restored sessions and provides no fresh-read speed claim.
+
+The [8K private chat experiment](evidence/priv-head-8192-01/verified.json) reduced the vocabulary projection from 128 rows to the last 32. Both paths produced the same 560 IDs, 32 active states and 32 correct answers. Under load the time from pickup to first visible text increased from 196.30 to 200.59 ms. Keep the current projection.
+
 The [next 32K memory run](evidence/chunk-02/verified.json) stopped on its first control after the system swap counter changed. It produced no comparison. We kept the earlier partial pairs separate and left the reader unchanged.
 
 **Extra checks helped the chat but slowed the whole workload.** In [eight matched 8K comparisons](evidence/p-poll-8192-01/verified.json), mean scheduled chat wait fell from 201.47 to 190.49 ms. Six pairs improved. Background completion grew from 14.535 to 15.234 s and the largest lifetime footprint rose 93.52 MiB. Keep the existing schedule.

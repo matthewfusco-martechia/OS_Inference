@@ -628,6 +628,49 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_two_unlaunched_precision_controls_stay_unscored(self):
+        for name,kind,count in [("oldv-01","older-values",2),("g-history-01","generated-history",8)]:
+            found,_,doc=self.bank[name]
+            self.assertEqual(found,kind)
+            self.assertEqual(doc["pending"],list(range(1,count+1)))
+            self.assertFalse(any(doc[k] for k in ("complete","triplets","timing_eligible","release_qualified",
+                                                   "assisted","supplied_history","eligible_for_unseen")))
+            self.assertTrue(doc["original_gate_unchanged"])
+            self.assertTrue(R["reference_load_stop"](doc))
+            self.assertFalse(R["reference_load_stop"](dict(doc,cases=[dict(doc["cases"][0],token_ids=[42])])))
+            view=R["older_keys"](name,doc,True) if count==2 else R["history_precision"](name,doc)
+            Parse().feed(view)
+            self.assertIn("No prediction, accuracy score or timing",view)
+            self.assertIn(f"{count} later requests stayed unrun",view)
+            self.assertNotIn("<table",view)
+            self.assertIn(view,self.output)
+
+    def test_unchanged_chat_projection_retains_slower_completions(self):
+        name="rti-32704-01"
+        kind,summary,doc=self.bank[name]
+        self.assertEqual(kind,"restore-probe")
+        self.assertTrue(doc["complete"] and doc["final_row_confirmed"])
+        self.assertEqual((doc["forced_ids"],len(doc["agent_quality_failures"])),(1984,3))
+        self.assertFalse(any(doc[k] for k in ("timing_eligible","eligible_for_release","quality_gain",
+                                               "chat_quality_assessed","live_admission")))
+        self.assertEqual([j["arm"] for j in doc["jobs"]],["off","stock","full","tail64","tail64","full"])
+        self.assertTrue(all(j["capped_parent_match"] for j in doc["jobs"]))
+        probes=[j["probe"] for j in doc["jobs"][2:]]
+        self.assertEqual(len(set(x["sha256"] for x in probes)),1)
+        self.assertEqual([x["head_rows"] for x in probes],[2048,64,64,2048])
+        self.assertTrue(all(x["bf16_words"]==151936 for x in probes))
+        for k,(a,b) in enumerate(((0,1),(3,2))):
+            full,tail=probes[a],probes[b]
+            self.assertEqual(full["peak_mlx_bytes"]-tail["peak_mlx_bytes"],150855652)
+            self.assertLess(tail["chat_first_ns"],full["chat_first_ns"])
+            self.assertGreater(tail["elapsed_ns"],full["elapsed_ns"])
+            self.assertEqual(full["sampled_peak_bytes"]-tail["sampled_peak_bytes"],[219561840,27279072][k])
+        page=R["warmed"]({name:(kind,summary,doc)})
+        Parse().feed(page)
+        for term in ("+94.427","+109.608","-83.000","+22.413","-526.100","-19.157",
+                     "Whole process ms saved","Each order ran once","No first-read"):
+            self.assertIn(term,page)
+
     def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
         for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
             name="rch-32704-"+number
@@ -735,6 +778,59 @@ class Report(unittest.TestCase):
         for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
+
+    def test_native_width_gains_do_not_hide_a_slower_subset(self):
+        name="widths-01"
+        kind,_,doc=self.bank[name]
+        self.assertEqual(kind,"native-width")
+        self.assertTrue(doc["complete"])
+        self.assertFalse(doc["no_mean_loss"] or doc["release_qualified"])
+        self.assertEqual((doc["matched_ids"],doc["compared_ids"],doc["matched_through_stop"]),(1024,1024,16))
+        for p,expected in (("g64",(28,48,4,7,2)),("k32",(47,48,7,8,0))):
+            self.assertEqual(tuple(doc["profiles"][p][k] for k in
+                             ("correct","fields","strict","stops","exit_misses")),expected)
+        for clock in doc["clocks"].values():
+            self.assertLess(clock["delta_pct"],0)
+            self.assertFalse(clock["by_first"]["g64"]["no_mean_loss"])
+            self.assertTrue(clock["by_first"]["k32"]["no_mean_loss"])
+        self.assertEqual([k for k,v in doc["clocks"]["ttft_s"]["omit"].items() if not v["no_mean_loss"]],["chat"])
+        page=R["native_widths"](name,doc)
+        self.assertIn(page,self.output)
+        Parse().feed(page)
+        for term in ("A timing check did not hold","47 / 48","28 / 48","10.948","11.064","0 / 4",
+                     "+1.23%","−3.06%","Polls missed at exit","cannot isolate an order effect"):
+            self.assertIn(term,page)
+
+    def test_public_key_matches_stop_but_private_key_only_does_not_stop(self):
+        name="regions-32704-01"
+        kind,_,doc=self.bank[name]
+        self.assertEqual(kind,"key-regions")
+        self.assertEqual((doc["verified"],doc["pending"],doc["complete"]),(7,[7],False))
+        self.assertTrue(doc["controls_verified"])
+        self.assertEqual([doc["totals"][k]["stopped_exact"] for k in ("GG","KK","KG","GK")],[1,2,2,0])
+        self.assertTrue(all(v["recovered_without_loss"] is None for v in doc["mixed"].values()))
+        for a,b in zip(doc["runs"][2:4],doc["runs"][4:6]):
+            d=b["versus"]["KK"]
+            self.assertEqual((b["quality"]["stop_index"],d["first_through_stop"],d["first_id"]),(27,None,32))
+            self.assertEqual(a["evidence"]["public"]["canonical"],b["evidence"]["public"]["canonical"])
+            self.assertNotEqual(a["evidence"]["stop"]["canonical"],b["evidence"]["stop"]["canonical"])
+        last=doc["runs"][-1]
+        self.assertEqual(last["versus"]["GG"]["losses"],["malformed","stop"])
+        self.assertEqual((last["quality"]["malformed_runs"],last["quality"]["counts"]["correct"]),(1,4))
+        panel=R["key_regions"](name,doc)
+        self.assertIn(panel,self.output)
+        self.assertIn("No recovery decision",panel)
+        self.assertIn("the model never stopped",panel)
+        self.assertIn("Δ KK all 64",panel)
+        self.assertEqual(panel.count("<tr>"),8)
+        for fields in [dict(pending=[]),dict(failures=doc["failures"][:1])]:
+            with self.assertRaises(ValueError):
+                R["key_regions"](name,dict(doc,**fields))
+        rows=list(doc["runs"])
+        row=rows[4]
+        rows[4]=dict(row,versus=dict(row["versus"],KK=dict(row["versus"]["KK"],first_id=27)))
+        with self.assertRaises(ValueError):
+            R["key_regions"](name,dict(doc,runs=rows))
 
     def test_key_region_claim_requires_all_controls_and_no_new_losses(self):
         suite=runpy.run_path(str(R["HERE"].parent/"ProjectKeyRegions/test_regions.py"))["Replays"]
@@ -929,6 +1025,27 @@ class Report(unittest.TestCase):
         for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
                       "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
             self.assertIn(value,html)
+
+    def test_second_window_does_not_fill_the_first_attempt(self):
+        name="turn-window-02"
+        _,_,row=self.bank[name]
+        first=self.bank["turn-window-01"][2]
+        self.assertEqual(first["pin"],row["pin"])
+        self.assertNotEqual(first["evidence_sha256"],row["evidence_sha256"])
+        self.assertNotEqual(first["failure"]["previous"],row["failure"]["previous"])
+        self.assertEqual((first["verified"],row["verified"],row["expected"]),(12,1,15))
+        self.assertEqual(row["failure"]["index"],1)
+        self.assertEqual(row["failure"]["sample_count"],29)
+        self.assertEqual(row["failure"]["peak"],12590662592)
+        self.assertIsNone(row["failure"]["exit"])
+        self.assertFalse(row["release_eligible"] or row["complete"] or row["original_gate_pass"])
+        page=R["turn_window"](name,row)
+        self.assertIn(page,self.output)
+        for term in ("1 of 15","Process 2","29 samples","sampling","exit status unavailable","No timing credit"):
+            self.assertIn(term,page)
+        for key in ("timed_mean_ms","pairs","api_wins","service_signal"):
+            with self.assertRaises(ValueError):
+                R["turn_window"]("bad",dict(row,**{key:None}))
 
     def test_panel_cost_and_stopped_turn_are_separate(self):
         _,_,panel=self.bank["matrix-plan-01"]
