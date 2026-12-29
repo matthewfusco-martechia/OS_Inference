@@ -311,6 +311,9 @@ def replay(folder,meta,tokenizer):
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
     check(proc.returncode==0 or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
+    if k in ("background","retained"):
+        # Check the full receipt before the reader-facing summary omits its payload hashes.
+        runpy.run_path(str(SRC/"ProjectReleaseReview/review.py"))["review"](folder,meta,doc)
     return doc
 
 
