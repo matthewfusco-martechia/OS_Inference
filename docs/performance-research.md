@@ -95,3 +95,9 @@ Independent review found a counterexample where the total held enough room only 
 The [device protocol](../Review/Research/ProjectPanelLocality/README.md) tests seven projections on layers 0, 19 and 38, one layer at a time. It includes the input and output reorders in the comparison, alternates timing order and requires exact FP32 and BF16 checks. A second check flags growth samples smaller than the live outputs. A flagged sample holds the candidate for accounting review.
 
 The test harness passed its CPU checks. Device measurements remain pending. Even a successful kernel result needs separate fresh 8K and 32K whole requests and the original quality checks before promotion. The engine and fallback remain unchanged.
+
+## Compressed weight tiles missed both speed gates
+
+The M5 Pro [registered operator comparison](../Review/docs/prefill/project-cycle2/evidence/locality-01/verified.json) used real weights from three layers and synthetic activations. All 84 checked FP32 products and 1,200 BF16 outputs matched. Across the seven operations, resident time fell by 0.75% at 8K and 1.23% at 32K, below the respective 3.72% and 4.99% requirements. Both differences reversed when the experimental layout ran first. Conversion would add more work.
+
+Retire the layout. No fresh-document timing qualifies from this test. Keep the reader and verified fallback unchanged.

@@ -1056,9 +1056,46 @@ def peak_table(s):
             '</details>')
 
 
+def admission_table(name,doc):
+    B["admission_check"](doc)
+    s=doc["summary"]
+    floor=doc.get("observed_charges")
+    extra=""
+    if floor is not None:
+        if (not s["clean_observation"] or floor["pin"]!=doc["pin"] or floor["n"]!=s["n"] or
+            floor["tightest_job"]!="agent_b" or floor["eligible"] is not False or
+            floor["authorized"] is not False or floor["route_scratch_bound_bytes"] is not None or
+            floor["charge_floor_bytes"]!=floor["mapped_model_charge_bytes"]+s["kv_required_max_bytes"]):
+            raise ValueError("invalid accounting claim")
+        extra=(f'Agent B needs the largest reservation. The full-mapping policy charges at least '
+               f'{floor["charge_floor_bytes"]/2**30:.3f} GiB including '
+               f'{s["kv_required_max_bytes"]/2**20:.1f} MiB of KV. This is an accounting minimum. '
+               'The mapped weight files can be only partly resident. ')
+    rows=[]
+    for label,item in zip(("Idle","Prompt","Generation"),doc["runs"],strict=True):
+        obs=item["observation"]
+        rows.append([label,"Yes" if obs["route_observed"] else "Miss",
+                     *(f'{obs[key+"_bytes"]/(1<<20):,.2f}' for key in
+                       ("flight_at_chat","active_at_chat_minus_baseline","cache_at_chat",
+                        "peak_rise_across_chat","final_active_delta","kv_private_final"))])
+    decision="Observed" if s["clean_observation"] else "Hold"
+    return ('<details><summary>'+LENGTH[s["n"]]+' · memory at chat admission · '+decision+'</summary>'+
+            table(["Arrival","On route","Paused","Active change","Cached","Peak rise","Final change","Private KV"],
+                  rows,"MiB. Active changes use the warm baseline. Peak rise is the increase in the MLX high-water "
+                       "mark during chat. Overlapping counters cannot be added.")+
+            f'<p>{s["samples"]} boundary samples. Process peak {s["peak_gib"]:.3f} GiB sampled, '
+            f'lifetime RSS {s["lifetime_rss_max_bytes"]/2**30:.3f} GiB, '
+            f'lifetime physical footprint {s["lifetime_footprint_max_bytes"]/2**30:.3f} GiB. '
+            f'{s["all_correct"]} of seven answers were correct. A flat peak can hide transient allocations. '
+            +extra+'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="admission":
+            out.append(admission_table(name,r))
+            continue
         if kind=="yield":
             rows=[]
             for key,label in (("full","Whole prediction"),("quarters","Ten layers")):
@@ -1639,6 +1676,35 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def early_keys(name,r,values=False):
+    B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    cases={"sham":"Oak second","original":"Original","exchange":"Elm second"}
+    for t in r["triplets"]:
+        a,_,b=[r["cases"][i] for i in t["indices"]]
+        v=t["comparison"]
+        diff="Unchecked" if not v else ("None" if v["first_difference"] is None else str(v["first_difference"]))
+        rows.append([cases[t["name"]],f'{a["correct_positions"]} / 8',f'{b["correct_positions"]} / 8',
+                     diff,"Unchecked" if not v else ("Yes" if v["same_prefix_to_42"] else "No"),
+                     "Yes" if b["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders cleared this diagnostic." if r["complete"] else
+              "Stopped at launch "+str(r["failures"][0]["index"]+1)+" of nine. "+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    intro='<h3>Does preserving the last 64 prompt keys help?</h3>'
+    if values:
+        status=("The first value comparison passed its control checks." if r["sham_comparable"] else
+                "No comparable value result was obtained.")
+        intro=('<h3>Does preserving the last 64 prompt values help?</h3>'+
+               '<p>The preceding key-only trial did not recover Birch. '+status+
+               ' The window, grouped keys and prompt attention remain fixed.</p>')
+    return (intro+
+            (table(["Order","K32","BF16 tail","First change","Same before 42","Strict","Decision"],rows,
+                   "The question and decoder limits stay fixed. A different history before index 42 prevents "
+                   "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
+            '<p>'+decision+' One previously seen document. No timing or deployment credit. '+
+            link(name,"Inspect all attempts and pending work")+'</p>')
+
+
 def order_attribution(detail):
     rows=[]
     for key in ("g64","k32"):
@@ -1710,6 +1776,10 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+        if kind=="early-keys":
+            out.append(early_keys(name,r))
+        if kind=="tail-values":
+            out.append(early_keys(name,r,values=True))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
