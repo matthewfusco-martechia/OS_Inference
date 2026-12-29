@@ -435,6 +435,41 @@ class Report(unittest.TestCase):
         self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
         self.assertIn("672 IDs and 36 active states",long)
 
+    def test_correct_work_preserves_denominators_and_failed_calls(self):
+        import copy
+        a=self.bank["c-smoke-8192-01"][1]["correct_work"]
+        b=self.bank["c-smoke-32704-01"][1]["correct_work"]
+        for data,expected in ((a,("8.63","12.19","10.06","7.45","1 / 1")),
+                              (b,("1.06","1.03","2.10","1.96","0 / 1","50.52 s"))):
+            html=R["correct_work"](data)
+            for text in expected:
+                self.assertIn(text,html)
+            self.assertIn(html,self.output)
+            self.assertIn("cannot establish p95",html)
+        altered=copy.deepcopy(b)
+        altered["arms"]["11"]["jobs"]["correct"]=3
+        with self.assertRaisesRegex(ValueError,"incomplete queue"):
+            R["correct_work"](altered)
+        with self.assertRaisesRegex(ValueError,"evidence scope"):
+            R["correct_work"](dict(a,p95_established=True))
+
+    def test_order_totals_never_include_assisted_success(self):
+        import copy
+        data=self.bank["order-01"][1]["order_attribution"]
+        html=R["order_attribution"](data)
+        for text in ("12 / 24","14 / 24","21 / 24","22 / 24","1 / 3","index 42","index 48",
+                     "No assisted run was made for that order"):
+            self.assertIn(text,html)
+        self.assertIn(html,self.output)
+        altered=copy.deepcopy(data)
+        altered["by_arm"]["k32"]["strict"]=2
+        with self.assertRaisesRegex(ValueError,"unassisted"):
+            R["order_attribution"](altered)
+        altered=copy.deepcopy(data)
+        altered["by_arm"]["k32"]["cases"]["sham"]["first_wrong_prefix_id_index"]=48
+        with self.assertRaisesRegex(ValueError,"one-space bound"):
+            R["order_attribution"](altered)
+
     def test_fresh_correctness_keeps_failed_turns_and_missing_stop_clocks(self):
         base=self.bank["ac-02"][1]["correct_latency"]
         html=R["correct_latency"](base)

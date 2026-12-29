@@ -64,6 +64,13 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if (kind=="combined" and full["profile"] in ("smoke","screen") and
+                full["complete"] and not registration["stopped"]):
+            throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
+            work=throughput(path/"data",meta["study"]["pin"],meta["study"]["evidence"])
+            if work["n"]!=full["n"] or work["profile"]!=full["profile"] or work["pin"]!=full["pin"]:
+                raise ValueError("wrong queue completion evidence")
+            summary=dict(summary,correct_work=work)
         if kind=="ac" and name=="ac-02":
             latency=runpy.run_path(str(HERE.parent/"ProjectCorrectLatency/latency.py"))["review"]()
             if latency["index_sha256"]!=registration["stamp"] or latency["plan"]!=full["plan"]:
@@ -170,6 +177,11 @@ def load(pin,base=ROOT):
             inputs[label]=(base/"evidence"/key,catalog[key]["stamp"])
         verifier=runpy.run_path(str(HERE.parent/"ProjectWidthReview/review.py"))["review"]
         bank["k32-02"][1]["width_check"]=verifier(base/"evidence/k32-02",**inputs)
+    if {"order-01","k32-02","schema-01"} <= bank.keys():
+        order_review=runpy.run_path(str(HERE.parent/"ProjectOrderAttribution/review.py"))
+        if any(catalog[key]["stamp"]!=pin for key,(pin,_,_) in order_review["PINS"].items()):
+            raise ValueError("order attribution needs all three registered packages")
+        bank["order-01"][1]["order_attribution"]=order_review["review"](base/"evidence")
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -247,6 +259,49 @@ def explain_mode(cell,details=False):
     return "".join(out)
 
 
+def correct_work(work):
+    rows=[]
+    if (work["p95_established"] or work["limit_bytes"]!=2560<<20 or
+            work["reserve_bytes"]!=2560*46080 or
+            work["phase_order_confounded"]!=(work["profile"]=="screen") or
+            len(work["panels"])!={"smoke":1,"screen":8}[work["profile"]]):
+        raise ValueError("queue evidence scope")
+    settings={"00":"Serial","10":"Share","01":"Priority","11":"Both"}
+    for arm,label in settings.items():
+        a=work["arms"][arm]
+        j,t=a["jobs"],a["all_three"]
+        queues=len(work["panels"])
+        if (a["indices"]!=[panel[arm] for panel in work["panels"].values()] or
+                j["attempted"]!=3*queues or t["attempted"]!=queues or
+                not 0<a["last_callback_ns"]<=a["service_ns"]<=a["process_ns"] or
+                any(v["correct"]+v["wrong"]+v["truncated"]!=v["attempted"] or
+                    v["primary_exact"]!=v["correct"]+v["capped_exact"] or
+                    v["correct_per_service_min"]!=60_000_000_000*v["correct"]/a["service_ns"] or
+                    v["correct_per_process_min"]!=60_000_000_000*v["correct"]/a["process_ns"]
+                    for v in (j,t))):
+            raise ValueError("incomplete queue outcomes or clock mismatch")
+        rows.append([label,f'{j["correct"]} / {j["attempted"]}',str(j["wrong"]),str(j["truncated"]),
+                     f'{t["correct"]} / {queues}',f'{j["correct_per_service_min"]:.2f}',
+                     f'{j["correct_per_process_min"]:.2f}',f'{j["failed_service_ns"]/1e9:.2f} s',
+                     str(a["deferrals"]),f'{a["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    note=('The screen reverses execution order between reading and generation. '
+          'That prevents us from isolating the effect of the arrival phase. '
+          if work["phase_order_confounded"] else
+          'One queue per setting. The rates describe these trials only. ')
+    if any(d["arrival_boundary"]=="terminal_boundary" for d in work["workload_design"].values()):
+        note+='After ID 20 at 32K, only the first agent’s stop remained. '
+    if work["n"]==32704:
+        note+='For deferred second agents, the first history was released before retry. '
+    return ('<h3>'+LENGTH[work["n"]]+' · Correct answers per minute</h3>'+
+            table(["Mode","Correct","Wrong","Capped","All three","Service / min","Process / min",
+                   "Failed calls","Deferrals","Sampled peak"],rows,
+                  "Same 2,560 MiB KV cap and 112.5 MiB chat reserve. A success requires an exact reply "
+                  "and an observed stop. All three means that every job in a queue succeeded.")+
+            '<p>Service runs through the last return. Process time also includes setup and exit. '
+            'Both rates charge time spent on misses. Failed call times exclude nested chat. '
+            'A deferred call counts once when delivered. '+note+'These trials cannot establish p95.</p>')
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
@@ -272,6 +327,9 @@ def queues(bank):
             rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
             title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
             out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and "correct_work" in s:
+            out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 
@@ -1550,6 +1608,39 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def order_attribution(detail):
+    rows=[]
+    for key in ("g64","k32"):
+        p=detail["by_arm"][key]
+        cases=p["cases"]
+        if (detail["ordered_documents"]!=1 or set(cases)!={"original","exchange","sham"} or
+                p["orders"]!=3 or p["fields"]!=24 or p["order_pattern"]!="inconclusive" or
+                any(p[k]!=sum(v[k] for v in cases.values()) for k in
+                    ("correct_slots","present_anywhere","strict","eligible")) or
+                any((v["schema"] is not None)!=(name=="original") for name,v in cases.items())):
+            raise ValueError("unassisted order totals or controls changed")
+        rows.append([key.upper(),f'{p["correct_slots"]} / 24',f'{p["present_anywhere"]} / 24',
+                     f'{p["strict"]} / 3',f'{p["eligible"]} / 3'])
+    cases=detail["by_arm"]["k32"]["cases"]
+    original,sham=cases["original"],cases["sham"]
+    if (original["stop_index"]!=48 or sham["stop_index"]!=48 or
+            not original["schema"]["recovered"] or not original["schema"]["strict"] or
+            original["schema"]["first_change"]!=48 or sham["first_wrong_prefix_id_index"]!=42 or
+            sham["slots"][6]["requested"]!="Birch" or sham["slots"][6]["emitted_source"]!="Elm" or
+            any(p["remaining_strict_opportunities"] for p in detail["by_arm"].values())):
+        raise ValueError("one-space bound changed")
+    return ('<h3>Which omissions could a space repair?</h3>'+
+            table(["Profile","Correct slot","Present anywhere","Strict lists","Eligible stops"],rows,
+                  "One seen document, three question orders. All scores here are unassisted. "
+                  "A complete code counts once per question even if repeated.")+
+            '<p>Both short K32 lists stopped at index 48. The original seven fields were correct. '
+            'In a separate assisted run one space let the model finish the list. With Oak second, '
+            'the first wrong digit was already at index 42. Elm took Birch’s place. '
+            'Any continuation that keeps those seven fields must fail the strict list. '
+            'No assisted run was made for that order. Indices start at zero. '+
+            link("schema-01","Inspect the separate assisted result")+'</p>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append('<details><summary>Question-only intervention · retired</summary>'
@@ -1586,6 +1677,8 @@ def quality(bank):
             out.append(control8k(name,r))
         if kind=="list-order":
             out.append(list_order(name,r))
+            if "order_attribution" in s:
+                out.append(order_attribution(s["order_attribution"]))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

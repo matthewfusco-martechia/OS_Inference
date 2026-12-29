@@ -77,3 +77,9 @@ A separate packed-reader comparison stopped at process 11 after a clock gap. The
 ## Fresh reads and completed answers
 
 The [approved roadmap](../Review/docs/prefill/project-cycle2/ROADMAP.md) pairs hardware selection with memory admission. Measured reductions remain 20.02% at 8K and 16.89% at 32K against the original M5 Pro AC control. The [completion review](../Review/Research/ProjectCorrectLatency/README.md) independently scores both paths. Two of four timed requests at 8K and zero of four at 32K ended with correct answers on each path. Completion intervals overlap at 8K. Forced 64-ID timings cannot establish a win on correct replies. Keep the standard path, the MLX fallback and the reserved inputs intact.
+
+## Route identity and compressed tile cost
+
+The [AC route fixture](../Review/Research/ProjectRouteEvidence/README.md) reproduces 16 timed requests and four separate diagnostics. Each reader reserved 45 MiB more KV than a project reader with the same prompt and output length. Preserve the distinction in any memory decision.
+
+A [static layout analysis](../Review/Research/ProjectFreshArchitecture/README.md) shows that a second resident copy would use 6.75 GiB. A projected 3% whole-request change would require at least a 3.72% cut in projection time at 8K and 4.99% at 32K before charging any conversion. No actual layout speedup has been measured. Keep integrated readers unchanged.
