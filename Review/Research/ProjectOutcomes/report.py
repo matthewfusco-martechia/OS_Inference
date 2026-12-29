@@ -2966,6 +2966,85 @@ def senders(bank):
     return ""
 
 
+def fresh_summary(bank):
+    """Show speed and strict outcomes on the very same eight pairs, without averaging away failures."""
+    if "ac-02" not in bank:
+        return ""
+    kind,s,doc=bank["ac-02"]
+    latency=s["correct_latency"]
+    if (kind!="ac" or latency["plan"]!=doc["plan"] or B["derived"]("ac",doc)["timings"]!=s["timings"]):
+        raise ValueError("fresh summary registration")
+    blocks=[]
+    shapes={"dictionary":"Dictionary","logbook":"Logbook"}
+    marks={"correct":"Correct","wrong":"Wrong at stop","truncated":"Truncated"}
+    for size in ("8192","32704"):
+        t=s["timings"][size]
+        times=doc["lengths"][size]["per_document_s"]
+        controls=latency["lengths"][size]
+        paired={}
+        for arm in ("original","current"):
+            v=controls[arm]
+            if (len(v["records"])!=v["requests"] or v["requests"]!=4 or v["unique_documents"]!=2 or
+                v["sampled_peak_gib"]!=t["peak_gib"][arm] or v["mean_ttft_s"]!=t["mean_"+arm+"_s"]):
+                raise ValueError("fresh summary coverage")
+            for row in v["records"]:
+                key=row["name"].replace("-"+arm+"-","-")
+                if (key==row["name"] or key not in times[arm] or arm in paired.setdefault(key,{}) or
+                    row["ttft_s"]!=times[arm][key] or row["reused"]!=0 or row["swapout_pages"]!=0 or
+                    row["outcome"] not in marks or not 0<=row["fields_correct"]<=8):
+                    raise ValueError("fresh summary request")
+                paired[key][arm]=row
+            if any(v[k]!=sum(r["outcome"]==k for r in v["records"]) for k in marks):
+                raise ValueError("fresh summary outcome")
+        rows=[]
+        docs={}
+        wins=0
+        for key,group in sorted(paired.items()):
+            a,b=group["original"],group["current"]
+            role,_,repeat=key.split("-")
+            signature=tuple(b[k] for k in ("prompt_sha256","tokens_sha256","stop_ordinal","outcome","fields_correct"))
+            if (signature!=tuple(a[k] for k in ("prompt_sha256","tokens_sha256","stop_ordinal","outcome","fields_correct"))
+                or docs.setdefault(role,signature)!=signature):
+                raise ValueError("fresh summary equivalence")
+            wins+=b["ttft_s"]<a["ttft_s"]
+            first="Original" if (role,repeat) in (("dictionary","1"),("logbook","2")) else "Candidate"
+            rows.append([shapes[role]+" "+repeat,first,f'{a["ttft_s"]:.3f} s',f'{b["ttft_s"]:.3f} s',
+                         f'{b["fields_correct"]}/8',marks[b["outcome"]]])
+        correct=sum(v[3]=="correct" for v in docs.values())
+        fields=sum(v[4] for v in docs.values())
+        if (len({v[0] for v in docs.values()})!=2 or fields!=t["correct_fields"] or
+            t["total_fields_per_panel"]!=16 or wins!=doc["lengths"][size]["paired_wins"]):
+            raise ValueError("fresh summary document counts")
+        original=t["mean_original_s"]
+        current=t["mean_current_s"]
+        goal=t["targets"]["60"]["target_s"]
+        reduction=t["ratio_of_means_saved_pct"]
+        if not 0<=reduction<=60:
+            raise ValueError("unexpected AC baseline")
+        blocks.append(
+            '<div class="readout"><div class="line"><h3>'+LENGTH[int(size)]+' · New document</h3>'
+            f'<span>{wins}/4 faster</span></div>'
+            f'<div class="value">{reduction:.2f}% <span>less wait</span></div>'
+            '<div class="goal-track" aria-hidden="true"><span style="width:'
+            f'{reduction/60*100:.4f}%"></span></div>'
+            '<div class="scale"><span>0%</span><span>30%</span><span>60%</span></div>'
+            f'<p>From <strong>{original:.3f} s</strong> to <strong>{current:.3f} s</strong>. '
+            f'The goal is {goal:.3f} s.</p>'
+            f'<p>Both readers answered <strong>{correct} of 2 documents</strong> correctly '
+            f'and placed {fields} of 16 fields correctly.</p>'
+            '<details><summary>See all four paired reads</summary>'+
+            table(["Request","Ran first","Original","Candidate","Fields","Both answers"],rows,
+                  "Each document ran twice. Each time starts with an empty history.")+
+            f'<p>Peak sample {t["peak_gib"]["original"]:.2f} GiB original, '
+            f'{t["peak_gib"]["current"]:.2f} GiB candidate. No swap-outs. '
+            +link("ac-02","Open the paired evidence")+'</p></details></div>')
+    return ('<div class="tag status-line">Fresh reads · 60% lower first-token latency is the goal</div>'
+            '<div class="readouts">'+"".join(blocks)+'</div>'
+            '<p class="caption">Each bar measures the reduction in first-token wait against the original reader. '
+            'The middle mark is the 30% checkpoint. Correct answers require the exact response and a stop. '
+            'The separate K32 recovery test used a larger set of questions and different cache precision.</p>')
+
+
 def overview(bank):
     rows=[]
     first=[]
@@ -2988,12 +3067,13 @@ def overview(bank):
             title=" · first handoff" if kind=="handoff" else " · revised handoff"
             queued.append([link(name,LENGTH[s["n"]]+title),"Late chat",wait(old),wait(new),
                            delta(100*(1-new/old)),"4 per mode"])
-    return (table(["Comparison","Clock","Original","Candidate","Time change","Runs"],first+rows+queued,
+    return (fresh_summary(bank)+'<details><summary>Compare fresh reads, shared projects and late chat</summary>'+
+            table(["Comparison","Clock","Original","Candidate","Time change","Runs"],first+rows+queued,
                   "A minus sign means a shorter wait. Only the first prediction with no reusable history "
                   "counts toward the 60% target.")+
             '<p class="caption">The first 32K agent reproduces an incorrect reference answer. '
             'The chat and the second agent still answer correctly in the short shared-project pilot. '
-            'The experimental changes remain separate and disabled by default.</p>')
+            'The experimental changes remain separate and disabled by default.</p></details>')
 
 
 def hours(bank):

@@ -432,6 +432,23 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["background_check"]("bad",dict(s,allocation_by_turn=[]))
 
+    def test_first_token_and_correctness_share_exactly_the_same_reads(self):
+        from copy import deepcopy
+        current={"ac-02":self.bank["ac-02"]}
+        view=R["fresh_summary"]
+        markup=view(current)
+        for term in ("20.02%","16.89%","4.128 s","21.702 s","1 of 2 documents",
+                     "0 of 2 documents","4 of 16 fields","30% checkpoint"):
+            self.assertIn(term,markup)
+        self.assertEqual(markup.count("See all four paired reads"),2)
+        self.assertEqual(markup.count("Truncated"),2)
+        for changes in (dict(tokens_sha256="a"*64),dict(reused=1),dict(swapout_pages=1),
+                        dict(outcome="correct"),dict(ttft_s=0.1),dict(fields_correct=8)):
+            c=deepcopy(current)
+            c["ac-02"][1]["correct_latency"]["lengths"]["32704"]["current"]["records"][0].update(changes)
+            with self.assertRaisesRegex(ValueError,"fresh summary"):
+                view(c)
+
     def test_fresh_controls(self):
         html=R["fresh"](self.bank)
         for term in ("2.111–2.140×","6.436–7.283×","4 of 4 pairs","1,024 timed predictions",
