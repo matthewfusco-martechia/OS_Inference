@@ -10,8 +10,9 @@ READER = Path(__file__).resolve().parent.parent/"ProjectHistorySplit/study.py"
 SOURCE = "97314b5d7c1a9eb8561290bb7efae00e9cca9c1f2b6462e98246d28af1cdb7d2"
 SIDES = ("key","value")
 MODES = {"reference":"Original K32","rounded":"Rounded K32","key":"Earlier BF16 keys","value":"Earlier BF16 values"}
-STATUS = {"exact_retention":"Original answer retained","same_first_substitution":"Elm again in the first slot",
-          "different_regression":"A different regression","unverified":"Evidence hold","pending":"Pending"}
+STATUS = {"exact_retention":"Original answer retained","same_first_substitution":"Matched the opening test",
+          "different_regression":"A different regression under the opening test",
+          "unverified":"Evidence hold","pending":"Pending"}
 
 
 def need(ok,why):
@@ -82,6 +83,38 @@ class Digits:
         return "".join(str(x-15) if 15<=x<=24 else " " if x==220 else "#" for x in ids)
 
 
+def resources(s,r):
+    """Necessary bounds implied by the frozen poll, preflight and allocation checks."""
+    s["H"]["idle"](r["before"])
+    st = r["state"]
+    samples,miss,elapsed = r["samples"],r["exit_misses"],r["elapsed_s"]
+    need(type(samples) is int and samples>=2 and type(miss) is int and miss in (0,1)
+         and type(elapsed) in (int,float) and 0<elapsed<=s["g"]["TTL"],"resource counts")
+    polls = samples+miss
+    need(.749*polls<=elapsed+1e-6 and elapsed<=(polls+1)*s["g"]["MAX_GAP"]+1e-6,
+         "impossible poll cadence")
+    ram = s["O"]["lib"]["classic"]["HOST"]["ram"]
+    need(all(type(r[k]) is int and 0<r[k]<=ram for k in ("resident_bytes","phys_footprint_peak_bytes"))
+         and type(r["peak_bytes"]) is int and r["peak_bytes"]>0
+         and type(st["active_after_prepare"]) is type(st["mlx_peak_bytes"]) is int
+         and 0<st["active_after_prepare"]<=st["mlx_peak_bytes"]<=ram,"invalid memory reading")
+
+
+def planes(s,item,equal):
+    count,layers,first = (item[k] for k in ("different_planes","layers","first"))
+    roles = s["R"]["kv"]["ROLES"]
+    need(set(item)=={"different_planes","layers","first"} and type(count) is int and
+         type(layers) is list and all(type(k) is int and 0<=k<40 for k in layers)
+         and layers==sorted(set(layers)),"layer inventory")
+    if equal:
+        need(count==0 and not layers and first is None,"equal roots with different planes")
+        return
+    need(layers and type(first) is list and len(first)==2 and type(first[0]) is int and
+         first[0]==layers[0] and first[1] in roles,"first differing plane")
+    # Each layer has six planes. The planes before the first difference match.
+    need(len(layers)<=count<=len(roles)*len(layers)-roles.index(first[1]),"plane count")
+
+
 def scored(s,r,rows,i,side):
     a,joint = anchors()
     ids,state = r["token_ids"],r["state"]
@@ -96,12 +129,32 @@ def scored(s,r,rows,i,side):
     else:
         # Only the authenticated tokenizer replay can decode other symbols.
         need(r["failures"] and len(r["slots"])==8,"unexplained alphabet")
+        names = s["O"]["prior"]["NAMES"]
+        need(r["shape"] in ("plain","labelled","unresolved"),"answer structure")
         for slot,k in enumerate(order,1):
-            expect(r["slots"][s["O"]["prior"]["NAMES"][k]],slot=slot)
+            x = r["slots"][names[k]]
+            expect(x,slot=slot)
+            need(all(type(x[f]) is bool for f in ("official","raw_slot","anywhere")) and
+                 x["observed"] in ("correct","other_station","unresolved","absent","malformed","other_number")
+                 and (x["source"] is None or x["source"] in names) and
+                 x["raw_slot"] is (x["source"]==names[k]),"field source")
+            if r["shape"]=="unresolved":
+                expect(x,observed="unresolved")
+            elif x["source"] is not None:
+                expect(x,observed="correct" if x["source"]==names[k] else "other_station")
+            else:
+                need(x["observed"] in ("absent","malformed","other_number"),"absent source")
+            if r["shape"]=="plain" and slot==1 and x["source"] is not None:
+                expect(r,first_field_sha256=s["digest"](codes[names.index(x["source"])].encode()))
         expect(r,correct_positions=sum(x["official"] for x in r["slots"].values()))
+    resources(s,r)
     ticks = r["callback_ns"]
-    need(len(ticks)==64 and all(type(x) is int and x>0 for x in ticks)
+    need(type(ticks) is list and len(ticks)==64 and all(type(x) is int and x>0 for x in ticks)
          and all(a<b for a,b in zip(ticks,ticks[1:])) and ticks[-1]<=r["elapsed_s"]*1e9<=360e9,"clock")
+    ttft,visible = r["ttft_s"],r["first_text_s"]
+    need(type(ttft) in (int,float) and 0<ttft and abs(1e9*ttft-ticks[0])<1 and
+         (visible is None or type(visible) in (int,float) and ttft<=visible<=r["elapsed_s"]) and
+         (not 15<=ids[0]<=24 or visible is not None and visible<=ticks[1]/1e9),"first visible clock")
     expect(state,prior_ids_sha256=s["O"]["stamp"](a),predictions_sha256=r["predictions_sha256"],
            stop_index=None if stop==64 else stop,stop_id=r["stop"],anchor_match=not changed,
            first_difference=changed[0] if changed else None,prompt_rows=32704,final_rows=32767,
@@ -115,7 +168,8 @@ def scored(s,r,rows,i,side):
         need(type(n) is int and (585<=n<=s["R"]["WORDS"] if i==2 and side==key else n==0),"wrong operand")
     roots = ("prefill_sha256","final_sha256")
     need(all(s["R"]["stamp"](state[k]) for k in (*roots,"witness_sha256")) and
-         state[roots[0]]!=state[roots[1]],"active receipts")
+         len({state[k] for k in (*roots,"witness_sha256")})==3 and
+         all(state["witness_sha256"]!=old["state"]["witness_sha256"] for old in rows[:i]),"active receipts")
     holds = []
     if r["peak_bytes"]>=12<<30:
         holds.append("memory")
@@ -126,9 +180,10 @@ def scored(s,r,rows,i,side):
         expect(comp,same_64_ids=ids==ref["token_ids"],same_consumed_suffix=ids[:-1]==ref["token_ids"][:-1])
         for part in ("prefill","final"):
             eq = state[part+"_sha256"]==ref["state"][part+"_sha256"]
-            item = comp[part]
-            need((item["different_planes"]==0)==eq==(item["layers"]==[]),"plane comparison")
+            planes(s,comp[part],eq)
     if i<2:
+        expect(r,prior_stop_index=55,first_difference_through_stop=(
+               changed[0] if changed and changed[0]<=min(55,stop) else None))
         if changed:
             holds.append("anchor_drift")
         if i:
@@ -148,6 +203,7 @@ def scored(s,r,rows,i,side):
     if any(not comp[k]["layers"] for k in ("prefill","final")):
         structural.append("no_state_contrast")
     expect(comp,state_holds=structural)
+    need(type(comp["first_seam_contrast"]) is bool,"first seam flag")
     if comp["first_seam_contrast"] is not True:
         structural.append("seam_mismatch")
     holds = structural+holds
@@ -217,6 +273,28 @@ def summary(doc):
     return validate(doc,doc["plan_sha256"],doc["evidence_sha256"],not doc["complete"])
 
 
+def _readouts(doc,result):
+    """Separate the scored station name from the literal opening and full streams."""
+    if result["status"]=="unverified":
+        return None
+    row = doc["cases"][2]
+    first = row["slots"]["Maple"]
+    expect(first,slot=1)
+    source = None if first["observed"]=="unresolved" else first["source"]
+    ids,joint = row["token_ids"],anchors()[1]
+    opening = ids[:6]==joint[:6] and ids[6] in (220,151643,151645)
+    through_stop = row["visible_ids"]==55 and ids[:56]==joint[:56]
+    expect(doc["decision"],same_joint_first_code=opening,same_joint_through_stop=through_stop,
+           same_joint_64=ids==joint)
+    return dict(first_requested="Maple",first_source=source,first_observed=first["observed"],
+                opening_plus_space_or_stop=opening,same_through_stop=through_stop,same_all_64=ids==joint)
+
+
+def readouts(doc):
+    """Supplementary display only. Preserve the authenticated report and the catalog summary."""
+    return _readouts(doc,summary(doc))
+
+
 def join(key=None,value=None):
     """Preserve each authenticated side independently. No missing side can earn a comparison."""
     names,docs,out = [],{},{}
@@ -263,7 +341,19 @@ def render(name,doc,link,table):
         why = ", ".join("whole-answer check failed" if k=="incomplete_or_changed_format" else
                         k.replace("_"," ") for k in loss["codes"])
         note = "<p>Stopped at "+escape(MODES[loss["mode"]])+" · "+escape(why)+".</p>"
+    details = _readouts(doc,s)
+    contrast = ""
+    if details is not None:
+        source = details["first_source"] or details["first_observed"].replace("_"," ")
+        answer = "Elm again" if source=="Elm" else source
+        labels = (("Same six opening IDs followed by space or stop","opening_plus_space_or_stop"),
+                  ("Same IDs through the first stop","same_through_stop"),
+                  ("Same 64 IDs including later predictions","same_all_64"))
+        contrast = ("<p>The first slot requested Maple. The recorded source was "+escape(answer)+".</p>"+
+                    table(["Compared with joint BF16","Match"],
+                          [[label,"Yes" if details[k] else "No"] for label,k in labels],
+                          "One dictionary · the opening test determines the substitution label"))
     return ("<h3>"+MODES[s["side"]]+" only · "+STATUS[s["status"]]+"</h3>"+
             table(["Traversal","Fields","Stop index","Answer"],rows,"One previously scored dictionary")+
-            note+"<p>The joint BF16 run lost two positions. This side has its own controls. "+
+            contrast+note+"<p>The joint BF16 run lost two positions. This side has its own controls. "+
             link(name,"View measurements")+"</p>")

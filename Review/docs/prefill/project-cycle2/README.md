@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**More accurate cache entries can still send attention to the wrong key.** A [synthetic test](../../../Research/ProjectKeyCorrection/README.md) restored one coordinate per group of 32. Native squared reconstruction error fell 10.76% with no individual coordinate getting worse. Yet the dot product got worse for 457 of 1,280 queries. One example reversed the order of two keys. Hold the 165 MiB addition. These are CPU arithmetic checks. They measure no change in model accuracy.
+
 **Direct scheduling of 32K attention was slower in both orders.** The latest [direct scheduling test](evidence/slabs-01/verified.json) preserved the checked arithmetic across 18 shapes and took 1.12% longer on the long synthetic work. Keep the existing path for real documents.
 
 On a [26-token follow-up](evidence/compile-02/verified.json), the first instrumented reply took 439.109 ms, the standard reply 168.595 ms and the last instrumented reply 174.406 ms. They ran in this fixed order. Metal setup times were 265.018 and 1.201 ms in the two traces. Incomplete device clocks leave the overlap with GPU execution unknown. The original 424.071 ms miss stands. Neither study changes the fresh 8K or 32K score.
