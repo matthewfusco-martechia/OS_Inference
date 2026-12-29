@@ -34,6 +34,153 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class OlderKeysOffline(unittest.TestCase):
+    """Synthetic result streams and command inspection only. No active trial inventory."""
+    def setUp(self):
+        self.f=runpy.run_path(str(R["HERE"].parent/"ProjectOlderKeys/test_study.py"))
+        self.x=self.f["Suite"]()
+        self.x.setUp()
+        self.addCleanup(self.x.doCleanups)
+        self.b=R["B"]
+
+    def test_scope_stops_inventory_and_rendering(self):
+        from copy import deepcopy
+        c=self.x.chain()
+        for i in range(3):
+            self.x.emit(c,i)
+        good=c.replay()
+        show=lambda d:R["older_keys"]("fixture",d)
+        for text in ("6/8","8/8","32,746","3 of 3","382.5 MiB","5.90625 MiB","history by 48"):
+            self.assertIn(text,show(good))
+        for edit in (lambda d:d.update(release_qualified=True),lambda d:d.update(assisted=True),
+                     lambda d:d.update(timing_eligible=True),lambda d:d.update(pending=[3]),
+                     lambda d:d["cases"][0]["token_ids"].__setitem__(63,99),
+                     lambda d:d["cases"][0].update(correct_positions=7),
+                     lambda d:d["cases"][2]["state"].update(stop_callback_ns=0),
+                     lambda d:d["cases"][1]["state"].update(cut_sha256="1"*64),
+                     lambda d:d["cases"][2]["state"]["ledger"].update(reserve_bytes=0),
+                     lambda d:d["cases"][2]["state"].update(changed_samples=0),
+                     lambda d:d["cases"][2]["comparison"].update(same_first_48_ids=True),
+                     lambda d:d["cases"][2]["comparison"].update(first_changed_cut_plane=23)):
+            broken=deepcopy(good)
+            edit(broken)
+            with self.assertRaises(ValueError):
+                show(broken)
+        self.assertEqual(len(self.b["entries"](c.root,"older-keys")),10)
+        (c.root/"03.attempt.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            self.b["entries"](c.root,"older-keys")
+        first=self.x.chain("first")
+        (first.root/"00.attempt.json").write_bytes(self.b["encode"](
+            dict(index=0,plan=first.pin,previous=first.pin)))
+        self.assertIn("1 of 3",show(first.replay()))
+        neg=self.x.chain("negative")
+        for i in range(3):
+            self.x.emit(neg,i,self.x.study.anchor)
+        stopped=neg.replay()
+        self.assertIn("birch not recovered",show(stopped))
+        with self.assertRaises(ValueError):
+            show(dict(stopped,first_failure=None))
+
+    def test_registered_parent_flags_and_spent_process(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        b=self.b
+        c=self.x.chain()
+        self.x.emit(c,0)
+        self.x.emit(c,1,self.x.study.correct("sham"))
+        stopped=c.replay()
+        self.assertEqual(stopped["pending"],[2])
+        plan=c.plan
+        def lookup(root,pin,evidence,kinds,allow_stopped=False):
+            kind=kinds[0]
+            if kind in ("choice-margin","list-order"):
+                return [str(root/("choice-01" if kind=="choice-margin" else "order-01")/"data"),pin,evidence]
+            self.assertTrue(allow_stopped)
+            label="early-02" if kind=="early-keys" else "value-example"
+            link=plan["keys" if kind=="early-keys" else "values"]
+            self.assertEqual((pin,evidence),(link["pin"],link["evidence"]))
+            return [str(root/label/"data"),pin,evidence]
+        def read(path):
+            if path.parent.name in ("early-02","value-example") and path.name=="index.json":
+                return b["encode"](dict(study=dict(stopped=True)))
+            if path.name=="plan.json" and path.parent.parent.name in ("early-02","value-example"):
+                link=plan["keys" if path.parent.parent.name=="early-02" else "values"]
+                return b["encode"](dict(stage=link["stage"],registered_cli=dict(k32=link["binary"]),keys=plan["keys"]))
+            return b["read"](path)
+        meta=dict(kind="older-keys",pin=c.pin,evidence=stopped["evidence_sha256"],stopped=True)
+        proc=SimpleNamespace(returncode=1,stdout=b["encode"](stopped))
+        with patch.dict(b["replay"].__globals__,prior=lookup,read=read),patch("subprocess.run",return_value=proc) as call:
+            self.assertEqual(b["replay"](c.root,meta,Path("test-tokenizer")),stopped)
+            cmd=call.call_args.args[0]
+            self.assertEqual(cmd[4:6],["replay",str(c.root)])
+            self.assertIn("--partial",cmd)
+            for key in ("keys","values"):
+                i=cmd.index("--"+key)
+                self.assertEqual(cmd[i+2:i+4],[plan[key]["pin"],plan[key]["evidence"]])
+            self.assertEqual(cmd[-2:],["--tokenizer","test-tokenizer"])
+            for bad in (dict(plan,jobs=plan["jobs"]*2),dict(plan,cut=32747),
+                        dict(plan,keys=dict(plan["keys"],holds=[])),dict(plan,choice_index="a"*64),
+                        dict(plan,parent_evidence="0"*64),dict(plan,layers=list(range(6)))):
+                with self.assertRaises(ValueError):
+                    b["older_parents"](b["EVIDENCE"],bad)
+            proc.returncode=0
+            with self.assertRaises(ValueError):
+                b["replay"](c.root,meta,Path("test-tokenizer"))
+
+
+class FitOperandOffline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.b=R["B"]
+        cls.v=runpy.run_path(str(R["HERE"].parent/"ProjectFitOperand/review.py"))
+
+    def fixture(self,order):
+        from tempfile import TemporaryDirectory
+        tmp=TemporaryDirectory(dir=R["HERE"])
+        self.addCleanup(tmp.cleanup)
+        folder=Path(tmp.name).resolve()
+        d=self.v
+        plan=d["encode"](d["plan"]("f"*64,d["digest"]((d["HERE"]/"study.py").read_bytes())))
+        pin=d["digest"](plan)
+        answer=d["answer"](order)
+        raw=d["encode"](dict(pin=pin,exit=0,stderr=False,state="captured",response=answer))
+        (folder/"plan.json").write_bytes(plan)
+        (folder/"attempt.json").write_bytes(d["encode"](d["attempt"](pin)))
+        (folder/"result.json").write_bytes(raw)
+        return folder,dict(kind="fit-operand",pin=pin,evidence=d["seal"](pin,raw),stopped=False)
+
+    def test_two_synthetic_orders(self):
+        for order,label in (("prefill_one_round","one final BF16"),("prefill_split_round","after the product")):
+            folder,m=self.fixture(order)
+            doc=self.b["replay"](folder,m,None)
+            s=self.b["derived"](m["kind"],doc)
+            self.assertNotIn("binary",s)
+            self.assertFalse(s["release_qualified"] or s["timing_eligible"] or s["model_executed"])
+            body=R["fit_operand_view"]("fit-operand-01",doc)
+            self.assertIn(label,body)
+            self.assertIn("No model",body)
+            self.assertIn("31 of 64",body)
+            self.assertIn("12,288",body)
+
+    def test_disallow_stopped_foreign_and_extra_files(self):
+        folder,m=self.fixture("prefill_one_round")
+        for bad in (dict(m,stopped=True),dict(m,evidence="a"*64),dict(m,pin="a"*64)):
+            self.assertRaises(ValueError,self.b["replay"],folder,bad,None)
+        (folder/"label.json").write_bytes(b"{}")
+        self.assertRaises(ValueError,self.b["replay"],folder,m,None)
+
+    def test_wrong_native_word_with_new_digest(self):
+        folder,m=self.fixture("prefill_split_round")
+        d=self.v
+        raw=d["parse"]((folder/"result.json").read_bytes())
+        raw["response"]["rows"][1]["witness"]["unpack_uint32"][0]^=1
+        raw=d["encode"](raw)
+        (folder/"result.json").write_bytes(raw)
+        m["evidence"]=d["seal"](m["pin"],raw)
+        self.assertRaises(ValueError,self.b["replay"],folder,m,None)
+
+
 class ReceiverDrain(unittest.TestCase):
     """Synthetic counters from the CPU fixture. Never inspect an unsealed capture."""
     @classmethod
@@ -1368,6 +1515,18 @@ class Report(unittest.TestCase):
         complete=lambda tag:any(k==tag and doc["complete"] for k,s,doc in self.bank.values())
         self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
         self.assertEqual("also passed in reverse order" in part,complete("receiver"))
+
+    def test_cross_profile_veto_and_original_fields(self):
+        text=R["field_stability"](self.bank)
+        for word in ("Same 47 fields","43 prompt and profile","index 43","5/8","7/8","Cedar","Birch",
+                     "No profile solved","BF16","Absent","At cap"):
+            self.assertIn(word,text)
+        self.assertIn(text,self.output)
+        copy=dict(self.bank)
+        k,s,f=copy.pop("order-01")
+        self.assertEqual(R["field_stability"](copy),"")
+        copy["order-01"]=(k,s,dict(f,complete=False))
+        self.assertRaises(ValueError,R["field_stability"],copy)
 
     def test_unavailable_controls_never_equal_stopped_answers(self):
         source=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionJoin/test_review.py"))

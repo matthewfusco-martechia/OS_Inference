@@ -1,0 +1,315 @@
+// Appended to the pinned one-page Bridge CPU fixture, inside its namespace.
+namespace custody=osc::research::custody;
+unsigned good=0, gap=0, bad=0, owners=0;
+uint64_t maximum=0, verifiedBytes=0;
+
+// The entire private allocation is real. Public storage is only one page.
+// No model or prompt bytes are used as a pattern.
+struct Bytes final {
+    std::unique_ptr<unsigned char[]> data;
+    explicit Bytes(size_t n):data(new unsigned char[n]) {
+        CHECK(owners++==0);
+        maximum=std::max(maximum,uint64_t(n));
+    }
+    ~Bytes(){ --owners; }
+};
+void materialize(custody::Presented& v,uint64_t row,bool populate) {
+    auto memory=std::make_shared<Bytes>(row*512);
+    v.owner=memory;
+    size_t size=0;
+    for (unsigned i=0;i<240;++i) {
+        const unsigned headRow=i%3==0?64:(row==K && i%6<3?8:4);
+        auto ptr=memory->data.get()+size;
+        const size_t extent=headRow*8*512;
+        size+=extent;
+        CHECK(size<=row*512);
+        v.planes[i]={std::shared_ptr<const void>(memory,ptr),extent};
+        if (populate) {
+            for (unsigned head=0;head<8;++head) {
+                auto dst=ptr+head*512*headRow;
+                std::memset(dst,int(i+1),166*headRow);
+                std::memset(dst+166*headRow,0,(512-166)*headRow);
+            }
+        }
+    }
+    CHECK(size==row*512);
+}
+void inspect(const custody::Presented& v,uint64_t row) {
+    uint64_t checked=0;
+    for (unsigned i=0;i<240;++i) {
+        const auto& p=v.planes[i];
+        auto base=static_cast<const unsigned char*>(p.data.get());
+        const size_t stride=p.bytes/(8*512);
+        for (unsigned h=0;h<8;++h) {
+            auto dst=base+h*512*stride;
+            CHECK(std::all_of(dst,dst+166*stride,[i](unsigned char b){return b==i+1;}));
+            CHECK(std::all_of(dst+166*stride,dst+512*stride,[](unsigned char b){return !b;}));
+            checked+=166*stride;
+        }
+    }
+    CHECK(checked==166*row);
+    verifiedBytes+=checked;
+}
+void changeOwner(custody::Presented& v) {
+    // Stronger than matching content. Keep exactly the same raw addresses and
+    // bytes, but substitute a distinct control block which retains the first.
+    auto other=std::make_shared<std::shared_ptr<const void>>(v.owner);
+    v.owner=std::shared_ptr<const void>(other,v.owner.get());
+    for (auto& p:v.planes) p.data=std::shared_ptr<const void>(other,p.data.get());
+}
+
+struct Trial {
+    Client h;
+    Owner& o;
+    custody::Presented& v;
+    custody::History& life;
+    uint64_t row;
+    OscLiveTicket a{},chat{};
+    OscLiveRequest q{};
+    std::unique_ptr<OscProjectPrefix> mapping;
+    std::unique_ptr<View> alias;
+    std::weak_ptr<const void> weak;
+    explicit Trial(uint64_t r,bool positive=false,bool scalar=false)
+      :h(r),o(h.o),v(o.offered),life(o.custody),row(r) {
+        o.scalarControl=scalar;
+        a=h.begin(0);
+        mapping.reset(h.create(a));
+        CHECK(mapping && v.creator && !v.child);
+        alias=std::make_unique<View>(*mapping);
+        h.r.pause();
+        q=o.incoming(2);
+        CHECK(q.input.in_flight_bytes==33280*row && q.budget.required_bytes==33792*row);
+        chat=h.begin(2);
+        CHECK(v.child && v.creator!=v.child && chat.serial==a.serial+1);
+        v.generation=chat.generation;
+        v.serial=chat.serial;
+        v.slot=o.proposed(chat,q,7).chat;
+        v.emitted=7;
+        CHECK(v.slot.active==166 && v.slot.capacity==512 && !v.slot.shared);
+        materialize(v,row,positive);
+        weak=v.owner;
+    }
+    void commit() {
+        if (!o.scalarControl) CHECK(life.prepare(v,o.s,chat));
+        h.r.publish(chat,q,7);
+        o.receipt=o.held.chat;
+        o.s.paused.reset();
+        if (!o.scalarControl) CHECK(life.committed(v,o.s));
+    }
+    void cancel() {
+        auto wrong=a;
+        ++wrong.generation;
+        CHECK(!v.creator->cancel(wrong) && !v.creator->cancel(chat) && !v.child->cancel(chat));
+        // Simulated external cancellation. No access to the reader or ledger
+        // on this thread. The trusted lane owns all publication and drain.
+        auto permit=v.creator;
+        bool sent=false;
+        std::thread sender([&,permit] {sent=permit->cancel(a);});
+        sender.join();
+        CHECK(sent && !v.creator->cancel(a) && !v.creator->current() && v.child->current());
+        if (o.scalarControl) {
+            o.localCancel=true;
+            CHECK(osc_live_abort(&h.gate,a));
+            o.recordLocalCancel();
+        } else {
+            CHECK(!osc_live_current(&h.gate,a));
+            CHECK(life.abortCreator(v,o.s,a));
+        }
+        CHECK(!osc_live_abort(&h.gate,a) && !osc_live_publish(&h.gate,chat,&o.held));
+        o.proofRequired=true;
+    }
+    Report proof(bool mlxFirst=true) {
+        h.blocked();
+        OscLiveTicket b{};
+        const auto calls=o.observations;
+        CHECK(h.r.begin(o.incoming(1),b,false)==OSC_LIVE_DEFER && !b.serial && calls==o.observations);
+        auto first=h.progress();
+        CHECK(first.status==OSC_BRIDGE_POLL && first.gatePending==33280*row &&
+              first.attachedChat==512*row && first.cursor.transition==chat.serial);
+        auto wrong=first.cursor;
+        wrong.transition=a.serial;
+        h.stale(wrong);
+        mapping.reset();
+        if (mlxFirst) alias->ml();
+        alias->gpu();
+        CHECK(h.progress(&first.cursor).status==OSC_BRIDGE_POLL);
+        alias->metal.reset();
+        if (!mlxFirst) {
+            CHECK(h.progress(&first.cursor).status==OSC_BRIDGE_POLL);
+            alias->ml();
+        }
+        alias.reset();
+        auto result=h.progress(&first.cursor);
+        CHECK(result.status==OSC_BRIDGE_PROOF && result.gatePending==33280*row &&
+              result.attachedChat==512*row && result.observedPrefix==30720*row);
+        h.stale(first.cursor);
+        h.blocked();
+        CHECK(h.r.begin(o.incoming(1),b,false)==OSC_LIVE_DEFER && !b.serial && calls==o.observations);
+        return result;
+    }
+    void stop(const Cursor* cursor=nullptr) {
+        auto r=h.progress(cursor);
+        CHECK(r.status==OSC_BRIDGE_STOPPED && r.gatePending>=33792*row &&
+              !r.observedPrefix && !h.clear() && !o.certified);
+        CHECK(!o.acknowledgements && !weak.expired());
+        auto calls=o.observations;
+        OscLiveTicket b{};
+        CHECK(h.r.begin(o.incoming(1),b)==OSC_LIVE_DENY && !b.serial && calls==o.observations);
+        ++bad;
+    }
+    ~Trial() {
+        if (alias) {
+            alias->ml(); alias->gpu(); alias->metal.reset();
+        }
+    }
+};
+
+void goodCase(uint64_t row,bool mlxFirst) {
+    Trial t(row,true);
+    t.commit();
+    inspect(t.v,row);
+    t.cancel();
+    auto p=t.proof(mlxFirst);
+    t.o.stuck=true;
+    auto waiting=t.h.progress(&p.cursor);
+    CHECK(waiting.status==OSC_BRIDGE_PROOF && !waiting.observedPrefix &&
+          waiting.gatePending==33280*row && !t.o.certified);
+    t.o.stuck=false;
+    CHECK(t.h.progress(&p.cursor).status==OSC_BRIDGE_CLEAR && t.o.certified==1);
+    t.h.stale(p.cursor);
+    CHECK(t.life.settled(t.v,t.o.s));
+    inspect(t.v,row);
+    CHECK(!t.weak.expired() && t.o.held.chat.id==t.chat.tail && t.o.s.ledger==8);
+    OscLiveTicket b{};
+    CHECK(t.h.r.begin(t.o.incoming(1),b)==OSC_LIVE_DENY && !b.serial && t.o.debits==2);
+    CHECK(!osc_live_detach(&t.h.gate,&t.o.held,OSC_LIVE_CHAT));
+    CHECK(!osc_live_detach(&t.h.gate,&t.o.held,15));
+    CHECK(t.h.clear() && !t.life.quarantined() && t.o.held.chat.id==t.chat.tail);
+    t.o.proofRequired=false;
+    auto late=t.v.planes.back().data;
+    CHECK(t.life.detach(t.v,t.o.s,t.o.held));
+    t.o.held=t.h.gate.pending().after;
+    t.o.update();
+    t.v={};
+    CHECK(!t.weak.expired() && t.h.gate.pending().pendingBytes==512*row);
+    CHECK(!t.h.clear() && !t.o.held.chat.id);
+    late.reset();
+    CHECK(t.weak.expired() && !owners);
+    // No private retirement witness was implemented. Even now no credit.
+    CHECK(t.h.gate.pending().pendingBytes==512*row && !t.h.clear());
+    ++good;
+}
+void scalarCase(uint64_t row) {
+    Trial t(row,true,true);
+    t.commit();
+    t.cancel();
+    auto p=t.proof();
+    changeOwner(t.v);
+    inspect(t.v,row);
+    CHECK(t.h.progress(&p.cursor).status==OSC_BRIDGE_CLEAR && t.o.certified==1);
+    ++gap;
+}
+
+enum FaultCase { BadExtent, Aliased, Wrap, InvalidOwner, ContestedCommit, CancelBeforePublish,
+    CancelAfterPublish, NoPublication, RawAbort, NotCancelled, LostOwner, OldGrant, StaleGeneration,
+    LastPlane, PlaneOwner, LostBeforeAck, LostAtAck, ReissueAfterProof,
+    Expired, WrongWidth, LateRevoke, LedgerDrift, EqualSwap, DetachDenied };
+
+void reject(uint64_t row,FaultCase k) {
+    Trial t(row);
+    auto& v=t.v;
+    auto& o=t.o;
+    auto& life=t.life;
+    if (k<=NoPublication) {
+        if (k==BadExtent) v.planes[238].bytes-=4;
+        if (k==Aliased) v.planes[239]=v.planes[238];
+        if (k==Wrap) v.planes[0].data=std::shared_ptr<const void>(
+            v.owner,reinterpret_cast<const void*>(UINTPTR_MAX-3));
+        if (k==InvalidOwner) v.owner.reset();
+        if (k>=ContestedCommit) {
+            CHECK(life.prepare(v,o.s,t.chat));
+            if (k==CancelBeforePublish) {
+                CHECK(v.creator->cancel(t.a));
+                const auto next=o.proposed(t.chat,t.q,7);
+                CHECK(!osc_live_publish(&t.h.gate,t.chat,&next) && !o.held.chat.id);
+                CHECK(osc_live_abort(&t.h.gate,t.chat) && osc_live_abort(&t.h.gate,t.a));
+            } else if (k==ContestedCommit || k==CancelAfterPublish) {
+                t.h.r.publish(t.chat,t.q,7);
+                if (k==ContestedCommit) changeOwner(v);
+                else CHECK(v.creator->cancel(t.a));
+            }
+            CHECK(!life.committed(v,o.s));
+        } else CHECK(!life.prepare(v,o.s,t.chat));
+        CHECK(life.quarantined() && !o.certified && !t.h.clear());
+        CHECK(osc_prefix_bridge_stop(&o,&t.h.gate));
+        ++bad;
+        return;
+    }
+    t.commit();
+    if (k==RawAbort || k==NotCancelled) {
+        if (k==RawAbort) {
+            CHECK(v.creator->cancel(t.a) && osc_live_abort(&t.h.gate,t.a));
+        } else CHECK(!life.abortCreator(v,o.s,t.a));
+        t.stop();
+        return;
+    }
+    t.cancel();
+    if (k<=PlaneOwner) {
+        if (k==LostOwner) {
+            v.owner.reset();
+            v.planes={};
+            CHECK(!t.weak.expired());  // retained independently of the reader's presentation
+        }
+        if (k==OldGrant) v.creator=custody::Grant(v.creator.get(),[](custody::Permit*){});
+        if (k==StaleGeneration) ++v.generation;
+        if (k==LastPlane) std::swap(v.planes[238],v.planes[239]);
+        if (k==PlaneOwner) v.planes.back().data=std::shared_ptr<const void>(
+            v.planes.back().data.get(),[](const void*){});
+        t.stop();
+        return;
+    }
+    auto p=t.proof();
+    if (k==LostAtAck) {
+        o.revokeAtAck=true;
+        auto held=t.h.progress(&p.cursor);
+        CHECK(held.status==OSC_BRIDGE_PROOF && !held.observedPrefix && !o.certified);
+        CHECK(life.quarantined() && held.gatePending==33280*row);
+        t.stop(&p.cursor);
+        return;
+    }
+    if (k<=WrongWidth) {
+        if (k==LostBeforeAck) v.child->revoke();
+        if (k==ReissueAfterProof) changeOwner(v);
+        if (k==Expired) o.s.nowNs=90;
+        if (k==WrongWidth) ++o.s.layout.plane[2];
+        t.stop(&p.cursor);
+        return;
+    }
+    CHECK(t.h.progress(&p.cursor).status==OSC_BRIDGE_CLEAR && o.certified==1);
+    if (k==LedgerDrift) {
+        ++o.s.ledger;
+        CHECK(!life.settled(v,o.s));
+    } else {
+        CHECK(life.settled(v,o.s));
+        if (k==LateRevoke) v.child->revoke();
+        if (k==EqualSwap) changeOwner(v);
+        if (k==DetachDenied) o.permission=false;
+        CHECK(!life.detach(v,o.s,o.held));
+    }
+    CHECK(life.quarantined() && !t.weak.expired() && o.held.chat.id==t.chat.tail);
+    CHECK(osc_prefix_bridge_stop(&o,&t.h.gate) && t.h.gate.pending().pendingBytes==512*row);
+    ++bad;
+}
+} // namespace
+
+int main() {
+    for (auto row:{G,K}) {
+        scalarCase(row);
+        for (bool mlxFirst:{true,false}) goodCase(row,mlxFirst);
+        for (int k=BadExtent;k<=DetachDenied;++k) reject(row,FaultCase(k));
+        CHECK(!owners && !livePages.size() && mapped==unmapped);
+    }
+    std::cout<<"{\"checks\":"<<count<<",\"guarded\":"<<good<<",\"scalar_gap\":"<<gap
+             <<",\"quarantined\":"<<bad<<",\"verified_active_bytes\":"<<verifiedBytes
+             <<",\"live_private_owners\":"<<owners<<",\"maximum_private_bytes\":"<<maximum<<"}\n";
+}

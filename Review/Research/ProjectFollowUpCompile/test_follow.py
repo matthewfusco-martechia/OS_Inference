@@ -106,6 +106,60 @@ class Follow(unittest.TestCase):
             (folder/"rows.jsonl").write_bytes(raw+b"\n")
             with self.assertRaises(ValueError): D["replay"](folder,pin,evidence)
 
+    def swift_fixture(self):
+        t=tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        folder=Path(t.name).resolve()/"new slot"
+        root=folder/"build"/T.SWIFTBUILD
+        root.mkdir(parents=True)
+        def touch(path):
+            path.write_bytes(b"unit")
+            return path
+        device="device-"+"a"*32
+        units=[touch(root/(stem+".o")) for stem in [device,*(f"other{i}" for i in range(99))]]
+        for f in units:
+            touch(f.with_suffix(".d"))
+        source=str(folder/"package"/T.DEVICE).replace(" ","\\ ")
+        units[0].with_suffix(".d").write_text("dependencies: \\\n  "+source+" \\\n  other.h\n")
+        (root/"Cmlx.LinkFileList").write_text("".join(str(p)+"\n" for p in reversed(units)))
+        return folder,root,units
+
+    def test_swiftbuild_release(self):
+        folder,root,units=self.swift_fixture()
+        files,digest=T.objects(folder)
+        self.assertEqual(files,sorted(units))
+        units[2].write_bytes(b"changed")
+        self.assertNotEqual(digest,T.objects(folder)[1])
+        (folder/"build"/"a"/"release"/"Cmlx.build").mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            T.objects(folder)
+
+    def test_swiftbuild_link_identity(self):
+        folder,root,units=self.swift_fixture()
+        names=[str(f) for f in units]
+        for bad in (names[:-1],names[:99]+[names[0]],names+["extra"],["outside"]+names[1:]):
+            (root/"Cmlx.LinkFileList").write_text("\n".join(bad)+"\n")
+            with self.assertRaises(ValueError):
+                T.objects(folder)
+
+    def test_swiftbuild_translation_unit(self):
+        folder,root,units=self.swift_fixture()
+        metal,other=[u.with_suffix(".d") for u in units[:2]]
+        other.write_bytes(metal.read_bytes())
+        with self.assertRaises(ValueError):
+            T.objects(folder)
+        other.write_bytes(b"other")
+        metal.write_bytes(b"device.cpp")
+        with self.assertRaises(ValueError):
+            T.objects(folder)
+
+    def test_swiftbuild_reject_alias(self):
+        folder,root,units=self.swift_fixture()
+        units[1].rename(root/"other.bin")
+        units[1].symlink_to(root/"other.bin")
+        with self.assertRaises(ValueError):
+            T.objects(folder)
+
     def test_generated_only(self):
         if not (S.DEP/"mlx-swift/Package.swift").exists():
             self.skipTest("pinned public checkout optional for offline replay")

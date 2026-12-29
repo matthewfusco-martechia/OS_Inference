@@ -205,6 +205,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
   "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorOwner/check.py
+  "$PYTHON" -I -B -S Research/ProjectTensorCustody/check.py
   "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
@@ -216,6 +218,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_budget.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/counterexample.py | cmp - Research/ProjectRouteBudget/result.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
   "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py
@@ -295,6 +300,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectLayerHistory/test_study.py --tokenizer "$TOKENIZER" ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectOlderKeys/test_study.py ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/test_criteria.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/review.py | cmp - Research/ProjectFieldStability/report.json
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/criteria.py | cmp - Research/ProjectRecoveryCriteria/report.json
+  "$PYTHON" -I -B -S Research/ProjectFitOperand/test_fit_operand.py
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
