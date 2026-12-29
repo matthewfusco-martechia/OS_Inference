@@ -492,6 +492,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  cfa03cc359213d551ad2fb95449cc975c0ae5466063dc7eedde6038f0e6e2e01
+  eb8c8ef7b51532af2585dce5d365d1e29c1db8d4a80c3276a589408d6784762f
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

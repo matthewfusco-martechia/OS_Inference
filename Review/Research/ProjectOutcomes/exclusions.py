@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "sustained-long-32704-01":("sustained-long",1,"d7e4422327b1f93e95f36d72927541fdfb901315558e99310f82fa2268874d2b"),
     "diag-k32-01":("diagnostic-gap",24,"70e1383f4452f03ea1b3035b4e8b2ffc180761d2f5a9436b0a9172f4a442e02b"),
     "recvdrain-32704-01":("receiver-drain",0,"f4b96c37b39694300baa30f4b2147c395a8af80dd429b403e6abad170211cad5"),
     "v-screen-8192-01":("veto",2,"feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5"),
@@ -65,6 +66,18 @@ def inventory(folder,kind,n,pin,source=False):
         # Phase and decoder markers are already in each validated JSON capture.
         if source:
             skip.update(f"{i:02}.stderr" for i in range(n+1))
+    if kind=="sustained-long":
+        check(n==1 and pin==STOPS["sustained-long-32704-01"][2],"wrong sustained registration")
+        if source:
+            for i in (0,1):
+                err=folder/f"{i:02}.stderr"
+                check(err.is_file() and not err.is_symlink() and err.stat().st_size==0,"unexpected diagnostic")
+            # Only check the local diagnostic against the observed digest. Never export its paths.
+            path=folder.with_suffix(".log-1")
+            check(path.is_file() and not path.is_symlink() and path.stat().st_size<=65536,"collector log")
+            log=path.read_bytes()
+            check(receipt(log)=="d949e8344f594ecca5333001dfbe966a8f9e0f227ec75fc647d743460f7ee9ac"
+                  and log.endswith(b"ValueError: change in swap counter\n"),"missing guard stop")
     if kind=="packed" and source:
         # Keep the failed, unreviewed process private. Pin its clocks at export.
         name=f"{n:02}.pending"
@@ -120,6 +133,27 @@ def replay(folder,kind,n,pin,files,tokenizer):
         return review(folder,pin,tokenizer)
     if kind in ("setup","preflight"):
         return {}
+    if kind=="sustained-long":
+        v=runpy.run_path(str(HERE.parent/"ProjectSustainedLong/study.py"))
+        parent=C["EVIDENCE"]/"sustained-8192-01/data"
+        s=v["study"](tokenizer,(parent,v["PIN8"],v["STAMP8"]))
+        r,index=s.done(folder,pin,n)
+        m=r["summary"]
+        check(index["files"]=={"00.json":"b0dfc4bd9474ffb590ea6a89ed3cc0d75ee0abcdd550c594b2aa2494f2ccd31b"} and
+              index["report_sha256"]=="15b11f98a83b40c2a43e0165dfa4db63d20fd110740c7b40173fc4b25defeca8"
+              and n==1 and r["runs"][0]["arm"]=="cancel" and
+              r["runs"][0]["wrong_agent_indices"]==[0,2],"changed cancellation record")
+        check(m["n"]==32704 and m["attempted"]==8 and m["committed"]==7 and m["cancelled"]==1 and
+              m["correct_agents"]==2 and m["correct_chats"]==3 and m["matched_expected_callbacks"]==123 and
+              m["resource_checks"] and m["prefix_safe"] and not any(m[k] for k in
+              ("all_correct","complete","functional_screen","protocol_screen",
+               "paired_p95_established","release_qualified")),"sustained prefix changed")
+        # A collector exception kept the second receipt from being written. The failed process
+        # has only a spent marker. No public trace can reconstruct the swap count or its origin.
+        return dict(attempted_launches=2,registered_launches=3,complete=False,stopped_index=1,
+                    collector_stop="system_swap_counter_change",stop_source="private_log_at_export",
+                    unrun=1,eligible=False,attempted_requests=8,cancelled=1,committed=7,
+                    correct_agents=2,correct_chats=3,matched_callbacks=123,paired_p95_established=False)
     if kind=="background":
         study=runpy.run_path(str(HERE.parent/"ProjectBackgroundCheck/study.py"))
         ctx=study["S"]["context"](study["ROOT"],tokenizer)
