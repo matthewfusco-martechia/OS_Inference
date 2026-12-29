@@ -113,3 +113,9 @@ Retire the layout. No fresh-document timing qualifies from this test. Keep the r
 The [completed M5 Pro repeat](../Review/docs/prefill/project-cycle2/evidence/p-packed-32704-02/verified.json) matched 910 predictions and 50 active states. Agent A was wrong in both configurations. On six fresh pairs the first ID fell from 51.470 to 49.941 seconds, a 2.971% reduction with five wins. The mean missed the 3% requirement by 14.92 ms. Packed first gave 0.097% while stock first gave 5.747%. Over all eight loaded pairs, the second agent waited 3.50% longer and final output arrived 0.63% later. Keep the original reader. The improvement cannot be added to AC-02.
 
 The [interval replay](../Review/Research/ProjectPackedDecision/README.md) preserves between-process gaps and the original interrupted attempt separately. The [offline attention bound](../Review/Research/ProjectFreshWork/README.md) finds no basis to drop whole updates or accept a lossy threshold. Neither path earns release credit.
+
+## One binary for fused projections and the K32 reader
+
+The [staged source](../Review/Research/ProjectSharedPacked/README.md) changes only eligible prompt products under an explicit opt-in. The [collector](../Review/Research/ProjectSharedPackedCheck/README.md) refuses incomplete precision, speed, sharing or receiver controls. Ten physical processes are planned on one seen project. The synthetic fixture exercised both orders, stopped answers, repeated callbacks, cancellation and failed registrations. It rejected altered timings and state. No model ran in this milestone.
+
+Require individual wins and at least 3% less time for both fresh first IDs and loaded completion. Protect stopped answers, chat in both directions, active state and maximum loaded sampled memory. Even a clean result would only justify a larger test. The preceding G64 hold and standard route remain in effect.

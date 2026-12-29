@@ -56,6 +56,8 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Can the fused M5 path help a shared K32 reader?** The [ten-process comparison](../../../Research/ProjectSharedPackedCheck/README.md) requires complete evidence from the original precision screen, the fast reader, shared histories and the reversed receiver. It stages one [isolated binary](../../../Research/ProjectSharedPacked/README.md) with a per-process switch. Each agent must win its fresh comparison and both loaded directions must finish faster. Require at least 3% saved in both aggregates, unchanged predictions and active caches, no slower correct stops or loaded chat and no higher loaded peak. This one-project test can only justify a larger run. It is distinct from the seven-projection G64 study.
+
 **Leave the attention updates intact.** An [offline estimate](../../../Research/ProjectFreshWork/README.md) gives every skipped probability-times-value update full credit under a favorable cost model. A 3% whole-prompt improvement would still need at least 45.11% of the eligible 8K fragments and 17.03% at 32K to be entirely zero. The archive has no measurements of that frequency. This does not justify dropping small but nonzero terms or spending a device slot on the kernel.
 
 **Keep small feed-forward products.** A [cancellation example](../../../Research/ProjectFFNSkip/README.md) changes the BF16 output even when a discarded term is below half the upward spacing of the FP32 accumulator. An exact zero-product test would require separate support counts. Reaching the 30% milestone by accelerating only the down projection would require 56.5–57.4% less time in it at 8K and 95.4–97.9% at 32K. Even deleting this entire projection would miss the 60% goal.
