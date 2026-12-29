@@ -1306,7 +1306,11 @@ class Report(unittest.TestCase):
                     self.assertEqual(html.count("<tr>"),5)
                     doc["pairs"][0]["saved_capacity_bytes"]+=1
                 else:
-                    self.assertEqual(html.count("<tr>"),9)
+                    self.assertEqual(html.count("<tr>"),14)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]+=1
+                    with self.assertRaisesRegex(ValueError,"wrong footprint delta"):
+                        R["fresh_memory"]("sample",kind,doc)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]-=1
                     doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
                 with self.assertRaises(ValueError):
                     R["fresh_memory"]("sample",kind,doc)
@@ -2500,6 +2504,134 @@ class Report(unittest.TestCase):
         for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
+
+    def test_new_state_pairs_bind_each_timed_request_without_a_speed_claim(self):
+        name="state-02"
+        kind,_,report=self.bank[name]
+        self.assertEqual(kind,"timed-state")
+        self.assertTrue(report["complete"])
+        self.assertFalse(report["failure"] or report["adaptive_authority"] or
+                         report["timing_eligible"] or report["release_qualified"])
+        self.assertEqual((report["verified"],len(report["rows"])),(8,8))
+        self.assertEqual(report["pin"],"3004ca66de3514d1d34f9be50850a25aaaad3a42e72d1fdb13ad8be7d22094e5")
+        self.assertEqual(report["evidence"],"34f71fe5dbf3621809b1292e67818aa15420c9b4ff462ba9996030541875f5cc")
+        self.assertNotEqual(report["evidence"],self.bank["state-01"][2]["evidence"])
+        rows=report["rows"]
+        self.assertEqual([x["correct_positions"] for x in rows],[8,8,7,7,0,0,4,4])
+        self.assertEqual([x["exact_answer"] for x in rows],[True]*2+[False]*6)
+        self.assertEqual([x["first_ns"] for x in rows],
+                         [9106964042,8069449542,8065724875,9108068667,
+                          44370270083,49288475125,50622227750,45577091208])
+        for i,x in enumerate(rows):
+            self.assertEqual(x["matched_ids"],64)
+            self.assertFalse(x["issues"])
+            self.assertEqual(x["active_bytes"],40*8*144*((8192 if i<4 else 32704)+63))
+            for k in ("active_sha256","prompt_after_sha256","active_bytes","allocated_bytes"):
+                self.assertEqual(x[k],rows[i^1][k])
+            p=x["process"]
+            self.assertLess(p["sampled_peak_bytes"],12<<30)
+            self.assertEqual((p["missed_polls"],p["possible_exit_polls"],p["swapouts"]),
+                             (int(i==7),int(i==7),0))
+        self.assertEqual(len({x["active_sha256"] for x in rows}),4)
+        page=R["timed_state"](name,report)
+        self.assertIn("512 predictions in verified streams and 4 complete cache pairs",page)
+        self.assertIn("cannot establish a speedup",page)
+        self.assertIn(page,self.output)
+
+    def test_process_high_water_and_timed_state_agree_without_adding_counters(self):
+        kind,_,r=self.bank["footprint-02"]
+        self.assertEqual((kind,r["disposition"],r["complete"]),("launch-footprint","NotBounded",True))
+        self.assertEqual(r["pin"],"ef91a21d4ffceb57c410133f95b9486189d251db5b10c9ac8d667439ce00f890")
+        self.assertEqual(r["evidence"],"333f1e00f29ef12679b334c1576e2fd287e15c73f8b9ce8a5c10b98305f1861a")
+        self.assertIsNone(r["linked_timed_state"])
+        self.assertFalse(r["adaptive_authority"] or r["timing_eligible"] or r["release_qualified"])
+        src=R["HERE"].parent/"ProjectLaunchFootprint/study.py"
+        f=runpy.run_path(str(src))
+        ts=self.bank["state-02"][2]
+        pair=f["link"](ROOT/"evidence/footprint-02/data",r["pin"],r["evidence"],
+                       ROOT/"evidence/state-02/data",ts["pin"],ts["evidence"])["linked_timed_state"]
+        self.assertEqual(pair,dict(pin=ts["pin"],evidence=ts["evidence"],matched_jobs=8,
+                                   matched_ids=512,matched_active_digests=8,matched_prompt_digests=8))
+        self.assertEqual([t["current_minus_original_bytes"]["peak_process_observation_bytes"]
+                          for t in r["matched_pairs"]],[31916440,41009392,258981912,250577064])
+        for x in r["rows"]:
+            self.assertEqual(x["memory"]["final_task_peak_first_seen"]["footprint_peak"],"prepared")
+            self.assertEqual((x["process"]["missed_polls"],x["process"]["swapouts"]),(0,0))
+            self.assertLess(x["memory"]["peak_process_observation_bytes"],12<<30)
+        page=R["fresh_memory"]("footprint-02",kind,r)
+        for phrase in ("+246.98","+238.97","+147.59","+201.94","1,485.0","Do not add"):
+            self.assertIn(phrase,page)
+        self.assertIn(page,self.output)
+
+    def test_earlier_values_alter_prefill_but_reproduce_the_same_wrong_end(self):
+        from copy import deepcopy
+        kind,summary,doc=self.bank["ev-01"]
+        self.assertEqual(kind,"earlier-value")
+        self.assertEqual(doc["plan_sha256"],"ccf7fda1beacd24be4341c7e56b9c0510d5dee4accbc941bed332af078e6f22f")
+        self.assertEqual(doc["evidence_sha256"],"7d55dfec840c9248d39e98ab069bedc0011ee60f36cd8f9f020aac5f0018640f")
+        self.assertEqual((summary["status"],summary["attempts"],summary["skipped"]),("scored_failure",3,0))
+        self.assertFalse(any(doc[k] for k in ("complete","eligible_for_unseen","supplied_history",
+                                              "assisted","timing_eligible","release_qualified")))
+        self.assertTrue(doc["decision"]["prefix_42"])
+        self.assertEqual(doc["decision"]["integrity_holds"],[])
+        self.assertEqual([r["mode"] for r in doc["cases"]],["reference","rounded","value"])
+        self.assertEqual([r["state"]["changed_key_words"] for r in doc["cases"]],[0]*3)
+        self.assertEqual([r["state"]["changed_value_words"] for r in doc["cases"]],[0,0,9522389776])
+        for key in ("prefill_sha256","final_sha256"):
+            a,b,c=[r["state"][key] for r in doc["cases"]]
+            self.assertEqual(a,b)
+            self.assertNotEqual(a,c)
+        self.assertEqual(len({tuple(row["token_ids"]) for row in doc["cases"]}),1)
+        self.assertEqual([(r["official"],r["literal"],r["stop"],r["recovered"],r["through_first_stop"])
+                          for r in summary["rows"]],[(6,6,48,False,None)]*3)
+        api=runpy.run_path(str(R["B"]["SRC"]/R["B"]["KINDS"][kind]))
+        view=api["render"]("ev-01",doc,R["link"],R["table"])
+        for phrase in ("Recovery criterion missed","Earlier BF16 values","42 opening IDs","stop at 55"):
+            self.assertIn(phrase,view)
+        self.assertEqual(view.count("6/8"),7)
+        for field,value in (("assisted",True),("eligible_for_unseen",True),("complete",True)):
+            wrong=deepcopy(doc)
+            wrong[field]=value
+            with self.assertRaises(ValueError):
+                api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+        wrong=deepcopy(doc)
+        wrong["cases"][2]["token_ids"][42]+=1
+        with self.assertRaises(ValueError):
+            api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+
+    def test_earlier_pickup_preserves_the_absolute_memory_veto(self):
+        from copy import deepcopy
+        name="interrupt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,r["pin"]),("generation-interrupt",
+                          "a227be08afc22d2447c9665dfe8e1d2de04702d88571d1c9377a1493d7154974"))
+        self.assertEqual((s["delivered_ids"],s["matched_active_states"],s["correct_chats"],s["all_correct"]),
+                         (504,32,16,24))
+        self.assertEqual(s["early_win_blocks"],[0,1,2,3])
+        self.assertEqual(s["memory_regressions"],[["decode","lifetime_rss_bytes"],
+                                                   ["decode","lifetime_footprint_bytes"]])
+        self.assertFalse(s["advance"] or s["release_qualified"] or s["paired_p95_established"])
+        self.assertTrue(s["progress_guard"] and s["completion_guard"] and s["complete"])
+        page=R["interruption_panel"](name,s,r)
+        for word in ("+45.36 ms","5.24 ms","11 → 10","44.495","0.061","283.427","238.067",
+                     "+7.938","+7.891","+7.859","+7.812","-0.047","absolute peak veto","Hold"):
+            self.assertIn(word,page)
+        for key,mode in (("sampled",None),("resident",0),("footprint",2)):
+            altered=deepcopy(s)
+            p=altered["peak_pairs"][5]
+            if mode is None:
+                p[key]+=1
+            else:
+                x=list(p[key])
+                x[mode]+=1
+                p[key]=x
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](r["runs"],altered)
+        for key in ("private_ns","intended_ns","initial_rss_bytes"):
+            rows=deepcopy(r["runs"])
+            rows[10][key]+=1
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](rows,s)
 
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
