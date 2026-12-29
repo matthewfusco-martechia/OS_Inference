@@ -117,3 +117,9 @@ The M5 build and synthetic checks passed. The eight-thousand-token panel must fi
 The initial observation stopped before plan creation. The file test rejected this model’s two relative links to weights in its aligned sibling. The corrected [registration](../Review/Research/ProjectAdmissionProbe/README.md) binds this exact pair or plain regular files, compares entry and target identities, and retains the ten-file digest check. No weights changed. The new attempt uses its own directory.
 
 The [accounting check](../Review/Research/ProjectMemoryObservations/README.md) evaluates each reservation against an inclusive byte ceiling. The synthetic panels require the largest KV reservation at B. Even if the known charges fit, unverified scratch and host costs still block automatic admission. Device observations are pending.
+
+## Size the reservation to the authenticated prefix
+
+The [experimental restore overlay](../Review/Research/ProjectRestoreFit/README.md) reads the digest records on the open project archive and limits the reservation to matching chunks. The ordinary sequential checks and ownership requirements remain in force. Seventy-nine fixture checks cover cancellation, corruption and byte-for-byte restoration. This code is confined to an opt-in research build.
+
+The [registered pilot](../Review/Research/ProjectRestoreFitCheck/README.md) compares the stock and fitted routes on synthetic midpoint edits and unchanged projects. The predicted 90 MiB and 630 MiB reductions apply to reserved KV at 8K and 32K. The staged pilot must verify the actual allocation, every prediction and active digest, and report the sampled process peak separately. A concurrent 2.5 GiB admission check requires its own test.

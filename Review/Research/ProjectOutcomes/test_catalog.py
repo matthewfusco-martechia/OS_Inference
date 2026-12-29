@@ -21,6 +21,25 @@ class Book(unittest.TestCase):
         self.fake = self.root/"does-not-exist"
         self.pin = ADD(self.bank,"first",META,SRC,self.fake)
 
+    def test_fit_scope_and_private_exports(self):
+        test=runpy.run_path(str(M["SRC"]/"ProjectRestoreFitCheck/test_study.py"))
+        src=self.root/"fitted"
+        pin,doc=test["make"](src,8192)
+        stamp=doc["evidence"]
+        check=M["fit_check"]
+        self.assertEqual(len(M["entries"](src,"restore-fit")),15)
+        self.assertEqual(check(doc,pin,stamp,False)["edit_at"]["charged_bytes_removed"],90<<20)
+        with self.assertRaises(ValueError):
+            check(dict(doc,timing_eligible=True),pin,stamp,False)
+        with self.assertRaises(ValueError):
+            check(doc,pin,stamp,True)
+        doc["comparisons"]["baseline"]["extra_read_bytes"]+=1
+        with self.assertRaisesRegex(ValueError,"comparison drift"):
+            check(doc,pin,stamp,False)
+        (src/"secret.prefix").write_text("unexpected")
+        with self.assertRaisesRegex(ValueError,"inventory"):
+            M["entries"](src,"restore-fit")
+
     def test_tile_review_checks_retained_output_volumes(self):
         test=runpy.run_path(str(M["SRC"]/"ProjectPanelLocality/test_probe.py"))
         review=runpy.run_path(str(M["SRC"]/"ProjectPanelLocality/allocations.py"))["review"]

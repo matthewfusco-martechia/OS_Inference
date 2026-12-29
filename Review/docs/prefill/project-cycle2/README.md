@@ -106,6 +106,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+The [opt-in restore pilot](../../../Research/ProjectRestoreFitCheck/README.md) tests a smaller reservation for a saved public prefix after an edit. The [native reader](../../../Research/ProjectRestoreFit/README.md) checks authenticated chunk records through the same open file, keeps ordinary verification and rejects changed input. The [budget calculation](../../../Research/ProjectRestoreBudget/README.md) predicts that a midpoint edit can reduce the KV reservation by 90 MiB at 8K and 630 MiB at 32K. The unchanged document is the negative control. Count physical memory, admission under load and first reads separately.
+
 The [cost check](../../../Research/ProjectMemoryObservations/README.md) tests whether the full weight mappings and known KV reservations alone would exceed a proposed total limit. The second reader must cover a private tail and a new foreground reserve. A positive remainder must still accommodate scratch, other work and fixed allocations. A recorded peak cannot establish these bounds.
 
 The [admission probe](../../../Research/ProjectAdmissionProbe/README.md) compares a warmed private chat alone, during the first reader's prompt and after its eighth callback. Observe the actual reservation, paused work, mapped spans, allocator and process peaks at the original boundaries. Check whether only private KV remains above the warm baseline. A missed route or unexplained delta blocks the longer panel. Observed peaks do not certify a safe allocation limit. Keep automatic dispatch disabled.
