@@ -251,3 +251,18 @@ The [short attention experiment](../Research/ShortAttentionGate/README.md) has s
 Could waiting at chunk boundaries reduce the process peak by at least 64 MiB without adding more than 3% to first-token latency? The [new dictionary control](../Review/docs/prefill/project-cycle2/evidence/chunk-02/verified.json) stopped at the swap guard after 17 samples. Its 11,268,392,040-byte observed peak cannot establish a memory bound. No candidate ran. The interruption does not identify which process changed swap activity.
 
 Keep the original policy. The three [earlier memory pairs](../Review/docs/prefill/project-cycle2/evidence/chunk-01/verified.json) remain descriptive. Do not combine them with this attempt. A new decision needs all eight processes, matching outputs and state, both orders, and independent task scores.
+
+## Finer keys helped recall but failed the timing checks
+
+[Sixteen native reader launches](../Review/docs/prefill/project-cycle2/evidence/widths-01/verified.json) ran eight seen prompts of 32,704 tokens each, one process per profile, with zero reuse. Both profiles stored 4-bit keys and values and used groups of 64 for values. Only the key groups changed. All 1,024 predictions matched the earlier IDs of their respective profiles. No active-state equality test ran in this comparison.
+
+| Key group size | Correct fields | Exact stopped answers | First token | Through prediction 64 | Peak sample |
+|---|---:|---:|---:|---:|---:|
+| 64 | 28/48 | 4/8 | 48.845 s | 52.000 s | 10.948 GiB |
+| 32 | 47/48 | 7/8 | 48.373 s | 51.326 s | 11.064 GiB |
+
+K32 still missed a field in the archive logbook. KV allocation grew by 82.5 MiB. The G64 process had already exited at two polling attempts. K32 was faster to the first ID in three of eight pairs. Both K32 means were worse on the four G64-first prompts. Removing chat also reversed the first-ID mean. The order groups contain different prompts. Hold the standard path and the MLX fallback. Neither time is a natural completion measurement.
+
+### The second 16K follow-up ended during sampling
+
+[Process two](../Review/docs/prefill/project-cycle2/evidence/turn-window-02/verified.json) recorded 29 memory samples and no exit status. Only one of 15 requests passed. Keep this separate from the [earlier stop](../Review/docs/prefill/project-cycle2/evidence/turn-window-01/verified.json) at process 13. Both starts used identical plan bytes and separate evidence chains. Neither attempt supports timing or a dependent first-turn experiment.
