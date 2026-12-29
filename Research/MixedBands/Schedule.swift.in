@@ -1,0 +1,52 @@
+                // S is the independent serial band, using the same immutable inputs.
+                let slice = hidden[0...,span,0...]
+                let serial = try chain(y,slice,norm,weights,true)
+                let serialFP = try beforeCast(serial,weights)
+                let serial16 = try serial.indices.map {
+                    try differences(serial[$0],full[$0][0...,span,0...])
+                }
+                let serial32 = serialFP.indices.map {
+                    (serialFP[$0].view(dtype:.uint32) .!= all[$0][0...,span,0...].view(dtype:.uint32))
+                        .asType(.int32).sum().item(Int.self)
+                }
+                let serialCasts = try casts(serialFP,serial)
+                guard serial16.allSatisfy({$0==0}), serial32.allSatisfy({$0==0}),
+                      serialCasts.allSatisfy({$0==0}), Memory.peakMemory < 12 << 30
+                else { throw AttentionFailure("serial mismatch") }
+                serialPieces.append(serial[8])
+
+                // S and M share exactly one seed, the first standalone attention.
+                // All later M contexts must arrive from the previous live grid.
+                let current: MLXArray
+                if band == 0 {
+                    guard pending == nil else { throw AttentionFailure("stale seed") }
+                    current = y
+                } else {
+                    guard let p = pending, p.start == start, p.band == band,
+                          p.value.shape == [1,40,rows,128], p.value.dtype == .bfloat16
+                    else { throw AttentionFailure("stale wave") }
+                    current = p.value
+                    pending = nil
+                }
+                let part: [MLXArray]
+                var pairFP: [MLXArray] = []
+                if band < 3 {
+                    part = try advance(current,slice,norm,weights) { post in
+                        guard pending == nil, pairFP.isEmpty, rows == 512
+                        else { throw AttentionFailure("duplicate wave") }
+                        let (live,capture) = try exchange(q,expanded,post,weights,scale,start,band,ref)
+                        pending = (start,band+1,live[0])
+                        pairFP = capture
+                        return (live[1],live[2])
+                    }
+                } else {
+                    // The last projections have no adjacent attention. Use the
+                    // unmodified serial route for this final 511/512-row band.
+                    part = try chain(current,slice,norm,weights,true)
+                }
+                var fp = try beforeCast(part,weights)
+                if band < 3 {
+                    guard pairFP.count == 2 else { throw AttentionFailure("absent totals") }
+                    fp[1] = pairFP[0]
+                    fp[2] = pairFP[1]
+                }
