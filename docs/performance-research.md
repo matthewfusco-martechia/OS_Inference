@@ -89,3 +89,9 @@ A [static layout analysis](../Review/Research/ProjectFreshArchitecture/README.md
 The [native decision and execution check](../Review/Research/ProjectAdaptiveDispatch/README.md) reconstructed both first-ID totals at 8K and 32K across 16 archived requests. The CPU harness exercised 432 checks, including both memory limits at equality and one byte below, the 45 MiB extra allocation, stale reservations and mismatched dispatch receipts. The grants and workspace allowances were synthetic. No hardware was timed by the replay. The only positive result permits offline comparison. Keep the existing runtime, quality rules and MLX fallback.
 
 Independent review found a counterexample where the total held enough room only by counting a future chat's reserved capacity. The [corrected process comparison](../Review/Research/ProjectAdaptiveDispatch/README.md) now uses model, fixed live bytes, proposed scratch and the actual allocated cache. All 451 standalone checks passed, including each route at its observed sample and one byte below. Both quotas retain the protected foreground capacity.
+
+## Rearranging projection tiles without changing weights
+
+The [device protocol](../Review/Research/ProjectPanelLocality/README.md) tests seven projections on layers 0, 19 and 38, one layer at a time. It includes the input and output reorders in the comparison, alternates timing order and requires exact FP32 and BF16 checks. A second check flags growth samples smaller than the live outputs. A flagged sample holds the candidate for accounting review.
+
+The test harness passed its CPU checks. Device measurements remain pending. Even a successful kernel result needs separate fresh 8K and 32K whole requests and the original quality checks before promotion. The engine and fallback remain unchanged.
