@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Extra checks helped the chat but slowed the whole workload.** In [eight matched 8K comparisons](evidence/p-poll-8192-01/verified.json), mean scheduled chat wait fell from 201.47 to 190.49 ms. Six pairs improved. Background completion grew from 14.535 to 15.234 s and the largest lifetime footprint rose 93.52 MiB. Keep the existing schedule.
+
 **Cancelled shared prefixes stayed readable until the last reader released them.** All [four synthetic 32K checks](evidence/pj-01/verified.json) passed across G64 and K32 with both release orders. After each cancellation the surviving MLX or Metal reader still saw every expected byte of the 30,660-row prefix. Collection waited for both sets of callbacks. Each mapping was released once. This tests ownership and accounting. No model or chat ran.
 
 **The proposed CPU worker changed arithmetic.** In the [first failing 16-term block](evidence/parity-01/verified.json), 448 of 512 FP32 words differed. Retire this SME implementation. The original Metal path remains available. Separately, [one correct K32 answer](evidence/k32-completion-01/verified.json) lacks its paired native observation. Neither study qualifies a faster engine.
