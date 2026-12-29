@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Do not enable the 32-row private head.** The [8K screen](evidence/priv-head-8192-01/verified.json) matched all 16 final vectors before the callback. The last idle pair accounted for 219.87 ms of the 235.41 ms total idle saving. Loaded service won two pairs of four, averaging 4.30 ms more after pickup. Idle lifetime footprint rose 16,456 bytes and loaded sampled peak rose 3,325,928 bytes. Keep both failures and all four paired differences. Safety permits a separate 160-ID test at 32K. No p95, release or general speedup follows.
+
 **32K memory control.** Keep [chunk-02](evidence/chunk-02/verified.json) closed. The dictionary control stopped on the swap guard after 17 samples. Its observed peak of 11,268,392,040 bytes provides no allocation bound. The candidate never ran. No speed, memory, quality or attribution claim follows. A new decision needs all eight processes under the original limits and fresh registration. Do not combine attempts.
 
 **Do not promote four polling points.** The [8K screen](evidence/p-poll-8192-01/verified.json) matched 1,008 delivered IDs, 48 active states and 48 answers across 16 processes. Extra checks yielded four qualifying earlier pickups and 10.97 ms mean scheduled savings. The second background request took 4.22% longer to its first ID and overall finish was 4.80% later, exceeding the 3% guard. Lifetime RSS rose 368 KiB and lifetime footprint rose 98,058,168 bytes despite lower sampled memory. No swap-outs. No p95 qualification. Retain the original schedule and measure whether fewer synchronization points preserve the chat gain.
