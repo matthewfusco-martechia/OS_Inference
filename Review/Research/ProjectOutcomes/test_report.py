@@ -129,6 +129,36 @@ class OlderKeysOffline(unittest.TestCase):
                 b["replay"](c.root,meta,Path("test-tokenizer"))
 
 
+class MemoryScreens(unittest.TestCase):
+    def test_phase_report(self):
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreCapCheck/test_study.py"))
+        case=mock["Linked"]()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        for suffix,stop in (("pass",False),("limit",True)):
+            path=case.root/suffix
+            pin,doc=mock["create"](path,32704,case.parents,case.ref,stop)
+            R["B"]["service_check"](doc,pin,doc["evidence"],stop,True)
+            page=R["warmed"]({"trial":("restore-cap",{},doc)})
+            self.assertIn("192 MiB",page)
+            self.assertIn("54.46 MiB" if stop else "2,430.0",page)
+            self.assertIn("Earlier stock failure",page)
+            with self.assertRaises(ValueError):
+                R["B"]["service_check"](doc,pin,doc["evidence"],stop)
+            with self.assertRaises(ValueError):
+                R["B"]["service_check"](dict(doc,live_admission=True),pin,doc["evidence"],stop,True)
+            self.assertEqual(len(R["B"]["entries"](path,"restore-cap")),16 if stop else 23)
+
+    def test_joint_denominator(self):
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectWarmContinuity/test_review.py"))
+        args=mock["make_fixture"]()
+        result=mock["R"]["review"](*args)
+        page=R["joint_service"](result)
+        for sentence in ("100 pairs","continued progress in 0","original p95 decision"):
+            self.assertIn(sentence,page)
+        self.assertEqual(R["joint_service"](dict(result,latency_usable=False)),"")
+
+
 class FitOperandOffline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -636,6 +666,37 @@ class Report(unittest.TestCase):
         report["ordered"]["profiles"]["k32"]["rows"]["sham"]["single_deletion"]="Elm"
         with self.assertRaises(ValueError):
             R["order_guard"](report)
+
+    def test_first_different_digit_remains_separate_from_assisted_continuation(self):
+        s=R["stop_comparison"]()
+        self.assertIn("3.375 logit units",s)
+        self.assertIn("supplied space",s)
+        self.assertIn("43–46",s)
+        self.assertIn("separate free run",s)
+        t=runpy.run_path(str(R["HERE"].parent/"ProjectDigitChoice/test_catalog.py"))["Test"]()
+        self.addCleanup(t.doCleanups)
+        d=t.simulate()
+        self.assertIn("Both profiles placed",R["digit_view"]("sample",d))
+        self.assertIn("No paired margin",R["digit_view"]("sample",t.simulate(1)))
+        d["cases"][1]["decision"]["birch_minus_cedar"]["steps"]=555
+        with self.assertRaises(ValueError):
+            R["digit_view"]("sample",d)
+
+    def test_both_digit_margins_exceed_one_bf16_step(self):
+        kind,s,r=self.bank["digit-01"]
+        self.assertEqual(kind,"digit-choice")
+        a=s["recovery_audit"]
+        self.assertEqual(a["digit_status"],"observed")
+        m=a["margin_43"]
+        self.assertTrue(m["neither_close"])
+        self.assertEqual(m["comparison"],"strict_margin_reversal")
+        for k,steps,raw in (("k32",21,5.25),("g32",16,4.0)):
+            self.assertEqual(m["profiles"][k]["bf16_steps"],steps)
+            self.assertEqual(m["profiles"][k]["raw_gap"],raw)
+        html=R["digit_view"]("digit-01",r)
+        self.assertIn("Neither profile",html)
+        self.assertIn("+5.25",html)
+        self.assertIn("<td>-4</td>",html)
 
     def test_choice_diagnostic_preserves_the_wrong_prefix(self):
         f=runpy.run_path(str(R["HERE"].parent/"ProjectChoiceMargin/test_study.py"))
@@ -1283,6 +1344,16 @@ class Report(unittest.TestCase):
         self.assertIn("same seven rounded intermediate products",content)
         self.assertIn("2⁻²⁵",content)
         self.assertIn("no speed credit",content)
+
+    def test_k32_recheck_charges_wrong_answer_and_peak(self):
+        data=self.bank["fast-k32-02"][2]
+        html=R["fast_screen"]("fast-k32-02",data)
+        for term in ("23/24 fields","3/4 strict","1,024 of 1,024","4 of 4 first waits",
+                     "50.534 to 45.381 s","10.794 to 11.024 GiB","11.058 GiB",
+                     "exit polls without a sample · 1"):
+            self.assertIn(term,html)
+        with self.assertRaises(ValueError):
+            R["fast_screen"]("fast-k32-02",dict(data,confirmed_exit_misses=0))
 
     def test_k32_failed_launch_is_explicit(self):
         data=self.bank["fast-k32-01"][2]

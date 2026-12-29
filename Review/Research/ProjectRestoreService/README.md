@@ -1,6 +1,8 @@
 # Serial restore at 2,560 MiB
 
-This compound synthetic stress case asks whether a verified smaller public mapping lets a second background agent start at the ordinary KV ceiling while a maximum private foreground allocation remains live. A complete protocol result includes the prescribed refusals. **Answer quality, memory admission and dispatch eligibility are separate findings.** This folder supplies a test, no device result.
+The [8K comparison](../../docs/prefill/project-cycle2/evidence/rs-8192-01/verified.json) completed all ten runs. The [32K comparison](../../docs/prefill/project-cycle2/evidence/rs-32704-01/verified.json) stopped on command 06. A process sample of 12,942,002,624 bytes exceeded the 12 GiB ceiling. The first six controls had verified 576 predictions including three incorrect agent answers. No loaded comparison, alignment gain or chat quality claim follows. The cleanup receipt confirms the synthetic export was removed.
+
+This compound synthetic stress case asks whether a verified smaller public mapping lets a second background agent start at the ordinary KV ceiling while a maximum private foreground allocation remains live. A complete protocol result includes the prescribed refusals. **Answer quality, memory admission and dispatch eligibility are separate findings.** See the linked evidence for the two device outcomes.
 
 ## Scope and expected outcomes
 

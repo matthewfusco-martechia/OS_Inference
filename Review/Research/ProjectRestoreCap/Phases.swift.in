@@ -1,0 +1,100 @@
+// One reader and synchronous callbacks in a fresh process. No concurrent allocator setters.
+private final class RestorePhases {
+    private let fd: Int32
+    private let device: dev_t
+    private let inode: ino_t
+    private var offset: off_t = 0
+    private var last: UInt64 = 0
+    private var initial = 0
+    private var expected = 0
+    private var changed = false
+    private(set) var failed = false
+
+    private static func descriptor(_ fd: Int32, _ offset: off_t) throws -> stat {
+        let flags = fcntl(fd, F_GETFL)
+        var info = stat()
+        guard fd >= 3, flags >= 0, flags & O_APPEND != 0, flags & O_ACCMODE == O_RDWR,
+              fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_nlink == 0,
+              info.st_mode == 0o100600, info.st_size == offset else { throw ArchiveError.invalid }
+        // Reject even a duplicate of an otherwise qualifying standard descriptor.
+        for std in [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO] {
+            var other = stat()
+            guard fstat(std, &other) == 0,
+                  other.st_dev != info.st_dev || other.st_ino != info.st_ino
+            else { throw ArchiveError.invalid }
+        }
+        return info
+    }
+
+    init() throws {
+        guard let raw = ProcessInfo.processInfo.environment["OS_RESTORE_PHASE_FD"],
+              let value = Int32(raw), raw == String(value), value >= 3
+        else { throw ArchiveError.invalid }
+        let file = try Self.descriptor(value, 0)
+        fd = value
+        device = file.st_dev
+        inode = file.st_ino
+    }
+
+    private func verifyDescriptor() throws {
+        let file = try Self.descriptor(fd, offset)
+        guard file.st_dev == device, file.st_ino == inode else { throw ArchiveError.invalid }
+    }
+
+    func start(loaded: Bool) throws {
+        initial = Memory.cacheLimit
+        expected = initial
+        try mark(0)
+        if loaded {
+            expected = min(initial, 192 << 20)
+            if expected != initial {
+                changed = true
+                Memory.cacheLimit = expected
+            }
+        }
+        try mark(1)
+    }
+
+    func restore() {
+        if changed {
+            Memory.cacheLimit = initial
+            expected = initial
+            changed = false
+        }
+    }
+
+    func finish() throws {
+        try mark(12)
+        restore()
+        try mark(13)
+    }
+
+    // The offer and completion hooks cannot throw. A failed write cancels A
+    // at its next checkpoint, and invalidates the outer receipt unconditionally.
+    func observe(_ phase: Int) {
+        do { try mark(phase) } catch { failed = true }
+    }
+
+    func mark(_ phase: Int) throws {
+        guard !failed else { throw ArchiveError.invalid }
+        try verifyDescriptor()
+        let tick = DispatchTime.now().uptimeNanoseconds
+        let active = Memory.activeMemory, cached = Memory.cacheMemory
+        let peak = Memory.peakMemory, limit = Memory.cacheLimit
+        var usage = rusage()
+        guard tick > last, active >= 0, cached >= 0, peak >= active, limit >= 0,
+              limit == expected, getrusage(RUSAGE_SELF, &usage) == 0, usage.ru_maxrss > 0
+        else { throw ArchiveError.invalid }
+        // Darwin reports ru_maxrss in bytes. The parent reads the inherited
+        // descriptor only after the child exits. Never retry a partial append.
+        let line = "\(phase) \(tick) \(active) \(cached) \(peak) \(limit) \(usage.ru_maxrss)\n"
+        let data = Data(line.utf8)
+        let size = data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) -> Int in
+            Darwin.write(fd, buffer.baseAddress!, buffer.count)
+        }
+        guard size == data.count else { throw ArchiveError.invalid }
+        offset += off_t(size)
+        last = tick
+        try verifyDescriptor()
+    }
+}

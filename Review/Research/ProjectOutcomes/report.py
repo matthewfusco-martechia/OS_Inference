@@ -65,6 +65,23 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind in ("digit-choice","current-row","fit-trial","order-robustness"):
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"] or
+                B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("changed recovery evidence")
+            if kind=="fit-trial":
+                parent=full["operand"]
+                location,_,_=B["prior"](base/"evidence",parent["pin"],parent["evidence"],("fit-operand",))
+                title=Path(location).parent.name
+                if (catalog.get(title,{}).get("kind")!="fit-operand" or
+                    checked(Path(location).parent/"index.json",catalog[title]["stamp"])["study"]["stopped"]):
+                    raise ValueError("missing arithmetic proof")
+            audit=B["recovery_check"](path/"data",kind,full,m["pin"],m["evidence"],m["stopped"])
+            summary=dict(summary,recovery_audit=audit)
         if kind=="fit-operand":
             items=B["entries"](path/"data",kind)
             encode=B["encode"]
@@ -129,8 +146,9 @@ def load(pin,base=ROOT):
             B["private_check"](kind,full)
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed private service summary")
-        if kind=="restore-service":
-            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+        if kind in ("restore-service","restore-cap"):
+            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"],
+                               kind=="restore-cap")
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
         if kind in ("launch-footprint","tight-cache"):
@@ -262,6 +280,9 @@ def load(pin,base=ROOT):
                 if summary["callback_guard"]["visibility_valid"]:
                     complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
                     summary["correct_stop"]=complete(plan,full,arrivals)
+                    if summary["profile"]!="screen":
+                        joint=runpy.run_path(str(HERE.parent/"ProjectWarmContinuity/review.py"))["review"]
+                        summary["continuity"]=joint(plan,full,arrivals,full["screen_link"])
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -1831,10 +1852,26 @@ def peak_table(s):
 
 
 def service_table(name,doc):
-    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"])
+    capped=doc["profile"]=="restore-service-phase-cap-v1"
+    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"],capped)
     jobs=doc["jobs"]
-    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes</summary>'
+    suffix=" · MLX cache limit" if capped else ""
+    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes'+suffix+'</summary>'
+    if capped:
+        head+='<p>The loaded trials request at most 192 MiB of MLX reusable cache. The independent process limit remains 12 GiB. '+link("rs-32704-01","Earlier stock failure")+'.</p>'
     if not doc["complete"]:
+        if doc["terminal"]["reason"]=="peak":
+            peak=doc["terminal"].get("failed_guard",{}).get("sampled_peak_bytes")
+            if peak is not None and peak>=12<<30:
+                head+=f'<p>Process sample {peak:,} bytes, {(peak-(12<<30))/2**20:.2f} MiB over the limit. '
+                head+=('The unchanged stock configuration failed before the edited mapping ran. '
+                       if len(jobs)==6 and not capped else '')
+                failed=doc.get("failed_observation")
+                if failed and failed["previous"]:
+                    head+='Last observed boundary before that poll was '+escape(failed["previous"].replace("_"," "))+'. '
+                head+='The sample cannot identify the responsible allocation.</p>'
+        if doc["agent_quality_failures"]:
+            head+='<p>Incorrect controls include '+escape(", ".join(doc["agent_quality_failures"]))+'.</p>'
         return head+f'<p>Stopped after {len(jobs)} of 10 processes during '+escape(doc["terminal"]["reason"])+\
                '. No admission claim. '+link(name)+'</p></details>'
     rows=[]
@@ -1972,6 +2009,22 @@ def warm_arrivals(s,r):
             f'{dispositions["deferred"]} required a deferred retry. '
             f'Native generation resumed {resumed} times. '
             f'All three jobs were correct in {correct}/{loaded} groups.</p>')
+
+
+def joint_service(data):
+    if not data or not data["latency_usable"]:
+        return ""
+    counts=data["joint"]
+    late=data["conditional_diagnostics"]
+    sched=late["scheduled"]["zero_queue_only"]["above_cutoff"]
+    sent=late["submitted"]["zero_queue_only"]["above_cutoff"]
+    return (f'<p>Across {data["paired_count"]} pairs, background progress followed chat in '
+            f'{counts["post_chat_progress"]}. Both waits stayed within 10% of the matched idle '
+            f'run in {counts["both_clocks_within_own_idle"]}. All three answers were correct with timely chat '
+            f'and continued progress in {counts["timely_progress_correct"]}. '
+            f'With queue time removed and all other timings fixed, {sched} scheduled waits and '
+            f'{sent} submitted waits would still exceed the idle p95 threshold. '
+            'This estimate leaves the original p95 decision unchanged.</p>')
 
 
 def warm_stops(s):
@@ -2305,7 +2358,7 @@ def warmed(bank):
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
-        if kind=="restore-service":
+        if kind in ("restore-service","restore-cap"):
             out.append(service_table(name,r))
             continue
         if kind=="restore-fit":
@@ -2385,6 +2438,7 @@ def warmed(bank):
             continue
         if kind=="warm":
             out.append(warm_stops(s))
+            out.append(joint_service(s.get("continuity")))
         length = LENGTH[s["n"]]+(" · more frequent polls" if kind=="boundaries" else "")
         if kind=="boundaries" and s["profile"]=="screen":
             columns=[]
@@ -2557,6 +2611,26 @@ def fast_screen(name,r):
                    f'Time through all 64 predictions changed by {delta(100*(1-last["native_over_reference"]))}. '
                    f'Metal won {r["ttft_wins"]} of {len(timed)} first waits. '
                    'One observation per mode and case cannot establish stability.</p>')
+        if r["complete"]:
+            reference=[r["rows"][p["reference_index"]] for p in timed]
+            native=[r["rows"][p["native_index"]] for p in timed]
+            if (len(native)!=4 or len(r["rows"])!=16 or r["confirmed_exit_misses"]!=
+                sum(x["confirmed_exit_misses"] for x in r["rows"]) or
+                any((a["case"],a["fields"],a["strict"],a["ids_sha256"])!=
+                    (b["case"],b["fields"],b["strict"],b["ids_sha256"])
+                    for a,b in zip(reference,native,strict=True))):
+                raise ValueError("inconsistent timed K32 answers")
+            counts=sum(sum(x["fields"].values()) for x in native)
+            total=sum(len(x["fields"]) for x in native)
+            strict=sum(x["strict"] for x in native)
+            mem=times["sampled_peak_gib"]
+            peak=max(x["sampled_peak_gib"] for x in r["rows"])
+            detail += (f'<p>Each mode got {counts}/{total} fields and {strict}/4 strict replies. '
+                       f'Mean wait changed from {first["reference_mean"]:.3f} to {first["native_mean"]:.3f} s. '
+                       f'Mean sampled peak changed from {mem["reference_mean"]:.3f} to {mem["native_mean"]:.3f} GiB. '
+                       f'The largest sample across all launches was {peak:.3f} GiB. '
+                       f'Confirmed exit polls without a sample · {r["confirmed_exit_misses"]}. '
+                       'This comparison uses its own K32 control. Keep the original fresh-document baseline separate.</p>')
     if r["failures"]:
         fail=r["failures"][0]
         if fail=={"index":7,"reasons":["verify"],"exit_code":0}:
@@ -3552,9 +3626,62 @@ def field_stability(bank):
             link("choice-01","Inspect the observed decisions at 42 and 48")+'</p></details>')
 
 
+def stop_comparison():
+    r=runpy.run_path(str(HERE.parent/"ProjectDigitAudit/review.py"))["published"]()
+    stop=r["stop_48"]
+    if (r["free"]["first_difference"]!=43 or stop["preceding_differences"]!=[43,44,45,46]
+        or stop["same_history"] or stop["g32_margin"] is not None or r["free"]["exact_answers"]!=0
+        or not r["separate_free_bf16"]["matches_assisted_through_stop"]):
+        raise ValueError("historical continuation changed")
+    rows=[]
+    for name,arm in (("K32 / V64",r["anchors"]["k32"]),("K32 / V32",r["anchors"]["g32"]),
+                     ("BF16 · separate free run",r["separate_free_bf16"]["result"]),
+                     ("K32 / V64 · supplied space",r["assisted_only"]["result"])):
+        rows.append([name,*[escape(x or "Absent") for x in arm["last_two_sources"]],
+                     str(arm["stop_index"]),f'{arm["correct_slots"]}/8'])
+    gap=stop["k32"]
+    return ('<details><summary>The missing last answer and the repeated digit</summary>'+
+            table(["Reader","Seventh field","Eighth field","Stop index","Fields"],rows,
+                  "Original 32K question. Only the first three rows are unassisted.")+
+            f'<p>At index 48, K32 / V64 ranked stop above space by {gap["raw_gap"]:g} logit units '
+            f'({gap["bf16_steps"]} BF16 steps). K32 / V32 had already changed four predictions '
+            'at indices 43–46. We do not know how it would have continued after a correct Birch. '
+            'The separate BF16 run continued freely after the same 48 correct IDs. Its reply agreed '
+            'with the assisted answer through stop 55. The supplied space earns no free-answer credit. '+
+            link("choice-01","Stop evidence")+' · '+link("schema-01","Assisted evidence")+'</p></details>')
+
+
+def digit_view(name,r):
+    runpy.run_path(str(HERE.parent/"ProjectDigitChoice/catalog_check.py"))["validate"](
+        r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    head='<h3>The first differing digit at 32K</h3>'
+    if not r["complete"]:
+        return (head+f'<p>Stopped at attempt {len(r["cases"])} of four. '
+                'No paired margin is available. '+link(name,"Inspect the failure")+'</p>')
+    rows=[]
+    for arm,case in zip(("K32 / V64","K32 / V32"),r["cases"][1::2]):
+        d=case["decision"]
+        gap=d["birch_minus_cedar"]
+        rows.append([arm,"Birch" if d["emitted"]==23 else "Cedar",
+                     f'{gap["raw"]:+g}',f'{gap["steps"]:+d}',str(d["winner_minus_runner_up"]["steps"])])
+    near=len(r["contrast"]["near_tie_profiles"])
+    finding=("Neither profile placed the two digits within one BF16 step.",
+             "One profile placed the two digits within one BF16 step.",
+             "Both profiles placed the two digits within one BF16 step.")[near]
+    return (head+table(["Profile","Chosen digit source","Birch − Cedar","Signed BF16 steps",
+                        "Steps above runner-up"],rows,
+                       "Raw scores at index 43 after 43 identical free predictions. Positive favors Birch.")+
+            '<p>'+finding+' '
+            'Each observer preserved its own control’s 64 IDs and both 240-plane snapshots. '
+            'Both unassisted replies still scored 7/8 on this question. This check measures no speed gain. '+
+            link(name)+'</p>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append(field_stability(bank))
+    if {"choice-01","order-01","schema-01"}<=set(bank):
+        out.append(stop_comparison())
     if "k32-02" in bank:
         out.append(precision_decision(bank))
         out.append(cache_crossover(bank["k32-02"][1].get("crossover")))
@@ -3609,6 +3736,12 @@ def quality(bank):
             out.append(key_regions(name,r))
         if kind=="choice-margin":
             out.append(choices(name,r))
+        if kind=="digit-choice":
+            out.append(digit_view(name,r))
+        if kind in ("current-row","fit-trial","order-robustness"):
+            reader="ProjectOrderRobustness" if kind=="order-robustness" else "ProjectRecoveryPanels"
+            view=runpy.run_path(str(HERE.parent/reader/"check.py"))["view"]
+            out.append(view(kind,name,r,link,table))
         if kind=="fit-operand":
             out.append(fit_operand_view(name,r))
         if kind=="early-keys":
