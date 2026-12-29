@@ -366,3 +366,20 @@ The [32K restored project](../Review/docs/prefill/project-cycle2/evidence/rti-32
 | 64 then full | 143.87 MiB | 26.02 MiB | 109.61 ms earlier | 22.41 ms earlier | 19.16 ms later |
 
 Each order ran once. The smaller projection saved memory and returned the first token sooner, but both whole processes ran longer. The service included agent work and verification. The chat was unscored and three original agent failures remain. Require repeated end-to-end comparisons and an independent answer-quality check. Keep the current reader and fallback enabled. This workload cannot qualify the fresh first-token goal.
+
+## Generation at 8K left chat waiting too long
+
+The [100 matched pairs](../Review/docs/prefill/project-cycle2/evidence/w-generation-8192-01/verified.json) alternate which condition starts first. Each loaded process served a chat and two background requests. Every loaded answer stopped correctly, and the agent resumed in all 100 cases. The workload repeated known requests. It establishes scheduling behavior on those tasks only.
+
+| Time to first visible text | Idle p95 | Loaded p95 | Limit | Ratio |
+| --- | ---: | ---: | ---: | ---: |
+| From scheduled arrival | 181.815 ms | 217.016 ms | 199.996 ms | 1.194× |
+| From submission | 181.815 ms | 217.004 ms | 199.996 ms | 1.194× |
+
+The 1.10× threshold failed for both clocks, including every leave-ten-out block. Only one matched pair met both individual 10% limits while completing all three jobs correctly and continuing background work. This last count is a separate diagnostic.
+
+* The loaded workload completed 12.34 correct tasks per minute of service or 9.58 per minute of process time. The latter includes startup. The slowest background completion took 20.74 s.
+* All 400 active-state comparisons matched. Peak sampled use was 9.509 GiB without swap-outs or missed polls. Sixty-one short turns completed between samples.
+* Median scheduled wait increased by about 36 ms per matched pair. Removing queue time arithmetically while freezing the other intervals leaves two loaded observations above the idle threshold. This is a scheduling hypothesis and has no timing credit.
+
+Keep the normal reader and fallback. The independent 32K experiment still has an agent answer failure. Measure both arrival clocks, the same memory guards and the background completions on any new candidate.

@@ -2,14 +2,14 @@
 
 [Engineering review](docs/prefill/project-cycle2/README.md) · [Interactive report](docs/prefill/project-cycle2/index.html) · [Excluded attempts](docs/prefill/project-cycle2/OPERATIONS.md) · [Catalog](docs/prefill/project-cycle2/catalog.json) · [Development roadmap](docs/prefill/project-cycle2/ROADMAP.md) · [Milestone workflow](docs/prefill/project-cycle2/HANDOFF.md)
 
-Open the HTML file locally after cloning to use its tables and links. The evidence covers 124 studies, including stopped comparisons. The standard acceptance results and excluded attempts are recorded separately. All prompts in this checkpoint are synthetic.
+Open the HTML file locally after cloning to use its tables and links. The evidence covers 125 studies, including stopped comparisons. The standard acceptance results and excluded attempts are recorded separately. All prompts in this checkpoint are synthetic.
 
 ## Reproduce the evidence
 
 From the repository root, set PYTHON to a Python 3.11 or later interpreter with tokenizers 0.22.2 installed. Set TOKENIZER to the local tokenizer.json for the registered Qwen3-14B-4bit-128K profile. The replay checks the file hashes, parent studies, measured outcomes, exclusions and generated report. It requires neither model weights nor GPU execution.
 
 ~~~bash
-bash Review/scripts/project/second_review.sh b1cce84e1b095904b92c1e3fe325c546ad5c88e1b965a5739bfb2380a78011eb
+bash Review/scripts/project/second_review.sh 80f5b7ca8baff7c21dd8f6b622b04fd6d73f6b2ae68c4028b94295695971978f
 ~~~
 
 To repeat the snapshot tests on macOS, use a trusted development checkout with Swift 6 and a C++17 compiler. Set CATALOG_PIN to the digest above. The [offline test runner](scripts/project/review_snapshot.py) repeats the evidence check and lists every skipped suite.
@@ -18,6 +18,6 @@ To repeat the snapshot tests on macOS, use a trusted development checkout with S
 "$PYTHON" -I -B -S Review/scripts/project/review_snapshot.py "$CATALOG_PIN" --tokenizer "$TOKENIZER"
 ~~~
 
-This directory preserves an offline snapshot through research revision ce9caed7bc3023bb4d56c36124a788d5ab3c9466. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
+This directory preserves an offline snapshot through research revision 2f2d44928002c6306e06f6753123ccf00de5a660. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
 
 Use the root package for native development. The files here provide independent verification and experimental source snapshots. The recorded numbers describe the individual binaries and profiles named in the studies. No result certifies the merged development tree or the Oscilla application.

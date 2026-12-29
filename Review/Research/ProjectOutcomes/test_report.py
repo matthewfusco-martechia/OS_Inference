@@ -1026,6 +1026,32 @@ class Report(unittest.TestCase):
                       "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
             self.assertIn(value,html)
 
+    def test_8k_generation_under_load_is_correct_but_misses_both_chat_limits(self):
+        name="w-generation-8192-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","generation",8192,200))
+        self.assertEqual((s["matched_active_states"],s["exact_loaded_all"],s["total_loaded_all"]),(400,300,300))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,61))
+        self.assertLess(s["peak_gib"],12)
+        self.assertEqual((s["resumed"],s["correct_chats"],s["missed_target_arrivals"]),(100,200,0))
+        for key,loaded in (("from_intended_arrival",217.016250),("from_submit",217.004416)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],181.814917)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(v["ratio"],1.10)
+            self.assertGreater(min(v["delete_ten_range"]),1.10)
+        self.assertEqual(s["continuity"]["joint"]["post_chat_progress"],100)
+        self.assertEqual(s["continuity"]["joint"]["timely_progress_correct"],1)
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,300,0)])
+        page=R["warmed"]({name:(kind,s,r)})
+        Parse().feed(page)
+        for term in ("during generation","First visible text missed target","1.194×","300/300",
+                     "continued progress in 1.","12.34 correct jobs per minute"):
+            self.assertIn(term,page)
+
     def test_second_window_does_not_fill_the_first_attempt(self):
         name="turn-window-02"
         _,_,row=self.bank[name]
