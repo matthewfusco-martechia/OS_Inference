@@ -70,6 +70,10 @@ def load(pin,base=ROOT):
                                          registration["stopped"])
             if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
                 raise ValueError("backend score drift")
+        if kind in ("private-service","prompt-polling"):
+            B["private_check"](kind,full)
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed private service summary")
         if kind=="restore-service":
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -377,6 +381,50 @@ def queues(bank):
         if kind=="combined" and "correct_work" in s:
             out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
+
+
+def private_view(name,kind,s):
+    labels=["Sample","MLX","RSS","Footprint"]
+    metrics=("sampled_peak_bytes","peak_mlx_bytes","lifetime_rss_bytes","lifetime_footprint_bytes")
+    outcome="Review" if s["advance"] else "Hold"
+    if kind=="prompt-polling":
+        rows=[]
+        for pair in s["pairs"]:
+            saved=pair["saved"]
+            rows.append([str(pair["deadline_ms"]),"Yes" if pair["new_claim"] else "No",
+                         *[f'{saved[k]/1e6:+.2f}' for k in ("queue_ns","submit_ns","intended_ns","private_ns")]])
+        summary=table(["Target ms","Earlier pickup","Queue","Since submit","Since target","Service"],
+                      rows,"Milliseconds saved with four checks per layer. A negative value is a slower response.")
+        progress=s["progress_totals_ns_fine_four"]
+        detail=", ".join(label+f' {100*(progress[k][1]/progress[k][0]-1):+.2f}%'
+                        for label,k in (("A","first_ns"),("B","hit_ns"),("finish","finish_ns")))
+        deltas=[["Busy",*[f'{s["change_bytes"][k]:+,}' for k in metrics]]]
+        summary+=f'<p>{s["scheduled_wins"]} of 8 arrivals improved from the deadline. '
+        summary+=f'{s["new_opportunity_wins"]} used an extra check and won on both clocks. Background times changed by '
+        summary+=detail+'. The limit was 3% longer for each.</p>'
+        title="More chances to interrupt a prompt"
+    else:
+        rows=[]
+        deltas=[]
+        for mode,label in (("alone","Idle"),("deadline","Busy")):
+            x,y=[s["by_arm"][a][mode] for a in ("full","tail32")]
+            for arm,g in (("Full",x),("Last 32",y)):
+                v=g["means_ms"]
+                rows.append([label,arm,str(g["projected_rows"]),f'{g["nominal_logits_bytes"]/2**20:.2f}',
+                             wait(v["private"]),wait(v["submit"]),wait(v["intended"]),wait(g["mean_check_ms"])])
+            deltas.append([label,*[f'{y["max_bytes"][k]-x["max_bytes"][k]:+,}' for k in metrics]])
+        summary=table(["Load","Projection","Rows","Output MiB","Service","Since submit","Since target","Verification"],
+                      rows,"Four matched blocks. Output size is arithmetic. Service includes the final vector check.")
+        summary+='<p>All 151,936 BF16 words in the selected row were checked against a full projection before delivery. '
+        summary+=('Agent A still missed its 32K question. ' if s["known_agent_a_miss"] else '')
+        summary+='The two agents kept the full projection.</p>'
+        title="Project only the last 32 rows for private chat"
+    return ('<details><summary>'+LENGTH[s["n"]]+' · '+title+' · '+outcome+'</summary>'+summary+
+            table(["Load",*labels],deltas,
+                  "Change in observed maxima in bytes. One byte more holds the candidate. Counters overlap.")+
+            f'<p>{s["all_correct"]} of {s["matched_active_states"]} answers correct. '
+            f'{s["matched_active_states"]} states matched. {s["peak_gib"]:.2f} GiB peak sample. '
+            'These screens cannot qualify p95 latency or a release. '+link(name)+'</p></details>')
 
 
 def launch_budget():
@@ -1555,6 +1603,9 @@ def warmed(bank):
             continue
         if kind=="postnorm":
             out.append(interruption_windows(name,s))
+            continue
+        if kind in ("private-service","prompt-polling"):
+            out.append(private_view(name,kind,s))
             continue
         if kind=="yield":
             rows=[]

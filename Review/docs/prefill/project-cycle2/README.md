@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Combining private GPU waits saved 0.12 ms at 32K.** In the [16-process comparison](evidence/s-screen-32704-01/verified.json), mean visible wait under load changed from 260.08 to 259.96 ms after the scheduled arrival. All 16 private chats were correct and all 32 active states matched. The G64 reader still missed A’s answer eight times. Sampled peaks, lifetime RSS and footprint all increased at idle and under load, including a 3.05 MiB increase in the busy peak sample. Keep separate waits. A four-block screen cannot establish p95 latency.
+
+The [private projection check](../../../Research/ProjectPrivateService/README.md) keeps the complete prompt and compares every final score against the full implementation. The [prompt polling check](../../../Research/ProjectPromptPolling/README.md) adds interruption points during the first chunk and charges the background delay. The [pre-commit priority review](../../../Research/ProjectChatPriority/README.md) keeps its original timing limits. Its earlier host trace suggests less opportunity than the fixed 2 ms target. The model run stays on hold.
+
 **Can a user interrupt two agents repeatedly?** The [four-window test](../../../Research/ProjectSustainedChat/README.md) grants a fresh private chat on each interruption, retires only its own state and challenges the next turn with an expired sender. One cancellation and recovery process must pass before the idle and loaded comparisons. Four paired windows can identify stale state or a missed interruption. The 100-pair tests still own the tail-latency decision.
 
 **Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
