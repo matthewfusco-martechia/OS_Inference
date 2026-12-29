@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Four correct fields can still make a failed answer.** In the [32K key comparison](evidence/regions-32704-01/verified.json), finer keys on the public project alone matched both K32 answers through the stop token. With finer keys only on the private prompt and generated history, the first answer included all four expected fields but repeated material and never stopped within 64 predictions. The run ended there. Keep both controls and the fallback.
+
 **Two 32K precision tests stopped before the first answer.** The [older prompt values](evidence/oldv-01/verified.json) and [generated reply history](evidence/g-history-01/verified.json) tests both stopped at the first control’s prelaunch check. We recorded no predictions or timings. The retrieval question remains open.
 
 **The edited 32K project peaked before the last chunk.** [All five processes](evidence/rch-32704-03/verified.json) completed with 1,600 matching predictions. MLX first reached its peak in chunk 6 of 8 twice. The process samples peaked in chunks 7 and 8. The highest sample was 11.1631 GiB. Keep the original reader. Three of the four original agent answers were incorrect. This test measured restored sessions and provides no fresh-read speed claim.
