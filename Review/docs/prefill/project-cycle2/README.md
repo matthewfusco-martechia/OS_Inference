@@ -104,6 +104,8 @@ The [isolated release reader](../../../Research/ProjectBackgroundProbe/README.md
 
 [Release trace review](../../../Research/ProjectReleaseReview/README.md) now verifies the first visible digit against the actual callbacks and checks peak MLX memory in completion order, including cancelled turns. An active-row digest can confirm that a long history was shortened. With identical initial tokens it cannot establish physical erasure of an inactive tail, fresh allocation or disposal of host copies.
 
+The [distinct-chat test](../../../Research/ProjectDistinctChatCheck/README.md) holds both prompts at 128 tokens and changes six ticket digits. Both controls must produce six correct digits, stop naturally and retain different active digests at exactly 134 rows before testing replacement or cancellation. The [host overlay](../../../Research/ProjectDistinctChat/README.md) keeps the private authorizations separate. Synthetic replay exercises 467 deliveries, including cancelled prefixes. It contributes no model measurements.
+
 Keep two agents for now. A third matching 32K agent would require 1,822.5 MiB including the reserve. An unrelated agent would require 3,150 MiB and must wait. These calculations cover cache admission only. A third background slot still needs a new host and process measurements.
 
 The paired pilot matched 762 predictions and 24 active states at 8K, and 720 and 24 at 32K. It uses a single executing lane with scheduled arrivals. The [independent sender](../../../Research/ProjectLiveCheck/ASYNC.md) then delivered seven correct loaded chats per length. One request per length was deferred until both agents finished. Keep deferred arrivals in the denominator.

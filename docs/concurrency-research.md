@@ -39,3 +39,9 @@ The [fixture receipt](../Review/Research/ProjectInboxRetirement/report.json) cov
 [Three synthetic requests in separate M5 processes](../Review/docs/prefill/project-cycle2/evidence/sender-contract-8192-01/verified.json) exercised a detached sender at agent A's eighth callback. A resumed and agent B finished in all three. The engine matched all 168 expected agent IDs and all six active states. Only the completed private reply committed. The cancelled chat and failed consumer each saw four partial deliveries and left the private slot empty.
 
 The highest of 99 process samples was 9.50 GiB with no missing polls or observed swap-outs. Sampling can miss a brief peak. The forced pause at delivery four makes this a correctness check only. Keep this opt-in and test the 32K counterpart separately. An incorrect answer still fails its task when the cache and IDs match the reference.
+
+## Detecting stale private history
+
+The [distinct chat experiment](../Review/Research/ProjectDistinctChatCheck/README.md) changes six ticket digits near the start of a 128-token prompt. Each ticket must produce the right six digits, stop naturally and produce its own distinct cache digest before we can test an interruption. The two tickets use the same amount of memory, so equal allocation sizes cannot hide stale answers.
+
+The new checks cover the six-process sequence, including cancellation of the chat or the background agent. A complete device run must account for 467 IDs, including partial output. Only synthetic checks have passed so far. Device testing requires a verified background release and all four same-prompt controls. No release behavior changes.
