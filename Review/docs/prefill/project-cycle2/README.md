@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**The larger matrix operation was slower at both lengths.** On the M5 Pro the [K64 panel](evidence/matrix-plan-01/verified.json) preserved all checked arithmetic on the selected checkpoint weights and synthetic activations. It increased weighted projection time by **49.97% at 8K and 46.86% at 32K**. It won zero of six comparisons at each length. Keep the current K16 implementation. These are synchronized kernel measurements, with no new time to first token.
+
+A separate [16K follow-up](evidence/turn-window-01/verified.json) stopped after 12 of 15 verified processes. The sampler lost the thirteenth process before it could establish the exit status. The first 12 retained the original outputs and both active state fingerprints. No pair average or speed credit survives the interruption. Switching the first decode window can affect work after stop. The original 424.07 ms first text remains a miss.
+
 **Earlier chat pickup helped at 8K, with two limits missed.** [Sixteen processes](evidence/post-screen-8192-01/verified.json) delivered 560 predictions and 32 matching active states. All 32 replies were correct. While agents generated text, checking for chat after layers 20 and 40 reduced mean scheduled wait from 197.31 to 189.97 ms. Three of four pairs won, but the 7.34 ms average saving fell short of 10 ms. Maximum standalone lifetime RSS rose from 142.45 to 151.84 MiB, up 6.59% against a 2% ceiling. Peak sampled process memory across all arms was 9.508 GiB with zero additional swap-outs. Keep the normal scheduler.
 
 The [edited-project capacity calculation](../../../Research/ProjectRestorePitch/README.md) projects **2,565 MiB** for K32/V64 with both agents, the full chat and a second chat reserve. That is 5 MiB too much. A 2,304-row chat with padded temporary value metadata would fit exactly in the calculation. Actual restored service and accuracy remain untested for this layout.
