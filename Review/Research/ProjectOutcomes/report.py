@@ -1059,6 +1059,18 @@ def peak_table(s):
 def admission_table(name,doc):
     B["admission_check"](doc)
     s=doc["summary"]
+    floor=doc.get("observed_charges")
+    extra=""
+    if floor is not None:
+        if (not s["clean_observation"] or floor["pin"]!=doc["pin"] or floor["n"]!=s["n"] or
+            floor["tightest_job"]!="agent_b" or floor["eligible"] is not False or
+            floor["authorized"] is not False or floor["route_scratch_bound_bytes"] is not None or
+            floor["charge_floor_bytes"]!=floor["mapped_model_charge_bytes"]+s["kv_required_max_bytes"]):
+            raise ValueError("invalid accounting claim")
+        extra=(f'Agent B needs the largest reservation. The full-mapping policy charges at least '
+               f'{floor["charge_floor_bytes"]/2**30:.3f} GiB including '
+               f'{s["kv_required_max_bytes"]/2**20:.1f} MiB of KV. This is an accounting minimum. '
+               'The mapped weight files can be only partly resident. ')
     rows=[]
     for label,item in zip(("Idle","Prompt","Generation"),doc["runs"],strict=True):
         obs=item["observation"]
@@ -1075,7 +1087,7 @@ def admission_table(name,doc):
             f'lifetime RSS {s["lifetime_rss_max_bytes"]/2**30:.3f} GiB, '
             f'lifetime physical footprint {s["lifetime_footprint_max_bytes"]/2**30:.3f} GiB. '
             f'{s["all_correct"]} of seven answers were correct. A flat peak can hide transient allocations. '
-            'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
+            +extra+'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
 
 
 def warmed(bank):

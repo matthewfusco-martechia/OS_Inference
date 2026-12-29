@@ -111,3 +111,9 @@ The M5 Pro build completed. The shared device queue still has to check the origi
 The [observation-only reader](../Review/Research/ProjectAdmissionProbe/README.md) brackets the existing admission, return and resume boundaries. Compare a warmed chat alone, during prompt processing and after the eighth callback. Reconcile paused work, private tails and the foreground reserve. Keep cumulative MLX peaks, process samples, lifetime footprint and mapped extents separate.
 
 The M5 build and synthetic checks passed. The eight-thousand-token panel must finish with matching controls, intended routes and private deltas before any longer panel. The harness cannot authorize adaptive execution. A missed observation or unexpected delta holds the next stage.
+
+## Registration on a shared checkpoint
+
+The initial observation stopped before plan creation. The file test rejected this model’s two relative links to weights in its aligned sibling. The corrected [registration](../Review/Research/ProjectAdmissionProbe/README.md) binds this exact pair or plain regular files, compares entry and target identities, and retains the ten-file digest check. No weights changed. The new attempt uses its own directory.
+
+The [accounting check](../Review/Research/ProjectMemoryObservations/README.md) evaluates each reservation against an inclusive byte ceiling. The synthetic panels require the largest KV reservation at B. Even if the known charges fit, unverified scratch and host costs still block automatic admission. Device observations are pending.
