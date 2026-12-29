@@ -262,6 +262,17 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/test_ready.py
+  "$PYTHON" -I -B -S Research/ProjectFirstTurnReady/test_ready.py --source
+  "$PYTHON" -I -B -S Research/ProjectFirstTurnTrial/test_trial.py --source
+  "$PYTHON" -I -B -S Research/ProjectBulkCritical/test_bulk.py
+  "$PYTHON" -I -B -S Research/ProjectFreshPipeline/test_pipeline.py
+  "$PYTHON" -I -B -S Research/ProjectRequestSchedule/test_schedule.py
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/review.py | cmp - Research/ProjectReadyRoute/report.json
+  "$PYTHON" -I -B -S Research/ProjectReadyRoute/review.py --header | cmp - Research/ProjectReadyRoute/Cards.h
+  "$PYTHON" -I -B -S Research/ProjectBulkCritical/bulk.py | cmp - Research/ProjectBulkCritical/report.json
+  "$PYTHON" -I -B -S Research/ProjectFreshPipeline/pipeline.py | cmp - Research/ProjectFreshPipeline/report.json
+  "$PYTHON" -I -B -S Research/ProjectRequestSchedule/schedule.py | cmp - Research/ProjectRequestSchedule/report.json
   "$PYTHON" -I -B -S Research/ProjectEarlierValue/test_study.py ${layer_source[@]+"${layer_source[@]}"}
   "$PYTHON" -I -B -S Research/ProjectOperandAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectMissAttribution/test_review.py
