@@ -792,6 +792,33 @@ def transfer_check(name,r):
             'logical isolation only. Speed and physical erasure remain unverified. '+link(name)+'</p>')
 
 
+def packed_project(name,r):
+    c=r["comparison"]
+    if (r["timing_eligible"] or r["release_qualified"] or r["complete"]!=c["evaluated"] or
+        r["complete"]!=r["contract_verified"] or r["complete"]==bool(r["failures"])):
+        raise ValueError("invalid packed project scope")
+    title='<h3>Can packed projections help both agents at 32K?</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return title+f'<p>Hold at process {f["index"]+1}. '+escape(f["reason"])+'. '+link(name)+'</p>'
+    if (r["total_delivered_ids"],r["matched_predictions"],r["matched_active_caches"])!=(394,252,12):
+        raise ValueError("missing shared packed controls")
+    rows=[]
+    for k,label in (("fresh_ttft_ns","Fresh agents · first ID"),
+                    ("fresh_correct_stop_ns","Fresh agents · correct stop"),
+                    ("loaded_service_ns","Both directions · last response"),
+                    ("loaded_correct_stop_ns","Both directions · last correct stop")):
+        x=c["totals"][k]
+        rows.append([label,f'{x["stock"]/1e9:.3f}',f'{x["packed"]/1e9:.3f}',f'{x["delta"]/1e9:+.3f}'])
+    verdict="Eligible for a larger comparison" if c["followup_warranted"] else "Hold"
+    reasons=" · ".join(escape(x) for x in c["misses"])
+    return (title+table(["Paired sum","Stock s","Packed s","Added s"],rows,
+                        "One seen project. The last response includes cancellation and retry. "
+                        "The fresh pair has zero reuse. The two service directions share public history.")+
+            '<p>'+verdict+'. '+reasons+' Both paths use K32. All 252 loaded predictions and 12 active states '
+            'matched. Sixteen cancelled IDs get no answer credit. No formal speed or release credit. '+link(name)+'</p>')
+
+
 def receiver_check(name,r):
     if (r["timing_eligible"] or r["release_qualified"] or
         not r["complete"]==r["contract_verified"]==r["receiver_a_verified"]):
@@ -915,6 +942,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(packed_project(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-packed")
     out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
