@@ -111,8 +111,19 @@ def view(name,r,link,table):
     else:
         block.append("<p>Each checked head produced the same 151,936 final BF16 words by digest. "
                      "A is the full projection. B computes the final 64 rows. Positive A minus B favors B.</p>")
-        block.append(table(["Order","Sampled MiB saved","MLX MiB saved","First ID ms saved"],
-             [[z["order"],f'{z["sampled_saved_bytes"]/2**20:.2f}',f'{z["allocator_saved_bytes"]/2**20:.2f}',
-               f'{z["latency_saved_ns"]/1e6:.3f}'] for z in r["paired"]]))
+        comparisons=[]
+        probes=[x["probe"] for x in r["jobs"] if x["probe"]]
+        for z,(i,j) in zip(r["paired"],((0,1),(3,2)),strict=True):
+            full,tail=probes[i],probes[j]
+            def saved(k):
+                return f'{(full[k]-tail[k])/1e6:+.3f}'
+            comparisons.append([z["order"],f'{z["sampled_saved_bytes"]/2**20:.2f}',
+                                f'{z["allocator_saved_bytes"]/2**20:.2f}',saved("chat_first_ns"),
+                                saved("chat_last_ns"),saved("chat_ns"),saved("elapsed_ns")])
+        block.append(table(["Order","Sampled MiB saved","MLX MiB saved","First ID ms saved",
+                            "Last ID ms saved","Chat ms saved","Whole process ms saved"],comparisons))
+        block.append("<p>Negative time saved means B took longer. Chat time covers the private turn. "
+                     "Whole process time also includes the agent work and checks. Each order ran once. "
+                     "These observations do not establish a sustained improvement.</p>")
     block.append("<p>Separate memory measures. No first-read, tail-latency or release credit. "+link(name)+"</p></details>")
     return "".join(block)

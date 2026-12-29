@@ -645,6 +645,32 @@ class Report(unittest.TestCase):
             self.assertNotIn("<table",view)
             self.assertIn(view,self.output)
 
+    def test_unchanged_chat_projection_retains_slower_completions(self):
+        name="rti-32704-01"
+        kind,summary,doc=self.bank[name]
+        self.assertEqual(kind,"restore-probe")
+        self.assertTrue(doc["complete"] and doc["final_row_confirmed"])
+        self.assertEqual((doc["forced_ids"],len(doc["agent_quality_failures"])),(1984,3))
+        self.assertFalse(any(doc[k] for k in ("timing_eligible","eligible_for_release","quality_gain",
+                                               "chat_quality_assessed","live_admission")))
+        self.assertEqual([j["arm"] for j in doc["jobs"]],["off","stock","full","tail64","tail64","full"])
+        self.assertTrue(all(j["capped_parent_match"] for j in doc["jobs"]))
+        probes=[j["probe"] for j in doc["jobs"][2:]]
+        self.assertEqual(len(set(x["sha256"] for x in probes)),1)
+        self.assertEqual([x["head_rows"] for x in probes],[2048,64,64,2048])
+        self.assertTrue(all(x["bf16_words"]==151936 for x in probes))
+        for k,(a,b) in enumerate(((0,1),(3,2))):
+            full,tail=probes[a],probes[b]
+            self.assertEqual(full["peak_mlx_bytes"]-tail["peak_mlx_bytes"],150855652)
+            self.assertLess(tail["chat_first_ns"],full["chat_first_ns"])
+            self.assertGreater(tail["elapsed_ns"],full["elapsed_ns"])
+            self.assertEqual(full["sampled_peak_bytes"]-tail["sampled_peak_bytes"],[219561840,27279072][k])
+        page=R["warmed"]({name:(kind,summary,doc)})
+        Parse().feed(page)
+        for term in ("+94.427","+109.608","-83.000","+22.413","-526.100","-19.157",
+                     "Whole process ms saved","Each order ran once","No first-read"):
+            self.assertIn(term,page)
+
     def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
         for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
             name="rch-32704-"+number

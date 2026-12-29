@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Fewer output rows saved memory in a restored project chat.** [Computing the final 64 of 2,048 rows](evidence/rti-32704-01/verified.json) preserved every word of the final vocabulary scores. The MLX peak fell 143.87 MiB in both orders. The first chat token arrived 94–110 ms sooner, but the whole processes took 19–526 ms longer. Hold the change pending repeated full-service tests.
+
 **Four correct fields can still make a failed answer.** In the [32K key comparison](evidence/regions-32704-01/verified.json), finer keys on the public project alone matched both K32 answers through the stop token. With finer keys only on the private prompt and generated history, the first answer included all four expected fields but repeated material and never stopped within 64 predictions. The run ended there. Keep both controls and the fallback.
 
 **Two 32K precision tests stopped before the first answer.** The [older prompt values](evidence/oldv-01/verified.json) and [generated reply history](evidence/g-history-01/verified.json) tests both stopped at the first control’s prelaunch check. We recorded no predictions or timings. The retrieval question remains open.
