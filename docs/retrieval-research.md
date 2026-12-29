@@ -53,3 +53,9 @@ The assisted result is 8/8 on that logbook. The original K32 reply remains 7/8, 
 A fresh K32 read recovered two correct project answers that the original reader could not produce together. The [isolated shared reader](../Review/Research/ProjectSharedKeys/README.md) now binds its history format to permissions and keeps private updates separate. Its [collector](../Review/Research/ProjectSharedKeysCheck/README.md) requires six fresh controls before eight loaded runs. A complete pass would compare 1,017 delivered IDs plus four cancelled callbacks.
 
 The planned shared allocation is 1,686.25 MiB. The short chat also changes how the first 160 live rows are handled. Compare to its own fresh control. No new device result is included in this registration. The release configuration, original scores and four untouched confirmation inputs stay unchanged.
+
+## Which field moves when the question changes?
+
+On [one previously seen 32K logbook](../Review/docs/prefill/project-cycle2/evidence/order-01/verified.json), the unassisted K32 answer scored 7/8 in the original order. Moving Elm to position two produced 8/8. Swapping Cedar and Oak while keeping Elm last instead reduced the score to 6/8. Elm's code appeared in Birch's slot. G64 scored 4/8 throughout, with different fields correct.
+
+Both controls were unstable. Keep the original query and original score. These 384 predictions cannot establish whether the error follows the name or the position. The independent confirmation inputs remain unused.
