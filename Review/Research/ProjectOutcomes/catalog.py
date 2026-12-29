@@ -62,13 +62,14 @@ KINDS = {
     "lookup":"ProjectPalette/probe.py",
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
+    "locality":"ProjectPanelLocality/probe.py",
     "word-decode":"ProjectWordDecode/probe.py",
     "affine":"ProjectMatrixNext/probe.py",
     "contiguous":"ProjectMatrixContiguous/probe.py",
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -312,6 +313,30 @@ def receiver_check(doc,p,s,stopped,parent):
               record["retained"]==36352*48640, "receiver direction or budget drift")
 
 
+def tile_check(doc,p,s):
+    check(doc["registration"]==p and doc["evidence_sha256"]==s and
+          doc["eligible_for_release"] is doc["reader_test_authorized"] is False and
+          doc["real_checkpoint"] is doc["synthetic_activations"] is doc["all_exact"] is True and
+          doc["fp32_products"]==84 and doc["checked_bf16_outputs"]==1200 and
+          doc["logical_inverse_bytes"]==2*7245987840 and doc["swapouts"]==0 and
+          doc["power"]=="AC Power" and set(doc["lengths"])=={"8192","32704"},
+          "invalid compressed tile scope")
+    for length,minimum in (("8192",372),("32704",499)):
+        r=doc["lengths"][length]
+        q=r["all_roles"]
+        a,b=q["twice_median_sum_ns"]
+        gate=(10000*(a-b)>=minimum*a and q["wins"]>=4 and q["full_wins"]>=2 and
+              min(q["ab_saved_pct"],q["ba_saved_pct"])>0 and q["no_extra_growth"])
+        check(r["minimum_bps"]==minimum and r["resident_screen_pass"] is gate and
+              r["second_copy_bytes"]==7245987840 and not r["duplicate_fits"] and
+              r["scenarios"]["resident"]["charged_ns"]==0 and
+              r["scenarios"]["resident"]["clears_3pct"] is gate and
+              r["scenarios"]["one_pass"]["charged_ns"]==r["one_pass_ns"] and
+              r["scenarios"]["one_verified_pass"]["charged_ns"]==r["one_pass_ns"]+r["cpu_inverse_ns"] and
+              r["scenarios"]["chunk_major"]["charged_ns"]==r["one_pass_ns"]*(4 if length=="8192" else 16),
+              "tile admission or charge drift")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -366,6 +391,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="locality":
+        tile_check(doc,p,s)
     if k=="transfer-cancel":
         transfer_check(doc,p,s,meta["stopped"],parent)
     if k=="receiver":
@@ -548,6 +575,9 @@ def generate(folder,meta,tokenizer):
     pin = "records/plan.json" if meta["kind"] in (*BLOCKS,"ac") else "plan.json"
     check(receipt(records[pin])==meta["pin"],"input plan differs")
     obj = replay(folder,meta,tokenizer)
+    if meta["kind"]=="locality":
+        review=runpy.run_path(str(SRC/"ProjectPanelLocality/allocations.py"))["review"]
+        obj=dict(obj,allocation_review=review(records["records/samples.jsonl"]))
     if meta["kind"]=="warm":
         obj=link_warm(folder,meta,tokenizer,obj)
     current = entries(folder,meta["kind"])

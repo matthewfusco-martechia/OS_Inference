@@ -21,6 +21,33 @@ class Book(unittest.TestCase):
         self.fake = self.root/"does-not-exist"
         self.pin = ADD(self.bank,"first",META,SRC,self.fake)
 
+    def test_tile_review_checks_retained_output_volumes(self):
+        test=runpy.run_path(str(M["SRC"]/"ProjectPanelLocality/test_probe.py"))
+        review=runpy.run_path(str(M["SRC"]/"ProjectPanelLocality/allocations.py"))["review"]
+        rows=test["synthetic"]()
+        report=review(test["sample"](rows)[0])
+        for n,width,expected in (("8192",2048,285212672),("32704",2044,142327808)):
+            items=report[n]["below_nominal"]
+            self.assertEqual(len(items),120)
+            full=[v for v in items if v["m"]==width and v["series"]=="all"]
+            self.assertEqual({v["nominal_output_bytes"] for v in full},{expected})
+        with self.assertRaises(ValueError):
+            review(test["sample"](rows[:-1])[0])
+
+    def test_replay_never_promotes_a_locality_measurement(self):
+        test=runpy.run_path(str(M["SRC"]/"ProjectPanelLocality/test_probe.py"))
+        p=test["p"]
+        pin="c"*64
+        stamp="d"*64
+        doc=dict(p["summarize"](*test["sample"](test["synthetic"](),pin)),
+                 registration=pin,evidence_sha256=stamp)
+        M["tile_check"](doc,pin,stamp)
+        with self.assertRaisesRegex(ValueError,"scope"):
+            M["tile_check"](dict(doc,reader_test_authorized=True),pin,stamp)
+        doc["lengths"]["8192"]["scenarios"]["chunk_major"]["charged_ns"]-=1
+        with self.assertRaisesRegex(ValueError,"charge drift"):
+            M["tile_check"](doc,pin,stamp)
+
     def test_unacknowledged_release_is_excluded(self):
         excluded=runpy.run_path(str(M["HERE"]/"exclusions.py"))
         name="bg-8192-01"

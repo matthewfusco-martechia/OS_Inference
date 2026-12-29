@@ -526,6 +526,34 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def tiles(name,r):
+    B["tile_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for length in ("8192","32704"):
+        data=r["lengths"][length]
+        primary=data["all_roles"]
+        audit=r["allocation_review"][length]
+        if audit["observations"]!=120 or audit["needs_review"]!=bool(audit["below_nominal"]):
+            raise ValueError("incomplete tile memory review")
+        verdict="Storage review" if data["resident_screen_pass"] else "Hold"
+        if audit["needs_review"]:
+            verdict="Review memory"
+        rows.append([LENGTH[int(length)],delta(primary["saved_pct"]),
+                     f'{primary["wins"]} / 6',delta(primary["ab_saved_pct"]),
+                     delta(primary["ba_saved_pct"]),wait(data["one_pass_ns"]/1e6),
+                     wait(data["cpu_inverse_ns"]/1e6),
+                     str(len(audit["below_nominal"]))+" / 120",verdict])
+    return ('<h3>Do adjacent compressed weights and scales help?</h3>'+
+            table(["Length","All projections","Wins","Original first","Tile first","Reorder","CPU verify","Small deltas","Next"],rows,
+                  "Seven synchronized projections at three layers, each with full and tail rows. "
+                  "Negative times mean less wait. The two conversion columns cover 39 layers and are outside the paired times.")+
+            '<p>All 84 FP32 products and 1,200 BF16 outputs passed. A second resident layout costs 6.75 GiB. '
+            'Small deltas count MLX growth readings below the size of the returned BF16 buffers. '
+            'A net allocation change can include releases, so review these readings separately. '
+            'These isolated operations cannot qualify a reader or establish a first-token gain. '+
+            link(name,"Inspect identity, conversion costs and memory checks")+'</p>')
+
+
 def resident_cost(times):
     study=checked(HERE.parent/"ProjectAttentionBudget/report.json",
                   "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27")
@@ -654,6 +682,9 @@ def fresh(bank):
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
     out.append(affine_backend(bank))
+    for name,(kind,_,r) in bank.items():
+        if kind=="locality":
+            out.append(tiles(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
