@@ -61,6 +61,24 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_service_missing_code_and_empty_slot_differ(self):
+        panel=R["answer_service"]({})
+        for part in ("0 / 22","22 / 22","24 / 24","0 / 3","3 / 3","22</td><td>0",
+                     "0.453 s","0.693 s","No complete K32 shared condition"):
+            self.assertIn(part,panel)
+        self.assertIn("did the last code disappear?",self.output)
+        with self.assertRaisesRegex(ValueError,"unsafe"):
+            R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
+        with self.assertRaisesRegex(ValueError,"ambiguous"):
+            R["answer_service"]({k:("receiver",{},dict(complete=True)) for k in ("one","two")})
+
+    def test_stand_in_commands_have_no_live_authority(self):
+        panel=R["launch_rehearsal"]()
+        self.assertIn(panel,self.output)
+        for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
+                       "ordinary reader","No measured gain"):
+            self.assertIn(phrase,panel)
+
     def test_handoff_budget_and_measured_intervals(self):
         panel=R["handoff_costs"]()
         self.assertIn(panel,self.output)
@@ -114,6 +132,19 @@ class Report(unittest.TestCase):
                 self.assertIn(part,html)
             s["advance"]=False
             self.assertIn("Hold",R["warmed"]({"sample":("veto",s,{})}))
+
+    def test_projection_intervals_reject_missing_time_and_wrong_pair_scopes(self):
+        screen=runpy.run_path(str(R["HERE"].parent/"ProjectPackedDecision/decision.py"))
+        plan,raw,report=screen["load"](screen["SHORT"],8192,screen["STAMPS"][8192])
+        trial=screen["analyze"](plan,raw,report)
+        evidence=dict(report["summary"],interval_review=trial)
+        self.assertIn("Within chunks",R["packed_intervals"](evidence))
+        trial["all_clean"]["mean_ms"]["within_chunks"]["stock"]-=1
+        with self.assertRaisesRegex(ValueError,"missing projection"):
+            R["packed_intervals"](evidence)
+        trial["clean_pairs"].pop()
+        with self.assertRaisesRegex(ValueError,"pair mismatch"):
+            R["packed_intervals"](evidence)
 
     def test_negative_control(self):
         self.assertIn("0.014% less wait",self.output)
@@ -747,13 +778,24 @@ class Report(unittest.TestCase):
         bad[0]=dict(bad[0],before=dict(bad[0]["before"],peak_footprint_bytes=2**40))
         with self.assertRaisesRegex(ValueError,"lifetime peak"):
             compare("veto",runs,bad)
-        for kind in ("service","yield"):
+        for kind in ("service","yield","postnorm"):
             arms=R["PEAKS"]["ARMS"][kind]
             changed=[dict(item,arm=arms[int(item["arm"]=="recheck")]) for item in runs]
             updated=[dict(item,arm=r["arm"]) for item,r in zip(markers,changed,strict=True)]
             self.assertEqual(compare(kind,changed,updated),compare("veto",runs,markers))
             with self.assertRaisesRegex(ValueError,"unmatched"):
                 compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
+
+    def test_service_report_shows_measured_centers_without_rescaling(self):
+        name="s-screen-8192-01"
+        kind,summary,verified=self.bank[name]
+        self.assertEqual(kind,"service")
+        self.assertEqual((summary["all_correct"],summary["matched_active_states"]),(32,32))
+        self.assertFalse(summary["advance"])
+        panel=R["warmed"]({name:(kind,summary,verified)})
+        for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
+                     "3 memory checks regressed","Hold",name):
+            self.assertIn(word,panel)
 
     def test_panel_links_exact_control_and_clips_unsafe_results(self):
         base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])
