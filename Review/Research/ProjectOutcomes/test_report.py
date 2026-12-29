@@ -41,6 +41,21 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
+        name="c-screen-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        rendered=R["queue_screen"](name,s,r)
+        Parse().feed(rendered)
+        for label in ("Hold the matched-arrival test.","17.84% increase","139.547 s","118.419 s",
+                      "107.08 s","61.10 s","−42.93%","+6.10%","5.67 MiB","30,660"):
+            self.assertIn(label,rendered)
+        self.assertIn("Unrelated · short chat · read after 250 ms · Completion limit exceeded",self.output)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,dict(s,eligibility_for_matched_arrivals=True),r)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,s,dict(r,complete=False))
+
     def test_late_warm_requires_actual_digits(self):
         h=runpy.run_path(str(R["HERE"].parent/"ProjectLateWarm/test_study.py"))
         cls=h["Late"]

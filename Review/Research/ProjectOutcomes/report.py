@@ -141,6 +141,8 @@ def load(pin,base=ROOT):
                 raise ValueError("changed restore summary")
         if (kind=="combined" and full["profile"] in ("smoke","screen") and
                 full["complete"] and not registration["stopped"]):
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed queue summary")
             throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
             work=throughput(path/"data",meta["study"]["pin"],meta["study"]["evidence"])
             if work["n"]!=full["n"] or work["profile"]!=full["profile"] or work["pin"]!=full["pin"]:
@@ -367,7 +369,7 @@ def explain_mode(cell,details=False):
     values = [[k,wait(t["visible_chat_ms"]),f'{t["last_output_s"]:.2f} s',f'{t["retained_cache_mib"]:,.1f} MiB',
                f'{t["peak_sampled_gib"]:.3f} GiB',"Yes" if t["deferred"] else "No"] for k,t in ordered]
     if details:
-        out.append(table(cols,values,chosen=3))
+        out.append(table(cols,values))
     else:
         out.append('<details><summary>Memory, deferrals and exact times</summary>'+table(cols,values,chosen=3)+'</details>')
     saving = cell["retained_cache_saving_mib"]
@@ -427,10 +429,61 @@ def correct_work(work):
             'A deferred call counts once when delivered. '+note+'These trials cannot establish p95.</p>')
 
 
+def queue_screen(name,s,r):
+    """Show time to last output for each reuse class. Keep the guard's own comparator."""
+    if (r["profile"]!="screen" or not r["complete"] or
+            B["derived"]("combined",r)!={k:v for k,v in s.items() if k not in ("correct_work","occupancy")}):
+        raise ValueError("inconsistent queue screen")
+    groups = []
+    reasons = []
+    for agent,label in (("agent_b","Compatible"),("unrelated","Unrelated")):
+        cells = [c for k,c in s["cells"].items() if k.split(".")[0]==agent]
+        if len(cells)!=4 or len({c["authorized_reuse"] for c in cells})!=1:
+            raise ValueError("wrong queue screen groups")
+        def mean(mode,k):
+            return sum(c["mode"][mode][k] for c in cells)/len(cells)
+        a,b = [mean(m,"last_output_s") for m in ("00","11")]
+        groups.append([label,f'{cells[0]["authorized_reuse"]:,}',f'{a:.2f} s',f'{b:.2f} s',
+                       delta(100*(1-b/a)),wait(mean("00","visible_chat_ms")),wait(mean("11","visible_chat_ms"))])
+    for key,c in sorted(s["cells"].items()):
+        if not c["completion_guard"]:
+            a,b = [c["mode"][m]["last_output_s"] for m in ("10","11")]
+            reasons.append(f'{queue_title(key)} took {b:.3f} s with both features and {a:.3f} s '
+                           f'with sharing alone. The {100*(b/a-1):.2f}% increase exceeded the 10% limit.')
+        if not c["priority_reduces_wait"]:
+            reasons.append(queue_title(key)+' failed to reduce chat wait in both comparisons.')
+    if not s["observations_complete"]:
+        reasons.append("The memory and observation checks did not all pass.")
+    if bool(reasons)==s["eligibility_for_matched_arrivals"] or s["p95_established"]:
+        raise ValueError("queue verdict disagrees with evidence")
+    decision = "Hold the matched-arrival test." if reasons else "Eligible to test matched arrivals."
+    peak=r["summary"]["peak_gib"]
+    return ('<div class="panel"><h3>'+LENGTH[r["n"]]+' · Two agents and private chat</h3>'
+            '<p><strong>'+decision+'</strong> '+" ".join(reasons)+'</p>'+
+            table(["History","Reused IDs","Serial finish","Both finish","Change","Serial chat","Both chat"],
+                  groups,"Mean of four scenarios per row. Finish measures time to the last output. "
+                  "Change compares group means. Chat measures the wait until the first visible reply.")+
+            f'<p>Peak sampled memory was {peak:.5f} GiB. '
+            f'The highest sample was {abs(12-peak)*1024:.2f} MiB {"below" if peak<12 else "at or above"} 12 GiB. '
+            'Samples can miss shorter peaks. Each setting ran once per scenario. '
+            'Run order varied with arrival phase. These data cannot establish a p95 wait or a fresh-read gain. '
+            +link(name)+'</p></div>')
+
+
+def queue_title(key):
+    b,t,at = key.split(".")
+    rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
+    return f'{"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
-           'The clock starts after model loading. Each setting below has one observation per document length.</p>']
+           'The clock starts after model loading. The pilot uses one scenario per document length. '
+           'The larger screen varies chat length, arrival time and permission to share.</p>']
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and r["profile"]=="screen" and r["complete"] and "correct_work" in s:
+            out.append(queue_screen(name,s,r))
     for name,(kind,s,r) in bank.items():
         if kind!="combined" or r["profile"]!="smoke":
             continue
@@ -444,13 +497,15 @@ def queues(bank):
                    f'{m["active_caches"]:,} active cache states matched independent controls. '
                    'The pilot includes forced continuations, cancellation and natural stopping.</p></div>')
     for name,(kind,s,r) in bank.items():
-        if kind!="combined" or r["profile"]!="screen":
+        if kind!="combined" or r["profile"]!="screen" or "correct_work" not in s:
             continue
         n = LENGTH[r["n"]]
         for key,cell in s["cells"].items():
-            b,t,at = key.split(".")
-            rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
-            title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
+            title = n+' · '+queue_title(key)
+            if not cell["completion_guard"]:
+                title += " · Completion limit exceeded"
+            if not cell["priority_reduces_wait"]:
+                title += " · Chat wait check failed"
             out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and "correct_work" in s:
