@@ -55,6 +55,7 @@ KINDS = {
     "admission":"ProjectAdmissionProbe/study.py",
     "restore-fit":"ProjectRestoreFitCheck/study.py",
     "restore-service":"ProjectRestoreService/study.py",
+    "restore-cap":"ProjectRestoreCapCheck/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "sender-device":"ProjectSenderDevice/device.py",
@@ -192,7 +193,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
               "activation inventory")
-    elif kind=="restore-service":
+    elif kind in ("restore-service","restore-cap"):
         base={"plan.json","started","00.started","terminal.json"}
         check(base<=names<=base|{f"0{i}.{suffix}" for i in range(10) for suffix in ("json","started")},
               "restore-service inventory")
@@ -277,7 +278,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -290,7 +291,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1228,7 +1229,7 @@ def fit_check(doc,pin,stamp,stopped):
     return budget
 
 
-def service_parents(root,plan):
+def service_parents(root,plan,capped=False):
     args=[]
     check(plan["size"] in (8192,32704) and [f["size"] for f in plan["fit"]]==[8192,32704]
           and (plan["short"] is None) is (plan["size"]==8192),"required service controls")
@@ -1236,22 +1237,45 @@ def service_parents(root,plan):
         args.extend([flag,*prior(root,fit["pin"],fit["evidence"],("restore-fit",))])
     if plan["short"]:
         short=plan["short"]
-        args.extend(["--short",*prior(root,short["pin"],short["evidence"],("restore-service",))])
+        kind="restore-cap" if capped else "restore-service"
+        args.extend(["--short",*prior(root,short["pin"],short["evidence"],(kind,))])
     return args
 
 
-def service_check(doc,pin,evidence,stopped):
+def service_check(doc,pin,evidence,stopped,capped=False):
     n=doc["size"]
     jobs,terminal=doc["jobs"],doc["terminal"]
     names=("fresh-a","fresh-b","fresh-edited-a","fresh-edited-b","fresh-chat","save",
            "stock","fit","stock-edited","fit-edited")
-    check(n in (8192,32704) and doc["profile"]=="compound-synthetic-restore-service-v1" and
+    expected_profile="restore-service-phase-cap-v1" if capped else "compound-synthetic-restore-service-v1"
+    check(n in (8192,32704) and doc["profile"]==expected_profile and
           doc["pin"]==pin==terminal["pin"] and doc["evidence"]==evidence and
           terminal["verified"]==len(jobs)<=10 and bool(terminal["reason"]) is stopped and
           doc["complete"] is (not stopped) and (doc["short"] is None) is (n==8192) and
           [f["size"] for f in doc["fit"]]==[8192,32704] and
           all(doc[k] is False for k in ("timing_eligible","release_qualified","chat_quality_assessed")),
           "invalid restore service scope")
+    if capped:
+        v=runpy.run_path(str(SRC/KINDS["restore-cap"]))
+        base=10 if n==8192 else 6
+        check(doc["preserved_index"]==v["PINS"][n] and doc["cap_bytes"]==192<<20 and
+              doc["original_failure_retained"] is True and doc["live_admission"] is False and
+              doc["verified_legacy"]==min(len(jobs),base) and
+              doc["caps_applied"] is (not stopped and len(jobs)==10 and all(x["phase_summary"]["limit_changed"]
+                                                            for x in jobs[6:])),"wrong cache scope")
+        observation=terminal.get("failed_guard",{}).get("phases")
+        if observation is not None:
+            v["V"]["validate"](n,min(9,len(jobs)),observation,False,
+                                terminal["failed_guard"]["sampled_peak_bytes"])
+        check(doc["failed_observation"]==(v["V"]["summarize"](observation) if observation else None),
+              "wrong stop observation")
+        for i,w in enumerate(jobs):
+            h=w["phase_summary"]
+            check(w["historical_match"] is (True if i<base else None) and HEX.fullmatch(w["match_sha256"])
+                  and h["count"]==len(v["V"]["sequence"](n,i)) and h["malformed"] is False and
+                  h["peak_sample_bytes"]==w["sampled_peak_bytes"] and h["last"]=="restored" and
+                  0<h["maximum_rss_high"]<12<<30 and (i>=6 or not h["limit_changed"]),
+                  "incomplete cache observation")
     check(doc["forced_ids"]==sum(r["forced_ids"] for r in jobs) and
           doc["fresh_agent_quality"]=={r["action"]:r["scores"] for r in jobs[:4]} and
           doc["agent_quality_failures"]==[r["action"] for r in jobs[:4] if
@@ -1802,7 +1826,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("unrelated-repeat","dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
+    if meta["stopped"] and k not in ("unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="prefix-joint":
         origin,device_pin,device_evidence=prefix_parent(EVIDENCE,parse(read(folder/"plan.json"))["parent"])
@@ -1810,8 +1834,8 @@ def replay(folder,meta,tokenizer):
     if k=="natural-state":
         parent=parse(read(folder/"plan.json"))["timed"]
         flags.extend(["--timed",*prior(EVIDENCE,parent["pin"],parent["evidence"],("timed-state",))])
-    if k=="restore-service":
-        flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json"))))
+    if k in ("restore-service","restore-cap"):
+        flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json")),k=="restore-cap"))
     if k=="restore-fit":
         plan=parse(read(folder/"plan.json"))
         if plan["size"]==32704:
@@ -1938,8 +1962,8 @@ def replay(folder,meta,tokenizer):
         check(proc.returncode==int(meta["stopped"]),"timed state return code")
     if k=="activation-counts":
         activation_check(doc,p,s,meta["stopped"])
-    if k=="restore-service":
-        service_check(doc,p,s,meta["stopped"])
+    if k in ("restore-service","restore-cap"):
+        service_check(doc,p,s,meta["stopped"],k=="restore-cap")
     if k=="restore-fit":
         doc["budget_check"]=fit_check(doc,p,s,meta["stopped"])
     if k=="locality":
@@ -2130,7 +2154,7 @@ def derived(kind,result):
         return receiver_summary(result)
     if kind=="unrelated-repeat":
         return {k:v for k,v in result.items() if k not in ("runs","quality_per_triplet")}
-    if kind=="restore-service":
+    if kind in ("restore-service","restore-cap"):
         return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}

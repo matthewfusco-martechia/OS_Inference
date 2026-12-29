@@ -14,6 +14,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [8K sustained test](evidence/sustained-8192-01/verified.json) passed all four matched windows, recovery after cancellation and background checks. For 32K preserve the earlier agent A error and count correct jobs independently from protocol status. Complete the [100-pair checks](../../../Research/ProjectWarmContinuity/README.md) before interpreting a tail. Keep the [capped restore test](../../../Research/ProjectRestoreCapCheck/README.md) separate from its stopped control. Verify all 8K jobs before attempting any loaded 32K comparison.
+
 Preserve the [32K restore service stop](evidence/rs-32704-01/verified.json) at stock unchanged process 06. Six controls verified, then the sampled peak exceeded 12 GiB by 54.46 MiB. The smaller mapping did not run. Measure phase boundaries separately before changing admission. Record fresh A and both edited agent errors. Keep the [input payload bound](../../../Research/ProjectLoadBound/README.md) separate from process memory.
 
 Advance the [32K generation interruption](evidence/y-screen-32704-01/verified.json) to further study only. Check matched idle and continued background progress. Keep the [8K miss](evidence/y-screen-8192-01/verified.json) and existing fallback. The [private cancellation supervisor](../../../Research/ProjectPrivateDrain/README.md) still needs verified device and joint parent archives before a separate physical check. Keep the full private charge.

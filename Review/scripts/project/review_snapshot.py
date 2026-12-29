@@ -141,6 +141,9 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+WarmContinuity/test_review.py
+RestoreCap/test_stage.py
+RestoreCapCheck/test_study.py
 LoadBound/test_load.py
 PrivateWitness/test_receipt.py
 PrivateDrain/test_probe.py

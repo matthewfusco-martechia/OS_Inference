@@ -129,8 +129,9 @@ def load(pin,base=ROOT):
             B["private_check"](kind,full)
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed private service summary")
-        if kind=="restore-service":
-            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+        if kind in ("restore-service","restore-cap"):
+            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"],
+                               kind=="restore-cap")
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
         if kind in ("launch-footprint","tight-cache"):
@@ -262,6 +263,9 @@ def load(pin,base=ROOT):
                 if summary["callback_guard"]["visibility_valid"]:
                     complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
                     summary["correct_stop"]=complete(plan,full,arrivals)
+                    if summary["profile"]!="screen":
+                        joint=runpy.run_path(str(HERE.parent/"ProjectWarmContinuity/review.py"))["review"]
+                        summary["continuity"]=joint(plan,full,arrivals,full["screen_link"])
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -1831,10 +1835,26 @@ def peak_table(s):
 
 
 def service_table(name,doc):
-    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"])
+    capped=doc["profile"]=="restore-service-phase-cap-v1"
+    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"],capped)
     jobs=doc["jobs"]
-    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes</summary>'
+    suffix=" · MLX cache limit" if capped else ""
+    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes'+suffix+'</summary>'
+    if capped:
+        head+='<p>The loaded trials request at most 192 MiB of MLX reusable cache. The independent process limit remains 12 GiB. '+link("rs-32704-01","Earlier stock failure")+'.</p>'
     if not doc["complete"]:
+        if doc["terminal"]["reason"]=="peak":
+            peak=doc["terminal"].get("failed_guard",{}).get("sampled_peak_bytes")
+            if peak is not None and peak>=12<<30:
+                head+=f'<p>Process sample {peak:,} bytes, {(peak-(12<<30))/2**20:.2f} MiB over the limit. '
+                head+=('The unchanged stock configuration failed before the edited mapping ran. '
+                       if len(jobs)==6 and not capped else '')
+                failed=doc.get("failed_observation")
+                if failed and failed["previous"]:
+                    head+='Last observed boundary before that poll was '+escape(failed["previous"].replace("_"," "))+'. '
+                head+='The sample cannot identify the responsible allocation.</p>'
+        if doc["agent_quality_failures"]:
+            head+='<p>Incorrect controls include '+escape(", ".join(doc["agent_quality_failures"]))+'.</p>'
         return head+f'<p>Stopped after {len(jobs)} of 10 processes during '+escape(doc["terminal"]["reason"])+\
                '. No admission claim. '+link(name)+'</p></details>'
     rows=[]
@@ -1972,6 +1992,22 @@ def warm_arrivals(s,r):
             f'{dispositions["deferred"]} required a deferred retry. '
             f'Native generation resumed {resumed} times. '
             f'All three jobs were correct in {correct}/{loaded} groups.</p>')
+
+
+def joint_service(data):
+    if not data or not data["latency_usable"]:
+        return ""
+    counts=data["joint"]
+    late=data["conditional_diagnostics"]
+    sched=late["scheduled"]["zero_queue_only"]["above_cutoff"]
+    sent=late["submitted"]["zero_queue_only"]["above_cutoff"]
+    return (f'<p>Across {data["paired_count"]} pairs, background progress followed chat in '
+            f'{counts["post_chat_progress"]}. Both waits stayed within 10% of the matched idle '
+            f'run in {counts["both_clocks_within_own_idle"]}. All three answers were correct with timely chat '
+            f'and continued progress in {counts["timely_progress_correct"]}. '
+            f'With queue time removed and all other timings fixed, {sched} scheduled waits and '
+            f'{sent} submitted waits would still exceed the idle p95 threshold. '
+            'This estimate leaves the original p95 decision unchanged.</p>')
 
 
 def warm_stops(s):
@@ -2305,7 +2341,7 @@ def warmed(bank):
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
-        if kind=="restore-service":
+        if kind in ("restore-service","restore-cap"):
             out.append(service_table(name,r))
             continue
         if kind=="restore-fit":
@@ -2385,6 +2421,7 @@ def warmed(bank):
             continue
         if kind=="warm":
             out.append(warm_stops(s))
+            out.append(joint_service(s.get("continuity")))
         length = LENGTH[s["n"]]+(" · more frequent polls" if kind=="boundaries" else "")
         if kind=="boundaries" and s["profile"]=="screen":
             columns=[]
