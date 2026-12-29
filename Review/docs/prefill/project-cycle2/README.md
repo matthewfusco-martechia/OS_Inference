@@ -186,6 +186,8 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+**Check the last prompt token separately.** The [question precision protocol](../../../Research/ProjectQuestionPrecision/README.md) holds 63 previous rows of keys and values in BF16 for the final query only. It requires two valid negative controls and runs on one previously scored document. The payload is 9.84 MiB. Overall peak memory, changed attention output and strict unassisted answers require device evidence. No additional prompt, supplied answer or change to original scores is allowed.
+
 **The K32 misses can start after entirely correct fields.** In the [offline comparison](../../../Research/ProjectLossIsolation/README.md), both variants had returned the same six required codes in their respective orders before choosing different first digits for Birch. Nine immediately preceding IDs matched. In the other comparison seven correct fields and 35 identical recent IDs preceded a stop versus a space. Earlier choices and the question order differ. All three G64 replies also ran out of room to finish the list by index 23 under their observed digit grammar.
 
 The [conditional history test](../../../Research/ProjectCrossHistory/README.md) requires three exact controls before four reciprocal exchanges. Compare next-ID proposals at 42 and 48 on this single previously scored logbook. A supplied prefix earns no answer credit and cannot qualify a reader, unlock protected documents or establish a speed gain.

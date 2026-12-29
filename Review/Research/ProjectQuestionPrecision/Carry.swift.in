@@ -1,0 +1,121 @@
+
+// Fresh single prompt only. Never store an MLX slice past its call.
+private final class QuestionCarry {
+    let mode: String
+    let chunks = Array(repeating: 2044, count: 15) + [2043, 1]
+    private var seen = Array(repeating: 0, count: 40)
+    private var saved = [Data?](repeating: nil, count: 80)
+    private var visits = [[String: Any]]()
+    private var retained = 0
+    private var high = 0
+    private var boundaryActive = 0
+    private var valid = true
+
+    init() throws {
+        guard let s = ProcessInfo.processInfo.environment["OS_QUESTION_PRECISION"],
+              ["reference", "shadow", "bf16"].contains(s)
+        else { throw EngineError("Missing final prefill selector") }
+        mode = s
+    }
+
+    private func bytes(_ a: MLXArray, _ heads: Int, _ rows: Int) -> Data {
+        // MLXArray.asData(.copy) evaluates and materializes a contiguous
+        // Data(count: nbytes) independent of all source tensors and their views.
+        let copy = a.asData(access: .copy)
+        guard a.dtype == .bfloat16, copy.shape == [1, heads, rows, 128],
+              Array(copy.strides.suffix(3)) == [rows*128, 128, 1],
+              copy.data.count == heads*rows*256,
+              copy.data.withUnsafeBytes({ (buf: UnsafeRawBufferPointer) in
+                  buf.bindMemory(to: UInt16.self).allSatisfy { $0 & 0x7f80 != 0x7f80 }
+              })
+        else { valid = false; return Data() }
+        return copy.data
+    }
+
+    private func stamp(_ data: Data) -> String { ActiveKV.hex(SHA256.hash(data: data)) }
+
+    func observe(_ layer: Int, _ start: Int, _ keys: MLXArray, _ values: MLXArray) {
+        let i = seen[layer]
+        guard valid, i < chunks.count, start == (i == 16 ? 32703 : 2044*i),
+              keys.shape == [1,8,chunks[i],128], values.shape == keys.shape,
+              keys.dtype == .bfloat16, values.dtype == .bfloat16
+        else { valid = false; return }
+        seen[layer] += 1
+        if i == 15 && mode != "reference" {
+            let end = chunks[i]
+            for (j, x) in [keys, values].enumerated() {
+                let piece = bytes(x[.ellipsis, (end-63)..<end, 0...], 8, 63)
+                saved[2*layer+j] = piece
+                retained += piece.count
+            }
+            high = max(high, retained)
+        }
+    }
+
+    // The pinned balanced prepare() finishes eval(cache) before returning.
+    // Observe the allocator before the singleton can free any retained copies.
+    func boundary() throws {
+        guard valid, boundaryActive == 0, seen.allSatisfy({ $0 == 16 }),
+              saved.compactMap({ $0 }).count == (mode == "reference" ? 0 : 80),
+              retained == (mode == "reference" ? 0 : 10321920)
+        else { throw ActiveKV.Failure.history }
+        boundaryActive = Int(Memory.activeMemory)
+    }
+
+    // Only this singleton sees the carryover. k and v are the dequantized
+    // attention inputs returned by update(), never storage in the packed cache.
+    func attend(_ layer: Int, _ q: MLXArray, _ k: MLXArray, _ v: MLXArray,
+                _ scale: Float, _ mask: MLXFast.ScaledDotProductAttentionMaskMode) -> MLXArray {
+        func run() -> MLXArray {
+            MLXFast.scaledDotProductAttention(queries: q, keys: k, values: v, scale: scale, mask: mask)
+        }
+        guard valid, layer == visits.count, seen[layer] == 17, q.shape == [1,40,1,128],
+              k.shape == [1,8,32704,128], v.shape == k.shape, scale.isFinite, scale > 0
+        else { valid = false; return run() }
+        let history = 32640..<32703
+        let qHash = stamp(bytes(q, 40, 1))
+        var packed = [String](), current = [String](), source = [String]()
+        for (j, x) in [k, v].enumerated() {
+            let old = bytes(x[.ellipsis, history, 0...], 8, 63)
+            guard valid else { return run() }
+            packed.append(stamp(old))
+            if mode != "reference" {
+                let index = 2*layer+j
+                guard let raw = saved[index], raw.count == old.count, raw != old
+                else { valid = false; return run() }
+                source.append(stamp(raw))
+                // Shadow takes the same scatter path with the original BF16
+                // dequantization. No attention call or answer is run twice.
+                let payload = mode == "bf16" ? raw : old
+                x[.ellipsis, history, 0...] = MLXArray(payload, [1,8,63,128], dtype: .bfloat16)
+                saved[index] = nil
+                retained -= raw.count
+            }
+            current.append(stamp(bytes(x[.ellipsis, 32703..<32704, 0...], 8, 1)))
+        }
+        // Read all words from the actual operands handed to MLXFast, then
+        // evaluate and hash that very call's output before returning it.
+        let selected = [k,v].map { stamp(bytes($0[.ellipsis, history, 0...], 8, 63)) }
+        let attended = run()
+        let result = stamp(bytes(attended, 40, 1))
+        if selected != (mode == "bf16" ? source : packed) { valid = false }
+        visits.append(["layer": layer, "query": qHash, "current": current, "packed": packed,
+                       "captured": source, "selected": selected, "output": result])
+        return attended
+    }
+
+    func finish(_ audit: ActiveKV, read: (Int) throws -> Data) throws -> [String: Any] {
+        guard valid, boundaryActive > 0, seen.allSatisfy({ $0 == 17 }), visits.count == 40,
+              saved.allSatisfy({ $0 == nil }), retained == 0, high == (mode == "reference" ? 0 : 10321920)
+        else { throw ActiveKV.Failure.history }
+        // Bind the 32,703-row prefix to the full input's SHA, independently
+        // of the standard 32,704-row and 32,767-row ActiveKV snapshots.
+        let prefix = try ActiveKV(profile: "k32", promptSHA: audit.promptSHA, n: 32703, pitch: audit.pitch)
+        let start = try prefix.snapshot(rows: 32703, read: read)
+        return ["schema": 1, "mode": mode, "prompt_sha256": audit.promptSHA, "chunks": chunks,
+                "history": [32640,32703], "query_row": 32703, "prefix": start.record,
+                "owned_peak_bytes": high, "owned_at_decode_bytes": retained,
+                "boundary_mlx_active_bytes": boundaryActive,
+                "mlx_prefill_peak_bytes": Int(Memory.peakMemory), "layers": visits]
+    }
+}

@@ -650,6 +650,26 @@ class Report(unittest.TestCase):
             b.update(complete=False,terminal=dict(b["terminal"],reason="postflight"))
             self.assertIn("No admission claim",R["service_table"]("stopped",b))
 
+    def test_final_prompt_only_cannot_change_the_original_gate(self):
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectQuestionPrecision/test_study.py"))
+        case=mock["Evidence"]()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        packets=case.start()
+        for i in range(9):
+            packets.emit(i)
+        doc=packets.replay()
+        display=R["question_precision"]
+        result=display("conditional",doc)
+        for expected in ("Three orders","63 previous","9.84 MiB","6 / 8","7 / 8","8 / 8","speed credit"):
+            self.assertIn(expected,result)
+        for k in ("assisted","release_qualified","eligible_for_unseen","hardware_visits_measured"):
+            with self.assertRaises(ValueError):
+                display("credit",dict(doc,**{k:True}))
+        doc["triplets"][0]["resource_observations"][2]["carry_owned"]-=1
+        with self.assertRaises(ValueError):
+            display("accounting",doc)
+
     def test_activation_is_an_upper_bound_and_preserves_failures(self):
         import tempfile
         probe=runpy.run_path(str(R["HERE"].parent/"ProjectActivationCheck/test_study.py"))
