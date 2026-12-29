@@ -59,8 +59,9 @@ KINDS = {
     "producers":"ProjectProducers/probe.py",
     "word-decode":"ProjectWordDecode/probe.py",
     "affine":"ProjectMatrixNext/probe.py",
+    "contiguous":"ProjectMatrixContiguous/probe.py",
 }
-BLOCKS = ("affine","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("affine","contiguous","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -142,7 +143,7 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
-    elif kind=="affine":
+    elif kind in ("affine","contiguous"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
@@ -275,6 +276,20 @@ def replay(folder,meta,tokenizer):
     if k=="short-rows":
         check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
               doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="contiguous":
+        parent=EVIDENCE/"affine-01"
+        check(receipt(read(parent/"index.json"))=="5bb794b214459c2727f99cabb80bd6e3674e44737d619439dbc2c1465bfa99ca",
+              "changed alias control")
+        index=parse(read(parent/"index.json"))
+        saved=read(parent/"data/records/events.jsonl")
+        check(receipt(saved)==index["files"]["records/events.jsonl"],"changed control rows")
+        original=parse(saved.splitlines()[2])
+        constants=runpy.run_path(str(SRC/KINDS[k]))["FIRST"]
+        check(original["inputs"]+original["oracle"]==constants,"different packed comparator")
+        check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["release_qualified"] is False
+              and doc["timing_study"] is False and len(doc["rows"])==8 and
+              doc["all_shapes_exact"] is doc["complete"] is (doc["failure"] is None),
+              "invalid contiguous diagnostic")
     if k=="affine":
         check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["release_qualified"] is False
               and len(doc["rows"])==8 and doc["complete"] is (doc["failure"] is None)

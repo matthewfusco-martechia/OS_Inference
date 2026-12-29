@@ -310,9 +310,32 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def contiguous_backend(name,r):
+    stages=[("repack_verified","Reorder verified"),("layout_bound","Buffers bound"),
+            ("encoded","Encoded"),("submitted","Submitted"),("command_completed","Output checked")]
+    counts=[[label,str(sum(row[key] for row in r["rows"]))] for key,label in stages]
+    exact=sum(row["status"]=="exact" for row in r["rows"])
+    untouched=sum(row["status"]=="not_run" for row in r["rows"])
+    counts+=[["Exact FP32 and BF16",str(exact)],["Never started",str(untouched)]]
+    detail=""
+    for row in r["rows"]:
+        if row["status"]=="numerical_failure":
+            detail=(f' The first failed shape disagreed on {row["bad32"]:,} FP32 and {row["bad16"]:,} BF16 '
+                    f'words out of {row["words"]:,} in each format.')
+    reason="All original numerical checks passed" if r["complete"] else escape(r["failure"].replace("_"," ").capitalize())
+    return ('<h3>Contiguous affine matrix diagnostic</h3><p>'+reason+'.'+detail+
+            ' Packing the same codes and parameters into a second arrangement costs 47.8125 MiB per matrix. '
+            'Duplicating all 39 layers of feed-forward weights would add 5.46 GiB. '+link(name)+'</p>'+
+            table(["Step","Shapes"],counts,
+                  "Eight synthetic shapes were planned. The attempt stops on its first failure. "
+                  "No inference timing or task result is inferred from the layout check."))
+
+
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="contiguous":
+            out.append(contiguous_backend(name,r))
         if kind!="affine":
             continue
         tested=[x for x in r["rows"] if x["status"]!="not_run"]

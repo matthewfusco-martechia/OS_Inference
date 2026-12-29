@@ -41,3 +41,9 @@ These scenarios use repeated panels. They cannot establish a hardware limit or p
 The [first MPS layout](../Review/docs/prefill/project-cycle2/evidence/affine-01/verified.json) failed during setup on the first 2,048 × 5,120 × 17,408 product. The existing Metal path passed five numerical checks. The requested transposed views failed the layout guard. No candidate multiplication was submitted. The remaining seven shapes are untested.
 
 Retire these views. A separate contiguous layout can test the arithmetic against the archived operands. Retain the original reader and give this attempt no speed or accuracy credit.
+
+## Empty groups in a 16K follow-up
+
+The [short attention screen](../Review/docs/prefill/project-cycle2/evidence/short-rows-01/verified.json) preserved all 264,601,600 BF16 words across two synthetic layouts. On 26 new queries after 16,388 retained IDs the smaller grid beat the original in all eight pairs. Median time for 40 dispatches changed from 58.620 to 53.816 ms. Both launch orders favored the smaller grid. The 4.804 ms (8.19%) saving missed both minima of 5 ms and 10%. The 42-query secondary control cannot qualify this change. Keep the standard dispatch. No whole-turn or fresh-document improvement is claimed.
+
+The [final affine diagnostic](../Review/Research/ProjectMatrixContiguous/README.md) uses physically reordered storage and verifies an exact inverse against the original packed control. A duplicate of every feed-forward matrix would cost 5.46 GiB. The experiment tests arithmetic only. This registration does not imply a successful launch.
