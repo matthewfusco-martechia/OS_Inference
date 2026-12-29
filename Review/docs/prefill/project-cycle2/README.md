@@ -110,6 +110,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+**32K chat cancellation preserved the two active agent histories.** The [handoff study](evidence/transfer-32704-01/verified.json) covered one completed chat, one cancellation before pickup and one after four callbacks. The successful chat published seven IDs. Neither cancellation committed the private chat. All 147 agent IDs and seven final cache states matched their controls. Peak sampled residency was 11.095 GiB with zero swap-outs and no missed polls. Agent B answered correctly and A repeated its original error in all three runs. This is a logical isolation result on the original G64 reader. It cannot establish physical erasure, tail latency or improved retrieval.
+
 **Can the second agent start after an edit?** The [serial service check](../../../Research/ProjectRestoreService/README.md) requires both reviewed 6 GiB restore trials before changing the cache ceiling to 2,560 MiB. At 32K the predicted cost for B falls from 3,060 to 2,430 MiB with a smaller verified mapping. A subsequent replacement of A must still defer at 3,172.5 MiB without changing either history. The private foreground fragment occupies the entire reserve and tests interruption. It supplies no chat quality or speed result.
 
 The [32K recheck](evidence/v-screen-32704-01/verified.json) won four of four loaded arrivals. Checking the inbox before GPU submission cut the scheduled wait for visible text from 283.35 to 237.32 ms. The queue fell from 49.65 to 4.24 ms. All 16 chats were correct, while agent A still missed all eight 32K requests. All 504 predictions and 32 active states matched. The peak sample was 10.898 GiB with zero missed polls and zero swap-outs.
