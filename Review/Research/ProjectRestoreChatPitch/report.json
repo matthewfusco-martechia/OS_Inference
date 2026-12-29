@@ -1,0 +1,59 @@
+{
+  "active_ticket_bytes": 112017920,
+  "agent_capacity": 16896,
+  "allocation_slack_per_bank": 3932160,
+  "authorized": 30660,
+  "cap": 2684354560,
+  "future_minimum": 124518400,
+  "live_admission": false,
+  "mapped_rows": 16384,
+  "methods": {
+    "copies": {
+      "reserve": {
+        "exact_all": 2684354560,
+        "exact_held_before_b": 2688286720,
+        "held_allowance": -3932160,
+        "unknown_all": 2696151040
+      },
+      "stock_max": {
+        "exact_all": 2688286720,
+        "exact_held_before_b": 2692218880,
+        "held_allowance": -7864320,
+        "unknown_all": 2700083200
+      }
+    },
+    "stock": {
+      "reserve": {
+        "exact_all": 2689597440,
+        "exact_held_before_b": 2693529600,
+        "held_allowance": -9175040,
+        "unknown_all": 2701393920
+      },
+      "stock_max": {
+        "exact_all": 2693529600,
+        "exact_held_before_b": 2697461760,
+        "held_allowance": -13107200,
+        "unknown_all": 2705326080
+      }
+    },
+    "tight": {
+      "reserve": {
+        "exact_all": 2677800960,
+        "exact_held_before_b": 2681733120,
+        "held_allowance": 2621440,
+        "unknown_all": 2689597440
+      },
+      "stock_max": {
+        "exact_all": 2681733120,
+        "exact_held_before_b": 2685665280,
+        "held_allowance": -1310720,
+        "unknown_all": 2693529600
+      }
+    }
+  },
+  "process_bound": null,
+  "release_credit": false,
+  "reused": 16352,
+  "scenario": "32704-midpoint-only",
+  "unit": "bytes"
+}

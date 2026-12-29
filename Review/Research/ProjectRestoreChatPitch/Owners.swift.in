@@ -1,0 +1,29 @@
+// The same holder stays with the committed branch until its last audit.
+// The opaque handle pins all 240 MLX owners independently of Swift temporaries.
+private final class ChatOwners {
+    let handle: OpaquePointer
+    let buffers: [OscBuffer]
+    let sizes: [UInt64]
+    var allocated: Int { Int(sizes.reduce(0, +)) }
+
+    init(_ states: [MLXArray], _ model: OpaquePointer, _ scope: String, _ pitch: Int) throws {
+        let ctx: [UnsafeMutableRawPointer?] = states.map { $0.ctx.ctx }
+        var planes = [OscBuffer](repeating: OscBuffer(), count: 240)
+        var bytes = [UInt64](repeating: 0, count: 240)
+        guard ctx.count == 240, let opaque = withExtendedLifetime(states, {
+            osc_chat_hold(model, scope, ctx, ctx.count, UInt32(pitch), &planes, &bytes)
+        }) else { throw EngineError("Cannot verify ticket backing") }
+        handle = opaque
+        buffers = planes
+        sizes = bytes
+    }
+
+    deinit { osc_chat_drop(handle) }
+
+    func verify(_ states: [MLXArray]) throws {
+        let ctx: [UnsafeMutableRawPointer?] = states.map { $0.ctx.ctx }
+        guard withExtendedLifetime(states, {
+            osc_chat_present(handle, ctx, ctx.count)
+        }) else { throw EngineError("Lost ticket backing") }
+    }
+}

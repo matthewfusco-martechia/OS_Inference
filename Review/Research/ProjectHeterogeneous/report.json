@@ -1,0 +1,407 @@
+{
+  "ac": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+  "allocation_bound": null,
+  "counterexample": {
+    "ordered_pairs": {
+      "bf16": "0000",
+      "fp32": "00000000"
+    },
+    "ordered_scalar": {
+      "bf16": "3f80",
+      "fp32": "3f800000"
+    }
+  },
+  "cpu_split_exact": 0,
+  "decision": "retain_current_controls",
+  "dispatch_allowed": false,
+  "hot_tops": {
+    "down17408": 31.37089,
+    "proj5120": 32.547648,
+    "pv_chain4096": 32.158241,
+    "qk_chain4096": 32.930032
+  },
+  "independent_resource_tops": null,
+  "inputs": {
+    "ProjectArithmeticRates/rates.py": "91b01b3df6b34d0da49e90e880d946a04248639e3980acaa76297901664493e2",
+    "ProjectDeviceMatrixPlan/probe.py": "fddb4c1d56f8e459df027024c1a7c390a01e0424c68ba74e2ef65356838b25cd",
+    "ProjectSpeedFrontier/frontier.py": "dd1f61c99c833121f969244d42b307c785c0814a15384badce41a51520b66bc6"
+  },
+  "lengths": {
+    "32704": {
+      "ac_current_s": 45.091262,
+      "ac_original_s": 54.255506,
+      "charged_s": [
+        3.062046,
+        15.762065,
+        2.163091,
+        14.621073,
+        7.26534
+      ],
+      "hypothetical_second_at_gpu_rates": {
+        "groups": 4,
+        "pct_below_original": 55.421584,
+        "seconds": 24.186245
+      },
+      "matrix_control_tops": 30.238673,
+      "matrix_k64_tops": 20.590834,
+      "reported_peak_gib": 10.950089484453201,
+      "targets": {
+        "current3": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 26.880601,
+            "groups": 1,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 1.273211,
+            "minimum_tops": 3.837,
+            "overlap_needed_at_proxy_pct": 24.849569,
+            "possible_overlap_s_at_proxy": 5.123675,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 4897751040,
+            "bf16_private_bytes": 3220439040,
+            "groups": 1,
+            "joins": 3120,
+            "observed_room_mib": 1075.108368,
+            "packed_private_bytes": 905748480,
+            "room_after_private_packed_copy_mib": 211.319305,
+            "staged_bytes": 103502790144,
+            "staged_max_one_join_bytes": 73780224
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 14.407163,
+            "groups": 2,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 2.297888,
+            "minimum_tops": 10.106,
+            "overlap_needed_at_proxy_pct": 22.424216,
+            "possible_overlap_s_at_proxy": 10.247351,
+            "staged_ms": 617.099259
+          },
+          "ffn_only_necessary": {
+            "groups": 1,
+            "maximum_mean_ms_per_layer_chunk": 36.860698,
+            "minimum_tops": 3.706672
+          },
+          "goal_s": 43.738524,
+          "ideal_arbitrary_fraction_tops": 0.961,
+          "minimum_saved_s": 1.352738,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 14.407163,
+            "groups": 2,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 1.680789,
+            "minimum_tops": 9.839,
+            "overlap_needed_at_proxy_pct": 16.402179,
+            "possible_overlap_s_at_proxy": 10.247351,
+            "staged_ms": 0.0
+          }
+        },
+        "original30": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 35.773911,
+            "groups": 2,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 6.797354,
+            "minimum_tops": 8.915,
+            "overlap_needed_at_proxy_pct": 66.332799,
+            "possible_overlap_s_at_proxy": 10.247351,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 9795502080,
+            "bf16_private_bytes": 6440878080,
+            "groups": 2,
+            "joins": 3120,
+            "observed_room_mib": 1075.108368,
+            "packed_private_bytes": 1811496960,
+            "room_after_private_packed_copy_mib": -652.469757,
+            "staged_bytes": 123419851776,
+            "staged_max_one_join_bytes": 76396544
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 17.325287,
+            "groups": 3,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 7.814433,
+            "minimum_tops": 17.35,
+            "overlap_needed_at_proxy_pct": 50.838718,
+            "possible_overlap_s_at_proxy": 15.371026,
+            "staged_ms": 716.684567
+          },
+          "ffn_only_necessary": {
+            "groups": 2,
+            "maximum_mean_ms_per_layer_chunk": 31.834625,
+            "minimum_tops": 8.583768
+          },
+          "goal_s": 37.978855,
+          "ideal_arbitrary_fraction_tops": 5.869,
+          "minimum_saved_s": 7.112408,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 17.325287,
+            "groups": 3,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 7.097748,
+            "minimum_tops": 16.764,
+            "overlap_needed_at_proxy_pct": 46.17615,
+            "possible_overlap_s_at_proxy": 15.371026,
+            "staged_ms": 0.0
+          }
+        },
+        "original60": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 56.343849,
+            "groups": 5,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 22.367426,
+            "minimum_tops": 41.056,
+            "overlap_needed_at_proxy_pct": 139.121624,
+            "possible_overlap_s_at_proxy": 16.077606,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 24488755200,
+            "bf16_private_bytes": 16102195200,
+            "groups": 5,
+            "joins": 3120,
+            "observed_room_mib": 1075.108368,
+            "packed_private_bytes": 4528742400,
+            "room_after_private_packed_copy_mib": -3243.836945,
+            "staged_bytes": 183171036672,
+            "staged_max_one_join_bytes": 109870080
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 24.189296,
+            "groups": 6,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 23.361708,
+            "minimum_tops": 61.121,
+            "overlap_needed_at_proxy_pct": 213.685133,
+            "possible_overlap_s_at_proxy": 10.932772,
+            "staged_ms": 1015.440492
+          },
+          "ffn_only_necessary": {
+            "groups": 5,
+            "maximum_mean_ms_per_layer_chunk": 18.362748,
+            "minimum_tops": 37.203178
+          },
+          "goal_s": 21.702203,
+          "ideal_arbitrary_fraction_tops": 35.48,
+          "minimum_saved_s": 23.38906,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 24.189296,
+            "groups": 6,
+            "join_ms": 156.0,
+            "minimum_hidden_s_at_proxy": 22.346268,
+            "minimum_tops": 57.381,
+            "overlap_needed_at_proxy_pct": 204.39709,
+            "possible_overlap_s_at_proxy": 10.932772,
+            "staged_ms": 0.0
+          }
+        }
+      },
+      "trillion_ops": [
+        93.616016,
+        427.123073,
+        66.868583,
+        454.706363,
+        227.353182
+      ],
+      "unchanged_s": 2.217647
+    },
+    "8192": {
+      "ac_current_s": 8.254597,
+      "ac_original_s": 10.320474,
+      "charged_s": [
+        0.749813,
+        1.071358,
+        0.5248,
+        3.605396,
+        1.794854
+      ],
+      "hypothetical_second_at_gpu_rates": {
+        "groups": 4,
+        "pct_below_original": 55.401737,
+        "seconds": 4.602752
+      },
+      "matrix_control_tops": 29.978289,
+      "matrix_k64_tops": 19.989133,
+      "reported_peak_gib": 9.526917487382889,
+      "targets": {
+        "current3": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 38.631633,
+            "groups": 1,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 0.301226,
+            "minimum_tops": 4.045,
+            "overlap_needed_at_proxy_pct": 30.647714,
+            "possible_overlap_s_at_proxy": 0.982865,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 245366784,
+            "bf16_private_bytes": 3220439040,
+            "groups": 1,
+            "joins": 780,
+            "observed_room_mib": 2532.436493,
+            "packed_private_bytes": 905748480,
+            "room_after_private_packed_copy_mib": 1668.64743,
+            "staged_bytes": 26332849920,
+            "staged_max_one_join_bytes": 73924608
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 20.6884,
+            "groups": 2,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 0.590658,
+            "minimum_tops": 10.81,
+            "overlap_needed_at_proxy_pct": 30.047776,
+            "possible_overlap_s_at_proxy": 1.965731,
+            "staged_ms": 158.651451
+          },
+          "ffn_only_necessary": {
+            "groups": 1,
+            "maximum_mean_ms_per_layer_chunk": 34.659346,
+            "minimum_tops": 3.94945
+          },
+          "goal_s": 8.006959,
+          "ideal_arbitrary_fraction_tops": 1.008,
+          "minimum_saved_s": 0.247638,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 20.6884,
+            "groups": 2,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 0.432007,
+            "minimum_tops": 10.149,
+            "overlap_needed_at_proxy_pct": 21.976912,
+            "possible_overlap_s_at_proxy": 1.965731,
+            "staged_ms": 0.0
+          }
+        },
+        "original30": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 36.585587,
+            "groups": 2,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 1.098441,
+            "minimum_tops": 8.983,
+            "overlap_needed_at_proxy_pct": 55.879543,
+            "possible_overlap_s_at_proxy": 1.965731,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 490733568,
+            "bf16_private_bytes": 6440878080,
+            "groups": 2,
+            "joins": 780,
+            "observed_room_mib": 2532.436493,
+            "packed_private_bytes": 1811496960,
+            "room_after_private_packed_copy_mib": 804.858368,
+            "staged_bytes": 31730290176,
+            "staged_max_one_join_bytes": 76546048
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 21.35325,
+            "groups": 3,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 1.395496,
+            "minimum_tops": 17.209,
+            "overlap_needed_at_proxy_pct": 47.327459,
+            "possible_overlap_s_at_proxy": 2.948596,
+            "staged_ms": 185.638652
+          },
+          "ffn_only_necessary": {
+            "groups": 2,
+            "maximum_mean_ms_per_layer_chunk": 31.522286,
+            "minimum_tops": 8.68499
+          },
+          "goal_s": 7.224331,
+          "ideal_arbitrary_fraction_tops": 4.684,
+          "minimum_saved_s": 1.030266,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 21.35325,
+            "groups": 3,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 1.209857,
+            "minimum_tops": 16.561,
+            "overlap_needed_at_proxy_pct": 41.031627,
+            "possible_overlap_s_at_proxy": 2.948596,
+            "staged_ms": 0.0
+          }
+        },
+        "original60": {
+          "aliased": {
+            "bandwidth_gbs_if_instant_assist": 70.893561,
+            "groups": 5,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 4.238347,
+            "minimum_tops": 41.511,
+            "overlap_needed_at_proxy_pct": 145.906759,
+            "possible_overlap_s_at_proxy": 2.904832,
+            "staged_ms": 0.0
+          },
+          "capacity_sensitivity": {
+            "attention_history_bytes": 1226833920,
+            "bf16_private_bytes": 16102195200,
+            "groups": 5,
+            "joins": 780,
+            "observed_room_mib": 2532.436493,
+            "packed_private_bytes": 4528742400,
+            "room_after_private_packed_copy_mib": -1786.50882,
+            "staged_bytes": 47922610944,
+            "staged_max_one_join_bytes": 110100480
+          },
+          "copied": {
+            "bandwidth_gbs_if_instant_assist": 33.210329,
+            "groups": 6,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 4.558266,
+            "minimum_tops": 63.243,
+            "overlap_needed_at_proxy_pct": 230.764857,
+            "possible_overlap_s_at_proxy": 1.975286,
+            "staged_ms": 266.600256
+          },
+          "ffn_only_necessary": {
+            "groups": 5,
+            "maximum_mean_ms_per_layer_chunk": 17.314573,
+            "minimum_tops": 39.528948
+          },
+          "goal_s": 4.128189,
+          "ideal_arbitrary_fraction_tops": 34.902,
+          "minimum_saved_s": 4.126408,
+          "partial": {
+            "bandwidth_gbs_if_instant_assist": 33.210329,
+            "groups": 6,
+            "join_ms": 39.0,
+            "minimum_hidden_s_at_proxy": 4.291666,
+            "minimum_tops": 57.782,
+            "overlap_needed_at_proxy_pct": 217.268065,
+            "possible_overlap_s_at_proxy": 1.975286,
+            "staged_ms": 0.0
+          }
+        }
+      },
+      "trillion_ops": [
+        23.447659,
+        26.797324,
+        16.748328,
+        113.888629,
+        56.944314
+      ],
+      "unchanged_s": 0.508377
+    }
+  },
+  "matrix_evidence": "7e42becb3030fbdaa556eea984f36c3d97a48ba01082c4a5ed99392d382ffab8",
+  "matrix_plan": "9dfdbc7a757a664e154a9ed058247d4213ee050a07a2bc96148781fe4246d9ca",
+  "measured_overlap": null,
+  "previous_cpu_cases": 120,
+  "role_order": [
+    "qkv",
+    "attention",
+    "o",
+    "gate_up",
+    "down"
+  ],
+  "schema": 1
+}

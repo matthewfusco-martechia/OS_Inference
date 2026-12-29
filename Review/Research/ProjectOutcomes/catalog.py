@@ -52,6 +52,7 @@ KINDS = {
     "prefix-device":"ProjectPrefixDevice/probe.py",
     "fit-operand":"ProjectFitOperand/review.py",
     "matrix-plan":"ProjectDeviceMatrixPlan/view.py",
+    "matrix-parity":"ProjectMatrixParity/trial.py",
     "pointwise":"ProjectPointwise/run.py",
     "turn-window":"ProjectTurnCommitTrial/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
@@ -64,6 +65,7 @@ KINDS = {
     "restore-service":"ProjectRestoreService/study.py",
     "restore-cap":"ProjectRestoreCapCheck/study.py",
     "restore-probe":"ProjectRestoreChunkProbe/study.py",
+    "restore-keys":"ProjectRestoreKeyCheck/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "generation-interrupt":"ProjectGenerationInterrupt/study.py",
@@ -129,7 +131,7 @@ KINDS = {
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
 QUALITY = ("older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
-BLOCKS += ("matrix-plan","slab-schedule","pointwise")
+BLOCKS += ("matrix-plan","slab-schedule","pointwise","matrix-parity")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -216,7 +218,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
               "activation inventory")
-    elif kind in ("restore-service","restore-cap","restore-probe"):
+    elif kind in ("restore-service","restore-cap","restore-probe","restore-keys"):
         base={"plan.json","started","00.started","terminal.json"}
         check(base<=names<=base|{f"0{i}.{suffix}" for i in range(10) for suffix in ("json","started")},
               "restore-service inventory")
@@ -282,6 +284,9 @@ def entries(folder,kind,importing=False):
         check({"plan.json","started.json"}<=names<=
               {"plan.json","started.json","closed.json","failure.json"}|{f"{i:02}.json" for i in range(15)},
               "turn-window inventory")
+    elif kind=="matrix-parity":
+        fixed={"plan.json","started.json","terminal.json"}
+        check(fixed<=names<=fixed|{f"{i:02}.json" for i in range(10)},"parity inventory")
     elif kind=="pointwise":
         check(names=={"plan.json","clock.json","trials.jsonl"},"pointwise inventory")
     elif kind in ("staggered-attention","matrix-plan","slab-schedule"):
@@ -316,7 +321,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint","private-drain") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","restore-probe","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -329,7 +334,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-parity","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1905,9 +1910,19 @@ def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
 def performance_replay(folder,meta):
     validate_meta(meta)
     kind,p,s,stopped=(meta[k] for k in ("kind","pin","evidence","stopped"))
-    check(kind in ("matrix-plan","turn-window","pointwise"),"wrong performance study")
+    check(kind in ("matrix-parity","matrix-plan","turn-window","pointwise"),"wrong performance study")
     files=entries(folder,kind)
     v=runpy.run_path(str(SRC/KINDS[kind]))
+    if kind=="matrix-parity":
+        doc=v["replay"](folder/"records",p,s)
+        success=(doc["disposition"]=="identical_fixture_words" and doc["observed_on_ac"])
+        check(doc["pin"]==p and doc["evidence"]==s and success is (not stopped)
+              and len(files)==doc["compared"]+3 and doc["compared"]==len(doc["checked"])
+              and doc["reader_eligible"] is doc["model_loaded"] is doc["timing_eligible"] is
+              doc["dispatch"] is doc["release"] is False,"parity scope")
+        if success:
+            check(doc["words_per_arm"]==1433*512 and doc["compared"]==10,"parity completeness")
+        return doc
     if kind=="pointwise":
         doc=v["replay"](folder/"records",p,s)
         check(doc["registration"]==p and doc["synthetic"] is True and
@@ -2012,10 +2027,10 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
-    if k=="restore-probe":
+    if k in ("restore-probe","restore-keys"):
         review=runpy.run_path(str(SRC/KINDS[k]))
         doc=review["replay"](folder,p,s,tokenizer)
-        display=runpy.run_path(str(SRC/"ProjectRestoreChunkProbe/panel.py"))
+        display=runpy.run_path(str((SRC/KINDS[k]).with_name("panel.py")))
         check(encode(display["display_replay"](folder,meta,EVIDENCE))==encode(doc),"probe mismatch")
         return doc
     if k in ("history-split","k32-completion"):
@@ -2025,7 +2040,7 @@ def replay(folder,meta,tokenizer):
         doc=api["K"]["replay"](folder,p,s,tokenizer,bank=EVIDENCE)
         api["verified_view"](doc,p,s,meta["stopped"])
         return doc
-    if k in ("turn-window","matrix-plan","pointwise"):
+    if k in ("turn-window","matrix-plan","pointwise","matrix-parity"):
         return performance_replay(folder,meta)
     if k in SESSIONS:
         api,linked_parents=session_parents(folder,meta,EVIDENCE)
@@ -2396,7 +2411,7 @@ def derived(kind,result):
         return receiver_summary(result)
     if kind=="unrelated-repeat":
         return {k:v for k,v in result.items() if k not in ("runs","quality_per_triplet")}
-    if kind in ("restore-service","restore-cap","restore-probe"):
+    if kind in ("restore-service","restore-cap","restore-probe","restore-keys"):
         return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}

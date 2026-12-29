@@ -6,6 +6,20 @@
 
 ## User-visible results
 
+**Pointwise convolution missed the projection target.** On the M5 Pro the [synthetic comparison](evidence/point-01/verified.json) matched 262,144,000 output words across 50 commands. It won 5/8 projection pairs at K=5,120 and 8/8 at K=17,408. Weighted GPU time fell 1.52% overall, 2.63% in AB order and 0.76% in BA. The weighted rate reached 29.09 useful TOP/s against a threshold above 32.84. Retire this variant. Repeated synthetic operands omit real unpack, prompt and answer costs.
+
+In separate [instrumented requests](../../../Research/ProjectRequestPath/README.md), 117.02 ms at 8K and 172.10 ms at 32K fell outside the union of GPU commands. Even eliminating those gaps would save only 1.35% and 0.38% if occupied work stayed fixed. A second processor could work on [separate gate and up columns](../../../Research/ProjectColumnSplit/README.md). Its first requirement is exact agreement on all checked intermediate FP32 bits. No change to the fresh-document results.
+
+**Two device checks stopped before the first process.** The [first](evidence/rch-32704-01/verified.json) and [second](evidence/rch-32704-02/verified.json) attempts to locate the memory peak after a 32K edit recorded GPU activity above the idle limit. Neither produced a measurement or an answer. The next attempt keeps the same comparison and waits for more idle readings before starting.
+
+[Two simultaneous writers](../../../Research/ProjectBatchAdmission/README.md) cannot safely use adjacent slots in the current circular buffer. A's prediction would overwrite B's input. The serial path avoids the collision. Under the proposed allocation rules, retaining both old and new histories with a protected chat needs 832.5 MiB at 8K G64 and 2,018.75 MiB at 32K K32/V64 before additional allocator costs. Keep the two writers separate until native tests prove isolation.
+
+For an [edited K32 project](../../../Research/ProjectRestoreChatPitch/README.md), a shorter chat allocation could leave 2.5 MiB free with a nominal reserve. Including the largest modeled future stock chat pushes the same case to **2,561.25 MiB**, 1.25 MiB over the ceiling. Defer admission until the allocation can be bounded before use. These are byte calculations. Whole-process memory and delivery time still require measurements.
+
+**Increasing key precision made one previously correct 32K answer worse.** Both controls scored 8/8. In the [key-only test](evidence/hsk-01/verified.json) all eight codes were present, but Elm and Maple were out of position. The result was 6/8 with valid formatting and a normal stop. It repeated the first wrong code of the earlier joint change. Keep the standard arithmetic.
+
+[98 recorded replies covered 12 distinct requests](../../../Research/ProjectStrictAttribution/README.md). On the ten requests tested with both cache formats, G64 gave 4 strict answers through stop and K32/V64 gave 8. K32 preserved all four G64 successes. With the two G64-only edits, seven failed combinations returned fewer numbers than requested. Four of these included the last code earlier. Only one of ten failures was an otherwise perfect answer ending one field early. This is a closed comparison on seen requests.
+
 **The larger matrix operation was slower at both lengths.** On the M5 Pro the [K64 panel](evidence/matrix-plan-01/verified.json) preserved all checked arithmetic on the selected checkpoint weights and synthetic activations. It increased weighted projection time by **49.97% at 8K and 46.86% at 32K**. It won zero of six comparisons at each length. Keep the current K16 implementation. These are synchronized kernel measurements, with no new time to first token.
 
 A separate [16K follow-up](evidence/turn-window-01/verified.json) stopped after 12 of 15 verified processes. The sampler lost the thirteenth process before it could establish the exit status. The first 12 retained the original outputs and both active state fingerprints. No pair average or speed credit survives the interruption. Switching the first decode window can affect work after stop. The original 424.07 ms first text remains a miss.

@@ -590,6 +590,40 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
+        for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
+            name="rch-32704-"+number
+            kind,summary,doc=self.bank[name]
+            self.assertEqual(kind,"restore-probe")
+            self.assertEqual((doc["jobs"],doc["forced_ids"],doc["complete"]),([],0,False))
+            self.assertEqual(doc["terminal"]["reason"],"busy")
+            self.assertEqual(doc["terminal"]["failed_guard"]["gpu_busy_pct"],readings)
+            page=R["warmed"]({name:(kind,summary,doc)})
+            Parse().feed(page)
+            for phrase in ("No completed process",", ".join(f"{n}%" for n in readings),
+                           "No process peak was recorded","No paired conclusion"):
+                self.assertIn(phrase,page)
+            for phrase in ("Each checked row","0 sampled bytes","<table"):
+                self.assertNotIn(phrase,page)
+
+    def test_parity_checks_raw_signed_zero_and_withholds_dispatch(self):
+        v=runpy.run_path(str(R["HERE"].parent/"ProjectMatrixParity/test_trial.py"))
+        p=v["P"]
+        row=v["artificial"]("mapping",1)
+        doc=p["classify"]([row])
+        doc["observed_on_ac"]=True
+        html=R["matrix_parity"]("test",doc)
+        Parse().feed(html)
+        for s in ("Exact control failed","1 of 10","row 0, column 1","1 of 512","Keep the standard path"):
+            self.assertIn(s,html)
+        with self.assertRaises(ValueError):
+            R["matrix_parity"]("test",dict(doc,dispatch=True))
+        doc=p["classify"]([],dict(name="mapping",arm="sme",code=0,problem="timeout"))
+        doc["observed_on_ac"]=False
+        html=R["matrix_parity"]("test",doc)
+        for s in ("0 of 10","Power or swap","No arithmetic conclusion","timeout"):
+            self.assertIn(s,html)
+
     def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
         name="c-screen-32704-01"
         kind,s,r=self.bank[name]
@@ -851,6 +885,12 @@ class Report(unittest.TestCase):
             html=R["turn_window"]("test",proof)
             self.assertIn("6 of 6",html)
             self.assertIn("original visibility failure",html)
+
+    def test_repeated_answers_do_not_inflate_the_cohort(self):
+        html=R["quality"](self.bank)
+        for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
+                      "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
+            self.assertIn(value,html)
 
     def test_panel_cost_and_stopped_turn_are_separate(self):
         _,_,panel=self.bank["matrix-plan-01"]
