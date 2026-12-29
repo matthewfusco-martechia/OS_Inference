@@ -1,0 +1,107 @@
+
+// This extension is appended to LiveInbox.swift in the private build.
+// Signal only. No private payload, GPU command, clock from the sender,
+// prediction target or authorization decision crosses this object.
+fileprivate final class TailSubscription {
+    let grant: LiveGrant
+    var wake: DispatchSemaphore?
+    var signalledAt: UInt64?
+    var remaining: UInt64 = 2_000_000
+    struct Attempt {
+        let ordinal: Int
+        let start, end, allowance: UInt64
+        let signalledAt: UInt64?
+        let notified, queued: Bool
+    }
+    var attempts: [Attempt] = []
+
+    init(_ grant: LiveGrant) {
+        self.grant = grant
+        attempts.reserveCapacity(40)
+    }
+
+    // Only while holding the inbox mutex. No notification survives for a later wait.
+    func signal() {
+        guard let gate = wake else { return }
+        wake = nil
+        signalledAt = DispatchTime.now().uptimeNanoseconds
+        gate.signal()
+    }
+}
+
+extension LiveInbox {
+    // Only an actual foreground sender can subscribe. Bind to the exact
+    // queued parent on this inbox, before the admission window opens.
+    func subscribe(_ sender: LiveSender, to job: LiveJob) throws {
+        try lock.withLock {
+            guard outer === job, job.state == .queued, job.slot != 2, valid(job.grant),
+                  sender.inbox === self, sender.grant.slot == 2, valid(sender.grant),
+                  job.subscription == nil, child == nil, waiting == nil
+            else { throw LiveError.unbound }
+            job.subscription = TailSubscription(sender.grant)
+        }
+    }
+
+    // The ordinary callback has returned. The initial depth-one loop has
+    // consumed its one command, or has only emitted the first seed.
+    // Successful notification never claims, dispatches or authorizes a job.
+    func awaitOffer(_ job: LiveJob, ordinal: Int, depth: Int) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard outer === job, active(job) else { throw CancellationError() }
+        guard accepting, !awaitingPrompt, nextEnd == 0, child == nil, opened,
+              ordinal == job.ids.count, ordinal > 0, ordinal < job.limit,
+              depth == 1, let sub = job.subscription, sub.wake == nil,
+              valid(sub.grant), sub.remaining > 0, sub.attempts.count < 40
+        else { return accepting && !awaitingPrompt && nextEnd == 0 && waiting != nil }
+        // A ticket that got here first never waits for the timeout.
+        if waiting != nil {
+            let now = DispatchTime.now().uptimeNanoseconds
+            sub.attempts.append(.init(ordinal: ordinal, start: now, end: now, allowance: 0,
+                                      signalledAt: nil, notified: false, queued: true))
+            return true
+        }
+        try Task.checkCancellation()
+        let allowance = min(sub.remaining, 50_000)
+        let gate = DispatchSemaphore(value: 0)
+        sub.signalledAt = nil
+        sub.wake = gate
+        let start = DispatchTime.now().uptimeNanoseconds
+        guard start <= UInt64.max - allowance else {
+            sub.wake = nil
+            throw LiveError.boundary
+        }
+        lock.unlock()
+        let result = gate.wait(timeout: DispatchTime(uptimeNanoseconds: start + allowance))
+        lock.lock()
+        let end = DispatchTime.now().uptimeNanoseconds
+        sub.wake = nil
+        // Oversleep is charged, never subtracted. One requested window
+        // consumes at least its allowance, even on a fast wake.
+        sub.remaining -= min(sub.remaining, max(end - start, allowance))
+        guard outer === job, active(job), job.subscription === sub else { throw CancellationError() }
+        try Task.checkCancellation()
+        let queued = waiting != nil && accepting && !awaitingPrompt && nextEnd == 0
+        sub.attempts.append(.init(ordinal: ordinal, start: start, end: end,
+                                  allowance: allowance, signalledAt: sub.signalledAt,
+                                  notified: result == .success, queued: queued))
+        // Preserve ordinary handling of a newly authorized ticket. The
+        // subscriber's capability is never substituted for its grant.
+        return queued
+    }
+
+    func offerTrace(_ job: LiveJob) throws -> [Evidence] {
+        try lock.withLock {
+            guard job.key === key && valid(job.grant), job.state == .served else {
+                throw LiveError.unbound
+            }
+            guard let sub = job.subscription else { return [] }
+            guard sub.wake == nil, valid(sub.grant) else { throw LiveError.unbound }
+            return sub.attempts.map {
+                ["ordinal": $0.ordinal, "start_ns": $0.start, "end_ns": $0.end,
+                 "signal_ns": $0.signalledAt as Any, "allowance": $0.allowance,
+                 "notified": $0.notified, "queued": $0.queued]
+            }
+        }
+    }
+}

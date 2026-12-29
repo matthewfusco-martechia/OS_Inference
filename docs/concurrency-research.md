@@ -303,3 +303,11 @@ The [launch-footprint comparison](../Review/docs/prefill/project-cycle2/evidence
 The first [two-writer build](../Review/Research/ProjectPairedPilot/README.md) linked a different library set. Use the reviewed 20-object inventory and test the first unequal feedback tokens under both encoder orders. The [admission model](../Review/Research/ProjectOverlapAdmission/README.md) puts another K32 pair at 2,567.5 MiB under the modeled page allowance. Hold until native custody and memory coverage are established.
 
 The first offline replay stopped because the review lacked 13 required source files. Restoring the pinned kernel inventory, header, projection and Swift interface under `Review` allowed all 53 targeted tests to run. No engine source was substituted at runtime.
+
+## Fresh 32K controls and foreground scheduling
+
+The [second attempt](../Review/docs/prefill/project-cycle2/evidence/rk-32704-02/verified.json) scored 12/12 positions across three first-stop answers versus 4/12 for the corresponding G64 records. Edited B and the chat control remain unobserved. The [first attempt](../Review/docs/prefill/project-cycle2/evidence/rk-32704-01/verified.json) stopped before launching. Both interruptions remain visible. No restoration or service claim follows.
+
+Across [100 matched 32K pairs](../Research/ChatTailControl/README.md), chat p95 exceeded the scheduled and actual thresholds by 28.530 and 28.520 ms respectively. Agent A missed the answer on every loaded run. Notification reached the controller one prediction late. Nine CPU checks cover an optional short wait at the callback. Keep the default unchanged. The [private writer test](../Review/Research/ProjectWriterTrial/README.md) needs a complete parent and a new controlled run. Its 23 offline checks cover the generator and the supervisor.
+
+Preserve the registered queue, receipts and both Release inputs. Switch only after evidence replay and a locked device check of fresh output and fallback.

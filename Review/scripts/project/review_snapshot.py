@@ -142,6 +142,8 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+WriterHandoff/test_handoff.py
+WriterTrial/test_study.py
 ReadyRoute/test_ready.py
 FirstTurnReady/test_ready.py
 FirstTurnTrial/test_trial.py
