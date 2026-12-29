@@ -126,7 +126,14 @@ class Report(unittest.TestCase):
             result=R["choices"]("sample",doc)
             self.assertEqual(result.count("<tr>"),7)
             self.assertEqual(result.count("Already wrong"),1)
-            self.assertIn("Space vs stop",result)
+            self.assertIn("Space vs 151645",result)
+            self.assertIn("Space vs best stop",result)
+            self.assertIn("cannot distinguish Birch from Cedar",result)
+            for d in (doc["pairs"][2]["decisions"][1],doc["cases"][5]["decisions"][1]):
+                d["space_minus_best_stop"]=dict(d["space_minus_best_stop"],raw=999999)
+            with self.assertRaisesRegex(ValueError,"choice contrast"):
+                R["choices"]("sample",doc)
+            doc=t.study.replay(t.root,t.pin)
             first,second=doc["pairs"][1]["decisions"][0],doc["pairs"][2]["decisions"][0]
             old=second["payload_sha256"]
             for d in (second,doc["cases"][5]["decisions"][0]):
@@ -658,6 +665,19 @@ class Report(unittest.TestCase):
         self.assertIn("four requested codes",html.lower())
         self.assertNotIn("different question set",self.output)
 
+    def test_partial_digits_never_receive_additional_retrieval_credit(self):
+        source=self.bank["k32-02"][2]["pairs"]
+        (chat,)=[p["control"] for p in source if p["name"]=="chat" and p["n"]==32704]
+        self.assertIn("3728415",chat["raw_runs"])
+        self.assertIn("372841",chat["expected"].values())
+        result=R["RECOVERY"]["decompose"]("chat",chat)
+        self.assertEqual([result[k] for k in ("frozen","raw_slot","anywhere","malformed_runs")],[0,3,3,1])
+        row=self.bank["panel-01"][2]["rows"][0]
+        self.assertEqual(row["visible_text"].strip(),"8916352")
+        self.assertEqual(row["details"]["kind"],"malformed")
+        self.assertIsNone(row["details"]["other_station"])
+        self.assertFalse(row["exact"])
+
     def test_held_probes(self):
         for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
@@ -1046,6 +1066,16 @@ class Report(unittest.TestCase):
             obj["panels"][-1]["attempts"]-=1
             with self.assertRaises(ValueError):
                 R["warm_stops"](s)
+
+    def test_repeats_and_preloads_are_not_distinct_questions(self):
+        report=runpy.run_path(str(R["HERE"].parent/"ProjectWarmAnswers/review.py"))["review"]()
+        html=R["warm_answers"](report)
+        self.assertIn("Three distinct requests",html)
+        self.assertIn("0 / 12",html)
+        self.assertIn("comparison is pending",html)
+        report["g64"]["service_correct"]+=report["g64"]["preload_checks"]
+        with self.assertRaises(ValueError):
+            R["warm_answers"](report)
 
     def test_warm_visibility_is_an_additional_timing_gate(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectVisibleCallback/test_review.py"))

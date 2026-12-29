@@ -247,6 +247,15 @@ def load(pin,base=ROOT):
         if "panel-01" in catalog:
             guard=runpy.run_path(str(HERE.parent/"ProjectOrderGuard/guard.py"))
             bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
+    if {"w-screen-32704-01","sharedk32-32704-01"}<=set(bank):
+        answer=runpy.run_path(str(HERE.parent/"ProjectWarmAnswers/review.py"))["review"]
+        for name,(kind,s,r) in bank.items():
+            if kind=="warm-keys" and not s.get("contract_verified"):
+                path=base/"evidence"/name
+                meta=checked(path/"index.json",catalog[name]["stamp"])["study"]
+                s["warm_answers"]=answer(root=base.parent,screen=(path/"data",meta["pin"],meta["evidence"]))
+        if not any("warm_answers" in s for k,s,r in bank.values()):
+            bank["w-screen-32704-01"][1]["warm_answers"]=answer(root=base.parent)
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -1639,6 +1648,42 @@ def repeated_chat(name,r):
     return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
 
 
+def warm_answers(doc):
+    if doc["release_qualified"] or doc["timing_eligible"]:
+        raise ValueError("warm answer authority")
+    rows=[]
+    for key in ("g64","k32"):
+        block=doc[key]
+        if key=="k32" and not doc["k32_quality_verified"]:
+            if block is not None or doc["warm_screen_passed"] is not None:
+                raise ValueError("missing warm answer evidence")
+            continue
+        expected=(2,5,28,700) if key=="g64" else (3,9,40,784)
+        if ((block["correct_requests"],block["correct_positions"],block["service_correct"],
+             block["service_ids"])!=expected or block["service_checks"]!=40 or block["requests"]!=3
+             or block["requested_positions"]!=9 or block["preload_checks"]!=16):
+            raise ValueError("warm answer coverage")
+        for role,caption in (("agent_a","A"),("agent_b","B"),("chat_short","Private chat")):
+            task=block["tasks"][role]
+            times=16 if role=="chat_short" else 12
+            correct=(key=="k32" or role!="agent_a")
+            if (task["correct_stop"] is not correct or task["correct_repeats"]!=int(correct)*times or
+                    sum(task["repeated_by_arm"].values())!=times or
+                    task["positions"]!=int(correct)*task["fields"]):
+                raise ValueError("warm answer task")
+            rows.append([key.upper(),caption,f'{task["positions"]} / {task["fields"]}',
+                         f'{task["correct_repeats"]} / {times}',str(task["stop_index"])])
+    status=('The warmed K32 comparison is pending.' if doc["k32"] is None else
+            'Warmed K32 reproduced all three correct answers. The separate service check '+
+            ('passed.' if doc["warm_screen_passed"] else 'missed its target.'))
+    return ('<details><summary>Which 32K answers repeat under interruption?</summary>'+
+            table(["Profile","Request","Positions","Correct repeats","Stop index"],rows,
+                  "Three distinct requests. The 16 private preloads are excluded from the 40 service checks.")+
+            '<p>G64 missed A’s early and middle codes. Its final code appeared one slot early. '
+            'B and chat stayed correct. '+status+' The short chat also changes live prompt precision, '
+            'so any difference there has two possible causes. No p95 or release decision.</p></details>')
+
+
 def first_digit_guard(name,detail):
     if detail is None:
         return False,'<p>Timing withheld. First visible digit checks are unavailable. '+link(name)+'</p>'
@@ -1659,6 +1704,8 @@ def first_digit_guard(name,detail):
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if "warm_answers" in s:
+            out.append(warm_answers(s["warm_answers"]))
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))
             out.append(explanation)
@@ -2449,17 +2496,20 @@ def choices(name,r):
             winners={17:"2",22:"7",220:"Space",151645:"Stop",151643:"Stop"}
             rows.append([escape(pair["name"].title()),str(decision["index"]),
                          "Correct" if decision["prefix"]=="correct" else "Already wrong",
-                         "2 vs 7" if digits else "Space vs stop",
+                         "2 vs 7" if digits else "Space vs 151645",
                          winners[decision["emitted"]],f'{delta["raw"]:+.5g}',
-                         str(delta["bf16_steps"]),str(pair["correct_positions"])+" / 8"])
+                         str(delta["bf16_steps"]),"—" if digits else
+                         f'{decision["space_minus_best_stop"]["raw"]:+.5g} ({decision["best_stop"]})',
+                         str(pair["correct_positions"])+" / 8"])
     visible=table(["Order","Index","Earlier output","Expected vs rival","Chosen","Score gap",
-                   "BF16 steps","Fields"],rows,
+                   "BF16 steps","Space vs best stop (ID)","Fields"],rows,
                   "Expected score minus rival. Positive favors the expected choice. Indices start at zero. "
                   "Repeated field counts apply to the whole reply.") if rows else ""
     stop=("Stopped at run "+str(r["failures"][0]["index"]+1)+". " if r["failures"] else "")
     return ('<h3>How close was the model to choosing the right next token?</h3>'+visible+
             '<p>'+stop+'One known document, three question orders. The first comparison checks a digit '
-            'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
+            'in field seven. A leading 2 alone cannot distinguish Birch from Cedar. '
+            'The second checks whether to continue to field eight against both stop IDs. Once an earlier digit '
             'is wrong, the later decision has a different context. Scores describe the choice and cannot '
             'establish what caused it. Each verified pair retains the original predictions and active caches. '
             'The pinned observer records selected values and a digest. The exported summary cannot '
