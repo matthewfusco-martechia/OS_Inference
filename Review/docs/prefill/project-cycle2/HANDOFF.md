@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Keep [the generation interruption result](evidence/interrupt-32704-01/verified.json) separate from both warm 100-pair comparisons. The early check improved every loaded pair but missed the absolute peak gate and preserved a wrong background answer. Reconcile reset peaks with allocation lifetimes before further scheduling tests. Retain the 32K G64 fallback and require correct K32 controls before serving concurrent requests.
+
 Hold the BF16 prefill value change. Both original and literal scoring stayed at 6/8 for all three [earlier-value arms](evidence/ev-01/verified.json). Preserve the scored failure and the untouched reserved set. Before a wider repair, test whether a decoder-side change can actually affect the decision under the same freely generated correct prefix. Keep assisted diagnostics separate from unassisted answers.
 
 Keep the [paired recheck](../../../Research/ProjectLaunchFootprint/README.md) with the timed-state audit. Sixteen launches agree on predictions and active state within each document. The footprint check exposes a 239–247 MiB increase on fresh 32K reads despite identical KV capacity. Investigate temporary buffers and cached allocations under the same inputs before tuning the budget. Neither study qualifies as a replacement timing baseline.

@@ -400,3 +400,11 @@ Background work continued after every chat. All 400 active-state checks matched.
 Every error stays in the denominator. Loaded work delivered 2.04 correct completions per service minute and 1.88 per process minute. The longest background completion took 78.26 s. Sampled peak was 10.562 GiB with zero missed polls or swap-outs. Eight short turns fell between memory samples. This cannot bound every allocation.
 
 First verify the separate K32 cancellation control and the warm screen. A passing screen would still need independent tail validation. No service, policy or release change.
+
+## Checking chat while encoding another token
+
+**An earlier chat check saved 45.36 ms on average during generation.** The [32K interruption screen](../Review/docs/prefill/project-cycle2/evidence/interrupt-32704-01/verified.json) paired four loaded runs per path and kept eight idle controls. Checking for private chat after layer 8 and again before submission let the reader discard four unfinished commands before the GPU received them. All four loaded comparisons improved. The mean signal-to-visible wait fell from 283.427 to 238.067 ms. Time from inbox receipt to detection fell from 44.495 to 0.061 ms. This screen cannot separate the effects of the two checks.
+
+All 504 delivered IDs and 32 active states matched. All 16 chats and eight B answers were correct. A repeated the same incorrect answer eight times. Background work passed its progress and completion checks. Peak sample reached 10.889 GiB with no swap-outs or polling misses.
+
+**Hold.** The original absolute peak rule caught increases in the busy processes. Pair 11 → 10 had 7.891 MiB more lifetime RSS and 7.859 MiB more footprint at warm reset. The gaps after the request were +7.938 and +7.812 MiB. The differences in growth were +0.047 and −0.047 MiB. This does not identify which allocation caused the gap. Keep the memory veto. Four pairs cannot establish p95. The experiment discards unsubmitted work and does not test cancellation of a submitted command.

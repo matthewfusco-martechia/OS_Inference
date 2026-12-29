@@ -6,6 +6,12 @@
 
 ## User-visible results
 
+**An earlier chat check saved 45.36 ms on average during generation.** The [32K interruption screen](evidence/interrupt-32704-01/verified.json) paired four loaded runs per path and kept eight idle controls. Checking for private chat after layer 8 and again before submission let the reader discard four unfinished commands before the GPU received them. All four loaded comparisons improved. The mean signal-to-visible wait fell from 283.427 to 238.067 ms. Time from inbox receipt to detection fell from 44.495 to 0.061 ms. This screen cannot separate the effects of the two checks.
+
+All 504 delivered IDs and 32 active states matched. All 16 chats and eight B answers were correct. A repeated the same incorrect answer eight times. Background work passed its progress and completion checks. Peak sample reached 10.889 GiB with no swap-outs or polling misses.
+
+**Hold.** The original absolute peak rule caught increases in the busy processes. Pair 11 → 10 had 7.891 MiB more lifetime RSS and 7.859 MiB more footprint at warm reset. The gaps after the request were +7.938 and +7.812 MiB. The differences in growth were +0.047 and −0.047 MiB. This does not identify which allocation caused the gap. Keep the memory veto. Four pairs cannot establish p95. The experiment discards unsubmitted work and does not test cancellation of a submitted command.
+
 **Restoring earlier prompt values left the wrong answer intact.** The [earlier-value comparison](evidence/ev-01/verified.json) revisited the same reordered 32K logbook. The stock K32 path, rounded control and BF16 treatment each got 6/8 on both the registered scorer and a separate literal field check. All 64 greedy IDs matched across the three runs. Each produced the correct opening 42 IDs, put Elm in Birch's slot, then stopped at index 48 instead of returning both final fields and stopping at 55. No answer content or history was supplied.
 
 The two controls matched both state digests. The treatment changed both digests and 9,522,389,776 out of 9,795,502,080 historical value words across 585 prefill calls. Repeated uses of an operand contribute separate comparisons to this count. Keys and current rows passed the selection checks. The highest observed process reading was 10.788 GiB with zero swap-outs and zero missed exit polls. All three observations were available when the comparison stopped on its quality rule. The result covers one previously scored ordering and does not test earlier values in decoder attention. No timing, release or unseen credit.

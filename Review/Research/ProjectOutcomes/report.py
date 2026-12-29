@@ -2638,6 +2638,69 @@ def private_witness(name,r):
             'allocator release or new memory grant. No model was loaded. '+link(name)+'</p></details>')
 
 
+def interruption_cost(runs,summary):
+    """Reconcile raw clocks and show the start and end of the same loaded comparison."""
+    if "peak_pairs" not in summary:
+        return ""
+    pairs=summary["peak_pairs"]
+    def require(value):
+        if not value:
+            raise ValueError("inconsistent interruption clocks or peaks")
+    require(len(runs)==16 and len(pairs)==8)
+    groups={"old":[],"cut":[]}
+    observations=[]
+    for i,p in enumerate(pairs):
+        a,b=p["control"],p["candidate"]
+        require(type(a) is type(b) is int and {a,b}=={2*i,2*i+1})
+        ref,test=runs[a],runs[b]
+        require(ref["arm"]=="old" and test["arm"]=="cut" and
+                all(ref[k]==test[k]==p[k] for k in ("mode","value")))
+        for key,col in (("resident","lifetime_rss_bytes"),("footprint","lifetime_footprint_bytes")):
+            start,end,rise=p[key]
+            require(all(type(v) is int for v in p[key]) and end==test[col]-ref[col] and rise==end-start)
+        require(p["resident"][0]==test["initial_rss_bytes"]-ref["initial_rss_bytes"] and
+                p["mlx"]==test["peak_mlx_bytes"]-ref["peak_mlx_bytes"] and
+                p["sampled"]==test["sampled_peak_bytes"]-ref["sampled_peak_bytes"])
+        if p["mode"]!="decode":
+            continue
+        for row in (ref,test):
+            # Submission precedes inbox receipt. Preserve their small offset.
+            find,drain,take=(row[k+"_ns"] for k in
+                             ("receipt_to_detection","detection_to_drain","drain_to_claim"))
+            issued=row["intended_ns"]-row["submit_ns"]
+            receive=row["queue_ns"]-find-drain-take
+            clocks=[issued,receive,find,drain,take,row["private_ns"]]
+            require(all(type(v) is int and v>=0 for v in clocks) and sum(clocks)==row["intended_ns"])
+            groups[row["arm"]].append(clocks+[sum(clocks)])
+        observations.append(p)
+    require(len(observations)==4)
+    times=[]
+    for key,label in (("old","After each token"),("cut","Earlier check")):
+        g=groups[key]
+        times.append([label]+[f"{sum(v)/4e6:.3f}" for v in zip(*g,strict=True)])
+    savings=[(x[-1]-y[-1])/1e6 for x,y in zip(*groups.values(),strict=True)]
+    require(savings==summary["scheduled_saved_ms"])
+    result=table(["Loaded mean · ms","Sender","To inbox","To detection","To drain","To pickup",
+                  "Private service","Total"],times,
+                 "Four loaded requests per path. The signal starts the clock. Components are rounded separately.")
+    rows=[]
+    for key,col,label in (("resident","lifetime_rss_bytes","Lifetime RSS"),
+                          ("footprint","lifetime_footprint_bytes","Lifetime footprint")):
+        high=max(observations,key=lambda p:runs[p["candidate"]][col])
+        a,b=high["control"],high["candidate"]
+        old=max(runs[p["control"]][col] for p in observations)
+        new=runs[b][col]
+        require(old==summary["by_arm"]["old"]["decode"]["peaks"][col] and
+                new==summary["by_arm"]["cut"]["decode"]["peaks"][col])
+        rows.append([label,f"{old/2**20:,.3f}",f"{new/2**20:,.3f}",f"{(new-old)/2**20:+.3f}",
+                     f"{a:02} → {b:02}",*(f"{v/2**20:+.3f}" for v in high[key])])
+    return result+table(["Loaded · MiB","Control max","Test max","Max change","Control → test",
+                         "At reset","At end","Change in growth"],rows,
+                        "The last three differences use the matched pair containing the test maximum. "
+                        "The two maxima can come from different pairs. The original absolute peak veto "
+                        "still applies. A gap present at reset cannot identify an allocation.")
+
+
 def interruption_panel(name,s,r):
     policy=runpy.run_path(str(HERE.parent/"ProjectGenerationInterrupt/study.py"))["Interrupt"]
     runs=r["runs"]
@@ -2683,7 +2746,8 @@ def interruption_panel(name,s,r):
             f'Background progress check {"passed" if s["progress_guard"] else "failed"}. '
             f'Peak increases across matched settings were {escape(failures)}.</p>'
             '<p>16/16 chats and 8/8 B answers were correct. A repeated a wrong answer 8/8 times. '
-            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+peak_table(s)+'</details>')
+            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+
+            interruption_cost(runs,s)+peak_table(s)+'</details>')
 
 
 def warmed(bank):
