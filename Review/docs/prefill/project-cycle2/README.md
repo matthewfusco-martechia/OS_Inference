@@ -154,6 +154,8 @@ The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six
 
 ## Memory and cancellation
 
+**The new [host admission guard](../../../Research/ProjectLiveAdmission/README.md) defers B when the cache is just too large.** In the linked Swift and C++ CPU checks, the same shared 32K workload needs 1,710 MiB on G64 and 1,805 MiB on K32, including the reserve. A budget of 1,800 MiB admits only the first layout. Both defer when short by one byte. A revoked grant or unconfirmed release cannot free a reservation. The full Swift reader type-checked in both layouts with the guard on and off. The authority in the CPU test uses simulated bounds. Hardware selection stays disabled.
+
 The [K32 warm screen](../../../Research/ProjectWarmKeys/README.md) requires a verified reverse transfer and a separate cancellation and retry on the same binary. It repeats the 16-process G64 schedule after a private warmup. The 40 service answers, matched active histories, missed interruptions and 12 GiB memory limit are separate checks. This sample can identify a failure but cannot establish a p95 wait.
 
 The [warm answer review](../../../Research/ProjectWarmAnswers/README.md) counts three distinct 32K project requests. G64 answered B and private chat correctly. A got none of four fields in the right position. It shifted the final code one place early. The overall score was 5/9 positions and 28/40 correct test turns, excluding 16 preloads. Fresh K32 results are a separate control. Compare active histories within each format and retain the private chat prompt precision caveat.

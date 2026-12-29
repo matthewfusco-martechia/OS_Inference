@@ -1,0 +1,29 @@
+// The trusted host owns one C++ gate per authorized reader. A gate can be
+// attached once. The same authority keeps it alive through reader teardown.
+package protocol ProjectAdmissionAuthority: BackgroundReleaseAuthority {
+    func bindLiveAdmission(owner: String) throws -> OpaquePointer
+}
+
+extension ProjectReader {
+    private func liveHeld(mapping: ProjectMapping?, replacing slot: Int = -1,
+                          with incoming: ProjectBranch? = nil) -> OscLiveHeld {
+        func binding(_ i: Int) -> OscLiveBinding {
+            guard let b = i == slot ? incoming : branches[i] else { return OscLiveBinding() }
+            return OscLiveBinding(id: b.liveID, bytes: UInt64(b.capacity * tokenBytes),
+                                  active: UInt32(b.privateRows), capacity: UInt32(b.capacity),
+                                  shared: UInt32(b.prefixUsed))
+        }
+        var prefix = OscLiveBinding()
+        if let p = mapping {
+            prefix = OscLiveBinding(id: p.liveID, bytes: UInt64(p.allocated),
+                                    active: UInt32(p.ids.count), capacity: UInt32(p.capacity), shared: 0)
+        }
+        return OscLiveHeld(prefix: prefix, a: binding(0), b: binding(1), chat: binding(2))
+    }
+
+    private func liveDetach(_ mask: UInt32) throws {
+        try authorization?.requireActive(owner: owner)
+        var held = liveHeld(mapping: project)
+        guard osc_live_detach(liveGate, &held, mask) else { throw ProjectAccessError.mismatched }
+    }
+}
