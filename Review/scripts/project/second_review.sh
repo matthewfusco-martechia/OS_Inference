@@ -262,6 +262,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectPairedDecode/test_pair.py --root .
+  "$PYTHON" -I -B -S Research/ProjectPairedHost/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectPairedCustody/test_custody.py
+  "$PYTHON" -I -B -S Research/ProjectPairedPilot/test_verify.py
+  "$PYTHON" -I -B -S Research/ProjectPairedPilot/test_panel.py
+  "$PYTHON" -I -B Research/ProjectPairedPilot/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectOverlapAdmission/test_overlap.py --root .
   "$PYTHON" -I -B -S Research/ProjectOlderCheck/test_review.py
   "$PYTHON" -I -B -S Research/ProjectRecallRepair/test_repair.py --source ../qwen-prefill
   "$PYTHON" -I -B -S Research/ProjectRecallTrial/test_study.py --source ../qwen-prefill

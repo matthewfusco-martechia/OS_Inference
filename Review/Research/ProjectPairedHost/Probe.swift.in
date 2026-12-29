@@ -1,0 +1,89 @@
+#if !OS_PROJECT_PAIRED_HOST
+#error("Private paired probe only")
+#endif
+import Foundation
+import Darwin
+import MLX
+import CryptoKit
+
+@main private struct PairedProbe {
+    static let profile = "@PROFILE@"
+    static let checkpoint = "@CHECKPOINT@"
+    static let manifest = "@MANIFEST@"
+    static let commands: [[String]] = @COMMANDS@
+    static let promptPins = @PROMPTS@
+
+    static func bytes(_ url: URL, _ pin: String) throws -> Data {
+        let data = try Data(contentsOf: url)
+        let hash = SHA256.hash(data: data).map{ String(format: "%02x", $0) }.joined()
+        guard hash == pin else { throw ProjectAccessError.mismatched }
+        return data
+    }
+    static func ack() throws {
+        try FileHandle.standardOutput.write(contentsOf: Data("ready\n".utf8))
+        var fd = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+        var byte: UInt8 = 0
+        guard Darwin.poll(&fd, 1, 5000) == 1, fd.revents & Int16(POLLIN) != 0,
+              Darwin.read(STDIN_FILENO, &byte, 1) == 1, byte == 120
+        else { throw ProjectAccessError.mismatched }
+    }
+    static func main() async {
+        do { try await run() }
+        catch {
+            try? FileHandle.standardError.write(contentsOf: Data("paired-host refused\n".utf8))
+            exit(1)
+        }
+    }
+    static func run() async throws {
+        let start = DispatchTime.now().uptimeNanoseconds
+        let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+        guard args.count == 8, args[2] == "8192", commands.contains(Array(args.dropFirst(3))),
+              let path = env["OSCILLA_MODEL_DIR"],
+              ["OS_PAIRED_HOST","OS_CORE_QUEUE","OS_LOCAL_M5_QUEUE","OS_REQUIRE_POWER",
+               "OS_PROJECT_COMBINED_ACK"].allSatisfy({env[$0] == "1"}),
+              env["OS_PROBE_TIMING_ONLY"] == nil, env["OS_RESEARCH_ARCHIVE"] == nil,
+              let fault = ["normal","veto","cancel","revoke"].firstIndex(of: args[7])
+        else { throw ProjectAccessError.mismatched }
+        let fixtures = URL(fileURLWithPath: args[1])
+        _ = try bytes(fixtures.appendingPathComponent("manifest.json"),manifest)
+        let prompts: [[UInt32]] = try ["agent_a","agent_b"].enumerated().map { s,name in
+            let data = try bytes(fixtures.appendingPathComponent("8192/\(name).json"),promptPins[s])
+            return try JSONDecoder().decode([UInt32].self, from: data)
+        }
+        let directory = URL(fileURLWithPath: path).standardizedFileURL
+        let lease = try CheckpointLease(directory: directory, account: "synthetic",
+                                        project: "orchard", execution: profile)
+        let fingerprint = try lease.fingerprint().map { String(format: "%02x", $0) }.joined()
+        guard fingerprint == checkpoint else { throw ProjectAccessError.mismatched }
+        let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
+        let ready = DispatchTime.now().uptimeNanoseconds
+        var report = try reader.pairTrial(prompts,lease,args[5],args[6],fault)
+        try lease.requireActive(owner: lease.scope)
+        var vm = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let capacity = Int(count)
+        let status = withUnsafeMutablePointer(to: &vm) { value in
+            value.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard status == KERN_SUCCESS, vm.ledger_phys_footprint_peak > 0,
+              vm.resident_size_peak > 0, Memory.peakMemory > 0 else { throw ProjectAccessError.mismatched }
+        let meta: [String:Any] = [
+            "schema":1,"n":8192,"run":args[4],"arm":args[5],"order":args[6],"fault":args[7],
+            "status":["ok","veto","cancelled","revoked"][fault],"profile":profile,
+            "checkpoint_sha256":fingerprint,"manifest_sha256":manifest,"start_ns":start,"ready_ns":ready,
+            "peak_mlx_bytes":Memory.peakMemory,"peak_footprint_bytes":vm.ledger_phys_footprint_peak,
+            "peak_resident_bytes":vm.resident_size_peak
+        ]
+        report.merge(meta) { _, _ in preconditionFailure("Duplicate receipt field") }
+        try withExtendedLifetime((reader,lease)) {
+            report["end_ns"] = DispatchTime.now().uptimeNanoseconds
+            var line = try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys])
+            line.append(10)
+            try FileHandle.standardOutput.write(contentsOf: line)
+            try ack()
+            try lease.requireActive(owner: lease.scope)
+        }
+    }
+}

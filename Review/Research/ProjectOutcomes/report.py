@@ -65,6 +65,18 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="paired-pilot":
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            readback=runpy.run_path(str(B["SRC"]/"ProjectPairedPilot/panel.py"))
+            verified=readback["close"](path/"data",m["pin"],m["evidence"],m["stopped"])
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or any(k not in catalog for k in ("c-smoke-8192-01","fit-8192-01"))
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](verified)!=B["encode"](full)
+                or B["encode"](readback["summarize"](verified))!=B["encode"](summary)):
+                raise ValueError("Changed tentative writer comparison")
         if kind in ("restore-probe","restore-keys"):
             m=meta["study"]
             B["validate_meta"](m)
@@ -850,6 +862,9 @@ def queues(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="receiver-drain":
             out.append(receiver_panel(name,r,bank))
+        if kind=="paired-pilot":
+            readback=runpy.run_path(str(B["SRC"]/"ProjectPairedPilot/panel.py"))
+            out.append(readback["render"](name,r,link,table))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 

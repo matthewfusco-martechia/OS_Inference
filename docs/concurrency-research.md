@@ -295,3 +295,11 @@ Keep the new [two isolated memory probes](../Review/Research/ProjectRestoreChunk
 Adjacent slots in the existing three-slot ring would let A overwrite B's next input. The [one-step replay](../Review/Research/ProjectBatchAdmission/README.md) requires separate control allocations and a sealed read-only prefix. Keep the serial path. The [edited chat estimate](../Review/Research/ProjectRestoreChatPitch/README.md) reaches 2,561.25 MiB with future stock cache slack, above the 2,560 MiB limit even with exact held allocations. Neither path can serve live traffic.
 
 The [first](../Review/docs/prefill/project-cycle2/evidence/rch-32704-01/verified.json) and [second](../Review/docs/prefill/project-cycle2/evidence/rch-32704-02/verified.json) edited peak checks stopped because the device was busy. Neither supplied a memory or answer sample. Both interruptions stay visible.
+
+## Verify the writer before assigning another prediction
+
+The [launch-footprint comparison](../Review/docs/prefill/project-cycle2/evidence/footprint-01/verified.json) reproduced 256 IDs and both active-state comparisons at 8K. Both logbook answers still missed one field. Peak sampled memory reached 9.523 GiB. The busy guard stopped the first 32K attempt without a sample.
+
+The first [two-writer build](../Review/Research/ProjectPairedPilot/README.md) linked a different library set. Use the reviewed 20-object inventory and test the first unequal feedback tokens under both encoder orders. The [admission model](../Review/Research/ProjectOverlapAdmission/README.md) puts another K32 pair at 2,567.5 MiB under the modeled page allowance. Hold until native custody and memory coverage are established.
+
+The first offline replay stopped because the review lacked 13 required source files. Restoring the pinned kernel inventory, header, projection and Swift interface under `Review` allowed all 53 targeted tests to run. No engine source was substituted at runtime.
