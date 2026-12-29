@@ -21,6 +21,28 @@ class Book(unittest.TestCase):
         self.fake = self.root/"does-not-exist"
         self.pin = ADD(self.bank,"first",META,SRC,self.fake)
 
+    def test_unacknowledged_release_is_excluded(self):
+        excluded=runpy.run_path(str(M["HERE"]/"exclusions.py"))
+        name="bg-8192-01"
+        src=excluded["ROOT"]/name
+        kind,n,pin=excluded["STOPS"][name]
+        material=excluded["inventory"](src,kind,n,pin)
+        self.assertEqual(set(material),{"plan.json","started"})
+        self.assertEqual(n,0)
+        with self.assertRaisesRegex(ValueError,"host file inventory"):
+            M["entries"](src,"background")
+        slot=self.root/"copy"
+        slot.mkdir()
+        for file,body in material.items():
+            (slot/file).write_bytes(body)
+        (slot/"started").write_text("0"*64+"\\n")
+        with self.assertRaisesRegex(ValueError,"start marker"):
+            excluded["inventory"](slot,kind,n,pin)
+        (slot/"started").write_bytes(material["started"])
+        (slot/"trace.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError,"extra or incomplete"):
+            excluded["inventory"](slot,kind,n,pin)
+
     def test_stopped_only(self):
         control=dict(META,kind="prefix-rejection")
         with self.assertRaisesRegex(ValueError,"rejected control"):
