@@ -124,6 +124,8 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+**The 32K project error occurs on a fresh read.** [Matching the same two questions across experiments](../../../Research/ProjectAgentQuality/README.md) shows G64 missed two codes in A’s four-code answer. The remaining two were out of position. K32 and the BF16 cache reproduced all 64 predictions of each other on A. Both agents answered correctly with K32 in separate processes. The 11 observed G64 hits where A consumed a shared prefix reproduced its incorrect forced stream and cache. In the 44 natural A records reviewed, A created or read its own history and never consumed another agent’s prefix. Count each prompt once. K32 sharing still needs direct testing.
+
 A [separate diagnostic](evidence/panel-01/verified.json) crossed two record names with two positions on each of four 32K logbooks. The standard G64 reader answered all eight Ash requests correctly. It got two of four Elm requests right in each position. Three errors named a different record's code and one was malformed. The [review](../../../Research/ProjectPanelReview/README.md) checks the same 16 prompts in both orders of the two factors. These are four independent documents. A change of name also changes the query, so the test cannot assign the failures to position or name alone.
 
 The [K32 screen](evidence/k32-02/verified.json) kept values in groups of 64 and stored keys in groups of 32. On eight previously seen 32K prompts, fully correct replies rose from four to seven. The original scorer rose from 28 to 47 of 48 fields. Keeping raw slots gave 37 to 47. Looking anywhere in each response gave 40 to 47. K32 still stopped after seven requested logbook codes and left Elm unanswered.
