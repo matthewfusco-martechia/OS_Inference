@@ -37,6 +37,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundProbe/test_probe.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
+    "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/fixture.py --combined ../project-combined |
         swift -swift-version 5 -package-name BaselineBench -module-cache-path "$PWD/.build/retained-module-cache" \
@@ -69,6 +71,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/order.py | cmp - Research/ProjectCompatibleOrder/order.json
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
