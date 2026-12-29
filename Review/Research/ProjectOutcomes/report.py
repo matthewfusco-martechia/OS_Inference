@@ -3147,14 +3147,16 @@ def native_widths(name,r):
         def gib(key):
             return f'{profile[key]/(1<<30):.3f} GiB' if profile[key] is not None else "—"
         rows.append([escape(k.upper()),str(profile["processes"]),f'{profile["correct"]} / {profile["fields"]}',
-                     str(profile["strict"]),gib("allocation_bytes"),gib("sampled_peak_bytes")])
+                     str(profile["strict"]),str(profile["stops"]),gib("allocation_bytes"),
+                     gib("sampled_peak_bytes"),str(profile["exit_misses"])])
     result=('<h3>32K · cache precision on the same Metal schedule</h3>'+
             f'<p><strong>{release}</strong> {r["matched_ids"]:,} of {r["compared_ids"]:,} predictions matched '
             'the earlier outputs for the corresponding precision. The two profiles can give different answers. '
             'Timing runs omit physical cache audits. '+link(name)+'</p>'+
-            table(["Profile","Runs","Correct fields","Exact replies","Allocated KV","Peak sample"],rows,
-                  "The same eight seen requests were scheduled once per profile on the native path. "
-                  "The last unpaired measurement is excluded from timing."))
+            table(["Profile","Runs","Correct fields","Exact replies","Stops","Allocated KV","Peak sample",
+                   "Polls missed at exit"],rows,
+                  "Eight seen requests were scheduled once per profile. Only complete pairs enter timing. "
+                  "Peaks are samples. An exit poll can miss a process that has already finished."))
     clocks=[]
     for k,label in (("ttft_s","First ID"),("forced_completion_s","Through ID 64")):
         if k not in r["clocks"]:
@@ -3167,6 +3169,18 @@ def native_widths(name,r):
     if clocks:
         result+=table(["Clock","G64","K32","Median change","Mean change","Omit one"],clocks,
                       "Both means must hold overall, within each order and after dropping any one prompt.")
+    if r["complete"]:
+        orders=[]
+        for key,label in (("ttft_s","First ID"),("forced_completion_s","Through ID 64")):
+            m=r["clocks"][key]
+            for p in ("g64","k32"):
+                row=m["by_first"][p]
+                orders.append([label,p.upper(),f'{row["wins"]} / {row["pairs"]}',
+                               f'{row["g64_mean"]:.3f} s',f'{row["k32_mean"]:.3f} s',
+                               delta(-row["delta_pct"])])
+        result+=table(["Clock","First build","Faster with K32","G64 mean","K32 mean","Change"],orders,
+                      "Different requests ran in each order. These groups cannot isolate an order effect. "
+                      "Timing through 64 predictions includes work after a stop.")
     return result
 
 

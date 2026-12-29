@@ -252,3 +252,17 @@ The [32K key comparison](../Review/docs/prefill/project-cycle2/evidence/regions-
 KG and KK had matching public state for each question. They emitted the same predictions through stop 27, with different active state at the stop and the first forced difference at index 32 on both requests. These indices start at zero. Public precision can change later representations.
 
 GK placed all four codes correctly on A but repeated material, included a malformed run and did not stop. The seventh request failed and the eighth stayed unrun. Neither mixed arm receives recovery credit under the full comparison rule. Keep the ordinary route and MLX fallback. No change to scoring, timing or release status. All four settings used the larger physical backing.
+
+## Why one field disappeared at 32K
+
+**The last 32K field depends on continuing past a stop.** In [four selected replies](../Review/docs/prefill/project-cycle2/evidence/history-01/verified.json) the two readers reproduced all 173 earlier choices checked through each reader’s first error or through its final stop. With the correct preceding text supplied, K32 predicted 144/144 digits, 19/20 spaces and 4/4 stops. G64 predicted 136/144 digits, all spaces and all four stops. K32 wanted to end the archive logbook after the seventh field. Once the space was supplied, the [assisted run](../Review/docs/prefill/project-cycle2/evidence/schema-01/verified.json) agreed with all six next digits and the stop. The original reply still gets **7/8**. This diagnostic used known cases that had previously improved.
+
+| Decisions after a change to the preceding answer | Compared | G64 correct | K32 correct |
+| --- | ---: | ---: | ---: |
+| Neither changed | 12 | 8 | 12 |
+| Only G64 changed | 149 | 146 | 148 |
+| Both changed | 7 | 6 | 7 |
+
+These seven observations concern one field in a single reply. The [replay check](../Review/Research/ProjectConditionalReview/README.md) binds the original stdout digest to the pinned trace and checks the redacted file digest separately. The old diagnostic confused the two. Tests reject substitutions of either digest, edited traces, altered attempts, and disagreement after the intervention on an identical prefix. The original scorer is unchanged.
+
+Test question order and the preceding emitted order separately before considering a general correction. No speed, unseen-work, cache parity or deployment claim.
