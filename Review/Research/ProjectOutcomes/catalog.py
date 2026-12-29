@@ -52,11 +52,15 @@ KINDS = {
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
+    "late-receiver":"ProjectLateReceiver/study.py",
+    "choice-margin":"ProjectChoiceMargin/study.py",
     "shared-packed":"ProjectSharedPackedCheck/study.py",
     "width-inventory":"ProjectWidthInventory/study.py",
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "private-service":"ProjectPrivateService/study.py",
+    "prompt-polling":"ProjectPromptPolling/study.py",
     "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
@@ -89,12 +93,12 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
+ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -191,7 +195,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
-    elif kind=="list-order":
+    elif kind in ("list-order","choice-margin"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-5]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "list-order diagnostic inventory")
@@ -396,9 +400,18 @@ def packed_service_check(doc,p,s,stopped,parent):
               "missing packed predictions or active states")
 
 
-def receiver_check(doc,p,s,stopped,parent):
-    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="receiver" and doc["n"]==32704 and
-          doc["parent"]=={key:parent[key] for key in ("pin","stamp")} and
+def receiver_check(doc,p,s,stopped,parent,*,late=False):
+    cutoff=23 if late else 4
+    link={k:parent[k] for k in ("pin","stamp")}
+    if late:
+        link["shared"]=parent["shared"]
+        check(doc["feedback_verified"] is (not stopped) and doc["cancel_after"]==23 and
+              doc["feedback_scope"]=="logical decode dependency" and doc["ordinal_proof"]==parent["proof"] and
+              doc["ordinal_proof"]["first_difference_index"]==21 and
+              doc["aborted_cache_observed"] is doc["physical_erasure_verified"] is False,
+              "receiver feedback gate")
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]==("late-receiver" if late else "receiver") and
+          doc["n"]==32704 and doc["parent"]==link and
           doc["timing_eligible"] is doc["release_qualified"] is False and
           doc["complete"] is doc["contract_verified"] is doc["receiver_a_verified"] is (not stopped) and
           bool(doc["failures"]) is stopped, "wrong receiver outcome")
@@ -406,16 +419,20 @@ def receiver_check(doc,p,s,stopped,parent):
         check(doc["failures"][0]["index"] in range(5),"wrong failed receiver")
         return
     check(doc["controls_verified"] is True and doc["verified"]==len(doc["runs"])==5 and not doc["pending"]
-          and doc["predictions"]==189 and doc["matched_predictions"]==126 and doc["total_delivered_ids"]==197 and
-          doc["cache_audits"]==9 and doc["matched_active_caches"]==6 and doc["cancelled_prefix_ids"]==8,
+          and doc["predictions"]==189 and doc["matched_predictions"]==126 and doc["total_delivered_ids"]==189+2*cutoff and
+          doc["cache_audits"]==9 and doc["matched_active_caches"]==6 and doc["cancelled_prefix_ids"]==2*cutoff,
           "incomplete receiver evidence")
     for record,(a,b) in zip(doc["runs"][3:],(("agent_a","agent_b"),("agent_b","agent_a")),strict=True):
         check((record["producer"],record["receiver"])==(a,b) and
-              record["exact"]==record["count"]==3 and record["cancelled_prefix_ids"]==4 and
+              record["exact"]==record["count"]==3 and record["cancelled_prefix_ids"]==cutoff and
               [record["tasks"][k]["slot"] for k in ("agent_a","agent_b","chat_short")]==[0,1,2] and
               [record["tasks"][k]["reused"] for k in (a,b,"chat_short")]==[0,30660,0] and
               record["tasks"][b]["processed"]==2044 and record["required"]==1805<<20 and
               record["retained"]==36352*48640, "receiver direction or budget drift")
+        if late:
+            check(record["first_private_delivery"]==22 and record["feedback_delivery"]==23 and
+                  record["logical_rows_through_feedback"]==32726 and record["aborted_cache_observed"] is False,
+                  "late receiver cutoff")
 
 
 def grouped_check(doc,p,s):
@@ -475,6 +492,81 @@ def tile_check(doc,p,s):
               r["scenarios"]["one_verified_pass"]["charged_ns"]==r["one_pass_ns"]+r["cpu_inverse_ns"] and
               r["scenarios"]["chunk_major"]["charged_ns"]==r["one_pass_ns"]*(4 if length=="8192" else 16),
               "tile admission or charge drift")
+
+
+def private_check(k,doc):
+    r=doc["summary"]
+    n=r["n"]
+    check(r["complete"] and r["processes"]==len(doc["runs"])==16 and
+          r["profile"]=="screen" and r["correct_chats"]==16 and
+          r["release_qualified"] is r["paired_p95_established"] is False,"private screen scope")
+    if k=="prompt-polling":
+        cls=runpy.run_path(str(SRC/"ProjectPromptPolling/study.py"))["Polling"]
+        check(n==8192 and r["loaded"]==16 and not r["standalone"] and
+              r["operational_recommendation"] is False and
+              r["delivered_ids"]==1008 and r["all_correct"]==r["matched_active_states"]==48 and
+              len(r["pairs"])==8 and len(r["change_bytes"])==4,"prompt opportunity scope")
+    else:
+        check(k=="private-service","unknown private experiment")
+        cls=runpy.run_path(str(SRC/"ProjectPrivateService/study.py"))["Head"]
+        check(n in (8192,32704) and r["loaded"]==r["standalone"]==8 and
+              r["preloads"]==r["matched_vectors"]==16 and r["warmup_ids"]==112 and
+              r["matched_active_states"]==32 and r["known_agent_a_miss"] is (n==32704) and
+              r["delivered_ids"]==(560 if n==8192 else 504) and r["all_correct"]==(32 if n==8192 else 24)
+              and (n==8192 or not r["advance"]),"private final vector scope")
+        for key,groups in r["by_arm"].items():
+            for v in groups.values():
+                count=32 if key=="tail32" else (128 if n==8192 else 160)
+                check(v["count"]==4 and v["projected_rows"]==count
+                      and v["nominal_logits_bytes"]==151936*count*2,"private output dimensions")
+    check(encode(cls.outcome(doc["runs"],dict(n=n,profile="screen")))==encode(r),
+          "changed private service clocks or memory")
+    if r["advance"]:
+        check(r["eligible"] and r["all_in_stage"] and not r["memory_regressions"] and
+              not r["swapouts"] and not r["missed_polls"] and r["peak_gib"]<12,
+              "invalid private service decision")
+
+
+def choice_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["timing_eligible"] is doc["release_qualified"] is doc["eligible_for_unseen"] is doc["assisted"] is False
+          and doc["documents"]==1 and doc["units"]=="pre_argmax_bf16_logits" and
+          1<=len(rows)<=6 and doc["pending"]==list(range(len(rows),6)) and
+          (stopped or len(rows)==6) and bool(doc["failures"]) is stopped and
+          doc["failures"]==[dict(index=i,codes=x["failures"]) for i,x in enumerate(rows) if x["failures"]],
+          "choice diagnostic scope")
+    names=("sham","original","exchange")
+    for i,row in enumerate(rows):
+        n=i//2
+        check((row["index"],row["name"],row["mode"])==(i,names[n],("off","on")[i%2]) and
+              (not row["failures"] or i==len(rows)-1),"choice schedule")
+        if row["failures"]:
+            continue
+        check(row["arm"]=="k32" and len(row["token_ids"])==64 and
+              (row["correct_positions"],row["state"]["stop_index"],row["exact"])==
+              ((6,48,False),(7,48,False),(8,55,True))[n],"choice output")
+        if i%2:
+            check(row["token_ids"]==rows[i-1]["token_ids"] and row["off_index"]==i-1 and
+                  row["matching_planes_per_snapshot"]==240,"choice pair drift")
+    check(len(doc["pairs"])==(len(rows)-int(stopped))//2,"choice pair count")
+    for i,pair in enumerate(doc["pairs"]):
+        on=rows[i*2+1]
+        check(pair["name"]==names[i] and pair["indices"]==[i*2,i*2+1] and
+              pair["scratch_delta_bytes"]==622592 and pair["correct_positions"]==on["correct_positions"]
+              and pair["first_wrong_index"]==(42,48,None)[i] and pair["stop_index"]==on["state"]["stop_index"]
+              and pair["decisions"]==on["decisions"] and [d["index"] for d in pair["decisions"]]==[42,48],
+              "choice provenance")
+        for d in pair["decisions"]:
+            j=d["index"]
+            a,b=(17,22) if j==42 else (220,151645)
+            tokens={x["id"]:x for x in d["selected"]}
+            check(d["eligible"] is True and d["prefix"]==("already_wrong" if i==0 and j==48 else "correct")
+                  and (d["expected"],d["alternative"])==(a,b) and d["emitted"]==on["token_ids"][j]
+                  and d["expected_minus_alternative"]["raw"]==tokens[a]["score"]-tokens[b]["score"]
+                  and tokens[d["emitted"]]["rank"]==1 and d["winner_minus_runner_up"]["raw"]>=0,
+                  "choice score or conditioning")
 
 
 def early_check(doc,p,s,stopped):
@@ -949,7 +1041,7 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k=="early-keys":
+    if k in ("early-keys","choice-margin"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -985,6 +1077,11 @@ def replay(folder,meta,tokenizer):
     if k=="shared-packed":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(packed_parents(EVIDENCE,parent))
+    if k=="late-receiver":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        shared=parent["shared"]
+        flags.extend(["--shared",*prior(EVIDENCE,shared["pin"],shared["stamp"],("shared-k32",)),
+                      "--receiver",*prior(EVIDENCE,parent["pin"],parent["stamp"],("receiver",))])
     if k in ("receiver","width-inventory"):
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--parent",*prior(EVIDENCE,parent["pin"],parent["stamp"],("shared-k32",))])
@@ -1036,14 +1133,16 @@ def replay(folder,meta,tokenizer):
         tile_check(doc,p,s)
     if k=="transfer-cancel":
         transfer_check(doc,p,s,meta["stopped"],parent)
-    if k=="receiver":
-        receiver_check(doc,p,s,meta["stopped"],parent)
+    if k in ("receiver","late-receiver"):
+        receiver_check(doc,p,s,meta["stopped"],parent,late=k=="late-receiver")
     if k=="shared-packed":
         packed_service_check(doc,p,s,meta["stopped"],parent)
     if k=="width-inventory":
         inventory_check(doc,p,s,meta["stopped"],parent)
     if k=="sustained-chat":
         sustained_check(doc)
+    if k in ("private-service","prompt-polling"):
+        private_check(k,doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
@@ -1142,6 +1241,10 @@ def replay(folder,meta,tokenizer):
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if k=="cross-history":
             cross_check(doc,p,s,meta["stopped"])
+        if k=="choice-margin":
+            check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
+                  "choice margin anchor drift")
+            choice_check(doc,p,s,meta["stopped"])
         if k=="early-keys":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "early key anchor drift")
@@ -1178,7 +1281,7 @@ def replay(folder,meta,tokenizer):
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

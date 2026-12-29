@@ -67,6 +67,10 @@ class Report(unittest.TestCase):
                      "0.453 s","0.693 s","No complete K32 shared condition"):
             self.assertIn(part,panel)
         self.assertIn("did the last code disappear?",self.output)
+        if "Same 14 commands per profile" in self.output:
+            for entry in ("14 / 21","21 / 21","12 / 18","18 / 18","1,597.50","1,686.25",
+                          "All seven extra successes repeat one question"):
+                self.assertIn(entry,self.output)
         with self.assertRaisesRegex(ValueError,"unsafe"):
             R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
         with self.assertRaisesRegex(ValueError,"ambiguous"):
@@ -78,6 +82,70 @@ class Report(unittest.TestCase):
         for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
+
+    def test_choice_diagnostic_preserves_the_wrong_prefix(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectChoiceMargin/test_study.py"))
+        t=f["Replay"]()
+        t.setUp()
+        try:
+            for i in range(6):
+                t.add(i)
+            doc=t.study.replay(t.root,t.pin)
+            result=R["choices"]("sample",doc)
+            self.assertEqual(result.count("<tr>"),7)
+            self.assertEqual(result.count("Already wrong"),1)
+            self.assertIn("Space vs stop",result)
+            doc["pairs"][0]["decisions"][1]["prefix"]="correct"
+            with self.assertRaises(ValueError):
+                R["choices"]("sample",doc)
+        finally:
+            t.doCleanups()
+
+    def test_late_receiver_checks_one_delivery_past_the_private_digit(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectLateReceiver/test_study.py"))
+        cls=f["Test"]
+        cls.setUpClass()
+        try:
+            t=cls()
+            t.setUp()
+            try:
+                for i,row in enumerate(t.rows):
+                    doc=t.step(i,row)
+                h=R["receiver_check"]("sample",doc,True)
+                self.assertIn("Callback 22",h)
+                self.assertEqual(h.count("<td>23</td>"),2)
+                doc["runs"][-1]["feedback_delivery"]=22
+                with self.assertRaises(ValueError):
+                    R["receiver_check"]("sample",doc,True)
+            finally:
+                t.doCleanups()
+        finally:
+            cls.doClassCleanups()
+
+    def test_private_turns_and_prompt_opportunities(self):
+        src=R["HERE"].parent
+        p=runpy.run_path(str(src/"ProjectPromptPolling/test_polling.py"))
+        q=runpy.run_path(str(src/"ProjectPrivateService/test.py"))
+        for n in (8192,32704,0):
+            if n:
+                rows,plan=q["rows"](n)
+                kind="private-service"
+                s=q["H"].outcome(rows,plan)
+                expected="Last 32"
+            else:
+                kind="prompt-polling"
+                rows=[p["replay"](i,p["fixture"](i)) for i in range(16)]
+                s=p["P"].outcome(rows,dict(n=8192,profile="screen"))
+                expected="Earlier pickup"
+            doc=dict(runs=rows,summary=s)
+            R["B"]["private_check"](kind,doc)
+            h=R["private_view"]("sample",kind,s)
+            self.assertIn(expected,h)
+            self.assertIn("cannot qualify p95",h)
+            self.assertEqual("Agent A still missed" in h,n==32704)
+            s["matched_active_states"]-=1
+            with self.assertRaises(ValueError):
+                R["B"]["private_check"](kind,doc)
 
     def test_host_scenario_is_not_dispatch_authority(self):
         h=R["launch_budget"]()

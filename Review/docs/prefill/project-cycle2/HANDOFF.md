@@ -10,6 +10,15 @@ At each handoff list the tested device and build, active queue owner, unfinished
 
 The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/README.md) covers the archived M5 Pro AC routes on four specific prepared inputs. It uses synthetic resource certificates. Keep live selection disabled. The [memory audit](../../../Research/ProjectAdmissionMetrics/README.md) identifies the missing admission data. Next, observe live accounting without changing the scheduler, then verify the real executed path and exact results. Keep fallback, cache capacity, software identity and both power sources separate.
 
+## Active research checks · 29 December
+
+The M5 Pro AC queue is owned by the experiment coordinator. Preserve all occupied registrations and their first failures. Restore or add work only after checking the local attempt markers. Keep one heavy process active. The Release research builds and the Qwen3-14B fixture are isolated from app packaging.
+
+* Review [the matched 32K answers](../../../Research/ProjectSharedAnswers/README.md) before interpreting timing. The K32 result covers a single repeated project with A reading first. Require the reverse direction before [cancellation after a distinguishing digit](../../../Research/ProjectLateReceiver/README.md). Keep order-sensitive questions and forced streams separate.
+* Keep separate GPU waits after [the 32K service screen](evidence/s-screen-32704-01/verified.json). Four arrivals per setting cannot qualify tail latency. The next [projection](../../../Research/ProjectPrivateService/README.md) and [polling](../../../Research/ProjectPromptPolling/README.md) screens preserve the exact answer and all active histories. Report time from both intended arrival and actual submission, including deferred work. Keep the [priority experiment](../../../Research/ProjectChatPriority/README.md) on hold.
+* The [one-shot cache](../../../Research/ProjectTightCache/README.md) changes a single reservation. A stock fallback needs 45 MiB more. A real allocator must recheck that larger charge **before** reserving it and keep the old allocation charged through replacement. Neither the fixed 2,560 MiB research allowance nor a smaller computed pitch grants a live memory permit.
+* Run [backend clocks](../../../Research/ProjectClockBuild/README.md) on the original 48 positions with the guarded launch. Preserve all eight no-launch exclusions. A completed prefix has no comparison credit. Keep the same-device fresh-read targets and release checks in [ROADMAP.md](ROADMAP.md).
+
 ## Where a milestone goes
 
 | Branch | Work |

@@ -1,0 +1,55 @@
+// Standalone authority check. The separate mock backend exercises the CPU
+// prediction transaction. No inference or native prediction runs here.
+func testInbox(_ reason: String) throws {
+    let box = LiveInbox(scope: "local", principals: ["orange", "blue", "chat"],
+                        publicIDs: [], vocab: 32, context: 8192)!
+    let agent = box.issue(scope: "local", principal: "orange", slot: 0)!
+    let chat = box.issue(scope: "local", principal: "chat", slot: 2)!
+    let sender = box.sender(chat)!
+    let parent = box.prepare(agent, [1, 2], limit: 17, share: false)
+    precondition(box.begin(parent))
+    precondition(box.open(parent, matched: 0, step: 0, reserved: 117964800))
+    try box.requirePromptPoll(parent)
+    let (_, early) = try box.poll(parent, rows: 2, layer: 40)
+    precondition(early == nil)
+    for k in 1...16 { precondition(box.deliver(parent, 5) == k) }
+    let pending = sender.submit([4], limit: 1)
+    precondition(pending.status == .queued && box.pendingForDrain(parent))
+    precondition(sender.submit([6], limit: 1).status == .deferred)
+    let child = box.identify(pending)!
+    switch reason {
+    case "revoke":
+        precondition(box.revoke(chat))
+        precondition(pending.status == .denied)
+        let replacement = box.issue(scope: "local", principal: "chat", slot: 2)!
+        precondition(box.sender(replacement) != nil)
+        precondition(sender.submit([4], limit: 1).status == .denied)
+    case "cancel":
+        precondition(pending.cancel() && pending.status == .cancelled)
+    case "abort":
+        precondition(box.cancel(parent) && pending.status == .deferred)
+    default:
+        preconditionFailure()
+    }
+    precondition(!box.pendingForDrain(parent) && !pending.cancel() && pending.delivered.isEmpty)
+    precondition(box.deliver(child, 7) == nil)
+    do {
+        try box.publish(child) { preconditionFailure() }
+        preconditionFailure()
+    } catch is CancellationError {}
+    if reason == "abort" {
+        do {
+            _ = try box.poll(parent, rows: 2, layer: 0)
+            preconditionFailure()
+        } catch is CancellationError {}
+        precondition(box.deliver(parent, 5) == nil)
+    } else {
+        let (_, served) = try box.poll(parent, rows: 2, layer: 0)
+        precondition(served == nil && box.deliver(parent, 5) == 17)
+        try box.publish(parent) {}
+    }
+    box.release(parent, fallback: .failed)
+    precondition(pending.delivered.isEmpty && !pending.cancel())
+    print("inbox \(reason) \(pending.status.rawValue) child_ids=0")
+}
+for reason in ["revoke", "cancel", "abort"] { try testInbox(reason) }

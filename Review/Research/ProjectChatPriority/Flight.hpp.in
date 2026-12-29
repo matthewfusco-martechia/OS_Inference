@@ -1,0 +1,42 @@
+// One committed partial is allowed. The proposed next encoding is a distinct,
+// retained, still-unsubmitted command. No command leaves this synchronous scope.
+template<class Command>
+class PartialFlight {
+    using Inspect = bool (*)(Command) noexcept;
+    using Commit = void (*)(Command) noexcept;
+    Inspect fresh_, wait_;
+    Commit commit_;
+    Command pending_{};
+    OscYieldBlock *flight_ = nullptr;
+public:
+    PartialFlight(Inspect fresh, Commit commit, Inspect wait)
+        : fresh_(fresh), wait_(wait), commit_(commit) {
+        if (!fresh || !commit || !wait) throw std::logic_error("Missing command operation");
+    }
+    PartialFlight(const PartialFlight&) = delete;
+    PartialFlight& operator=(const PartialFlight&) = delete;
+    ~PartialFlight() {
+        // A throwing encoder also has to release a drained lane. The original
+        // failure already prevents continuation or publication in this case.
+        if (flight_) (void)wait_(pending_);
+    }
+    bool busy() const noexcept { return flight_ != nullptr; }
+    bool fresh(Command next) const noexcept {
+        return next && next != pending_ && fresh_(next);
+    }
+    void enqueue(Command next, OscYieldBlock& block, uint64_t (*clock)()) {
+        if (busy() || !fresh(next)) throw std::logic_error("Unsafe partial command");
+        pending_ = next;
+        flight_ = &block;
+        commit_(pending_);
+        block.commit_ns = clock();
+    }
+    void drain(uint64_t (*clock)()) {
+        if (!flight_) return;
+        bool ok = wait_(pending_);
+        flight_->completed_ns = clock();
+        flight_ = nullptr;
+        pending_ = Command{};
+        if (!ok) throw std::runtime_error("Partial command failed");
+    }
+};

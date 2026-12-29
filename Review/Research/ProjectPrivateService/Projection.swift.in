@@ -1,0 +1,111 @@
+#if OS_PROJECT_SERVICE
+import CryptoKit
+import MLX
+import MLXLLM
+import MLXLMCommon
+import MLXNN
+
+// Synthetic, one-reader receipt. Keep only a digest of the original last
+// vocabulary row across the reset. No hidden rows, tokens or KV are retained.
+final class PrivateProjection {
+    enum Mode: String { case full, tail32 }
+    let mode: Mode
+    private let rows: Int
+    private let head: QuantizedLinear
+    private let model: Qwen3Model
+    private var reference: String?
+    private var measured: String?
+    private var start, finish: UInt64?
+    private var issued = 0
+    private var checked = 0
+    private let vocab = 151936
+
+    init(_ source: any LanguageModel, _ native: NativeHandle, _ choice: String) throws {
+        let args = CommandLine.arguments
+        let env = ProcessInfo.processInfo.environment
+        let c = native.config
+        guard args.count == 7, args[3] == "interactive",
+              args[2] == "8192" || args[2] == "32704",
+              (args[5] == "alone" && args[6] == "0") ||
+                (args[5] == "deadline" && ["250", "1250"].contains(args[6])),
+              let selected = Mode(rawValue: choice),
+              try PrivateArm.selected.get() == .conventional, env["MLX_METAL_GPU_ARCH"] == nil,
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              !c.tied, c.vocab == 151936, c.layers == 40, c.hidden == 5120, c.kv_heads == 8,
+              c.heads == 40, c.intermediate == 17408, c.yarn_factor == 4,
+              let qwen = source as? Qwen3Model, qwen.vocabularySize == 151936
+        else { throw LiveError.boundary }
+        let leaves = source.leafModules().flattened().filter { $0.0 == "lm_head" }
+        guard leaves.count == 1, let p = leaves.first?.1 as? QuantizedLinear,
+              type(of: p) == QuantizedLinear.self,
+              p.bits == 4, p.groupSize == 64, p.mode == .affine, p.globalScale == nil,
+              p.bias == nil, p.weight.dtype == .uint32, p.weight.shape == [151936,640],
+              p.scales.dtype == .bfloat16, p.scales.shape == [151936,80],
+              let b = p.biases, b.dtype == .bfloat16, b.shape == p.scales.shape
+        else { throw LiveError.boundary }
+        model = qwen
+        head = p
+        mode = selected
+        rows = args[2] == "8192" ? 128 : 160
+    }
+
+    func project(_ input: LMInput.Text, _ cache: [BaseKVCache], live: Bool,
+                 original: () -> LMOutput) throws -> LMOutput {
+        guard issued == checked, issued == (live ? 1 : 0),
+              input.tokens.shape == [1, rows], input.mask == nil,
+              cache.count == 40, cache.allSatisfy({ $0 is QuantizedKVCache && $0.offset == 0 })
+        else { throw LiveError.boundary }
+        issued += 1
+        let small = live && mode == .tail32
+        let result: LMOutput
+        if small {
+            // Qwen3ModelInner runs every original input row including final norm.
+            // Only projection of hidden rows with no consumer is elided.
+            let hidden = model.model(input.tokens, cache: cache)
+            guard hidden.shape == [1,rows,5120], hidden.dtype == .bfloat16
+            else { throw LiveError.boundary }
+            let tail = hidden[0..., (rows - 32)..<rows, 0...]
+            guard tail.shape == [1,32,5120] else { throw LiveError.boundary }
+            result = LMOutput(logits: head(tail))
+        } else {
+            // Includes every preload in every arm.
+            result = original()
+        }
+        guard result.logits.shape == [1, small ? 32 : rows, vocab],
+              result.logits.dtype == .bfloat16, cache.allSatisfy({ $0.offset == rows })
+        else { throw LiveError.boundary }
+        return result
+    }
+
+    func confirm(_ row: MLXArray, first: UInt32, live: Bool) throws {
+        let begin = now()
+        guard checked == (live ? 1 : 0), issued == checked + 1,
+              first == 19, row.dtype == .bfloat16, row.shape == [vocab]
+        else { throw LiveError.boundary }
+        let bytes = row.asData(access: .copy).data
+        let words = try ProjectionWords.proof(bytes, count: vocab)
+        if live {
+            guard let reference, reference == words, measured == nil else {
+                throw EngineError("Private vocabulary projection differs")
+            }
+            measured = words
+            start = begin
+            finish = now()
+        } else {
+            guard reference == nil else { throw LiveError.boundary }
+            reference = words
+        }
+        checked += 1
+    }
+
+    func proof() throws -> Evidence {
+        guard let reference, let measured, let start, let finish,
+              reference == measured, issued == 2, checked == 2 else { throw LiveError.boundary }
+        return ["arm": mode.rawValue, "issued": issued, "checked": checked,
+                "preload_rows": rows, "forward_rows": rows,
+                "projected_rows": mode == .tail32 ? 32 : rows, "words": vocab,
+                "full_sha256": reference, "measured_sha256": measured,
+                "check_start_ns": start, "check_end_ns": finish]
+    }
+}
+#endif

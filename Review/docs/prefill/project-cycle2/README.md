@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Combining private GPU waits saved 0.12 ms at 32K.** In the [16-process comparison](evidence/s-screen-32704-01/verified.json), mean visible wait under load changed from 260.08 to 259.96 ms after the scheduled arrival. All 16 private chats were correct and all 32 active states matched. The G64 reader still missed A’s answer eight times. Sampled peaks, lifetime RSS and footprint all increased at idle and under load, including a 3.05 MiB increase in the busy peak sample. Keep separate waits. A four-block screen cannot establish p95 latency.
+
+The [private projection check](../../../Research/ProjectPrivateService/README.md) keeps the complete prompt and compares every final score against the full implementation. The [prompt polling check](../../../Research/ProjectPromptPolling/README.md) adds interruption points during the first chunk and charges the background delay. The [pre-commit priority review](../../../Research/ProjectChatPriority/README.md) keeps its original timing limits. Its earlier host trace suggests less opportunity than the fixed 2 ms target. The model run stays on hold.
+
 **Can a user interrupt two agents repeatedly?** The [four-window test](../../../Research/ProjectSustainedChat/README.md) grants a fresh private chat on each interruption, retires only its own state and challenges the next turn with an expired sender. One cancellation and recovery process must pass before the idle and loaded comparisons. Four paired windows can identify stale state or a missed interruption. The 100-pair tests still own the tail-latency decision.
 
 **Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
@@ -227,6 +231,12 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
+
+**What happened at the first wrong choice?** The [decision observer](../../../Research/ProjectChoiceMargin/README.md) compares the expected digit against the competing digit at index 42, then checks space against stop at index 48 in three known orders. Preserve the difference between stopping after seven correct fields and stopping after a prior error. Match 64 predictions and all active cache planes before interpreting a pair.
+
+**Follow the first differing private digit.** The [later cancellation check](../../../Research/ProjectLateReceiver/README.md) depends on verified prefix receipt in both directions. The first four IDs coincide. Delivery 22 separates the two answers and delivery 23 depends on that digit. Recovering cleanly after this boundary tests logical isolation. Physical data erasure is outside this experiment.
 
 **A recovered its answer as the first agent on the shared project.** The [32K K32 check](evidence/sharedk32-32704-01/verified.json) completed 14 processes. The [independent answer review](../../../Research/ProjectSharedAnswers/README.md) finds 7/7 correct natural completions through stop for A, 7/7 for B and 7/7 for chat. The earlier G64 evidence had 0/22 for A. Nine fixed-length turns were scored separately. These are repeated questions on one known project. A never received B’s history here. Reversing that direction and checking the separate order-sensitive list remain necessary.
 

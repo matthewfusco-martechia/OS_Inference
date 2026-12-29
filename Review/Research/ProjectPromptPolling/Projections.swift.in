@@ -1,0 +1,131 @@
+// The upstream Qwen3 block passes the same normalized MLXArray object to
+// gate(x) and up(x), then computes down(swiGLU(...)). Never call a leaf twice.
+private final class ProjectionWindow {
+    private let x = PromptWindow<MLXArray>()
+    private let gate = PromptWindow<MLXArray>()
+    private let up = PromptWindow<MLXArray>()
+    private weak var expectedInput: MLXArray?
+    private(set) var evaluations = 0
+    private(set) var samples = [Evidence]()
+    var enabled: Bool { gate.rows != 0 }
+    var rows: Int { gate.rows }
+    var empty: Bool { x.empty && gate.empty && up.empty && expectedInput == nil }
+    var captured: Int { gate.captured }
+    var consumed: Int { gate.consumed }
+
+    func capture(rows: Int, _ body: () -> Void) throws {
+        guard empty else { throw LiveError.boundary }
+        evaluations = 0
+        samples = []
+        do {
+            try x.capture(rows: rows) {
+                try gate.capture(rows: rows) {
+                    try up.capture(rows: rows, body)
+                }
+            }
+            guard expectedInput == nil else { throw LiveError.boundary }
+        } catch {
+            discard()
+            throw error
+        }
+    }
+
+    func observe(_ input: MLXArray, _ output: MLXArray, at layer: Int, isUp: Bool) {
+        let valid = input.dtype == .bfloat16 && output.dtype == .bfloat16 &&
+            input.shape == [1, rows, 5120] && output.shape == [1, rows, 17408]
+        if isUp {
+            up.record(output, at: layer,
+                      valid: valid && input === expectedInput && gate.captured == layer + 1)
+            expectedInput = nil
+        } else {
+            x.record(input, at: layer, valid: valid && expectedInput == nil && up.captured == layer)
+            gate.record(output, at: layer, valid: valid)
+            expectedInput = input
+        }
+    }
+
+    func evaluate(_ code: Int, at index: Int, four: Bool) throws {
+        // Release diagnostic references before the claim. The live cache
+        // graph itself holds all values still needed by the original MLP.
+        try autoreleasepool {
+            let value: MLXArray
+            switch code {
+            case 81...119 where four && code == 81 + index:
+                value = try x.take(index)
+            case 42...80 where code == 42 + index:
+                if !four {
+                    _ = try x.take(index)
+                    _ = try up.take(index)
+                }
+                value = try gate.take(index)
+            case 120...158 where four && code == 120 + index:
+                value = try up.take(index)
+            default:
+                throw LiveError.boundary
+            }
+            let start = now()
+            let before = Memory.activeMemory
+            let priorPeak = Memory.peakMemory
+            eval(value)
+            MLX.Stream.gpu.synchronize()
+            withExtendedLifetime(value) {
+                samples.append(["code": code, "start_ns": start, "at_ns": now(),
+                                "before_bytes": before, "prior_peak_bytes": priorPeak,
+                                "tensor_bytes": value.nbytes,
+                                "active_bytes": Memory.activeMemory, "cache_bytes": Memory.cacheMemory,
+                                "peak_bytes": Memory.peakMemory])
+            }
+            evaluations += 1
+        }
+    }
+
+    func discard() {
+        expectedInput = nil
+        x.discard()
+        gate.discard()
+        up.discard()
+    }
+}
+
+private final class ObservedGate: QuantizedLinear {
+    private var window: ProjectionWindow?
+    private var layer = 0
+    private var isUp = false
+
+    override func callAsFunction(_ x: MLXArray) -> MLXArray {
+        let y = super.callAsFunction(x)
+        if let window, window.enabled { window.observe(x, y, at: layer, isUp: isUp) }
+        return y
+    }
+
+    static func install(_ window: ProjectionWindow, in model: any LanguageModel,
+                        native: NativeHandle) throws {
+        let c = native.config
+        guard model is Qwen3Model, c.layers == 40, c.hidden == 5120, c.intermediate == 17408,
+              c.heads == 40, c.kv_heads == 8, c.yarn_factor == 4,
+              MLX.Device.defaultDevice().deviceType == .gpu else { throw LiveError.boundary }
+        let leaves = Dictionary(uniqueKeysWithValues: model.leafModules().flattened())
+        var changes = [(String, Module)]()
+        // Layer 39's MLP is outside the prefill cache dependency graph.
+        for i in 0..<39 {
+            for name in ["gate_proj", "up_proj"] {
+                let key = "model.layers.\(i).mlp.\(name)"
+                guard let original = leaves[key] as? QuantizedLinear,
+                      type(of: original) == QuantizedLinear.self,
+                      original.bits == 4, original.groupSize == 64, original.mode == .affine,
+                      original.bias == nil, original.globalScale == nil,
+                      original.weight.dtype == .uint32, original.weight.shape == [17408, 640],
+                      original.scales.dtype == .bfloat16, original.scales.shape == [17408, 80],
+                      let b = original.biases, b.dtype == .bfloat16, b.shape == original.scales.shape
+                else { throw LiveError.boundary }
+                let observed = ObservedGate(weight: original.weight, scales: original.scales,
+                                            biases: b, groupSize: 64, bits: 4)
+                observed.window = window
+                observed.layer = i
+                observed.isUp = name == "up_proj"
+                changes.append((key, observed))
+            }
+        }
+        try model.update(modules: ModuleChildren.unflattened(changes), verify: [.noUnusedKeys])
+    }
+}
