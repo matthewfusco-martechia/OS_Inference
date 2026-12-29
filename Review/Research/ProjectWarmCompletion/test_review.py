@@ -8,6 +8,7 @@ import unittest
 M=runpy.run_path(str(Path(__file__).resolve().with_name("review.py")))
 BANK=M["MANIFEST"].parents[1]/"project-cycle2/evidence"
 REVIEW=M["review"]
+Warm=M["W"]["E"]["Warm"]
 
 
 def screen(n):
@@ -16,11 +17,31 @@ def screen(n):
     return read("plan"),read("verified"),[read(f"{i:02}") for i in range(16)]
 
 
+def simulated_tail():
+    # Exercise only the adapter with the frozen generation schedule and repeated screen clocks.
+    p,r,source=screen(32704)
+    p["profile"]="generation"
+    p["commands"],p["arms"]=Warm.schedule(32704,p["profile"])
+    runs,records=[],[]
+    for i,cmd in enumerate(p["commands"]):
+        j={"0":1,"8":5,"16":6}[cmd[-1]]
+        record=deepcopy(source[j])
+        record["index"]=i
+        record["trace"]["command"]=cmd
+        record["events"][0]["run"]=cmd[1]
+        runs.append(dict(r["runs"][j],command=cmd))
+        records.append(record)
+    r.update(runs=runs,summary=Warm.outcome(runs,p))
+    return p,r,records
+
+
 class Completion(unittest.TestCase):
     def test_ordered_panel_and_missing_successes(self):
         short,long=[REVIEW(*screen(n)) for n in (8192,32704)]
         for report,n in ((short,40),(long,28)):
             self.assertEqual(report["release_qualified"],False)
+            self.assertIs(report["resources_ok"],True)
+            self.assertIsNone(report["resource_hold"])
             self.assertEqual(sum(g["attempts"] for g in report["panels"]),40)
             self.assertEqual(sum(g["correct"] for g in report["panels"]),n)
             for g in report["panels"]:
@@ -31,6 +52,59 @@ class Completion(unittest.TestCase):
         self.assertIsNone(decode["roles"]["agent_a"]["scheduled"]["mean_ms"])
         self.assertEqual(decode["roles"]["chat"]["submitted"]["observed"],4)
         self.assertAlmostEqual(decode["roles"]["chat"]["scheduled"]["mean_ms"],528.00,places=2)
+
+    def test_complete_resource_hold_keeps_denominators_and_both_clocks(self):
+        p,r,records=simulated_tail()
+        before=REVIEW(p,r,records)
+        self.assertTrue(before["resources_ok"])
+        for g in before["panels"]:
+            self.assertIsNotNone(g["roles"]["chat"]["submitted"]["p95_ms"])
+        # One loaded process touches the exclusive limit. A separate idle poll is lost.
+        limit=M["LIMIT"]
+        trace=records[198]["trace"]
+        trace["samples"][0]["rows"]["TOTAL"]["wired_bytes"]=limit
+        trace["sampled_peak_bytes"]=limit
+        r["runs"][198].update(sampled_peak_bytes=limit,sampled_below_12_gib=False)
+        r["summary"]=Warm.outcome(r["runs"],p)
+        over=REVIEW(p,r,records)
+        self.assertFalse(over["resources_ok"])
+        self.assertEqual(over["resource_hold"]["over_limit_indices"],[198])
+        self.assertEqual(over["resource_hold"]["missed_poll_indices"],[])
+        trace=records[199]["trace"]
+        trace["missed"].append(trace["samples"].pop(0)["seconds"])
+        r["runs"][199].update(samples=len(trace["samples"]),missed_polls=1,other_missed_polls=1)
+        r["summary"]=Warm.outcome(r["runs"],p)
+        held=REVIEW(p,r,records)
+        self.assertFalse(held["resources_ok"])
+        self.assertEqual(held["resource_hold"],dict(over_limit_indices=[198],missed_poll_indices=[199],
+                                                    missed_polls=1,sampled_peak_bytes=limit))
+        for old,g in zip(before["panels"],held["panels"],strict=True):
+            for key in ("attempts","all_correct","correct","incorrect","service_seconds","process_seconds"):
+                self.assertEqual(g[key],old[key])
+            for key in ("process_per_minute","service_per_minute"):
+                self.assertIsNone(g[key])
+            for key in ("scheduled","submitted"):
+                self.assertEqual(g["roles"]["chat"][key],dict(observed=100,mean_ms=None,p95_ms=None))
+        r["summary"]["target_met"]=True
+        with self.assertRaisesRegex(ValueError,"resource failure credited"):
+            REVIEW(p,r,records)
+
+    def test_missed_poll_holds_screen_without_masking_bad_evidence(self):
+        p,r,rows=screen(8192)
+        t=rows[0]["trace"]
+        t["missed"].append(t["samples"].pop(0)["seconds"])
+        r["runs"][0].update(samples=len(t["samples"]),missed_polls=1,other_missed_polls=1)
+        r["summary"]=Warm.outcome(r["runs"],p)
+        held=REVIEW(p,r,rows)
+        self.assertFalse(held["resources_ok"])
+        self.assertEqual(held["resource_hold"]["over_limit_indices"],[])
+        self.assertEqual(held["resource_hold"]["missed_poll_indices"],[0])
+        t["sampled_peak_bytes"]+=1
+        with self.assertRaisesRegex(ValueError,"resource receipt mismatch"):
+            REVIEW(p,r,rows)
+        rows[2]["events"][0]["agent_a"]["active_tokens"]-=1
+        with self.assertRaisesRegex(ValueError,"fresh control mismatch"):
+            REVIEW(p,r,rows)
 
     def test_denominator_includes_wrong_and_truncated_time(self):
         def sample(s,t):
