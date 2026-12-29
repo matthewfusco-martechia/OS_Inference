@@ -241,6 +241,33 @@ def parents(root,k,plan):
     return lookup+["--controls",*prior(root,ctrl["plan"],ctrl["evidence"],("panel",))]
 
 
+def panel_endpoint(doc, pin, stopped):
+    """Verify the first failed job or pair ends the panel, even in reversed order."""
+    rows, pairs = doc["rows"], doc["pairs"]
+    paired = bool(doc["qualification"])
+    check(doc["plan_sha256"] == pin and doc["release_qualified"] is False and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          rows and len(rows) == doc["processes"] and
+          len(pairs) == (len(rows)//2 if paired else 0), "panel scope or stop status")
+    issues = []
+    for i, row in enumerate(rows):
+        memory = row["sampled_peak_gib"] >= 12
+        if row["foreign_markers"] or memory:
+            check(i == len(rows)-1, "measurement after failed panel job")
+            issues.append(dict(name=row["name"], group=row["group"],
+                               privacy=row["foreign_markers"], memory=memory))
+    for i, pair in enumerate(pairs):
+        left, right = rows[2*i:2*i+2]
+        check(left["name"] == right["name"] == pair["name"] and
+              left["group"] != right["group"], "panel pairing drift")
+        if pair["lost"] or pair["raw_slot_losses"] or pair["lost_checks"]:
+            check(2*i+2 == len(rows), "measurement after failed panel pair")
+            issues.append(dict(name=pair["name"], quality_loss=True))
+    check(issues == doc["failures"] and
+          doc["paired_quality_preserved"] is (paired and not stopped),
+          "panel failure accounting")
+
+
 def receiver_check(doc,p,s,stopped,parent):
     check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="receiver" and doc["n"]==32704 and
           doc["parent"]=={key:parent[key] for key in ("pin","stamp")} and
@@ -407,6 +434,8 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="panel":
+            panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
             check(doc["plan_sha256"]==p and doc["complete"] is (not meta["stopped"]) and
                   doc["documents"]==1 and doc["eligible_for_unseen"] is False and

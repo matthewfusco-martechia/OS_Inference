@@ -63,3 +63,9 @@ Both controls were unstable. Keep the original query and original score. These 3
 ## The reverse check remains open
 
 The [third attempt](../Review/docs/prefill/project-cycle2/excluded/reverse-k32-03/plan.json) stopped at its fourth launch under a resource guard. The first three processes matched 192 predictions against the original streams. All three interrupted attempts remain in the [exclusion ledger](../Review/docs/prefill/project-cycle2/exclusions.json). The 8K pairs gave different speed rankings. No complete reverse-order 32K pair exists. No timing, acceptance or confirmation decision uses these partial runs.
+
+## Independent 32K panel review
+
+The [paired review](../Review/Research/ProjectPanelReview/README.md) keeps a first loss visible and rejects measurements after it. A process can exit successfully on an incorrect answer, including on the final question. The catalog checks the failed row or pair in both execution orders. A resource or privacy failure withholds the optional comparisons. The report links each paired study to its own control by plan and evidence digests.
+
+All four crossed questions within each logbook remain dependent. Moving a record preserves its surrounding 512 IDs on each side. It changes more distant context and the distance to the question. This verification change adds no accuracy observations and authorizes no confirmation runs.
