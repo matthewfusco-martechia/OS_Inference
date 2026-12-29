@@ -192,6 +192,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixDevice/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
@@ -228,6 +229,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectReopenCost/review.py --check
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
+  "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/test_frontier.py
+  "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py

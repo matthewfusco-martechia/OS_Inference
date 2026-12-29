@@ -602,6 +602,30 @@ class Report(unittest.TestCase):
         for value in ("Hold","-2.50%","Entry to first ID","Packed K32 vs original G64"):
             self.assertIn(value,view)
 
+    def test_lossless_operands_require_exact_accumulation_and_paid_conversion(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectHalfExact/test_probe.py"))
+        data=h["events"]()
+        def raw(events):
+            return dict(h["P"]["analyze"](events,0),pin="a"*64,evidence_sha256="f"*64,exit=0,
+                        environment_verified=True,clock_missing=False,incomplete_event_bytes=0)
+        page=lambda r:R["affine_backend"]({"sample":("half-exact",{},r)})
+        clean=raw(data)
+        for word in ("84,213,760","Including conversion","separate test with real weights"):
+            self.assertIn(word,page(clean))
+        self.assertIn("Keep the original",page(raw(h["events"](36))))
+        data=data[:3]
+        data[-1].update(first_step=1,bad32=1,fp32=[h["sealed"](1),h["sealed"](0)])
+        bad=raw(data)
+        for word in ("K=16","1 FP32 and 0 BF16","0 timing","No rate qualifies"):
+            self.assertIn(word,page(bad))
+        for change in (dict(promotion=True),dict(timing_commands_including_warmups=1),
+                       dict(arithmetic_exact=True),dict(sensitivity=clean["sensitivity"])):
+            with self.assertRaises(ValueError):
+                page(dict(bad,**change))
+        clean["results"][0]["charged"]["wins"]=5
+        with self.assertRaises(ValueError):
+            page(clean)
+
     def test_mixed_arithmetic_must_precede_speed(self):
         row=dict(words=5000,bad32=17,bad16=0,first_bad_k=16)
         data=dict(promotion=False,eligible_for_release=False,synthetic_only=True,

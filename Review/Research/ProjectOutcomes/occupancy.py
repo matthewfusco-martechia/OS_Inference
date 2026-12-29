@@ -85,7 +85,7 @@ def summarize(kind,files,read):
             need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
     need(len(unattributed)<=(40 if kind=="backend-clocks" else 16 if kind=="natural-state" else 1) and not (unattributed and windows),"mixed process clocks")
-    if kind in ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels"):
+    if kind in ("history-fragments","affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels"):
         need(len(unattributed)==1,"missing block time")
     return dict(windows=windows,undated_ns=unattributed)
 
@@ -105,7 +105,7 @@ def combine(bank):
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
                   "History attention probes" if kind in ("history-fragments","paired-panels") else
-                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
+                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
                     "timed-state","launch-footprint","tight-cache","natural-state") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",

@@ -1,0 +1,786 @@
+{
+  "ac_plan": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+  "decision": "No demonstrated exact independent resource. Do not schedule.",
+  "inputs": {
+    "Research/ProjectArithmeticRates/report.json": "5ed046ab119e0e156fa9cb7f508f1a8eaa93a96c5b47bad2a828762d2eb8f146",
+    "docs/prefill/balance/summary.json": "a77389469739b2e6d709f25f1025109681d13d6747df753773c960bf655a0a69",
+    "docs/prefill/m5-attention/controls/vector/full.jsonl": "4ed0346b88b1f49df50ea72c0bac929c74f4082c750d261dcc4c98b1c7c3b7d4",
+    "docs/prefill/m5-attention/m5attention/verified.json": "c57e832dc3cac8b4bc7d20c522c9896270b9e1a8989c54b61ebebf8e6c402de0",
+    "docs/prefill/project-cycle/evidence/adjacent-01/verified.json": "609b3f29de74dc033ef32a397a16c0a6c4b7b99bf44bbc112e02cd6f5cf71385",
+    "docs/prefill/project-cycle/evidence/tail-32704/records/dictionary-gpu-32704.metal.json": "bf67af6f0b51126d654165b5af3e5135bde618fa340bb93788d71370941fadd0",
+    "docs/prefill/project-cycle/evidence/tail-32704/verified.json": "5e629ce1654be93910fb3d83c765219b0c37794183d2f038941eaa6eb0e2da22",
+    "docs/prefill/project-cycle/evidence/tail-8192/records/dictionary-gpu-8192.metal.json": "cbe71362e78b5027d2900c8fb8f16ce2ac741eb7fce25b5cbacbfb11f78bbfcf",
+    "docs/prefill/project-cycle/evidence/tail-8192/verified.json": "94a1f7d35768ddee08c83377cba90f766b0349f494111dc455ad75db50e9e1bd",
+    "docs/prefill/project-cycle2/evidence/ac-02/verified.json": "5949a3f609fa9a44cdb68d84d50999c2856ae08508865abe5427e71c825ed246",
+    "docs/prefill/project-cycle2/evidence/dual-01/verified.json": "3310d49f356dc015f62136de8d2173bf7df9d20e7226816d2afe25337fe86e88",
+    "docs/prefill/project-cycle2/evidence/mixed-01/verified.json": "e7e12396ae270fd7847160b2a91eb98e613042182059ada16251531d430503ce",
+    "docs/prefill/scheduling/m5/32704/verified.json": "47a76f851220501d8e85eacd2c0a6ea1674d433474e46414adace2e7fb27ac77"
+  },
+  "lengths": {
+    "32704": {
+      "ac_correct_fields": 4,
+      "ac_peak_gib": {
+        "current": 10.950089484453201,
+        "original": 10.699494391679764
+      },
+      "ac_s": {
+        "current": 45.09126231225,
+        "original": 54.255506469
+      },
+      "common_ffn_sensitivity": {
+        "down_columns": 320,
+        "extra_packed_weight_bytes": 380989440,
+        "gate_and_up_columns": 1152,
+        "handoff_ms": 62.4,
+        "hypothetical_extra_tops": 2.5,
+        "hypothetical_staged_io_bytes": 61220016000,
+        "saved_pct_by_primary_delay_pct": {
+          "0": 3.0141,
+          "2": 2.1065,
+          "5": 0.7451
+        }
+      },
+      "goals_s": {
+        "current3": 43.738524,
+        "original30": 37.978855,
+        "original60": 21.702203
+      },
+      "gpu_union_ns": 44792800220,
+      "hot_only_s": 39.274778,
+      "measured": {
+        "attention": {
+          "union_ns": 16066388912,
+          "useful_ops": 427123072696320,
+          "useful_tops": 26.5849
+        },
+        "down": {
+          "union_ns": 7431495871,
+          "useful_ops": 227353181552640,
+          "useful_tops": 30.5932
+        },
+        "gate_up": {
+          "union_ns": 14941204579,
+          "useful_ops": 454706363105280,
+          "useful_tops": 30.433
+        },
+        "o": {
+          "union_ns": 2202874050,
+          "useful_ops": 66868582809600,
+          "useful_tops": 30.3552
+        },
+        "qkv": {
+          "union_ns": 3128745196,
+          "useful_ops": 93616015933440,
+          "useful_tops": 29.9213
+        }
+      },
+      "profile_s": 44.964903208,
+      "scenarios": {
+        "exclusive": {
+          "attention": {
+            "assigned_s": 15.762065,
+            "current3": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 3.706,
+              "extra_50us": 3.714,
+              "strips_50us": [
+                1
+              ],
+              "whole_replacement_tops": 29.6421
+            },
+            "original30": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 24.691,
+              "extra_50us": 24.78,
+              "strips_50us": [
+                4
+              ],
+              "whole_replacement_tops": 49.3803
+            },
+            "original60": null
+          },
+          "ffn": {
+            "assigned_s": 21.88392,
+            "current3": {
+              "copy_mib_50us": 363.34,
+              "extra_0us": 2.082,
+              "extra_50us": 2.204,
+              "strips_50us": [
+                18,
+                5
+              ],
+              "whole_replacement_tops": 33.2207
+            },
+            "original30": {
+              "copy_mib_50us": 1840.008,
+              "extra_0us": 15.079,
+              "extra_50us": 15.345,
+              "strips_50us": [
+                90,
+                26
+              ],
+              "whole_replacement_tops": 46.174
+            },
+            "original60": null
+          },
+          "joint": {
+            "assigned_s": 42.873616,
+            "current3": {
+              "copy_mib_50us": 394.875,
+              "extra_0us": 1.941,
+              "extra_50us": 2.051,
+              "strips_50us": [
+                1,
+                0,
+                5,
+                16,
+                4
+              ],
+              "whole_replacement_tops": 30.579
+            },
+            "hot_plus_remaining_s": 41.492425,
+            "original30": {
+              "copy_mib_50us": 1366.98,
+              "extra_0us": 7.496,
+              "extra_50us": 7.766,
+              "strips_50us": [
+                3,
+                2,
+                16,
+                54,
+                16
+              ],
+              "whole_replacement_tops": 35.504
+            },
+            "original60": {
+              "copy_mib_50us": 3815.754,
+              "extra_0us": 37.493,
+              "extra_50us": 38.016,
+              "strips_50us": [
+                9,
+                5,
+                44,
+                150,
+                44
+              ],
+              "whole_replacement_tops": 65.1627
+            }
+          },
+          "projections": {
+            "assigned_s": 27.11155,
+            "current3": {
+              "copy_mib_50us": 394.875,
+              "extra_0us": 1.941,
+              "extra_50us": 2.051,
+              "strips_50us": [
+                1,
+                5,
+                16,
+                4
+              ],
+              "whole_replacement_tops": 32.709
+            },
+            "minimum_saved_share_pct": {
+              "current3": 4.99,
+              "original30": 26.234,
+              "original60": 86.27
+            },
+            "original30": {
+              "copy_mib_50us": 1883.883,
+              "extra_0us": 11.354,
+              "extra_50us": 11.783,
+              "strips_50us": [
+                4,
+                22,
+                75,
+                22
+              ],
+              "whole_replacement_tops": 42.129
+            },
+            "original60": {
+              "copy_mib_50us": 6032.812,
+              "extra_0us": 195.868,
+              "extra_50us": 208.061,
+              "strips_50us": [
+                14,
+                70,
+                237,
+                70
+              ],
+              "whole_replacement_tops": 226.3388
+            }
+          }
+        },
+        "inclusive": {
+          "attention": {
+            "assigned_s": 16.111538,
+            "current3": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 3.618,
+              "extra_50us": 3.626,
+              "strips_50us": [
+                1
+              ],
+              "whole_replacement_tops": 28.9402
+            },
+            "original30": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 23.732,
+              "extra_50us": 23.814,
+              "strips_50us": [
+                4
+              ],
+              "whole_replacement_tops": 47.4627
+            },
+            "original60": null
+          },
+          "ffn": {
+            "assigned_s": 22.435572,
+            "current3": {
+              "copy_mib_50us": 363.34,
+              "extra_0us": 2.022,
+              "extra_50us": 2.145,
+              "strips_50us": [
+                18,
+                5
+              ],
+              "whole_replacement_tops": 32.3514
+            },
+            "original30": {
+              "copy_mib_50us": 1812.586,
+              "extra_0us": 14.26,
+              "extra_50us": 14.482,
+              "strips_50us": [
+                88,
+                26
+              ],
+              "whole_replacement_tops": 44.5117
+            },
+            "original60": null
+          },
+          "joint": {
+            "assigned_s": 43.803048,
+            "current3": {
+              "copy_mib_50us": 411.328,
+              "extra_0us": 1.896,
+              "extra_50us": 2.008,
+              "strips_50us": [
+                1,
+                0,
+                4,
+                16,
+                5
+              ],
+              "whole_replacement_tops": 29.9095
+            },
+            "hot_plus_remaining_s": 40.562993,
+            "original30": {
+              "copy_mib_50us": 1336.816,
+              "extra_0us": 6.991,
+              "extra_50us": 7.494,
+              "strips_50us": [
+                3,
+                1,
+                15,
+                54,
+                15
+              ],
+              "whole_replacement_tops": 34.6047
+            },
+            "original60": {
+              "copy_mib_50us": 3758.168,
+              "extra_0us": 35.442,
+              "extra_50us": 36.009,
+              "strips_50us": [
+                9,
+                5,
+                43,
+                148,
+                43
+              ],
+              "whole_replacement_tops": 62.1959
+            }
+          },
+          "projections": {
+            "assigned_s": 27.691509,
+            "current3": {
+              "copy_mib_50us": 411.328,
+              "extra_0us": 1.896,
+              "extra_50us": 2.008,
+              "strips_50us": [
+                1,
+                4,
+                16,
+                5
+              ],
+              "whole_replacement_tops": 31.9887
+            },
+            "minimum_saved_share_pct": {
+              "current3": 4.885,
+              "original30": 25.684,
+              "original60": 84.463
+            },
+            "original30": {
+              "copy_mib_50us": 1826.297,
+              "extra_0us": 10.725,
+              "extra_50us": 11.116,
+              "strips_50us": [
+                4,
+                21,
+                73,
+                21
+              ],
+              "whole_replacement_tops": 40.9417
+            },
+            "original60": {
+              "copy_mib_50us": 5927.238,
+              "extra_0us": 166.899,
+              "extra_50us": 175.67,
+              "strips_50us": [
+                14,
+                68,
+                232,
+                69
+              ],
+              "whole_replacement_tops": 195.8289
+            }
+          }
+        }
+      }
+    },
+    "8192": {
+      "ac_correct_fields": 15,
+      "ac_peak_gib": {
+        "current": 9.526917487382889,
+        "original": 9.533783964812756
+      },
+      "ac_s": {
+        "current": 8.25459708325,
+        "original": 10.32047352075
+      },
+      "common_ffn_sensitivity": {
+        "down_columns": 320,
+        "extra_packed_weight_bytes": 380989440,
+        "gate_and_up_columns": 1152,
+        "handoff_ms": 23.4,
+        "hypothetical_extra_tops": 2.5,
+        "hypothetical_staged_io_bytes": 16069562496,
+        "saved_pct_by_primary_delay_pct": {
+          "0": 3.9657,
+          "2": 2.7423,
+          "5": 0.9073
+        }
+      },
+      "goals_s": {
+        "current3": 8.006959,
+        "original30": 7.224331,
+        "original60": 4.128189
+      },
+      "gpu_union_ns": 8529632125,
+      "hot_only_s": 7.372851,
+      "measured": {
+        "attention": {
+          "union_ns": 1122525333,
+          "useful_ops": 26797324369920,
+          "useful_tops": 23.8724
+        },
+        "down": {
+          "union_ns": 1909263457,
+          "useful_ops": 56944314286080,
+          "useful_tops": 29.8253
+        },
+        "gate_up": {
+          "union_ns": 3825074877,
+          "useful_ops": 113888628572160,
+          "useful_tops": 29.7742
+        },
+        "o": {
+          "union_ns": 559310708,
+          "useful_ops": 16748327731200,
+          "useful_tops": 29.9446
+        },
+        "qkv": {
+          "union_ns": 798919832,
+          "useful_ops": 23447658823680,
+          "useful_tops": 29.3492
+        }
+      },
+      "profile_s": 8.6466505,
+      "scenarios": {
+        "exclusive": {
+          "attention": {
+            "assigned_s": 1.071087,
+            "current3": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 8.136,
+              "extra_50us": 8.214,
+              "strips_50us": [
+                2
+              ],
+              "whole_replacement_tops": 32.5428
+            },
+            "original30": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 656.455,
+              "extra_50us": 811.518,
+              "strips_50us": [
+                8
+              ],
+              "whole_replacement_tops": 656.4549
+            },
+            "original60": null
+          },
+          "ffn": {
+            "assigned_s": 5.399935,
+            "current3": {
+              "copy_mib_50us": 285.188,
+              "extra_0us": 1.657,
+              "extra_50us": 1.712,
+              "strips_50us": [
+                14,
+                4
+              ],
+              "whole_replacement_tops": 33.1567
+            },
+            "original30": {
+              "copy_mib_50us": 1113.328,
+              "extra_0us": 7.622,
+              "extra_50us": 7.823,
+              "strips_50us": [
+                54,
+                16
+              ],
+              "whole_replacement_tops": 39.0952
+            },
+            "original60": {
+              "copy_mib_50us": 4324.43,
+              "extra_0us": 103.28,
+              "extra_50us": 105.638,
+              "strips_50us": [
+                210,
+                62
+              ],
+              "whole_replacement_tops": 134.1416
+            }
+          },
+          "joint": {
+            "assigned_s": 7.74622,
+            "current3": {
+              "copy_mib_50us": 298.898,
+              "extra_0us": 1.581,
+              "extra_50us": 1.665,
+              "strips_50us": [
+                0,
+                0,
+                4,
+                13,
+                4
+              ],
+              "whole_replacement_tops": 31.7162
+            },
+            "hot_plus_remaining_s": 7.881228,
+            "original30": {
+              "copy_mib_50us": 1006.383,
+              "extra_0us": 5.048,
+              "extra_50us": 5.57,
+              "strips_50us": [
+                2,
+                1,
+                12,
+                40,
+                12
+              ],
+              "whole_replacement_tops": 35.4121
+            },
+            "original60": {
+              "copy_mib_50us": 3730.746,
+              "extra_0us": 35.976,
+              "extra_50us": 36.851,
+              "strips_50us": [
+                9,
+                5,
+                43,
+                146,
+                43
+              ],
+              "whole_replacement_tops": 65.7013
+            }
+          },
+          "projections": {
+            "assigned_s": 6.674592,
+            "current3": {
+              "copy_mib_50us": 298.898,
+              "extra_0us": 1.581,
+              "extra_50us": 1.666,
+              "strips_50us": [
+                0,
+                4,
+                13,
+                4
+              ],
+              "whole_replacement_tops": 32.835
+            },
+            "minimum_saved_share_pct": {
+              "current3": 3.71,
+              "original30": 15.436,
+              "original60": 61.823
+            },
+            "original30": {
+              "copy_mib_50us": 1132.523,
+              "extra_0us": 6.094,
+              "extra_50us": 6.58,
+              "strips_50us": [
+                2,
+                13,
+                47,
+                13
+              ],
+              "whole_replacement_tops": 37.3878
+            },
+            "original60": {
+              "copy_mib_50us": 4332.656,
+              "extra_0us": 51.596,
+              "extra_50us": 53.328,
+              "strips_50us": [
+                10,
+                50,
+                171,
+                50
+              ],
+              "whole_replacement_tops": 82.8154
+            }
+          }
+        },
+        "inclusive": {
+          "attention": {
+            "assigned_s": 1.071628,
+            "current3": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 8.131,
+              "extra_50us": 8.209,
+              "strips_50us": [
+                2
+              ],
+              "whole_replacement_tops": 32.5214
+            },
+            "original30": {
+              "copy_mib_50us": 0.0,
+              "extra_0us": 647.865,
+              "extra_50us": 798.43,
+              "strips_50us": [
+                8
+              ],
+              "whole_replacement_tops": 647.8642
+            },
+            "original60": null
+          },
+          "ffn": {
+            "assigned_s": 5.474334,
+            "current3": {
+              "copy_mib_50us": 285.188,
+              "extra_0us": 1.628,
+              "extra_50us": 1.689,
+              "strips_50us": [
+                14,
+                4
+              ],
+              "whole_replacement_tops": 32.6847
+            },
+            "original30": {
+              "copy_mib_50us": 1113.328,
+              "extra_0us": 7.348,
+              "extra_50us": 7.691,
+              "strips_50us": [
+                54,
+                16
+              ],
+              "whole_replacement_tops": 38.4407
+            },
+            "original60": {
+              "copy_mib_50us": 4259.988,
+              "extra_0us": 96.203,
+              "extra_50us": 98.219,
+              "strips_50us": [
+                207,
+                61
+              ],
+              "whole_replacement_tops": 126.7376
+            }
+          },
+          "joint": {
+            "assigned_s": 7.841979,
+            "current3": {
+              "copy_mib_50us": 298.898,
+              "extra_0us": 1.439,
+              "extra_50us": 1.637,
+              "strips_50us": [
+                0,
+                0,
+                4,
+                13,
+                4
+              ],
+              "whole_replacement_tops": 31.3162
+            },
+            "hot_plus_remaining_s": 7.785469,
+            "original30": {
+              "copy_mib_50us": 999.527,
+              "extra_0us": 4.938,
+              "extra_50us": 5.443,
+              "strips_50us": [
+                2,
+                1,
+                11,
+                40,
+                12
+              ],
+              "whole_replacement_tops": 34.9143
+            },
+            "original60": {
+              "copy_mib_50us": 3717.035,
+              "extra_0us": 34.64,
+              "extra_50us": 35.699,
+              "strips_50us": [
+                9,
+                5,
+                43,
+                145,
+                43
+              ],
+              "whole_replacement_tops": 64.008
+            }
+          },
+          "projections": {
+            "assigned_s": 6.770892,
+            "current3": {
+              "copy_mib_50us": 298.898,
+              "extra_0us": 1.439,
+              "extra_50us": 1.636,
+              "strips_50us": [
+                0,
+                4,
+                13,
+                4
+              ],
+              "whole_replacement_tops": 32.3503
+            },
+            "minimum_saved_share_pct": {
+              "current3": 3.657,
+              "original30": 15.216,
+              "original60": 60.943
+            },
+            "original30": {
+              "copy_mib_50us": 1118.812,
+              "extra_0us": 5.989,
+              "extra_50us": 6.326,
+              "strips_50us": [
+                2,
+                13,
+                46,
+                13
+              ],
+              "whole_replacement_tops": 36.7606
+            },
+            "original60": {
+              "copy_mib_50us": 4305.234,
+              "extra_0us": 48.952,
+              "extra_50us": 50.765,
+              "strips_50us": [
+                10,
+                50,
+                169,
+                50
+              ],
+              "whole_replacement_tops": 79.7997
+            }
+          }
+        }
+      }
+    }
+  },
+  "prefix_census": null,
+  "recorded_precedents": {
+    "32704": {
+      "adjacent_host_saved_pct": -49.321996714789115,
+      "packed_five_head_ttft_saved_pct": -4.66797239154221,
+      "streams_saved_pct": -0.6687831379350144,
+      "vector_five_head_host_saved_pct": -4.482425694475856
+    },
+    "8192": {
+      "adjacent_host_saved_pct": -45.30088369001018,
+      "packed_five_head_ttft_saved_pct": -3.3134233752576367,
+      "streams_saved_pct": 0.667234138485284,
+      "vector_five_head_host_saved_pct": -13.501299565802816
+    },
+    "band_order_battery_saved_pct": -1.995449921349717,
+    "mixed_first_failure": {
+      "bad16": 658038,
+      "bad32": 976381,
+      "first_bad_k": 16,
+      "fixture": 0,
+      "k": 5120,
+      "nonfinite": 0,
+      "words": 2621440
+    },
+    "split": {
+      "cases": 120,
+      "cpu_product_exact": 0,
+      "cpu_split_exact": 0,
+      "dense_product_exact": 96,
+      "gpu_split_exact": 120,
+      "joined_values": 3067318272,
+      "narrow_product_exact": 120,
+      "narrow_split_exact": 96,
+      "prefix_diffs": 66358,
+      "prefix_values": 142995840,
+      "products": 144,
+      "verified_fp32_operands": 3046232064
+    }
+  },
+  "schema": 1,
+  "scope": "Fresh M5 G64, charged shares from separate traces. All rates are useful TOP/s. Split results are conditional requirements. No peak, parity or runtime authority.",
+  "split_order": {
+    "attention": [
+      "attention"
+    ],
+    "ffn": [
+      "gate_up",
+      "down"
+    ],
+    "joint": [
+      "qkv",
+      "attention",
+      "o",
+      "gate_up",
+      "down"
+    ],
+    "projections": [
+      "qkv",
+      "o",
+      "gate_up",
+      "down"
+    ]
+  },
+  "split_units": {
+    "attention": [
+      8
+    ],
+    "ffn": [
+      272,
+      80
+    ],
+    "joint": [
+      16,
+      8,
+      80,
+      272,
+      80
+    ],
+    "projections": [
+      16,
+      80,
+      272,
+      80
+    ]
+  }
+}
