@@ -74,9 +74,12 @@ def view(name,r,link,table):
     label = {"chunk":"Edited project · B memory peaks", "tile":"Unchanged project · chat projection"}[mode]
     result = "complete" if r["complete"] else "stopped at "+escape(r["terminal"]["reason"])
     block = ["<details><summary>32K · "+label+" · "+result+"</summary>"]
-    block.append("<p>Each checked row matched the original predictions, active caches, admissions and branch snapshots. "
-                 "Three of the four original agent controls answered incorrectly. The private ticket has no answer score. "
-                 "Only completed checks appear in the table.</p>")
+    if r["jobs"]:
+        block.append("<p>Each checked row matched the original predictions, active caches, admissions and branch snapshots. "
+                     "Three of the four original agent controls answered incorrectly. The private ticket has no answer score. "
+                     "Only completed checks appear in the table.</p>")
+    else:
+        block.append("<p>No completed process. No comparison of predictions or memory.</p>")
     rows = []
     for x in r["jobs"]:
         note = "–"
@@ -92,8 +95,15 @@ def view(name,r,link,table):
     if rows:
         block.append(table(["Slot","Mode","Service","IDs","Sampled GiB","MLX GiB","Observation"],rows))
     if not r["complete"]:
-        block.append("<p>The series stopped. No paired conclusion. The last guard captured "
-                     f'{r["terminal"]["failed_guard"]["sampled_peak_bytes"]:,} sampled bytes.</p>')
+        terminal = r["terminal"]
+        failed = terminal["failed_guard"]
+        block.append("<p>The series stopped. No paired conclusion. ")
+        if terminal["reason"]=="busy":
+            values = ", ".join("unknown" if n is None else f"{n}%" for n in failed["gpu_busy_pct"])
+            block.append(f'GPU activity readings were {values}. ' if values else 'GPU readings unavailable. ')
+        peak = failed["sampled_peak_bytes"]
+        block.append(f'The last guard captured {peak:,} sampled bytes.</p>' if peak else
+                     "No process peak was recorded.</p>")
     elif mode=="chunk":
         block.append("<p>Chunks are numbered 1–8. A process maximum requires every tied poll to fit inside one evaluation. "
                      +("Both marked processes placed both peaks inside the last evaluation."

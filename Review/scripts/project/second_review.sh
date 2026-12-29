@@ -262,6 +262,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreChatPitch/test_pitch.py --parent ../project-admission
+  "$PYTHON" -I -B -S Research/ProjectBatchAdmission/test_step.py --root .
+  "$PYTHON" -I -B -S Research/ProjectRestoreChatPitch/ledger.py | cmp - Research/ProjectRestoreChatPitch/report.json
+  "$PYTHON" -I -B -S Research/ProjectBatchAdmission/audit.py | cmp - Research/ProjectBatchAdmission/report.json
   "$PYTHON" -I -B -S Research/ProjectOlderValues/test_study.py --source ../qwen-prefill
   "$PYTHON" -I -B -S Research/ProjectStrictAttribution/test_review.py
   "$PYTHON" -I -B Research/ProjectStrictAttribution/test_panel.py --tokenizer "$TOKENIZER"

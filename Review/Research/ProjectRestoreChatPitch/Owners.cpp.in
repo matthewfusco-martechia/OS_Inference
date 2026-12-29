@@ -1,0 +1,106 @@
+// Only the isolated RK foreground reader may pass trusted, live MLX handles.
+// Never construct handles from a receipt, caller bytes or a Data view.
+#include <mlx/c/private/array.h>
+#include <Metal/Metal.hpp>
+#include <optional>
+
+struct OscChatOwners final {
+    static constexpr size_t N = 240, page = 16384;
+    using Array = mlx::core::array;
+    struct Plane {
+        std::optional<Array> descriptor;
+        std::shared_ptr<Array::Data> allocation;
+        void *object = nullptr;
+        size_t bytes = 0;
+    };
+    const OscModel *reader;
+    std::string scope;
+    uint32_t pitch;
+    bool consumed = false, drained = false;
+    std::array<Plane,N> roots{};
+    std::array<OscBuffer,N> logical{}, aligned{};
+
+    OscChatOwners(const OscModel *m, const char *s, uint32_t p)
+        : reader(m), scope(s), pitch(p) {}
+
+    void scan(void *const *ctx, size_t count, bool create) {
+        require(ctx && count == N && getpagesize() == page &&
+                (pitch == 2304 || pitch == 2560), "Unexpected ticket geometry");
+        for (size_t i = 0; i < N; ++i) {
+            const size_t words = i%3 == 0 ? 16 : (i%6 < 3 ? 4 : 2);
+            const size_t n = 8 * pitch * words;
+            const size_t bytes = n * (i%3 == 0 ? 4 : 2);
+            const size_t padded = (bytes + page - 1) / page * page;
+            require(ctx[i] != nullptr, "Missing private handle");
+            const auto& a = mlx_array_get_(mlx_array{ctx[i]});
+            require(a.id() && a.is_available() && a.ndim() == 4 && a.offset() == 0 &&
+                    a.shape(0) == 1 && a.shape(1) == 8 && a.shape(2) == int(pitch) &&
+                    a.shape(3) == int(words) && a.strides(1) == int(pitch * words) &&
+                    a.strides(2) == int(words) && a.strides(3) == 1 &&
+                    a.dtype() == (i%3 == 0 ? mlx::core::uint32 : mlx::core::bfloat16) &&
+                    a.data_size() == n && a.nbytes() == bytes, "Bad private descriptor");
+            const auto& data = a.data_shared_ptr();
+            require(data && data->is_owned() && a.buffer().ptr(), "Unowned private data");
+            // Pinned Apple allocator returns a shared MTL::Buffer as Buffer.ptr().
+            // A cache hit can cost one page more than the rounded request.
+            auto *buffer = static_cast<MTL::Buffer *>(a.buffer().ptr());
+            const size_t actual = a.buffer_size();
+            require((actual == padded || actual == padded + page) &&
+                    buffer->length() == actual && buffer->allocatedSize() == actual &&
+                    buffer->storageMode() == MTL::StorageModeShared && !buffer->heap(),
+                    "Unverified private owner");
+            void *base = buffer->contents();
+            const uintptr_t begin = uintptr_t(base);
+            require(base && base == a.data<uint8_t>() && !(begin % page) &&
+                    begin <= UINTPTR_MAX - actual, "Invalid private base");
+            auto& r = roots[i];
+            if (create) {
+                for (size_t j = 0; j < i; ++j) {
+                    const uintptr_t old = uintptr_t(logical[j].data);
+                    const auto& prior = roots[j];
+                    require(prior.object != buffer &&
+                            (prior.allocation.owner_before(data) || data.owner_before(prior.allocation)) &&
+                            (old + prior.bytes <= begin || begin + actual <= old),
+                            "Overlapping private owners");
+                }
+                r.descriptor.emplace(a);
+                r.allocation = data;
+                r.object = buffer;
+                r.bytes = actual;
+                logical[i] = {base, bytes};
+                // Only the wrapper extent changes. Never widen to a cache's spare page.
+                aligned[i] = {base, padded};
+            } else {
+                require(r.descriptor && r.descriptor->id() == a.id() &&
+                        r.allocation == data && !data.owner_before(r.allocation) &&
+                        !r.allocation.owner_before(data) && r.object == buffer &&
+                        logical[i].data == base && r.bytes == actual, "Private owner changed");
+            }
+        }
+    }
+};
+
+OscChatOwners *osc_chat_hold(const OscModel *reader, const char *scope,
+                             void *const *ctx, size_t n, uint32_t pitch,
+                             OscBuffer *logical, uint64_t *owned) {
+    std::unique_ptr<OscChatOwners> result;
+    if (!checked([&] {
+        require(validProfile(reader) && scope && *scope && logical && owned,
+                "Bad private reader");
+        result = std::make_unique<OscChatOwners>(reader, scope, pitch);
+        result->scan(ctx, n, true);
+        for (size_t i = 0; i < n; ++i) {
+            logical[i] = result->logical[i];
+            owned[i] = result->roots[i].bytes;
+        }
+    })) return nullptr;
+    return result.release();
+}
+
+bool osc_chat_present(OscChatOwners *owners, void *const *ctx, size_t n) {
+    return checked([&] {
+        require(owners && owners->consumed && owners->drained, "Unfinished private ticket");
+        owners->scan(ctx, n, false);
+    });
+}
+void osc_chat_drop(OscChatOwners *owners) { delete owners; }
