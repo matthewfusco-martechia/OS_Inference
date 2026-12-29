@@ -852,6 +852,23 @@ class Report(unittest.TestCase):
             self.assertIn("6 of 6",html)
             self.assertIn("original visibility failure",html)
 
+    def test_panel_cost_and_stopped_turn_are_separate(self):
+        _,_,panel=self.bank["matrix-plan-01"]
+        page=R["matrix_plan"]("matrix-plan-01",panel)
+        for s in ("180.5 ms","270.7 ms","+49.97%","+46.86%","Modeled saving","0 / 6"):
+            self.assertIn(s,page)
+        for k in ("eligible_for_release","reader_test_authorized","ttft_measured"):
+            with self.assertRaises(ValueError):
+                R["matrix_plan"]("bad",dict(panel,**{k:True}))
+        _,_,row=self.bank["turn-window-01"]
+        display=R["turn_window"]("turn-window-01",row)
+        for s in ("12 of 15","Process 13","26 samples","exit status unavailable","No timing credit"):
+            self.assertIn(s,display)
+        for change in (dict(verified=13),dict(expected=12),dict(timed_mean_ms={}),
+                       dict(service_signal=False),dict(original_gate_pass=True)):
+            with self.assertRaises(ValueError):
+                R["turn_window"]("bad",dict(row,**change))
+
     def test_first_different_digit_remains_separate_from_assisted_continuation(self):
         s=R["stop_comparison"]()
         self.assertIn("3.375 logit units",s)

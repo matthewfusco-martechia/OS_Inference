@@ -1269,11 +1269,13 @@ def matrix_plan(name,r):
         d=r["lengths"][n]
         m=d["measured_bundles"]
         cost=d["conditional_sensitivity"]["exclusive"]
-        rows.append([LENGTH[int(n)],delta(m["saved_pct"]),f'{m["wins"]} / 6',
+        rows.append([LENGTH[int(n)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',
                      delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
                      f'{cost["delta_saved_s"]:+.3f} s','Review' if d["screen_pass"] else 'Hold'])
-    return (title+table(["Size","Bundle time","Wins","K16 first","K64 first","Modeled saving","Screen"],rows,
-                  "Seven projections on real weights with synthetic inputs. Savings assume the same ratio "
+    return (title+table(["Size","K16","K64","Time change","Wins","K16 first","K64 first","Modeled saving","Screen"],rows,
+                  "Weighted time for seven projections on real weights with synthetic inputs. A positive time change "
+                  "means a longer wait. Modeled savings assume the same ratio "
                   "on the exclusive projection share of the earlier AC control.")+
             '<p>The prefix comparisons checked 24,576 words at each precision. Neither the inferred seconds '
             'nor a successful operator check establish a new first-token result. '+link(name)+'</p>')
@@ -1284,7 +1286,19 @@ def turn_window(name,r):
         raise ValueError("cannot change the original follow-up result")
     title='<h3>16K follow-up with one initial prediction in flight</h3>'
     if not r["complete"]:
-        return (title+f'<p>Stopped after {r["verified"]} verified processes. No timing credit. '+link(name)+'</p>')
+        failure = r["failure"]
+        if (failure["index"]!=r["verified"] or len(r["attempts"])!=r["verified"] or
+            r["expected"]!=15 or not 0<=r["verified"]<15 or
+            set(r).intersection(("service_signal","timed_mean_ms","api_wins","pairs"))):
+            raise ValueError("inconsistent follow-up stop")
+        detail = ""
+        if "sample_count" in failure:
+            status = "unavailable" if failure["exit"] is None else str(failure["exit"])
+            detail = (f'{failure["sample_count"]} samples, observed peak {failure["peak"]/2**30:.3f} GiB, '
+                      f'exit status {status}. ')
+        return (title+f'<p>Stopped after {r["verified"]} of 15 verified processes. '
+                f'Process {failure["index"]+1} · {escape(failure["phase"])}. '+detail+
+                'No timing credit. Keep the original first-text miss. '+link(name)+'</p>')
     rows=[]
     for key,label,misses in zip(("stock","one_initial"),("Stock","One initial"),
                               r["visible_misses_by_arm"],strict=True):

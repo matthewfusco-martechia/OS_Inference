@@ -141,6 +141,8 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+PanelReader/test_refusal.py
+FollowUpSubmission/test_bound.py
 RestorePitch/test_pitch.py
 RestoreChunkMarks/test_marks.py
 RestoreTile/test_tile.py
@@ -238,6 +240,7 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("FollowUpSubmission/bound.py","report.json"),
         ("RestorePitch/pitch.py","report.json"),
         ("ForegroundReserve/reserve.py","report.json"),
         ("KeyCorrection/check.py","report.json"),
