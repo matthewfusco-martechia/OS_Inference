@@ -1,0 +1,149 @@
+private let row: UInt64 = JOINT_ROW
+private let extent = row * 30_720
+private let cap: UInt64 = 4 << 30
+
+private func highWater(_ final: Bool = false) throws {
+    var m = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+    let rc = withUnsafeMutablePointer(to: &m) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+    }
+    try need(rc == KERN_SUCCESS && m.ledger_phys_footprint_peak > 0 && m.resident_size_peak > 0,
+             "missing memory evidence")
+    let gpu = joint_device_peak()
+    try need(UInt64(m.ledger_phys_footprint_peak) < cap && UInt64(m.resident_size_peak) < cap &&
+             gpu < cap, "memory")
+    if final {
+        try need(gpu >= 15 << 20, "device sample")
+        print("memory", m.resident_size_peak, m.ledger_phys_footprint_peak, gpu)
+    }
+}
+
+// Read-only observer. Only Registry::collect can take a witness.
+private func snapshot(_ state: Int32, _ detached: UInt32, _ mlx: UInt64, _ metal: UInt64,
+                      _ wait: Bool = false) throws {
+    var r = OscPrefixRecord()
+    let deadline = DispatchTime.now().uptimeNanoseconds + 2_000_000_000
+    repeat {
+        let actual = joint_record(&r)
+        if actual == state && r.detached == detached && r.mlx.live == mlx && r.metal.live == metal {
+            try need(r.started == 1 && r.mapped == 1 && r.bytes == extent && r.errors == 0
+                && r.createFailed == 0 && r.mapError == 0 && r.unmapError == 0
+                && r.taken == (state == OSC_PREFIX_ALREADY ? 1 : 0), "bad mapping")
+            try need(r.mlx.opened == 240 && r.metal.opened == 240 && r.mlx.wrapped == 240
+                && r.metal.wrapped == 240 && r.mlx.failed == 0 && r.metal.failed == 0
+                && r.mlx.callbacks == 240-mlx && r.metal.callbacks == 240-metal, "bad alias counts")
+            let closed: UInt32 = state == OSC_PREFIX_PENDING ? 0 : 1
+            try need(r.unmapAttempts == closed && r.unmapped == closed, "unexpected unmap")
+            print("record", actual, r.detached, r.mlx.live, r.mlx.callbacks, r.metal.live,
+                  r.metal.callbacks, r.unmapAttempts, r.unmapped, r.taken)
+            return
+        }
+        if !wait || actual == OSC_PREFIX_FAILED || actual == OSC_PREFIX_INVALID { break }
+        Thread.sleep(forTimeInterval: 0.002)
+    } while DispatchTime.now().uptimeNanoseconds < deadline
+    throw Failure.failed("unresolved witness")
+}
+
+@discardableResult
+private func step(_ expected: OscBridgeCursor?, _ status: UInt32, taken: Bool = false) throws -> OscBridgeCursor {
+    var out = OscBridgeReport()
+    if var c = expected {
+        try need(joint_progress(&c, &out), "cursor")
+    } else {
+        try need(joint_progress(nil, &out), "present")
+    }
+    let t = out.cursor
+    try need(out.status == status && out.attachedChat == 0 && out.observedPrefix == (taken ? extent : 0),
+             "bridge phase")
+    if status == OSC_BRIDGE_CLEAR {
+        try need(t.phase == 0 && out.gatePending == 0 && out.otherPending == 0
+                 && out.privateFallbackRequired == 0 && out.kvShort == 0, "uncleared")
+    } else {
+        try need(t.lane == 1 && t.reader == 2 && t.generation == 5 && t.scope == 6 &&
+                 t.ledger == 7 && t.transition == 1 && t.phase == status, "wrong transition")
+        let pending = status == OSC_BRIDGE_POLL
+        try need(out.gatePending == row * 33_280 && out.otherPending == row * 2_560 &&
+                 out.privateFallbackRequired == row * (pending ? 68_608 : 37_888) &&
+                 out.kvShort == (pending ? 1 : 0), "early credit")
+    }
+    print("bridge", out.status, out.gatePending, out.observedPrefix, out.otherPending,
+          out.privateFallbackRequired, out.kvShort)
+    return t
+}
+
+private func refused(_ input: OscBridgeCursor) throws {
+    var cursor = input
+    var out = OscBridgeReport()
+    try need(!joint_progress(&cursor, &out) && out.status == 0 && out.observedPrefix == 0, "stale receipt")
+}
+
+@inline(never)
+private func run(_ order: String) throws {
+    let holder = Window()
+    try autoreleasepool {
+        try holder.prepare()
+        let total = try holder.read()
+        try need(UInt64(total) == extent, "alias length")
+        print("alias", 240, row * 30_660, total)
+    }
+    try highWater()
+    try need(joint_abort(), "cancel unpublished candidate")
+    print("abort", 600, 2044, 30660, 30720)
+    autoreleasepool { holder.dropOwner() }
+    try snapshot(1, 0, 240, 240)
+    let poll = try step(nil, 3)
+    var wrong = poll
+    wrong.generation += 1
+    try refused(wrong)
+    print("stale", 1)
+    if order == "mlx_first" {
+        autoreleasepool { holder.dropViews() }
+        try snapshot(1, 1, 0, 240, true)
+        try step(poll, 3)
+    }
+    try holder.copy()
+    print("blit", 240, extent)
+    try highWater()
+    autoreleasepool { holder.dropBuffers() }
+    if order == "metal_first" {
+        try snapshot(1, 0, 240, 0, true)
+        try step(poll, 3)
+        autoreleasepool { holder.dropViews() }
+    }
+    try need(!holder.live, "active wrappers")
+    try snapshot(3, 1, 0, 0, true)
+    try step(nil, 3) // observation cannot advance the registry
+    let proof = try step(poll, 4, taken: true)
+    try refused(poll)
+    print("duplicate", 1)
+    try snapshot(4, 1, 0, 0)
+    try step(proof, 4) // the host first withholds the independent acknowledgement
+    try need(joint_allow_reconcile(), "missing refusal")
+    try step(proof, 1)
+    try need(joint_finish(), "permanent stop")
+    print("closed", 2, 1, 0)
+}
+
+@main
+struct JointCheck {
+    static func main() {
+        do {
+            let env = ProcessInfo.processInfo.environment
+            let args = CommandLine.arguments
+            try need(args.count == 2 && ["mlx_first","metal_first"].contains(args[1]) &&
+                     ["OS_PREFIX_JOINT","OS_CORE_QUEUE","OS_LOCAL_M5_QUEUE","OS_REQUIRE_POWER"]
+                     .allSatisfy { env[$0] == "1" } && env["OSCILLA_MODEL_DIR"] == nil, "scope")
+            try autoreleasepool { try run(args[1]) }
+            let loss = osc_prefix_losses()
+            try need(loss.unclaimed == 0 && loss.failed == 0 && loss.unresolved == 0, "lost observer")
+            print("loss", loss.unclaimed, loss.failed, loss.unresolved)
+            try highWater(true)
+        } catch {
+            print("failure", error)
+            exit(1)
+        }
+    }
+}

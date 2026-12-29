@@ -64,6 +64,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_stage.py
     "$PYTHON" -I -B -S Research/ProjectWarmKeys/stage.py
+    "$PYTHON" -I -B -S Research/ProjectLateWarm/stage.py
     "$PYTHON" -I -B -S Research/ProjectSharedPacked/test_stage.py --combined ../project-combined --pbench "$PB"
     "$PYTHON" -I -B Research/ProjectWidthInventory/test_study.py --combined ../project-combined --tokenizer "$TOKENIZER"
     "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
@@ -80,6 +81,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
     layer_source=(--source ../qwen-prefill)
@@ -167,6 +169,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectWarmAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectLateWarm/test_study.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()
@@ -202,12 +205,15 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py
   fi
   "$PYTHON" -I -B -S Research/ProjectPrefixDevice/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectPrefixJoint/test_joint.py
   "$PYTHON" -I -B -S Research/ProjectWarmParity/test_review.py
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/route.py | cmp - Research/ProjectBoundedRoute/report.json
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py

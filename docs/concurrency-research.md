@@ -225,3 +225,9 @@ The [wrapper test](../Review/Research/ProjectPrefixDevice/README.md) compiles bo
 The [native bridge](../Review/Research/ProjectPrefixBridge/README.md) binds a Swift reader to its actual registry watcher. Its scaled CPU fixture passed 1,090 assertions and released 15 test pages. Both settings typechecked for G64 and K32. The fixture substitutes the ledger and creation call. Physical release and live memory admission remain unverified.
 
 In four 32K processes the [late memory study](../Review/Research/ProjectChunkDrain/README.md) located 218–219 MiB of additional peak dirty memory late in prefill. Compare nine and 161 waits to zero, in both orders. Require matching predictions and active state, at least 64 MiB saved on each question, no increase in sampled process peak and at most 3% first-token cost. Keep the ordinary reader and fallback enabled. No new timing result is claimed.
+
+## Testing the same prefix through release and a late chat arrival
+
+The [joint mapping test](../Review/Research/ProjectPrefixJoint/README.md) follows one unpublished allocation from validated registration to destruction, conditional on a successful two-layout device control. The [late interruption test](../Review/Research/ProjectLateWarm/README.md) requests private chat after the 23rd delivered ID, when the earlier warm screen may have missed that depth. It requires a real callback followed by a genuine resume. An early stop is recorded separately. These are test protocols. Neither changes the engine.
+
+The [snapshot runner](../Review/scripts/project/review_snapshot.py) now runs the public offline checks in one command and lists omitted source-dependent checks. It cannot replace the hardware trials.

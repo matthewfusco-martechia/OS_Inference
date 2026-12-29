@@ -6,9 +6,13 @@
 
 ## User-visible results
 
+Two pending checks examine interruption. The [ownership check](../../../Research/ProjectPrefixJoint/README.md) follows one cancelled 30,660-row public history through the last MLX and Metal users, a single unmap and a separate accounting step. The [private-answer check](../../../Research/ProjectLateWarm/README.md) requires the model to continue a private answer after resuming. Returning only a stop token cannot earn credit. Both checks need their own prerequisites before a device test.
+
 The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
 
-A [matrix arithmetic check](../../../Research/ProjectHalfExact/README.md) first compares the accumulator after every block of 16 products. A changed FP32 result rejects the path even if the stored BF16 output would hide it. Only an exact pass allows a separate speed test with input conversion included.
+**Keep BF16 for matrix products.** On the M5 Pro, the [lossless operand test](evidence/half-01/verified.json) matched all 84,213,760 FP32 accumulator words and their BF16 casts across 30 synthetic cases. Preconverted inputs sustained about 32 TOP/s with either type. Including conversion, the candidate managed 6.35 versus 13.79 TOP/s for the 8K mix and 5.66 versus 13.21 for 32K. Neither case reached the [40 TOP/s test threshold](../../../Research/ProjectHalfExact/README.md). This rejects the conversion path before model testing. The full reader’s measured speed and retrieval scores are unchanged.
+
+The [checkpoint observer](../../../Research/ProjectBoundedRoute/README.md) can account for mapped weights during the existing hash scan. The offline replay covers all 20 AC schedule entries and 16 timing slots. Memory overhead is still unbounded, so the standard reader remains selected.
 
 The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
 
@@ -312,6 +316,8 @@ The [clock study](../../../Research/ProjectBackendObserver/README.md) fixes 48 p
 
 The [conditional history test](../../../Research/ProjectCrossHistory/README.md) requires three exact controls before four reciprocal exchanges. Compare next-ID proposals at 42 and 48 on this single previously scored logbook. A supplied prefix earns no answer credit and cannot qualify a reader, unlock protected documents or establish a speed gain.
 
+**More precise final prompt keys did not recover Birch.** In the [first 32K triplet](evidence/early-02/verified.json), the ordinary reader, shadow control and BF16 reader returned the same seven codes and stopped at index 48. Six of eight positions scored correctly in all three. Elm occupied Birch’s slot. Higher key precision for the last 64 prompt positions during generation changed the final cache but left every predicted ID unchanged. The test stopped after 3 of 9 planned runs. The other two orders remain untested for this change. This is one seen document, with no speed or general accuracy claim.
+
 The [conditional value test](../../../Research/ProjectTailValues/README.md) keeps the same final 64 prompt positions but substitutes BF16 values during decoding. It requires an intact first triplet in which the key-only change failed to recover Birch. An interrupted run or changed control cannot unlock this comparison. This is the same synthetic document and score. Even two failures would leave earlier prompt processing and more distant history unresolved.
 
 The [final prompt key probe](../../../Research/ProjectEarlyRetrieval/README.md) keeps a separate 5 MiB BF16 copy of positions 32640 through 32703. It takes 63 rows from the last long prompt chunk and one from the logits call. Only native decoding may read this copy. Values and generated keys keep their original precision. The [order check](../../../Research/ProjectEarlyRetrievalCheck/README.md) runs a reference, a capture-only control and the BF16 intervention for each of three questions about one previously seen document. Both controls must reproduce all 64 predictions and agree on active state. The original pre-stop score still applies. Losing a previously present code also stops the test. A change before index 42 limits causal interpretation of later fields. This diagnostic carries no timing, unseen-input or release credit.
@@ -368,6 +374,12 @@ For an offline replay, set `PYTHON` to a Python 3.11+ interpreter with tokenizer
 
 ~~~bash
 bash scripts/project/second_review.sh "$CATALOG_PIN"
+~~~
+
+To reproduce the public review checks on macOS, use a trusted `development` checkout with Swift 6 and a C++17 compiler. From its `Review` directory, run the [snapshot verifier](../../../scripts/project/review_snapshot.py) with the same independent digest and local tokenizer. It replays the evidence, runs the offline fixtures and lists skipped tests by suite. It needs no checkpoint, GPU execution, private history or cloud login. For a separate matching native checkout, pass `--engine` with its root.
+
+~~~bash
+"$PYTHON" -I -B -S scripts/project/review_snapshot.py "$CATALOG_PIN" --tokenizer "$TOKENIZER"
 ~~~
 
 The command checks the raw data, failed-attempt inventory, parent registrations and report. Append `--tests` in the research checkout with the registered Git history. To run the source-dependent Swift and staging tests, also set `OS_PROJECT_MAC_SOURCE=1`, `PB` to the private pbench source directory and `XCODE` to its pinned Xcode build root. The full source tests require the native worktrees named by the sender and background release fixtures. No inference runs as part of this command.

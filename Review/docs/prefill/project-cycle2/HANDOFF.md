@@ -12,6 +12,10 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [full prefix rollback](../../../Research/ProjectPrefixJoint/README.md) requires a complete, independently replayed [small mapping](../../../Research/ProjectPrefixDevice/README.md) in the catalog first. Require four child windows, both release orders and both cache layouts. Keep the remaining charge until the host acknowledges it. No trial can authorize live reuse. Check [late private feedback](../../../Research/ProjectLateWarm/README.md) only if both independent preflights and the warmed screen pass and a pause after the first private digit is still missing. Report terminal arrivals and stop-only resumes.
+
+Retire [binary16 conversion](evidence/half-01/verified.json) after the exact synthetic comparison. Neither workload met the arithmetic threshold. Keep [automatic selection](../../../Research/ProjectBoundedRoute/README.md) blocked until the same checkpoint, executable and complete process bound have been authenticated. Record launch observations separately from hard bounds.
+
 The [source timing study](../../../Research/ProjectSpeedFrontier/README.md) treats ideal second-processor work as a planning estimate. Require an exact accumulator trace with all conversion costs before a [half-operand](../../../Research/ProjectHalfExact/README.md) pilot can advance. The whole-request targets stay at 4.128 s and 21.702 s on this M5 Pro. No microbenchmark can clear them.
 
 The [eight 32K comparisons](../../../Research/ProjectPrecisionCrossover/README.md) scored 28, 47 and 46 fields out of 48 for G64, K32 and BF16 respectively. Test [one-layer history](../../../Research/ProjectLayerHistory/README.md) on the earlier dictionary control before interpreting any order change. Check the exact second-window digest. A first preflight used the right positions but the wrong filler. It was rejected before inference. Preserve every preexisting miss and stop on the first new failure.
