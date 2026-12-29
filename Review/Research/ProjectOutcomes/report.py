@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="warm-keys":
+            if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
+                raise ValueError("warm K32 result drift")
+            B["warm_key_check"](full,summary.get("contract_verified") is True)
         if kind=="backend-clocks":
             replayed={k:v for k,v in full.items() if k!="scorecard"}
             secondary=B["backend_check"](replayed,meta["study"]["pin"],meta["study"]["evidence"],
@@ -247,6 +251,15 @@ def load(pin,base=ROOT):
         if "panel-01" in catalog:
             guard=runpy.run_path(str(HERE.parent/"ProjectOrderGuard/guard.py"))
             bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
+    if {"w-screen-32704-01","sharedk32-32704-01"}<=set(bank):
+        answer=runpy.run_path(str(HERE.parent/"ProjectWarmAnswers/review.py"))["review"]
+        for name,(kind,s,r) in bank.items():
+            if kind=="warm-keys" and not s.get("contract_verified"):
+                path=base/"evidence"/name
+                meta=checked(path/"index.json",catalog[name]["stamp"])["study"]
+                s["warm_answers"]=answer(root=base.parent,screen=(path/"data",meta["pin"],meta["evidence"]))
+        if not any("warm_answers" in s for k,s,r in bank.values()):
+            bank["w-screen-32704-01"][1]["warm_answers"]=answer(root=base.parent)
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -1639,6 +1652,42 @@ def repeated_chat(name,r):
     return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
 
 
+def warm_answers(doc):
+    if doc["release_qualified"] or doc["timing_eligible"]:
+        raise ValueError("warm answer authority")
+    rows=[]
+    for key in ("g64","k32"):
+        block=doc[key]
+        if key=="k32" and not doc["k32_quality_verified"]:
+            if block is not None or doc["warm_screen_passed"] is not None:
+                raise ValueError("missing warm answer evidence")
+            continue
+        expected=(2,5,28,700) if key=="g64" else (3,9,40,784)
+        if ((block["correct_requests"],block["correct_positions"],block["service_correct"],
+             block["service_ids"])!=expected or block["service_checks"]!=40 or block["requests"]!=3
+             or block["requested_positions"]!=9 or block["preload_checks"]!=16):
+            raise ValueError("warm answer coverage")
+        for role,caption in (("agent_a","A"),("agent_b","B"),("chat_short","Private chat")):
+            task=block["tasks"][role]
+            times=16 if role=="chat_short" else 12
+            correct=(key=="k32" or role!="agent_a")
+            if (task["correct_stop"] is not correct or task["correct_repeats"]!=int(correct)*times or
+                    sum(task["repeated_by_arm"].values())!=times or
+                    task["positions"]!=int(correct)*task["fields"]):
+                raise ValueError("warm answer task")
+            rows.append([key.upper(),caption,f'{task["positions"]} / {task["fields"]}',
+                         f'{task["correct_repeats"]} / {times}',str(task["stop_index"])])
+    status=('The warmed K32 comparison is pending.' if doc["k32"] is None else
+            'Warmed K32 reproduced all three correct answers. The separate service check '+
+            ('passed.' if doc["warm_screen_passed"] else 'missed its target.'))
+    return ('<details><summary>Which 32K answers repeat under interruption?</summary>'+
+            table(["Profile","Request","Positions","Correct repeats","Stop index"],rows,
+                  "Three distinct requests. The 16 private preloads are excluded from the 40 service checks.")+
+            '<p>G64 missed A’s early and middle codes. Its final code appeared one slot early. '
+            'B and chat stayed correct. '+status+' The short chat also changes live prompt precision, '
+            'so any difference there has two possible causes. No p95 or release decision.</p></details>')
+
+
 def first_digit_guard(name,detail):
     if detail is None:
         return False,'<p>Timing withheld. First visible digit checks are unavailable. '+link(name)+'</p>'
@@ -1656,9 +1705,43 @@ def first_digit_guard(name,detail):
     return usable,'<p>'+note+'</p>'
 
 
+def warm_key_panel(name,r):
+    s=r["summary"]
+    preflight=s.get("contract_verified") is True
+    B["warm_key_check"](r,preflight)
+    if preflight:
+        return ('<details><summary>32K K32 cancellation and retry</summary><p>'
+                'B stopped after four callbacks. The retry and the two other requests matched '
+                'all 63 expected IDs and three active states. Three revoked calls were refused. '
+                'This controlled interruption is excluded from service timings. '+link(name)+'</p></details>')
+    misses=sum(not row["on_time_service"] for row in r["runs"] if row["mode"]!="alone")
+    rows=[]
+    for arm,caption in (("one","One"),("two","Two")):
+        for mode,stage in (("alone","Idle"),("deadline","Prompt"),("decode","Generation")):
+            v=s["means"][arm][mode]
+            rows.append([caption,stage,str(v["n"]),wait(v["user_ms"]),wait(v["submit_ms"]),
+                         wait(v["queue_ms"]),f'{v["last_s"]:.2f} s'])
+    desc=('Depth one met the generation screen.' if s["use_one_for_generation"] else
+          'Keep the original generation depth.')
+    return ('<details><summary>32K K32 chat during background work</summary>'+
+            table(["Depth","Arrival","Runs","Scheduled wait","Submitted wait","Queue","Last finish"],rows,
+                  "Means on one warmed project. The idle arm has no background work.")+
+            f'<p>{misses} of 12 loaded arrivals missed their service window. {desc} All 40 answers and '
+            'active states matched. The 112 private preload IDs were excluded. '
+            f'Peak sample {s["peak_gib"]:.2f} GiB. Largest KV requirement including reserve '
+            f'{s["peak_required_kv_bytes"]/2**20:.2f} MiB. Zero swap-outs. '
+            'The schedules match the earlier G64 trial, but the runs were separate. '
+            'There are too few arrivals for p95. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if "warm_answers" in s:
+            out.append(warm_answers(s["warm_answers"]))
+        if kind=="warm-keys":
+            out.append(warm_key_panel(name,r))
+            continue
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))
             out.append(explanation)
@@ -2449,17 +2532,20 @@ def choices(name,r):
             winners={17:"2",22:"7",220:"Space",151645:"Stop",151643:"Stop"}
             rows.append([escape(pair["name"].title()),str(decision["index"]),
                          "Correct" if decision["prefix"]=="correct" else "Already wrong",
-                         "2 vs 7" if digits else "Space vs stop",
+                         "2 vs 7" if digits else "Space vs 151645",
                          winners[decision["emitted"]],f'{delta["raw"]:+.5g}',
-                         str(delta["bf16_steps"]),str(pair["correct_positions"])+" / 8"])
+                         str(delta["bf16_steps"]),"—" if digits else
+                         f'{decision["space_minus_best_stop"]["raw"]:+.5g} ({decision["best_stop"]})',
+                         str(pair["correct_positions"])+" / 8"])
     visible=table(["Order","Index","Earlier output","Expected vs rival","Chosen","Score gap",
-                   "BF16 steps","Fields"],rows,
+                   "BF16 steps","Space vs best stop (ID)","Fields"],rows,
                   "Expected score minus rival. Positive favors the expected choice. Indices start at zero. "
                   "Repeated field counts apply to the whole reply.") if rows else ""
     stop=("Stopped at run "+str(r["failures"][0]["index"]+1)+". " if r["failures"] else "")
     return ('<h3>How close was the model to choosing the right next token?</h3>'+visible+
             '<p>'+stop+'One known document, three question orders. The first comparison checks a digit '
-            'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
+            'in field seven. A leading 2 alone cannot distinguish Birch from Cedar. '
+            'The second checks whether to continue to field eight against both stop IDs. Once an earlier digit '
             'is wrong, the later decision has a different context. Scores describe the choice and cannot '
             'establish what caused it. Each verified pair retains the original predictions and active caches. '
             'The pinned observer records selected values and a digest. The exported summary cannot '
@@ -2648,6 +2734,37 @@ def answer_service(bank):
             ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
 
 
+def precision_controls(bank):
+    module=runpy.run_path(str(HERE.parent/"ProjectPrecisionJoin/review.py"))
+    check=module["review"](bank)
+    if any(check[k] for k in ("historical_state_observed","release_qualified","eligible_for_unseen",
+                              "timing_eligible")):
+        raise ValueError("precision controls overclaim")
+    if not check["planned"]:
+        return ""
+    rows=[]
+    for kind,title in zip(module["STUDIES"],("Keys","Values","Questions","Generated history"),strict=True):
+        item=check["studies"][kind]
+        if item["status"]=="absent":
+            continue
+        fail=item["first_failure"]
+        cause=('Run '+str(fail["index"]+1)+' · '+escape(", ".join(fail["codes"]))) if fail else "—"
+        cells=[escape(entry["status"].replace("_"," ")) for entry in item["pairs"]]
+        rows.append([link(item["study"],title),*cells,cause])
+    issues="".join("<li>"+escape(x["study"]+" · "+x["question"]+" · "+", ".join(x["snapshots"]))+
+                   "</li>" for x in check["unexplained"])
+    detail=('<p>Unexplained active-state differences</p><ul>'+issues+'</ul>') if issues else ""
+    return ('<details><summary>Do identical controls retain the same 32K state?</summary>'+
+            f'<p>{check["matched"]} of {check["compared"]} comparable controls match. '
+            f'{check["unavailable"]} of {check["planned"]} planned comparisons are unavailable. '
+            'Each row uses the same document. A failed intervention can still have matching controls.</p>'+
+            table(["Study","Sham","Original","Exchange","First failure"],rows,
+                  "The ordinary K32 controls must agree with the instrumented reader before comparing builds.")+
+            detail+'<p>Each match covers the prompt, 64 predictions, first stop and state after prefill '
+            'and after 63 appends. The last snapshot includes forced predictions after the visible reply. '
+            'The original order study supplied scores and IDs only. No improvement is credited.</p></details>')
+
+
 def precision_decision(bank):
     """Keep the first unassisted score separate from answers after interventions."""
     ledger=runpy.run_path(str(HERE.parent/"ProjectPrecisionDecision/review.py"))["review"](bank)
@@ -2739,6 +2856,8 @@ def quality(bank):
     out = [raw_fields(bank)]
     if "k32-02" in bank:
         out.append(precision_decision(bank))
+    if {"choice-01","order-01"}<=set(bank):
+        out.append(precision_controls(bank))
     if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
         out.append(answer_service(bank))
         if "p-packed-32704-02" in bank:
@@ -2847,6 +2966,85 @@ def senders(bank):
     return ""
 
 
+def fresh_summary(bank):
+    """Show speed and strict outcomes on the very same eight pairs, without averaging away failures."""
+    if "ac-02" not in bank:
+        return ""
+    kind,s,doc=bank["ac-02"]
+    latency=s["correct_latency"]
+    if (kind!="ac" or latency["plan"]!=doc["plan"] or B["derived"]("ac",doc)["timings"]!=s["timings"]):
+        raise ValueError("fresh summary registration")
+    blocks=[]
+    shapes={"dictionary":"Dictionary","logbook":"Logbook"}
+    marks={"correct":"Correct","wrong":"Wrong at stop","truncated":"Truncated"}
+    for size in ("8192","32704"):
+        t=s["timings"][size]
+        times=doc["lengths"][size]["per_document_s"]
+        controls=latency["lengths"][size]
+        paired={}
+        for arm in ("original","current"):
+            v=controls[arm]
+            if (len(v["records"])!=v["requests"] or v["requests"]!=4 or v["unique_documents"]!=2 or
+                v["sampled_peak_gib"]!=t["peak_gib"][arm] or v["mean_ttft_s"]!=t["mean_"+arm+"_s"]):
+                raise ValueError("fresh summary coverage")
+            for row in v["records"]:
+                key=row["name"].replace("-"+arm+"-","-")
+                if (key==row["name"] or key not in times[arm] or arm in paired.setdefault(key,{}) or
+                    row["ttft_s"]!=times[arm][key] or row["reused"]!=0 or row["swapout_pages"]!=0 or
+                    row["outcome"] not in marks or not 0<=row["fields_correct"]<=8):
+                    raise ValueError("fresh summary request")
+                paired[key][arm]=row
+            if any(v[k]!=sum(r["outcome"]==k for r in v["records"]) for k in marks):
+                raise ValueError("fresh summary outcome")
+        rows=[]
+        docs={}
+        wins=0
+        for key,group in sorted(paired.items()):
+            a,b=group["original"],group["current"]
+            role,_,repeat=key.split("-")
+            signature=tuple(b[k] for k in ("prompt_sha256","tokens_sha256","stop_ordinal","outcome","fields_correct"))
+            if (signature!=tuple(a[k] for k in ("prompt_sha256","tokens_sha256","stop_ordinal","outcome","fields_correct"))
+                or docs.setdefault(role,signature)!=signature):
+                raise ValueError("fresh summary equivalence")
+            wins+=b["ttft_s"]<a["ttft_s"]
+            first="Original" if (role,repeat) in (("dictionary","1"),("logbook","2")) else "Candidate"
+            rows.append([shapes[role]+" "+repeat,first,f'{a["ttft_s"]:.3f} s',f'{b["ttft_s"]:.3f} s',
+                         f'{b["fields_correct"]}/8',marks[b["outcome"]]])
+        correct=sum(v[3]=="correct" for v in docs.values())
+        fields=sum(v[4] for v in docs.values())
+        if (len({v[0] for v in docs.values()})!=2 or fields!=t["correct_fields"] or
+            t["total_fields_per_panel"]!=16 or wins!=doc["lengths"][size]["paired_wins"]):
+            raise ValueError("fresh summary document counts")
+        original=t["mean_original_s"]
+        current=t["mean_current_s"]
+        goal=t["targets"]["60"]["target_s"]
+        reduction=t["ratio_of_means_saved_pct"]
+        if not 0<=reduction<=60:
+            raise ValueError("unexpected AC baseline")
+        blocks.append(
+            '<div class="readout"><div class="line"><h3>'+LENGTH[int(size)]+' · New document</h3>'
+            f'<span>{wins}/4 faster</span></div>'
+            f'<div class="value">{reduction:.2f}% <span>less wait</span></div>'
+            '<div class="goal-track" aria-hidden="true"><span style="width:'
+            f'{reduction/60*100:.4f}%"></span></div>'
+            '<div class="scale"><span>0%</span><span>30%</span><span>60%</span></div>'
+            f'<p>From <strong>{original:.3f} s</strong> to <strong>{current:.3f} s</strong>. '
+            f'The goal is {goal:.3f} s.</p>'
+            f'<p>Both readers answered <strong>{correct} of 2 documents</strong> correctly '
+            f'and placed {fields} of 16 fields correctly.</p>'
+            '<details><summary>See all four paired reads</summary>'+
+            table(["Request","Ran first","Original","Candidate","Fields","Both answers"],rows,
+                  "Each document ran twice. Each time starts with an empty history.")+
+            f'<p>Peak sample {t["peak_gib"]["original"]:.2f} GiB original, '
+            f'{t["peak_gib"]["current"]:.2f} GiB candidate. No swap-outs. '
+            +link("ac-02","Open the paired evidence")+'</p></details></div>')
+    return ('<div class="tag status-line">Fresh reads · 60% lower first-token latency is the goal</div>'
+            '<div class="readouts">'+"".join(blocks)+'</div>'
+            '<p class="caption">Each bar measures the reduction in first-token wait against the original reader. '
+            'The middle mark is the 30% checkpoint. Correct answers require the exact response and a stop. '
+            'The separate K32 recovery test used a larger set of questions and different cache precision.</p>')
+
+
 def overview(bank):
     rows=[]
     first=[]
@@ -2869,12 +3067,13 @@ def overview(bank):
             title=" · first handoff" if kind=="handoff" else " · revised handoff"
             queued.append([link(name,LENGTH[s["n"]]+title),"Late chat",wait(old),wait(new),
                            delta(100*(1-new/old)),"4 per mode"])
-    return (table(["Comparison","Clock","Original","Candidate","Time change","Runs"],first+rows+queued,
+    return (fresh_summary(bank)+'<details><summary>Compare fresh reads, shared projects and late chat</summary>'+
+            table(["Comparison","Clock","Original","Candidate","Time change","Runs"],first+rows+queued,
                   "A minus sign means a shorter wait. Only the first prediction with no reusable history "
                   "counts toward the 60% target.")+
             '<p class="caption">The first 32K agent reproduces an incorrect reference answer. '
             'The chat and the second agent still answer correctly in the short shared-project pilot. '
-            'The experimental changes remain separate and disabled by default.</p>')
+            'The experimental changes remain separate and disabled by default.</p></details>')
 
 
 def hours(bank):

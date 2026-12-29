@@ -159,3 +159,9 @@ The [comparison guard](../Review/Research/ProjectClockLimit/README.md) checks su
 The [paired operator study](../Review/docs/prefill/project-cycle2/evidence/operand-01/verified.json) used real Qwen3-14B weights and synthetic activations. The wider call matched the checked FP32 and BF16 results. Its weighted time rose from 173.813 to 174.084 ms at 8K and from 686.513 to 686.933 ms at 32K. None of the six shapes at either length showed a reproducible win in both orders. Retain the existing projection. These are kernel timings.
 
 The [natural completion panel](../Review/Research/ProjectNaturalState/README.md) requires a successful state audit before comparing the original and optimized readers in both orders on four known inputs. Failures, missing stops and active-state mismatches remain visible. None of the four input hashes overlap the eight backend requests, so the panels cannot support a head-to-head ranking.
+
+## Eight fresh reads with their answers
+
+The [opening comparison](../Review/docs/prefill/project-cycle2/index.html) shows both readers, zero reused IDs and each document order. On the same M5 Pro, first-token latency fell from 10.320 to 8.255 seconds at 8K and from 54.256 to 45.091 seconds at 32K. The 60% goals remain 4.128 and 21.702 seconds. The two documents at each length appear twice with reader order reversed.
+
+Both readers returned complete correct answers on two of four 8K reads and zero of four 32K reads. The matched results preserve the earlier errors. Expanding each length exposes the original field counts and stop decisions alongside the waits. This change updates the report only.

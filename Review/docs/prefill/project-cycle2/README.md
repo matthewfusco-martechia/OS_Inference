@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+The [opening comparison](index.html) shows the four matched runs per length. Expand each length to check the document, which reader went first, both first-token clocks, requested fields and strict outcome. Both readers answered one of two 8K documents and neither 32K document correctly. The 32K logbook reached its output limit. Every speedup includes those failed answers.
+
 The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.
 
 The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
@@ -154,6 +156,12 @@ The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six
 
 ## Memory and cancellation
 
+**The new [host admission guard](../../../Research/ProjectLiveAdmission/README.md) defers B when the cache is just too large.** In the linked Swift and C++ CPU checks, the same shared 32K workload needs 1,710 MiB on G64 and 1,805 MiB on K32, including the reserve. A budget of 1,800 MiB admits only the first layout. Both defer when short by one byte. A revoked grant or unconfirmed release cannot free a reservation. The full Swift reader type-checked in both layouts with the guard on and off. The authority in the CPU test uses simulated bounds. Hardware selection stays disabled.
+
+The [K32 warm screen](../../../Research/ProjectWarmKeys/README.md) requires a verified reverse transfer and a separate cancellation and retry on the same binary. It repeats the 16-process G64 schedule after a private warmup. The 40 service answers, matched active histories, missed interruptions and 12 GiB memory limit are separate checks. This sample can identify a failure but cannot establish a p95 wait.
+
+The [warm answer review](../../../Research/ProjectWarmAnswers/README.md) counts three distinct 32K project requests. G64 answered B and private chat correctly. A got none of four fields in the right position. It shifted the final code one place early. The overall score was 5/9 positions and 28/40 correct test turns, excluding 16 preloads. Fresh K32 results are a separate control. Compare active histories within each format and retain the private chat prompt precision caveat.
+
 **Check the first visible digit at the callback.** All 80 jobs across the published 8K and 32K warm screens passed the [independent visibility guard](../../../Research/ProjectVisibleCallback/README.md). In each case text became available from the first callback through the next prediction. Three synthetic delays accepted by the original replay failed this tighter comparison. Both screens remain descriptive. Only a verified, matched 100-pair tail can establish p95. Visibility at the engine boundary excludes display time.
 
 The [8K memory observation](evidence/admission-8192-02/verified.json) matched 133 delivered IDs and seven active states across three processes. All seven jobs were correct. The sampled peak reached 9.50 GiB with no missed polls. The non-KV bound is still unknown. A measured peak can veto an allowance, but it cannot guarantee that the next request will fit.
@@ -258,9 +266,11 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+The [cross-build comparison](../../../Research/ProjectPrecisionJoin/README.md) checks the normal K32 snapshots in each precision trial against the instrumented reader for that question. Match scores, all 64 predictions and the active cache after prefill and 63 appends. A failed candidate can still provide valid controls. The original order study had no cache snapshots.
+
 **Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
 
-**What happened at the first wrong choice?** The [decision observer](../../../Research/ProjectChoiceMargin/README.md) compares the expected digit against the competing digit at index 42, then checks space against stop at index 48 in three known orders. Preserve the difference between stopping after seven correct fields and stopping after a prior error. Match 64 predictions and all active cache planes before interpreting a pair.
+**Why the eighth field was missing.** On the original order, K32 produced seven correct fields. At prediction 48 it favored stopping over continuing by 3.375 raw score units. Exchanging Cedar and Elm moved Elm to second. That answer favored continuing by 30.75 and scored 8/8. Swapping only the earlier Cedar and Oak produced a different mistake at prediction 42. The wrong digit 7 outscored 2 by 4.50 and the reply scored 6/8. These gaps describe the [observed choices](evidence/choice-01/verified.json). They are neither probabilities nor a causal explanation. The [observer](../../../Research/ProjectChoiceMargin/README.md) preserved all 64 predictions and 240 active cache planes per snapshot in each of three pairs. The original tests and scores stand.
 
 **Follow the first differing private digit.** The [later cancellation check](../../../Research/ProjectLateReceiver/README.md) depends on verified prefix receipt in both directions. The first four IDs coincide. Delivery 22 separates the two answers and delivery 23 depends on that digit. Recovering cleanly after this boundary tests logical isolation. Physical data erasure is outside this experiment.
 

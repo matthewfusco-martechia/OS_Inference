@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -40,6 +41,7 @@ KINDS = {
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
+    "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
     "restore-fit":"ProjectRestoreFitCheck/study.py",
     "restore-service":"ProjectRestoreService/study.py",
@@ -103,6 +105,7 @@ HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
+SEALED += ("warm-keys",)
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -566,7 +569,7 @@ def private_check(k,doc):
 
 def regions_check(doc,p,s,stopped):
     check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="keyregions" and
-          doc["n"]==32704 and doc["stage"]=="fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c" and
+          doc["n"]==32704 and doc["stage"]=="e70c87a0dc9b5ab8a1c34bcf10eb6b0601df5a86280697a9b5e05a61f301902f" and
           doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
           doc["timing_eligible"] is doc["release_qualified"] is False and
           set(doc["parents"])=={"screen","GG","KK"}, "key region registration")
@@ -637,6 +640,22 @@ def choice_check(doc,p,s,stopped):
             payloads[key]=observation
             a,b=(17,22) if j==42 else (220,151645)
             tokens={x["id"]:x for x in d["selected"]}
+            check(len(tokens)==len(d["selected"])==13 and set(tokens)=={*range(15,25),220,151643,151645},
+                  "choice token coverage")
+            def word(t):
+                w=tokens[t]["bf16"]
+                check(type(w) is int and 0<=w<65536 and w&0x7f80!=0x7f80 and
+                      struct.unpack(">f",(w<<16).to_bytes(4,"big"))[0]==tokens[t]["score"],
+                      "choice BF16 word")
+                return -(w&32767) if w&32768 else w
+            ordered={token:word(token) for token in tokens}
+            strongest=max((151643,151645),key=ordered.__getitem__)
+            check(d["best_stop"]==strongest,"choice best stop")
+            for label,left,right in (("expected_minus_alternative",a,b),("space_minus_best_stop",220,strongest)):
+                steps=ordered[left]-ordered[right]
+                check(d[label]==dict(raw=tokens[left]["score"]-tokens[right]["score"],bf16_steps=steps,
+                                      separation="tie" if steps==0 else "adjacent" if abs(steps)==1 else "multiple"),
+                      "choice contrast")
             check(d["eligible"] is True and d["prefix"]==("already_wrong" if i==0 and j==48 else "correct")
                   and (d["expected"],d["alternative"])==(a,b) and d["emitted"]==on["token_ids"][j]
                   and d["expected_minus_alternative"]["raw"]==tokens[a]["score"]-tokens[b]["score"]
@@ -1152,12 +1171,51 @@ def supervised_clocks(doc,pin,evidence,stopped):
     return score
 
 
+def warm_key_parents(root,plan):
+    preflight=plan["profile"]=="contract"
+    check(plan["profile"] in ("contract","screen") and (plan["control"] is None)==preflight,
+          "unexpected warm K32 phase")
+    links=[("parent","shared-k32"),("receiver","receiver")]
+    if not preflight:
+        links.append(("control","warm-keys"))
+    args=[]
+    for name,kind in links:
+        item=plan[name]
+        args.extend(["--"+name,*prior(root,item["pin"],item["stamp"],(kind,))])
+    return args
+
+
+def warm_key_check(doc,preflight):
+    s=doc["summary"]
+    check(s["release_qualified"] is s["paired_p95_established"] is False and
+          s["complete"] is True,"warm K32 scope")
+    if preflight:
+        check(len(doc["runs"])==1 and s["contract_verified"] is True and s["receiver"]=="agent_b" and
+              s["timing_eligible"] is False and s["cancelled_prefix_ids"]==4 and
+              s["matched_active_states"]==s["revoked_calls"]==3 and s["delivered_ids"]==63 and
+              s["removals"]==1,"warm K32 preflight")
+        return
+    check(s["profile"]=="screen" and s["n"]==32704 and len(doc["runs"])==s["processes"]==16
+          and s["loaded"]==12 and s["standalone"]==4 and s["all_correct"]==s["matched_active_states"]==40
+          and s["correct_chats"]==16 and s["delivered_ids"]==784 and s["warmup_ids"]==112 and
+          s["warmup_reused"]==s["missed_polls"]==s["swapouts"]==0 and s["eligible"] is True and
+          0<s["peak_gib"]<12 and 0<s["peak_required_kv_bytes"]<=2560*2**20 and
+          s["timing_descriptive_only"] is True,"warm K32 coverage")
+    loaded=[r for r in doc["runs"] if r["mode"]!="alone"]
+    check(len(loaded)==12 and all(type(r["on_time_service"]) is bool for r in loaded) and
+          s["screen_pass"] is s["ordinary_delivered"] is all(r["on_time_service"] for r in loaded),
+          "warm K32 service windows")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
+        if k=="warm-keys":
+            plan=parse(read(folder/"plan.json"))
+            flags.extend(["--pin",p,*warm_key_parents(EVIDENCE,plan)])
     elif k in (*HOSTS,"shuffle-run",*ATTEMPTS):
         flags += ["--stamp",s]
     elif k!="ac":
@@ -1428,6 +1486,8 @@ def replay(folder,meta,tokenizer):
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
         if k=="admission":
             admission_check(doc)
+        if k=="warm-keys":
+            warm_key_check(doc,plan["profile"]=="contract")
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])

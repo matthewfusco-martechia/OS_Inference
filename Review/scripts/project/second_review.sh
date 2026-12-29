@@ -61,6 +61,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_stage.py --combined ../project-combined --native
     "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_stage.py
+    "$PYTHON" -I -B -S Research/ProjectWarmKeys/stage.py
     "$PYTHON" -I -B -S Research/ProjectSharedPacked/test_stage.py --combined ../project-combined --pbench "$PB"
     "$PYTHON" -I -B Research/ProjectWidthInventory/test_study.py --combined ../project-combined --tokenizer "$TOKENIZER"
     "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
@@ -72,6 +74,8 @@ if [[ $# == 1 ]]; then
         grep -x 'retained guard fixture passed'
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/check.py --verify ../project-combined ../project-warm-interactive ../project-reliable-interactive | cmp - Research/ProjectBackgroundRelease/results.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/typecheck.py --combined ../project-combined --xcode "${XCODE:?Provide pinned Xcode products}" | cmp - Research/ProjectBackgroundRelease/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectLiveAdmission/test_reader.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectLiveAdmission/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectLiveAdmission/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
@@ -136,6 +140,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPrecisionJoin/test_review.py
   matrices=()
   panels=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -152,6 +157,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshStrategy/test_prefix.py
   "$PYTHON" -I -B -S Research/ProjectFreshStrategy/prefix.py | cmp - Research/ProjectFreshStrategy/report.json
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
+  "$PYTHON" -I -B -S Research/ProjectWarmAnswers/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectWarmKeys/test_study.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()
@@ -177,6 +184,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
   "$PYTHON" -I -B -S Research/ProjectChatHandoff/test_study.py
   "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
+  "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
