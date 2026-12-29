@@ -852,6 +852,12 @@ class Report(unittest.TestCase):
             self.assertIn("6 of 6",html)
             self.assertIn("original visibility failure",html)
 
+    def test_repeated_answers_do_not_inflate_the_cohort(self):
+        html=R["quality"](self.bank)
+        for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
+                      "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
+            self.assertIn(value,html)
+
     def test_panel_cost_and_stopped_turn_are_separate(self):
         _,_,panel=self.bank["matrix-plan-01"]
         page=R["matrix_plan"]("matrix-plan-01",panel)

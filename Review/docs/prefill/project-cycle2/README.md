@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Increasing key precision made one previously correct 32K answer worse.** Both controls scored 8/8. In the [key-only test](evidence/hsk-01/verified.json) all eight codes were present, but Elm and Maple were out of position. The result was 6/8 with valid formatting and a normal stop. It repeated the first wrong code of the earlier joint change. Keep the standard arithmetic.
+
+[98 recorded replies covered 12 distinct requests](../../../Research/ProjectStrictAttribution/README.md). On the ten requests tested with both cache formats, G64 gave 4 strict answers through stop and K32/V64 gave 8. K32 preserved all four G64 successes. With the two G64-only edits, seven failed combinations returned fewer numbers than requested. Four of these included the last code earlier. Only one of ten failures was an otherwise perfect answer ending one field early. This is a closed comparison on seen requests.
+
 **The larger matrix operation was slower at both lengths.** On the M5 Pro the [K64 panel](evidence/matrix-plan-01/verified.json) preserved all checked arithmetic on the selected checkpoint weights and synthetic activations. It increased weighted projection time by **49.97% at 8K and 46.86% at 32K**. It won zero of six comparisons at each length. Keep the current K16 implementation. These are synchronized kernel measurements, with no new time to first token.
 
 A separate [16K follow-up](evidence/turn-window-01/verified.json) stopped after 12 of 15 verified processes. The sampler lost the thirteenth process before it could establish the exit status. The first 12 retained the original outputs and both active state fingerprints. No pair average or speed credit survives the interruption. Switching the first decode window can affect work after stop. The original 424.07 ms first text remains a miss.

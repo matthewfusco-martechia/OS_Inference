@@ -65,11 +65,11 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
-        if kind=="restore-probe":
+        if kind in ("restore-probe","restore-keys"):
             m=meta["study"]
             B["validate_meta"](m)
             items=B["entries"](path/"data",kind)
-            extra=runpy.run_path(str(B["SRC"]/"ProjectRestoreChunkProbe/panel.py"))
+            extra=runpy.run_path(str((B["SRC"]/B["KINDS"][kind]).with_name("panel.py")))
             if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
                 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
                 or B["encode"](extra["display_replay"](path/"data",m,base/"evidence"))!=B["encode"](full)
@@ -2674,8 +2674,8 @@ def warmed(bank):
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
-        if kind=="restore-probe":
-            extra=runpy.run_path(str(B["SRC"]/"ProjectRestoreChunkProbe/panel.py"))
+        if kind in ("restore-probe","restore-keys"):
+            extra=runpy.run_path(str((B["SRC"]/B["KINDS"][kind]).with_name("panel.py")))
             out.append(extra["view"](name,r,link,table))
             continue
         if kind in ("restore-service","restore-cap"):
@@ -4000,6 +4000,9 @@ def digit_view(name,r):
 
 def quality(bank):
     out = [raw_fields(bank)]
+    if {"ac-02","k32-02","fast-k32-02","order-01","c-smoke-32704-01","sharedk32-32704-01","rc-32704-01"}<=set(bank):
+        strict=runpy.run_path(str(B["SRC"]/"ProjectStrictAttribution/panel.py"))
+        out.append(strict["display"](strict["snapshot"](),table))
     out.append(field_stability(bank))
     if {"choice-01","order-01","schema-01"}<=set(bank):
         out.append(stop_comparison())
