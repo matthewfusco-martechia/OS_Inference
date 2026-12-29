@@ -1,0 +1,18 @@
+    // A post-drain commitment, never read back into inference.
+    func boundary(_ layout: MixedState, _ promptRoot: String, includeCurrent: Bool) -> String {
+        let section = includeCurrent ? "layer0" : "prior"
+        let frame = "oscilla-decision-v1|\(promptRoot)|32745|\(section)\n"
+        var digest = SHA256()
+        digest.update(data:Data(frame.utf8))
+        for slot in layout.real {
+            if includeCurrent && slot.layer != 0 { continue }
+            digest.update(data:Data(slot.line.utf8))
+            let start = includeCurrent ? 41 * slot.width : 0
+            let end = (includeCurrent ? 42 : 41) * slot.width
+            for h in 0..<8 {
+                let data = head(slot,h)
+                digest.update(bufferPointer:UnsafeRawBufferPointer(rebasing:data[start..<end]))
+            }
+        }
+        return MixedState.hex(digest.finalize())
+    }
