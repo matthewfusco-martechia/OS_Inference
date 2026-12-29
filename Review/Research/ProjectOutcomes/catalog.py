@@ -38,6 +38,7 @@ KINDS = {
     "g5":"ProjectCriticalPath/screen.py",
     "rolling":"ProjectPromptOverlap/probe.py",
     "mixed-operands":"ProjectMixedOperands/probe.py",
+    "staggered-attention":"ProjectStaggeredAttention/stagger.py",
     "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
@@ -105,7 +106,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
     "half-exact":"ProjectHalfExact/probe.py",
 }
-BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
+BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
 QUALITY = ("layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -231,6 +232,9 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
     elif kind in ("affine","contiguous","mixed-issue","half-exact"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
+    elif kind=="staggered-attention":
+        check({"plan.json","samples.jsonl"}<=names<={"plan.json","samples.jsonl","clock.json"},
+              "staggered attention inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
     elif kind=="ac":
@@ -243,8 +247,15 @@ def entries(folder,kind,importing=False):
     out = {}
     for name in sorted(names):
         file = source/name
+        # A failed process creation may leave a zero-byte, clock-bound event file.
+        if (kind=="staggered-attention" and name=="samples.jsonl" and "clock.json" in names
+                and file.is_file() and not file.is_symlink() and file.stat().st_size==0):
+            out[str(file.relative_to(folder))]=b""
+            continue
         data = read(file)
         if name.endswith(".jsonl"):
+            if kind=="staggered-attention":
+                check(data.endswith(b"\n"),"incomplete public sample")
             for line in data.splitlines():
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint") and name=="seal.sha256":
@@ -262,7 +273,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -499,6 +510,69 @@ def operands_check(doc,p,s):
     check(doc["study"]=="mixed-operands" and doc["basis_fp32_words"]==16384 and
           doc["mixed_basis_sha256"]=="a95851b3e58f598bf183d9734b8bbd03f45804efd89b803dd32865b6113f1f96",
           "mixed operand witness")
+
+
+def stagger_check(doc,p,s,stopped):
+    """Independently price complete pairs. Never credit a prefix or a short fallback."""
+    g=doc["progress"]
+    rows=doc["by_shape"]
+    c=doc["clock"]
+    check(type(stopped) is bool and doc["complete"] is (not stopped) and
+          doc["pin"]==p and doc["evidence_sha256"]==s and doc["synthetic"] is True and
+          doc["promotion"] is doc["eligible_for_release"] is False and doc["trailing_bytes"]==0 and
+          type(rows) is list and len(rows)==g["shapes"]<=g["started"]<=18 and
+          g["shapes"]*16<=g["completed_timed_samples"]<=g["started"]*16 and
+          all(type(v) is int and v>=0 for v in g.values()),"staggered workload")
+    if stopped:
+        check(doc["advance_to_first_reads"] is False and type(doc["failures"]) is list and
+              bool(doc["failures"]) and not (set(doc)&{"long_totals","long_by_order",
+              "extra_growth_shapes","scenario_saved_s_if_proportional"}),"stopped staggered comparison")
+        check(("interrupted" in doc["failures"]) if c is None else
+              (c["registration"]==p and (c["exit"]!=0 or c["unchanged"] is not True or
+               c["end_power"]!="AC Power" or c["swapouts"]!=0 or c["elapsed_ns"]>360_000_000_000
+               or abs(c["elapsed_ns"]-c["wall_ns"])>=500_000_000)),
+              "no recorded staggered failure")
+        return
+    check(doc["failures"]==[] and doc["first_failure"] is None and c is not None and
+          c["registration"]==p and c["start_power"]==c["end_power"]=="AC Power" and
+          type(c["exit"]) is type(c["swapouts"]) is int and c["exit"]==c["swapouts"]==0 and
+          c["unchanged"] is True and 0<g["peak"]<12<<30 and
+          0<g["timed_ns"]+g["converter_only_ns"]<c["elapsed_ns"]<=360_000_000_000 and
+          abs(c["elapsed_ns"]-c["wall_ns"])<500_000_000,"staggered environment")
+    counts=dict(shapes=18,started=18,kv_words=602869760,fp32_words=424364544,route_words=1178368,
+                short_fallback_words=31452160,unsupported_checks=324,output_words=188426240,
+                completed_timed_samples=288)
+    check(all(g[k]==v for k,v in counts.items()),"staggered comparison counts")
+    methods=("resident","staggered")
+    geometry=[(n,start,min(w,n-1-start)) for n,w in ((8192,2048),(32704,2044))
+              for start in range(w,n-1,w)]
+    growth=[]
+    ns=conversions=0
+    for r,(n,start,m) in zip(rows,geometry,strict=True):
+        mem=r["peak_growth_bytes"]
+        check((r["n"],r["start"],r["m"])==(n,start,m) and set(mem)==set(r["times"])==set(methods)
+              and all(type(v) is int and 10240*m<=v<=g["peak"] for v in mem.values())
+              and type(r["converter_only_ns"]) is int and r["converter_only_ns"]>0,"staggered geometry")
+        if mem["staggered"]>mem["resident"]:
+            growth.append(dict(n=n,start=start,m=m,delta_bytes=mem["staggered"]-mem["resident"]))
+        conversions+=r["converter_only_ns"]
+        for samples in r["times"].values():
+            check(type(samples) is list and len(samples)==8 and
+                  all(type(x) is int and x>0 for x in samples),"staggered sample times")
+            ns+=sum(samples)
+    check((ns,conversions)==(g["timed_ns"],g["converter_only_ns"]) and
+          encode(growth)==encode(doc["extra_growth_shapes"]),"staggered clocks or memory")
+    def price(indices):
+        a,b=(sum(sum(sorted(row["times"][method][i] for i in indices)[len(indices)//2-1:len(indices)//2+1])
+                 for row in rows[3:]) for method in methods)
+        work=10909070663680
+        return dict(resident_x2_ns=a,staggered_x2_ns=b,saved_pct=100*(a-b)/a,faster=b<a,
+                    at_least_ten_percent=10*b<=9*a,useful_ops=work,useful_tops=[work/(500*t) for t in (a,b)])
+    total=price(range(8))
+    orders=dict(resident_first=price((0,3,5,6)),staggered_first=price((1,2,4,7)))
+    gate=total["at_least_ten_percent"] and all(x["faster"] for x in orders.values()) and not growth
+    check(encode(doc["long_totals"])==encode(total) and encode(doc["long_by_order"])==encode(orders)
+          and doc["advance_to_first_reads"] is gate,"staggered order or advancement")
 
 
 def panel_attention_check(doc,p,s):
@@ -1599,6 +1673,9 @@ def replay(folder,meta,tokenizer):
         rolling_check(doc,p,s)
     if k=="mixed-operands":
         operands_check(doc,p,s)
+    if k=="staggered-attention":
+        check(proc.returncode==0,"staggered attention replay failed")
+        stagger_check(doc,p,s,meta["stopped"])
     if k=="paired-panels":
         panel_attention_check(doc,p,s)
         check(proc.returncode==int(not doc["exact"] or not doc["mlx_active_below_cap"]),
@@ -1814,6 +1891,8 @@ def derived(kind,result):
                     caches=result["matched_active_caches"])
     if kind in HOSTS:
         return {k:v for k,v in result.items() if k not in ("phases","trace_sha256","events_sha256")}
+    if kind=="staggered-attention":
+        return {k:v for k,v in result.items() if k!="by_shape"}
     if kind in BLOCKS:
         return {k:v for k,v in result.items() if not isinstance(v,list)}
     return {k:v for k,v in result.items() if k not in ("rows","pairs","documents","cases","observations")}

@@ -65,6 +65,18 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="staggered-attention":
+            m=meta["study"]
+            B["validate_meta"](m)
+            p,s=m["pin"],m["evidence"]
+            B["stagger_check"](full,p,s,m["stopped"])
+            records=B["entries"](path/"data",kind)
+            replay=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))["replay"]
+            if (registration["registration"]!=p or registration["measurements"]!=len(records)
+                or {k:B["receipt"](v) for k,v in records.items()}!=meta["files"]
+                or B["encode"](replay(path/"data",p,s,partial=m["stopped"]))!=B["encode"](full)
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("changed staggered evidence")
         if kind=="warm-keys":
             if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
                 raise ValueError("warm K32 result drift")
@@ -937,6 +949,29 @@ def mixed_operands(name,r):
             'the first token. '+link(name)+'</p></details>')
 
 
+def staggered_attention(name,r):
+    B["stagger_check"](r,r["pin"],r["evidence_sha256"],not r["complete"])
+    head='<details><summary>Can alternating the softmax work shorten 32K attention?</summary>'
+    if not r["complete"]:
+        g=r["progress"]
+        return (head+f'<p>Stopped after {g["shapes"]} of 18 shapes and '
+                f'{g["completed_timed_samples"]} of 288 timed calls. No timing comparison. '
+                +link(name,"Inspect the failed checks")+'</p></details>')
+    rows=[]
+    for title,q in (("All pairs",r["long_totals"]),("Original first",r["long_by_order"]["resident_first"]),
+                    ("Staggered first",r["long_by_order"]["staggered_first"])):
+        rows.append([title,wait(q["resident_x2_ns"]/2e6),wait(q["staggered_x2_ns"]/2e6),delta(q["saved_pct"])])
+    decision=("Eligible only for a whole-request trial." if r["advance_to_first_reads"] else
+              "Hold. Peak allocation growth increased on at least one shape." if r["extra_growth_shapes"] else
+              "Hold. The timing gate failed.")
+    return (head+table(["32K shapes","Original","Staggered","Time change"],rows,
+                       "Sum of 15 medians including conversion. The three 8K shapes check fallback.")+
+            '<p>'+decision+' The test requires at least 10% less time overall, a win in both orders and '
+            'no extra observed MLX allocation growth. The synthetic audit compared 424,364,544 FP32 words '
+            'in sampled blocks and 188,426,240 BF16 attention outputs per pass. It measures neither '
+            'hardware overlap nor time to first token. '+link(name)+'</p></details>')
+
+
 def paired_panels(name,r):
     B["panel_attention_check"](r,r["registration"],r["evidence_sha256"])
     head='<details><summary>Can two query panels share attention reads?</summary>'
@@ -1130,7 +1165,7 @@ def fresh(bank):
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
-    out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
+    out.append('<h3>Which kernel changes helped?</h3><p>These isolated tests use checkpoint weights or synthetic inputs. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
     out.append(affine_backend(bank))
     for name,(kind,_,r) in bank.items():
@@ -1140,6 +1175,8 @@ def fresh(bank):
             out.append(rolling(name,r))
         if kind=="mixed-operands":
             out.append(mixed_operands(name,r))
+        if kind=="staggered-attention":
+            out.append(staggered_attention(name,r))
         if kind=="paired-panels":
             out.append(paired_panels(name,r))
         if kind=="activation-counts":
