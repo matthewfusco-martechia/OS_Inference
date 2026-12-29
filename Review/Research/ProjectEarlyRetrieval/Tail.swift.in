@@ -1,0 +1,101 @@
+// One process, one prompt. Only the decoder can consume this independent copy.
+// Dimensions [40,8,64,128] and witness [40,63,8,64], with channel fastest in keys.
+private final class EarlyKeys {
+    let mode: String
+    let keys, witness: OscBuffer
+    let chunks = Array(repeating: 2044, count: 15) + [2043, 1]
+    private var seen = Array(repeating: 0, count: 40)
+    private var invalid = false
+    private var snapshot: String?
+
+    init() throws {
+        guard let mode = ProcessInfo.processInfo.environment["OS_EARLY_KEYS"],
+              ["reference", "shadow", "bf16"].contains(mode)
+        else { throw EngineError("Missing early-key mode") }
+        self.mode = mode
+        func buffer(_ size: Int) -> OscBuffer {
+            if mode == "reference" { return OscBuffer(data: nil, bytes: 0) }
+            let storage = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 16384)
+            memset(storage, 0, size)
+            return OscBuffer(data: storage, bytes: size)
+        }
+        keys = buffer(40 * 8 * 64 * 128 * 2)
+        witness = buffer(40 * 63 * 8 * 64 * 4)
+    }
+
+    deinit {
+        keys.data?.deallocate()
+        witness.data?.deallocate()
+    }
+
+    func capture(layer: Int, start: Int, input: MLXArray) {
+        let i = seen[layer]
+        guard i < chunks.count, start == (i == 16 ? 32703 : i * 2044),
+              input.shape == [1, 8, chunks[i], 128], input.dtype == .bfloat16
+        else { invalid = true; return }
+        seen[layer] += 1
+        guard let base = keys.data, i >= 15 else { return }
+        // Copy the final 63 rows of chunk 15 and the separate last logits row.
+        let first = max(start, 32640)
+        let count = start + chunks[i] - first
+        let slice = input[.ellipsis, (first-start)..<chunks[i], 0...].asData(access: .copy)
+        guard slice.shape == [1, 8, count, 128], slice.data.count == 8 * count * 256,
+              Array(slice.strides.suffix(3)) == [count * 128, 128, 1]
+        else { invalid = true; return }
+        slice.data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for h in 0..<8 {
+                let row = (layer * 8 + h) * 64 + (first - 32640)
+                base.advanced(by: row * 256).copyMemory(
+                    from: raw.baseAddress!.advanced(by: h * count * 256), byteCount: count * 256)
+            }
+        }
+    }
+
+    private func hash(_ buffer: OscBuffer) -> String {
+        var h = SHA256()
+        h.update(bufferPointer: UnsafeRawBufferPointer(start: buffer.data, count: buffer.bytes))
+        return ActiveKV.hex(h.finalize())
+    }
+
+    func ready() throws {
+        guard !invalid, seen.allSatisfy({ $0 == chunks.count })
+        else { throw EngineError("Wrong BF16 capture boundaries") }
+        if let p = keys.data {
+            for i in stride(from: 0, to: keys.bytes, by: 2) {
+                let word = p.load(fromByteOffset: i, as: UInt16.self)
+                guard word & 0x7f80 != 0x7f80 else { throw EngineError("Nonfinite prompt key") }
+            }
+            snapshot = hash(keys)
+        }
+    }
+
+    func proof(prompt: String) throws -> [String: Any] {
+        var sample: String?
+        var captures = [[Int]]()
+        if let p = keys.data, let w = witness.data {
+            guard hash(keys) == snapshot else { throw EngineError("Prompt key sidecar mutated") }
+            let tag: UInt32 = mode == "bf16" ? 0xa5110000 : 0xa5100000
+            for layer in 0..<40 {
+                for step in 0..<63 {
+                    let channel = 4 * (step % 32) + step / 32
+                    for row in 0..<512 {
+                        let index = ((layer * 63 + step) * 512 + row) * 4
+                        let offset = ((layer * 512 + row) * 128 + channel) * 2
+                        let expected = UInt32(p.load(fromByteOffset: offset, as: UInt16.self))
+                        guard w.load(fromByteOffset: index, as: UInt32.self) == (tag | expected)
+                        else { throw EngineError("Missing or incorrect sampled key visit") }
+                        // Remove only the checked mode tag before comparing the two sample streams.
+                        w.storeBytes(of: expected, toByteOffset: index, as: UInt32.self)
+                    }
+                }
+            }
+            sample = hash(witness)
+            captures = [[32640, 32703], [32703, 32704]]
+        }
+        return ["schema": 1, "mode": mode, "prompt_sha256": prompt, "chunks": chunks,
+                "captures": captures, "first_decode": 32704, "last_decode": 32766,
+                "sidecar_bytes": keys.bytes, "witness_bytes": witness.bytes,
+                "visits": witness.bytes / 4, "bf16_visits": mode == "bf16" ? witness.bytes / 4 : 0,
+                "sidecar_sha256": snapshot as Any, "sample_sha256": sample as Any]
+    }
+}

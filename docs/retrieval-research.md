@@ -73,3 +73,9 @@ All four crossed questions within each logbook remain dependent. Moving a record
 ## Which 32K errors happen before the stop?
 
 An [independent reconstruction](../Review/Research/ProjectOrderAttribution/README.md) links all 64 original predictions and the exact ordered questions across the three published studies. Over three orders of a single logbook, K32 answered 21/24 fields in place and one strict list. G64 answered 12/24 and zero strict lists. On the control with Oak second, the first wrong digit comes at index 42, six predictions before the stop. No continuation preserving that prefix could correct the list. The original, separately assisted success stays separate. Keep the unassisted scores, stock profile and reserved documents unchanged.
+
+## Does the missing field start earlier?
+
+The [three orderings](../Review/docs/prefill/project-cycle2/evidence/order-01/verified.json) show why changing the stop alone cannot explain every miss. In one reply Elm already displaced Birch. The [new reader](../Review/Research/ProjectEarlyRetrieval/README.md) keeps just the last 64 prompt keys in BF16 for decoding. This costs 5 MiB plus audit overhead. Source records, generated keys, values and the original question remain unchanged.
+
+The [replay](../Review/Research/ProjectEarlyRetrievalCheck/README.md) requires the reference and the shadow to agree on 64 predictions and active state. Preserve both positional and presence checks before the first natural stop. Stop at the first regression or missing gain. The software checks passed. The one-document device diagnostic is pending and cannot authorize unseen inputs or deployment.
