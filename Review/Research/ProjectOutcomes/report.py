@@ -64,6 +64,13 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if (kind=="combined" and full["profile"] in ("smoke","screen") and
+                full["complete"] and not registration["stopped"]):
+            throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
+            work=throughput(path/"data",meta["study"]["pin"],meta["study"]["evidence"])
+            if work["n"]!=full["n"] or work["profile"]!=full["profile"] or work["pin"]!=full["pin"]:
+                raise ValueError("wrong queue completion evidence")
+            summary=dict(summary,correct_work=work)
         if kind=="ac" and name=="ac-02":
             latency=runpy.run_path(str(HERE.parent/"ProjectCorrectLatency/latency.py"))["review"]()
             if latency["index_sha256"]!=registration["stamp"] or latency["plan"]!=full["plan"]:
@@ -252,6 +259,49 @@ def explain_mode(cell,details=False):
     return "".join(out)
 
 
+def correct_work(work):
+    rows=[]
+    if (work["p95_established"] or work["limit_bytes"]!=2560<<20 or
+            work["reserve_bytes"]!=2560*46080 or
+            work["phase_order_confounded"]!=(work["profile"]=="screen") or
+            len(work["panels"])!={"smoke":1,"screen":8}[work["profile"]]):
+        raise ValueError("queue evidence scope")
+    settings={"00":"Serial","10":"Share","01":"Priority","11":"Both"}
+    for arm,label in settings.items():
+        a=work["arms"][arm]
+        j,t=a["jobs"],a["all_three"]
+        queues=len(work["panels"])
+        if (a["indices"]!=[panel[arm] for panel in work["panels"].values()] or
+                j["attempted"]!=3*queues or t["attempted"]!=queues or
+                not 0<a["last_callback_ns"]<=a["service_ns"]<=a["process_ns"] or
+                any(v["correct"]+v["wrong"]+v["truncated"]!=v["attempted"] or
+                    v["primary_exact"]!=v["correct"]+v["capped_exact"] or
+                    v["correct_per_service_min"]!=60_000_000_000*v["correct"]/a["service_ns"] or
+                    v["correct_per_process_min"]!=60_000_000_000*v["correct"]/a["process_ns"]
+                    for v in (j,t))):
+            raise ValueError("incomplete queue outcomes or clock mismatch")
+        rows.append([label,f'{j["correct"]} / {j["attempted"]}',str(j["wrong"]),str(j["truncated"]),
+                     f'{t["correct"]} / {queues}',f'{j["correct_per_service_min"]:.2f}',
+                     f'{j["correct_per_process_min"]:.2f}',f'{j["failed_service_ns"]/1e9:.2f} s',
+                     str(a["deferrals"]),f'{a["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    note=('The screen reverses execution order between reading and generation. '
+          'That prevents us from isolating the effect of the arrival phase. '
+          if work["phase_order_confounded"] else
+          'One queue per setting. The rates describe these trials only. ')
+    if any(d["arrival_boundary"]=="terminal_boundary" for d in work["workload_design"].values()):
+        note+='After ID 20 at 32K, only the first agent’s stop remained. '
+    if work["n"]==32704:
+        note+='For deferred second agents, the first history was released before retry. '
+    return ('<h3>'+LENGTH[work["n"]]+' · Correct answers per minute</h3>'+
+            table(["Mode","Correct","Wrong","Capped","All three","Service / min","Process / min",
+                   "Failed calls","Deferrals","Sampled peak"],rows,
+                  "Same 2,560 MiB KV cap and 112.5 MiB chat reserve. A success requires an exact reply "
+                  "and an observed stop. All three means that every job in a queue succeeded.")+
+            '<p>Service runs through the last return. Process time also includes setup and exit. '
+            'Both rates charge time spent on misses. Failed call times exclude nested chat. '
+            'A deferred call counts once when delivered. '+note+'These trials cannot establish p95.</p>')
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
@@ -277,6 +327,9 @@ def queues(bank):
             rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
             title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
             out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and "correct_work" in s:
+            out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 

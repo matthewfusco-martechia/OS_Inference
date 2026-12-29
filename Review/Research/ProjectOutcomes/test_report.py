@@ -435,6 +435,24 @@ class Report(unittest.TestCase):
         self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
         self.assertIn("672 IDs and 36 active states",long)
 
+    def test_correct_work_preserves_denominators_and_failed_calls(self):
+        import copy
+        a=self.bank["c-smoke-8192-01"][1]["correct_work"]
+        b=self.bank["c-smoke-32704-01"][1]["correct_work"]
+        for data,expected in ((a,("8.63","12.19","10.06","7.45","1 / 1")),
+                              (b,("1.06","1.03","2.10","1.96","0 / 1","50.52 s"))):
+            html=R["correct_work"](data)
+            for text in expected:
+                self.assertIn(text,html)
+            self.assertIn(html,self.output)
+            self.assertIn("cannot establish p95",html)
+        altered=copy.deepcopy(b)
+        altered["arms"]["11"]["jobs"]["correct"]=3
+        with self.assertRaisesRegex(ValueError,"incomplete queue"):
+            R["correct_work"](altered)
+        with self.assertRaisesRegex(ValueError,"evidence scope"):
+            R["correct_work"](dict(a,p95_established=True))
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
