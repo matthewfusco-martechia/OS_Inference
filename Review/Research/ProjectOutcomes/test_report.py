@@ -426,9 +426,87 @@ class Report(unittest.TestCase):
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
             self.assertIn(text,self.output)
 
+    def test_transfer_scheduling_is_separate_from_agent_accuracy(self):
+        short = R["transition"]({"short": self.bank["t-edge-8192-01"]})
+        long = R["transition"]({"long": self.bank["t-edge-32704-02"]})
+        self.assertIn("Hold.",short)
+        self.assertIn("36 of 36 total answers",short)
+        self.assertIn("Screen passed.",long)
+        self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
+        self.assertIn("672 IDs and 36 active states",long)
+
+    def test_fresh_correctness_keeps_failed_turns_and_missing_stop_clocks(self):
+        base=self.bank["ac-02"][1]["correct_latency"]
+        html=R["correct_latency"](base)
+        self.assertEqual(html.count("No success"),2)
+        self.assertIn("10.355–12.715 s",html)
+        self.assertIn("8.323–10.583 s",html)
+        self.assertIn("Truncated",html)
+        self.assertIn("They overlap",html)
+        with self.assertRaises(ValueError):
+            R["correct_latency"](dict(base,natural_stop_clocks=True))
+        import copy
+        incomplete=copy.deepcopy(base)
+        incomplete["lengths"]["32704"]["current"]["records"].pop()
+        with self.assertRaisesRegex(ValueError,"all fresh requests"):
+            R["correct_latency"](incomplete)
+
+    def test_warm_peak_offsets_keep_the_original_gate(self):
+        _,s,r = self.bank["v-screen-8192-02"]
+        self.assertFalse(r["summary"]["advance"])
+        self.assertEqual(len(r["summary"]["memory_regressions"]),3)
+        loaded=[p for p in s["peak_pairs"] if p["mode"]=="decode"]
+        self.assertEqual([(x["control"],x["candidate"]) for x in loaded],[(2,3),(4,5),(11,10),(13,12)])
+        self.assertEqual(loaded[0]["resident"],(8650752,8781824,131072))
+        self.assertEqual(loaded[2]["resident"],(-81920,-16384,65536))
+        self.assertTrue(all(p["mlx"]==0 for p in loaded))
+        self.assertEqual(len(s["peak_pairs"]),8)
+        self.assertIn("RSS growth",R["peak_table"](s))
+        self.assertIn("11 → 10",R["peak_table"](s))
+
+    def test_memory_pair_bindings_and_growth(self):
+        import json
+        folder = ROOT/"evidence/v-screen-8192-02/data"
+        markers = [json.loads((folder/f"{i:02}.json").read_bytes())["marker"] for i in range(16)]
+        runs = self.bank["v-screen-8192-02"][2]["runs"]
+        compare=R["PEAKS"]["compare"]
+        for bad in (markers[:14],markers[::-1],markers[:2]+markers[3:4]+markers[2:3]+markers[4:]):
+            with self.assertRaises(ValueError):
+                compare("veto",runs,bad)
+        bad=markers.copy()
+        bad[0]=dict(bad[0],before=dict(bad[0]["before"],peak_footprint_bytes=2**40))
+        with self.assertRaisesRegex(ValueError,"lifetime peak"):
+            compare("veto",runs,bad)
+        for kind in ("service","yield"):
+            arms=R["PEAKS"]["ARMS"][kind]
+            changed=[dict(item,arm=arms[int(item["arm"]=="recheck")]) for item in runs]
+            updated=[dict(item,arm=r["arm"]) for item,r in zip(markers,changed,strict=True)]
+            self.assertEqual(compare(kind,changed,updated),compare("veto",runs,markers))
+            with self.assertRaisesRegex(ValueError,"unmatched"):
+                compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
+
+    def test_panel_links_exact_control_and_clips_unsafe_results(self):
+        base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])
+        trial = dict(base,qualification={"diagnostic":dict(plan="a",evidence="b")},complete=False,
+                     failures=[dict(name="test",quality_loss=True)])
+        samples = dict(base=({},base),other=({},dict(base,evidence_sha256="c")),
+                       trial=({},trial),unsafe=({},dict(trial,failures=[dict(memory=True)])),
+                       stopped=({},dict(base,complete=False)))
+        R["panel_contrasts"](samples,lambda k:k,lambda *parts:parts)
+        self.assertEqual(samples["trial"][0]["by_name"],("base","trial",True))
+        self.assertEqual(samples["other"][0]["by_name"],("other",None,False))
+        for k in ("unsafe","stopped"):
+            self.assertNotIn("by_name",samples[k][0])
+            self.assertIn("withheld",samples[k][0]["contrast_note"])
+        for controls in ({},{"a":({},base),"b":({},base)}):
+            data = dict(controls,trial=({},trial))
+            R["panel_contrasts"](data,self.fail,self.fail)
+            self.assertIn("withheld",data["trial"][0]["contrast_note"])
+
     def test_crossed_positions(self):
         summary=self.bank["panel-01"][1]["by_name"]
         view=R["by_name"](summary)
+        self.assertIn("preserves 512 IDs on each side",view)
         self.assertIn("G64</th><td>2 / 4</td><td>2 / 4</td><td>4 / 4</td><td>4 / 4",view)
         # A stopped pairing must restrict both denominators to the same matched cells.
         mini=dict(receipts={"g64":{},"k32":{}},documents=[

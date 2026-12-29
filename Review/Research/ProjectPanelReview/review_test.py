@@ -90,6 +90,8 @@ def fake(folder,control=None,count=None,change=None):
     report = dict(plan_sha256=pin,evidence_sha256=evidence,qualification=bind,
                   rows=rows,phase="diagnostic",processes=total,complete=total==len(jobs),
                   pending_indices=list(range(total,len(jobs))),failures=[],pairs=pairs)
+    if change=="loss":
+        report["failures"]=[dict(name=jobs[0]["name"],quality_loss=True)]
     path=folder.with_suffix(".summary")
     return folder,pin,evidence,path,save(path,report)
 
@@ -125,6 +127,18 @@ class Review(unittest.TestCase):
             self.assertEqual(len(doc["matched"]),1)
             with self.assertRaises(ValueError):
                 m["analyze"](fake(root/"incomplete",count=2),p,partial=True)
+
+    def test_loss_closes_the_paired_diagnostic(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            c=fake(root/"old")
+            p=fake(root/"at_loss",c,count=2,change="loss")
+            doc=m["analyze"](c,p,partial=True)["documents"][0]
+            self.assertEqual(len(doc["matched"]),1)
+            for count in (1,3,4):
+                p=fake(root/str(count),c,count=count,change="loss")
+                with self.assertRaisesRegex(ValueError,"must end"):
+                    m["analyze"](c,p,partial=True)
 
     def test_pins_and_confirmation(self):
         with TemporaryDirectory() as tmp:

@@ -129,6 +129,56 @@ class Book(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
             M["entries"](data,"dictionary")
 
+    def test_spent_launch_inventory(self):
+        for k,n in M["ATTEMPTS"].items():
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp).resolve()
+                for p in ("plan.json","00.started",f"{n-1:02}.failure.json"):
+                    (folder/p).write_bytes(b"{}")
+                self.assertEqual(len(M["entries"](folder,k)),3)
+                for p in ("00.stderr","0.started",f"{n:02}.json","outside"):
+                    with self.subTest(kind=k,filename=p):
+                        (folder/p).write_bytes(b"{}")
+                        with self.assertRaises(ValueError):
+                            M["entries"](folder,k)
+                        (folder/p).unlink()
+
+    def test_panel_stop_on_loss_in_both_orders(self):
+        check = M["panel_endpoint"]
+        for order in (["g64","k32"],["k32","g64"]):
+            for reason in ("lost","lost_checks","raw_slot_losses"):
+                rows = [dict(name="seen", group=g, sampled_peak_gib=10.5, foreign_markers=[])
+                        for g in order]
+                pair = dict(name="seen", lost=[], lost_checks=[], raw_slot_losses=[])
+                doc = dict(plan_sha256="pin", release_qualified=False, complete=True,
+                           qualification={"diagnostic":{}}, rows=rows, processes=2,
+                           pairs=[pair], failures=[], paired_quality_preserved=True)
+                check(doc,"pin",False)
+                pair[reason] = ["first loss"]
+                with self.assertRaises(ValueError):
+                    check(doc,"pin",False)
+                doc.update(failures=[dict(name="seen",quality_loss=True)],
+                           complete=False,paired_quality_preserved=False)
+                check(doc,"pin",True)
+                doc["rows"].append(dict(rows[0],name="later"))
+                doc["processes"] += 1
+                with self.assertRaisesRegex(ValueError,"after failed panel pair"):
+                    check(doc,"pin",True)
+
+    def test_panel_stop_on_single_job(self):
+        check = M["panel_endpoint"]
+        for memory, foreign in ((12,[]),(11,["wrong owner"])):
+            row = dict(name="seen",group="g64",sampled_peak_gib=memory,foreign_markers=foreign)
+            doc = dict(plan_sha256="pin",release_qualified=False,complete=False,
+                       qualification={},rows=[row],processes=1,pairs=[],
+                       failures=[dict(name="seen",group="g64",privacy=foreign,memory=memory>=12)],
+                       paired_quality_preserved=False)
+            check(doc,"pin",True)
+            doc["rows"].append(dict(row,name="later"))
+            doc["processes"] = 2
+            with self.assertRaisesRegex(ValueError,"after failed panel job"):
+                check(doc,"pin",True)
+
     def test_linkage(self):
         parent = dict(plan=META["pin"],evidence=META["evidence"])
         pk,sk = META["pin"],META["evidence"]

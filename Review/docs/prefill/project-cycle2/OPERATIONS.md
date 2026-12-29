@@ -12,11 +12,15 @@ These trials ran locally on a shared M5 Pro. One heavy OS Inference job at a tim
 
 The [8K background release](excluded/bg-8192-01/plan.json) began on 28 December. The collector stopped on the system-wide swap guard before acknowledgment. Its start marker and plan are preserved. Neither proves how far generation advanced. There is no event stream or usable host trace and no claim about the source of the swap. No predictions, slot checks or timings enter the scored results. Require a fresh process with the original inputs and additional stability checks before launch.
 
+The [8K precommit screen](excluded/v-screen-8192-01/plan.json) requires all eight matched pairs to run in one bounded slot. The first two direct controls delivered both correct answers with 14 matching predictions, two matching active states and zero missed polls or swaps. The slot closed on the resource check before launching the third process. The guard does not identify which resource prevented that start. No busy arrival ran. Exclude this attempt and keep its two records together. A new trial must start from the first control.
+
 The 32K handoff comparison at `t-edge-32704-01` also stopped at launch index 8 on a swap-out change. Its first eight results replayed with 448 matching delivered IDs and 24 active-state comparisons. They remain an incomplete study. The registration was `3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae`.
 
 The fourth process of `reverse-k32-01` has an attempt receipt and no trace or result. The device subsequently slept and resumed on battery. The failure record alone cannot establish its cause. A separate replay of the completed prefix verified all 192 predictions against the initial screen. Its only completed pair was 8K, where the K32 wait was 12.62 seconds and the G64 wait was 9.86 seconds. Neither that pair nor the remaining single 32K observation enters the scored results. Any restart must use a new registration directory and the entire original sequence.
 
 The second reverse attempt, `reverse-k32-02`, used the same registration. The third launch stopped at the shared timeout, swap and power guard. Only the first two 8K results replayed, with all 128 predictions matching their earlier anchors. K32 took 9.073 s and G64 took 9.066 s. The failed launch has an attempt receipt and no completed measurements. The exception does not distinguish the causes, so neither those two completed readings nor the interrupted launch receives credit.
+
+[The third reverse attempt](excluded/reverse-k32-03/plan.json) stopped after the fourth launch started on 29 December at 02:07 UTC. Its shared timeout, swap and power guard fired. Neighboring device samples bracket a 188-page increase in the system-wide swap-out counter. That interval extends beyond the failed launch. There is no evidence identifying the responsible process or the exact guard condition. The 8K pair and the first 32K launch reproduced 192/192 archived predictions. K32 took 9.772 s at 8K and G64 took 11.412 s. Earlier excluded pairs were slower for K32. Preserve all three attempts separately. This series is paused. A favorable incomplete pair cannot reverse the original slowdown or qualify the reserved panel.
 
 The prompt-only study `query-01` stopped at launch index 9 under the timeout, swap and power rule. The nine completed launches produced 576 predictions, four matched pairs and one unpaired restated request. The first dictionary question still failed. The edited logbook answer improved, but the separate unedited Elm restatement at index 8 changed one wrong answer to another. The matched original for Elm never completed here. Earlier answers are the only reference for that observation. Both the mandatory dictionary recovery and the rule against changing a miss were already violated. Retire this wording without a retry. None of the partial requests contributes to timing or quality totals.
 
@@ -30,6 +34,8 @@ The swap counter covers the whole Mac. It cannot identify which process caused a
 
 ### Registration hashes
 
+* `v-screen-8192-01` — `feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5`
+
 * `p-packed-32704-01` — `1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da`
 
 * `c-screen-8192-01` — `d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559`
@@ -37,9 +43,9 @@ The swap counter covers the whole Mac. It cannot identify which process caused a
 * `ac-01` — `c2d8bfeb3610d9c85a53d6c2717de9949c6b7130bcb803271a3edf19c0ee0025`
 * `mtx-01` — `cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9`
 * `w-screen-8192-01` — `30d4d100b17b228cbeb8f660738c26ecd329d0275975daa3538ce137fe380e8c`
-* `reverse-k32-01` and `reverse-k32-02` — `904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582`
+* `reverse-k32-01`, `reverse-k32-02` and `reverse-k32-03` — `904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582`
 
-[Excluded records](exclusions.json) preserve the registration and input hashes for the eight unscored attempts. [The verifier](../../../Research/ProjectOutcomes/exclusions.py) checks all stored files, any trailing attempt marker, and the completed prefixes on the six interrupted comparisons. The underlying partial trials remain intact. The reasons observed outside the stored records are operator notes. The stock correctness suite has its own logs and never contributes timings to the catalog.
+[Excluded records](exclusions.json) preserve registration and input hashes for each unscored attempt. [The verifier](../../../Research/ProjectOutcomes/exclusions.py) checks all stored files, each trailing attempt marker and the completed portions of interrupted comparisons. The underlying partial trials remain intact. The reasons observed outside the stored records are operator notes. The stock correctness suite has its own logs and never contributes timings to the catalog.
 
 ## Completed checks with failures
 

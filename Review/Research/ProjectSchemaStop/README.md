@@ -77,3 +77,9 @@ Save the returned plan SHA-256 externally as PIN before any run. For each I from
 For a stopped study use --partial. A saved adverse row produces a nonzero exit after reporting the failure. An unfinished attempt remains incomplete and cannot be retried. Save evidence_sha256 outside both directories, then append --evidence "$SHA" to replay a transferred copy.
 
 Keep the two records directories, external pins, tokenizer JSON, Research/ProjectSchemaStop, Research/ProjectSelective/screen.py, Research/ProjectG32Check/g32.py, the pinned scripts tree, docs/prefill/project-quality/manifest.json and docs/prefill/project-cycle/evidence/groups-comparison/records/plan.json in their repository layout. Replay needs no weights, executable, Apple device, dictionary, Git history or new evaluation panel. It reconstructs the prior plan, checks the receipt chain and external digest of every prior file and replays specifically rows 8, 9, 12 and 13. Saved CLI records contain synthetic prediction IDs, hashes and measurements. Raw prompts and decoded text are omitted. No offline verification can directly observe a past device computation.
+
+## Result on two seen logbooks
+
+All eight processes [replayed successfully](../../docs/prefill/project-cycle2/evidence/schema-01/verified.json). Both cache widths already returned 8/8 on the first document, so the rule never intervened there. On the second, G64 remained at 4/8. K32 alone met the precondition. It predicted stop ID 151645 after the first 48 IDs. Consuming space ID 220 instead let the model complete the last code correctly. The first seven codes were identical.
+
+This is a conditional recovery on a single known error. No new document was opened. Neither the unassisted K32 score nor the shipping decoder changes.

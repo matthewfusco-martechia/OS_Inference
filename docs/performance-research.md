@@ -73,3 +73,7 @@ The [five simulated vector reductions](../Review/Research/ProjectVectorOrder/REA
 The [first M5 fixture](../Review/docs/prefill/project-cycle2/evidence/mixed-01/verified.json) differed after 16 products. Across the 2,621,440 accumulator positions, 976,381 FP32 words differed and 658,038 still differed after BF16 rounding. Stop here. No overlap timing ran and no current engine path changed.
 
 A separate packed-reader comparison stopped at process 11 after a clock gap. The [ten replayable processes](../Review/docs/prefill/project-cycle2/OPERATIONS.md) matched 462 predictions and 26 states but completed only four of the six primary pairs. Exclude all timings and start a fresh, identical registration.
+
+## Fresh reads and completed answers
+
+The [approved roadmap](../Review/docs/prefill/project-cycle2/ROADMAP.md) pairs hardware selection with memory admission. Measured reductions remain 20.02% at 8K and 16.89% at 32K against the original M5 Pro AC control. The [completion review](../Review/Research/ProjectCorrectLatency/README.md) independently scores both paths. Two of four timed requests at 8K and zero of four at 32K ended with correct answers on each path. Completion intervals overlap at 8K. Forced 64-ID timings cannot establish a win on correct replies. Keep the standard path, the MLX fallback and the reserved inputs intact.

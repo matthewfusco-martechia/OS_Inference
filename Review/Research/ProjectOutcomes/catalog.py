@@ -38,6 +38,10 @@ KINDS = {
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
+    "shared-k32":"ProjectSharedKeysCheck/study.py",
+    "receiver":"ProjectSharedReceiverCheck/study.py",
+    "transfer-cancel":"ProjectTransferCancelCheck/study.py",
+    "yield":"ProjectDecodeYield/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -68,7 +72,8 @@ BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","look
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","sender-device","prefix-check")
+ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
+SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -119,10 +124,11 @@ def entries(folder,kind,importing=False):
     if source!=folder and not importing:
         check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
     names = {x.name for x in source.iterdir()}
-    if kind=="distinct-chat":
-        check({"plan.json","00.started"}<=names and all(
-              s=="plan.json" or re.fullmatch(r"0[0-5][.](started|json|failure[.]json)",s) for s in names),
-              "distinct private-chat inventory")
+    if kind in ATTEMPTS:
+        allowed = {f"{i:02}.{ext}" for i in range(ATTEMPTS[kind])
+                   for ext in ("started","json","failure.json")}
+        check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
+              "invalid "+kind+" inventory")
     elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
@@ -170,7 +176,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json") or (kind=="distinct-chat" and name.endswith(".started")):
+        elif name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -183,7 +189,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS)),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -230,17 +236,93 @@ def parents(root,k,plan):
     return lookup+["--controls",*prior(root,ctrl["plan"],ctrl["evidence"],("panel",))]
 
 
+def panel_endpoint(doc, pin, stopped):
+    """Verify the first failed job or pair ends the panel, even in reversed order."""
+    rows, pairs = doc["rows"], doc["pairs"]
+    paired = bool(doc["qualification"])
+    check(doc["plan_sha256"] == pin and doc["release_qualified"] is False and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          rows and len(rows) == doc["processes"] and
+          len(pairs) == (len(rows)//2 if paired else 0), "panel scope or stop status")
+    issues = []
+    for i, row in enumerate(rows):
+        memory = row["sampled_peak_gib"] >= 12
+        if row["foreign_markers"] or memory:
+            check(i == len(rows)-1, "measurement after failed panel job")
+            issues.append(dict(name=row["name"], group=row["group"],
+                               privacy=row["foreign_markers"], memory=memory))
+    for i, pair in enumerate(pairs):
+        left, right = rows[2*i:2*i+2]
+        check(left["name"] == right["name"] == pair["name"] and
+              left["group"] != right["group"], "panel pairing drift")
+        if pair["lost"] or pair["raw_slot_losses"] or pair["lost_checks"]:
+            check(2*i+2 == len(rows), "measurement after failed panel pair")
+            issues.append(dict(name=pair["name"], quality_loss=True))
+    check(issues == doc["failures"] and
+          doc["paired_quality_preserved"] is (paired and not stopped),
+          "panel failure accounting")
+
+
+def transfer_check(doc,p,s,stopped,parent):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="transfer-cancel" and
+          doc["n"]==32704 and doc["parent"]==parent and doc["prior_32k_a_miss"] is True and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["complete"] is doc["contract_verified"] is (not stopped) and
+          bool(doc["failures"]) is stopped and doc["verified"]==len(doc["runs"]) and
+          1<=doc["attempted"]<=3 and doc["pending"]==list(range(doc["attempted"],3)),
+          "invalid transfer status")
+    if stopped:
+        check(doc["verified"] in (doc["attempted"]-1,doc["attempted"]) and
+              all(f["index"]==doc["attempted"]-1 for f in doc["failures"]),
+              "measurement after failed transfer")
+        return
+    check(doc["attempted"]==doc["verified"]==3 and doc["matched_agent_ids"]==147 and
+          doc["committed_chat_ids"]==7 and doc["cancelled_prefix_ids"]==4 and
+          doc["total_delivered_ids"]==158 and doc["matched_active_states"]==7,
+          "incorrect transfer counts")
+    for i, (r,fault) in enumerate(zip(doc["runs"],("success","cancel-gap","cancel-four"),strict=True)):
+        check(r["fault"]==fault and r["committed"] is (i==0) and r["transferred"] is (i!=1) and
+              r["agent_a_exact"] is False and r["agent_b_exact"] is True and
+              r["agent_ids"]==49 and r["chat_ids"]==(7,0,4)[i] and r["cancelled_ids"]==(0,0,4)[i] and
+              r["matched_active_states"]==(3,2,2)[i] and
+              r["retained"]==(35840+(512 if i==0 else 0))*46080 and
+              0<r["sampled_peak_bytes"]<12*2**30 and not r["failures"],
+              "transfer cancellation or state mismatch")
+
+
+def receiver_check(doc,p,s,stopped,parent):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="receiver" and doc["n"]==32704 and
+          doc["parent"]=={key:parent[key] for key in ("pin","stamp")} and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["complete"] is doc["contract_verified"] is doc["receiver_a_verified"] is (not stopped) and
+          bool(doc["failures"]) is stopped, "wrong receiver outcome")
+    if stopped:
+        check(doc["failures"][0]["index"] in range(5),"wrong failed receiver")
+        return
+    check(doc["controls_verified"] is True and doc["verified"]==len(doc["runs"])==5 and not doc["pending"]
+          and doc["predictions"]==189 and doc["matched_predictions"]==126 and doc["total_delivered_ids"]==197 and
+          doc["cache_audits"]==9 and doc["matched_active_caches"]==6 and doc["cancelled_prefix_ids"]==8,
+          "incomplete receiver evidence")
+    for record,(a,b) in zip(doc["runs"][3:],(("agent_a","agent_b"),("agent_b","agent_a")),strict=True):
+        check((record["producer"],record["receiver"])==(a,b) and
+              record["exact"]==record["count"]==3 and record["cancelled_prefix_ids"]==4 and
+              [record["tasks"][k]["slot"] for k in ("agent_a","agent_b","chat_short")]==[0,1,2] and
+              [record["tasks"][k]["reused"] for k in (a,b,"chat_short")]==[0,30660,0] and
+              record["tasks"][b]["processed"]==2044 and record["required"]==1805<<20 and
+              record["retained"]==36352*48640, "receiver direction or budget drift")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in (*HOSTS,"shuffle-run","distinct-chat"):
+    elif k in (*HOSTS,"shuffle-run",*ATTEMPTS):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","distinct-chat"):
+    if meta["stopped"] and k not in ("dictionary",*ATTEMPTS):
         flags.append("--partial")
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
@@ -253,6 +335,13 @@ def replay(folder,meta,tokenizer):
         check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
               parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
               "different dictionary audit parents")
+    if k=="transfer-cancel":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        origin,_,_=prior(EVIDENCE,parent["pin"],parent["evidence"],("transition",))
+        check(Path(origin)==EVIDENCE/"t-edge-32704-02/data","wrong transfer parent")
+    if k=="receiver":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        flags.extend(["--parent",*prior(EVIDENCE,parent["pin"],parent["stamp"],("shared-k32",))])
     if k=="distinct-chat":
         plan=parse(read(folder/"plan.json"))
         parent=plan["parent"]
@@ -277,6 +366,19 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="transfer-cancel":
+        transfer_check(doc,p,s,meta["stopped"],parent)
+    if k=="receiver":
+        receiver_check(doc,p,s,meta["stopped"],parent)
+    if k=="yield":
+        r=doc["summary"]
+        check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
+              r["matched_active_states"]==32 and r["warmup_ids"]==112 and
+              r["delivered_ids"]=={8192:560,32704:504}[r["n"]] and r["correct_chats"]==16 and
+              r["release_qualified"] is r["paired_p95_established"] is False and
+              r["by_arm"]["full"]["decode"]["completed_blocks"]==0,"yield scope")
+    if k=="shared-k32":
+        runpy.run_path(str(SRC/"ProjectSharedKeysCheck/link.py"))["verify"](folder,meta,doc)
     if k=="distinct-chat":
         check(doc["pin"]==p and doc["stamp"]==s and doc["timing_eligible"] is doc["release_qualified"] is False
               and doc["contract_verified"] is doc["complete"] is (not meta["stopped"])
@@ -360,6 +462,8 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="panel":
+            panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
             check(doc["plan_sha256"]==p and doc["complete"] is (not meta["stopped"]) and
                   doc["documents"]==1 and doc["eligible_for_unseen"] is False and

@@ -42,6 +42,10 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_stage.py --combined ../project-combined --native
+    "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
+    "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_stage.py --base ../project-before-commit --native
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/fixture.py --combined ../project-combined |
         swift -swift-version 5 -package-name BaselineBench -module-cache-path "$PWD/.build/retained-module-cache" \
@@ -75,6 +79,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_chain.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_ledger.py
+  "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectSharedReceiverCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
@@ -157,6 +168,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  5d6dbd868174972890e7d5bbed5be6b9021390c0153ed81f11855f3e75abc0f6
+  e764bec306ff5d2b08f8f381417349e492e9b631eaf51aa8e97eb9960b7f9818
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

@@ -158,6 +158,10 @@ def load(args,prior=None,partial=False):
           "missing or partial replay")
     check(all(x==dict(name=x["name"],quality_loss=True) for x in review["failures"]),
           "failed resource or privacy check")
+    if review["failures"]:
+        check(prior is not None and count%2==0 and len(review["failures"])==1 and
+              review["failures"][0]["name"]==jobs[count-1]["name"],
+              "quality failure must end the diagnostic on the failed pair")
     previous,files,cells = pin,{"plan.json":pin},{}
     targets = {}
     for idx,row in enumerate(review["rows"]):
