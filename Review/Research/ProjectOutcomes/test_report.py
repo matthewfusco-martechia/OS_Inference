@@ -797,6 +797,27 @@ class Report(unittest.TestCase):
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
 
+    def test_timed_state_requires_both_digests_and_scored_answers(self):
+        from tempfile import TemporaryDirectory
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
+        with TemporaryDirectory() as folder:
+            data=Path(folder).resolve()/"receipts"
+            f["records"](data)
+            self.assertEqual(len(R["B"]["entries"](data,"timed-state")),17)
+            doc=f["review"](data,f["PIN"])[2]
+            html=R["timed_state"]("sample",doc)
+            for word in ("512 predictions","4 complete cache pairs","0 / 8","Audit after drain"):
+                self.assertIn(word,html)
+            for key,bad in (("correct_positions",8),("matched_ids",63),("active_sha256","c"*64),
+                            ("prompt_after_sha256","f"*64),("allocated_bytes",1)):
+                old=doc["rows"][7][key]
+                doc["rows"][7][key]=bad
+                with self.assertRaises(ValueError):
+                    R["timed_state"]("sample",doc)
+                doc["rows"][7][key]=old
+            stop=dict(doc,complete=False,failure=dict(phase="sampling"),rows=[],verified=0)
+            self.assertIn("Stopped at request 1 of eight",R["timed_state"]("sample",stop))
+
     def test_own_history_preserves_negative_and_payload(self):
         f=runpy.run_path(str(R["HERE"].parent/"ProjectGeneratedHistory/test_study.py"))
         for passed in (True,False):

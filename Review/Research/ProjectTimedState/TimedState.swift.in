@@ -1,0 +1,141 @@
+// Research-only, fresh affine4 G64. Never read bytes from unused cache rows.
+import CryptoKit
+import Foundation
+import Metal
+import MLX
+import OscillaEngine
+
+private func ensureState(_ ok: Bool) throws {
+    guard ok else { throw EngineError("Invalid timed state observation") }
+}
+
+private func hex(_ hash: SHA256.Digest) -> String {
+    hash.map { String(format: "%02x", $0) }.joined()
+}
+
+private func fingerprint(_ ids: [UInt32]) throws -> String {
+    hex(SHA256.hash(data: try JSONEncoder().encode(ids)))
+}
+
+// This initializer runs before the CLI constructs the session. The original
+// prompt array is used for generation, with no second read of the file.
+package struct TimedRequest {
+    package let ids: [UInt32]
+    let prompt: String
+    private let route = "@ROUTE@"
+
+    package init(_ path: String) throws {
+        let args = CommandLine.arguments
+        let env = ProcessInfo.processInfo.environment
+        let modes = env.filter { $0.key.hasPrefix("OS_M5_") }
+        let required: [String: String] = @SETTINGS@
+        guard args.count == 7, args[1] == "probe", args[2] == path,
+              Array(args.suffix(4)) == ["--max-tokens", "64", "--kv-bits", "4"],
+              env["OS_TIMED_STATE"] == "1", env["OS_REQUIRE_POWER"] == "1",
+              env["OS_LOCAL_M5_QUEUE"] == "1", env["OS_CORE_QUEUE"] == "1",
+              env["OS_DECODE_TRIAL"] == "standard", env["OS_PREFILL_TRIAL"] == "off",
+              modes == required, MTLCreateSystemDefaultDevice()?.name == "Apple M5 Pro",
+              MLX.Device.defaultDevice().deviceType == .gpu
+        else { throw EngineError("Unsupported timed request") }
+        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        let input = try JSONDecoder().decode([UInt32].self, from: data)
+        let digest = try fingerprint(input)
+        let allowed: [String: Int] = @PROMPTS@
+        try ensureState(allowed[digest] == input.count && input.allSatisfy { $0 < 151936 })
+        self.ids = input
+        self.prompt = digest
+    }
+
+    func report(_ reader: PromptReader, _ generated: [UInt32], _ reused: Int,
+                entry: UInt64, setup: UInt64, ready: UInt64, start: UInt64,
+                first: Double?, visible: Double?, last: Double, returned: UInt64) throws {
+        let begin = DispatchTime.now().uptimeNanoseconds
+        guard let first, let visible, first > 0, first <= visible, visible <= last,
+              last < 360, generated.count == 64, reused == 0,
+              generated.allSatisfy({ $0 < 151936 }),
+              entry <= setup, setup <= ready, ready <= start,
+              start <= returned, returned <= begin
+        else { throw EngineError("Incomplete generation") }
+        let (state, prefix, active) = try reader.timedDigest(ids, generated)
+        let predictions = try fingerprint(generated)
+        let end = DispatchTime.now().uptimeNanoseconds
+        let lastNS = UInt64((last * 1e9).rounded())
+        try ensureState(state.at >= start && lastNS <= state.at - start && state.at <= returned)
+        let fields: [String: Any] = [
+            "schema": 1, "route": route, "n": ids.count, "count": generated.count,
+            "prompt_sha256": prompt, "tokens_sha256": predictions, "reused": reused,
+            "key_group": 64, "value_group": 64, "pitch": state.pitch,
+            "allocated_bytes": state.allocated, "prompt_bytes": ids.count * 46080,
+            "prompt_after_sha256": prefix, "active_rows": ids.count + 63,
+            "active_bytes": (ids.count + 63) * 46080, "active_sha256": active,
+            "setup_ns": setup - entry, "ready_ns": ready - entry, "turn_ns": start - entry,
+            "first_ns": UInt64((first * 1e9).rounded()),
+            "visible_ns": UInt64((visible * 1e9).rounded()), "last_ns": lastNS,
+            "drained_ns": state.at - start, "returned_ns": returned - start,
+            "audit_start_ns": begin - start, "audit_end_ns": end - start
+        ]
+        var payload = Data("TIMED_STATE ".utf8)
+        payload.append(try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]))
+        payload.append(10)
+        try FileHandle.standardError.write(contentsOf: payload)
+    }
+}
+
+// Snapshot identities after the synchronous C++ drain. Integers are only
+// compared with newly borrowed MLX views. Never dereference a saved pointer.
+struct TimedDrain {
+    let at: UInt64
+    let n, pitch, allocated: Int
+    private let addresses: [UInt]
+
+    init(_ at: UInt64, _ n: Int, _ pitch: Int, _ buffers: [OscBuffer]) throws {
+        try ensureState((n == 8192 && pitch == 9728 || n == 32704 && pitch == 33792)
+                        && buffers.count == 240)
+        var ranges = [Range<UInt>]()
+        for (i, b) in buffers.enumerated() {
+            guard let base = b.data, b.bytes == 8 * pitch * (i % 3 == 0 ? 64 : 4)
+            else { throw EngineError("Unexpected state extent") }
+            let start = UInt(bitPattern: base)
+            let (end, overflow) = start.addingReportingOverflow(UInt(b.bytes))
+            try ensureState(!overflow)
+            ranges.append(start..<end)
+        }
+        let sorted = ranges.sorted { $0.lowerBound < $1.lowerBound }
+        for (a,b) in zip(sorted, sorted.dropFirst()) {
+            try ensureState(a.upperBound <= b.lowerBound)
+        }
+        self.at = at
+        self.n = n
+        self.pitch = pitch
+        self.allocated = buffers.reduce(0) { $0 + $1.bytes }
+        self.addresses = ranges.map(\.lowerBound)
+    }
+
+    func hashes(_ tensors: [MLXArray]) throws -> (String, String) {
+        try ensureState(tensors.count == 240 && allocated == pitch * 46080)
+        var prefix = SHA256(), active = SHA256()
+        for (i, tensor) in tensors.enumerated() {
+            try autoreleasepool {
+                let codes = i % 3 == 0
+                let width = codes ? 16 : 2
+                let row = codes ? 64 : 4
+                let view = tensor.asData(access: .noCopy)
+                guard tensor.dtype == (codes ? .uint32 : .bfloat16),
+                      view.shape == [1, 8, pitch, width],
+                      Array(view.strides.suffix(3)) == [pitch * width, width, 1],
+                      view.data.count == 8 * pitch * row
+                else { throw EngineError("Unexpected state view") }
+                try view.data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                    guard let base = raw.baseAddress, UInt(bitPattern: base) == addresses[i]
+                    else { throw EngineError("Changed state view") }
+                    for h in 0..<8 {
+                        let off = h * pitch * row
+                        prefix.update(bufferPointer: UnsafeRawBufferPointer(rebasing: raw[off..<(off + n * row)]))
+                        active.update(bufferPointer: UnsafeRawBufferPointer(rebasing: raw[off..<(off + (n + 63) * row)]))
+                    }
+                }
+            }
+        }
+        return (hex(prefix.finalize()), hex(active.finalize()))
+    }
+}

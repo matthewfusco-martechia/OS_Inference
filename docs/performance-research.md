@@ -125,3 +125,9 @@ Require individual wins and at least 3% less time for both fresh first IDs and l
 The [two M5 probes](../Review/docs/prefill/project-cycle2/evidence/count-01/verified.json) checked 624 sites at 8K and 2,496 at 32K. Even with free checks and movement, the model for 64-row tiles gives at most 0.2514% and 0.2182% saved. Both miss the 3% screen. The 64 original predictions and active prompt state matched at each length. The 32K dictionary still scored 0/8. Retire the shortcut. This diagnostic receives no timing or reuse credit.
 
 The [CPU launch rehearsal](../Review/Research/ProjectAdaptiveLaunch/README.md) joined 1,024 archived IDs and four separate active-state audits with sixteen inert launches. It rejected stale or overlapping reservations and a second submission. The real child loads its own model after launch. Keep the ordinary reader until an owner provides independent resident and route bounds and a same-request state receipt.
+
+## Observe the same request before and after drain
+
+The [timed state procedure](../Review/Research/ProjectTimedState/README.md) binds the output clock, active prompt bytes and final generated cache to one fresh request. The original 64 IDs and all existing errors remain the references. Only initialized rows enter either digest. The dictionary also has a prior prompt anchor. Both new logbook runs must agree with one another.
+
+Ten local tests covered source identity, positions, memory and numerical checks. A separate report test checks both digests and preserves a failed attempt. The hardware series remains pending. One pair per document cannot establish the primary speed target.
