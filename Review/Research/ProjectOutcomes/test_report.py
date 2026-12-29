@@ -669,6 +669,35 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["private_feedback"](dict(doc,g64=dict(doc["g64"],after_private_feedback=8)))
 
+    def test_late_drain_keeps_negative_memory_and_answer_outcomes(self):
+        from tempfile import TemporaryDirectory
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectChunkDrain/test_chunk.py"))
+        binder=R["B"]
+        with TemporaryDirectory() as tmp:
+            parent=Path(tmp).resolve()
+            f=parent/"chunk"
+            h["records"](f)
+            pin=h["PIN"]
+            report=h["D"]["review"](f,pin)[2]
+            meta=dict(kind="chunk-drain",pin=pin,evidence=report["evidence"],stopped=False)
+            verified=binder["generate"](f,meta,parent/"none")["verified.json"]
+            self.assertEqual(binder["parse"](verified),report)
+            page=lambda r:R["chunk_memory"]("mock",r)
+            for phrase in ("9 waits","64 MiB","0/8","4/8","3%","161"):
+                self.assertIn(phrase,page(report))
+            for changed in (dict(first_passing_cadence=2),dict(allocation_bound_bytes=0),
+                            dict(persistent_use=True),dict(pairs=[]),dict(adaptive_authority=True)):
+                with self.assertRaises(ValueError):
+                    page(dict(report,**changed))
+            report["pairs"][0]["ttft_tax_percent"]=20
+            with self.assertRaises(ValueError):
+                page(report)
+            d=parent/"failure"
+            h["records"](d,count=1,mutate=lambda i,e:e["state"].update(active_sha256="7"*64))
+            held=h["D"]["review"](d,pin)[2]
+            self.assertIn("Stopped",page(held))
+            self.assertIn("prior active sha256",page(held))
+
     def test_mixed_arithmetic_must_precede_speed(self):
         row=dict(words=5000,bad32=17,bad16=0,first_bad_k=16)
         data=dict(promotion=False,eligible_for_release=False,synthetic_only=True,

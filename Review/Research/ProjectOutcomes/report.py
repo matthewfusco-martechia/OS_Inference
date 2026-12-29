@@ -105,6 +105,10 @@ def load(pin,base=ROOT):
             B["layer_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed layer history")
+        if kind=="chunk-drain":
+            B["chunk_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed late wait summary")
         if kind=="half-exact":
             B["half_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
@@ -508,6 +512,36 @@ def launch_budget():
             'too little room for both commitments. Positive margins can shrink because opening the model and '
             'temporary buffers may peak between samples. No route earns automatic admission from this check. '
             'The example is a planning scenario. '+link("ac-02")+'</p></details>')
+
+
+def chunk_memory(name,r):
+    B["chunk_check"](r,r["pin"],r["evidence"],bool(r["failure"]))
+    rows=[]
+    for p in r["pairs"]:
+        d=p["variant_minus_control"]
+        change=lambda k:f'{d[k]/2**20:+.2f}'
+        reason=", ".join(escape(s.replace("_"," ")) for s in p["holds"]) or "Pass"
+        rows.append([escape(p["archive"].split("-")[0].title()),str((0,9,161)[p["cadence"]]),
+                     change("sampled_peak_bytes"),change("lifetime_rss"),change("reported_footprint_peak"),
+                     f'{p["ttft_tax_percent"]:+.2f}%',reason])
+    arm=r["first_passing_cadence"]
+    if r["failure"]:
+        label="Stopped at the first failed check"
+        failure=escape(str(r["failure"].get("phase",r["failure"].get("issues"))).replace("_"," "))
+        label+=" · "+failure
+    elif arm:
+        label=f'{(0,9,161)[arm]} waits pass both controls'
+    else:
+        label="Neither schedule passed both controls"
+    return ('<details><summary>32K · waiting for GPU work before freeing memory · '+label+'</summary>'+
+            f'<p>{r["verified"]} of eight processes verified. The first-token clock includes all waits. '
+            'The original questions scored 0/8 and 4/8. Matching those scores does not repair the errors.</p>'+
+            (table(["Question","Waits","Peak MiB","RSS MiB","Footprint MiB","First token","Check"],rows,
+                   "Each change is relative to the matched tight-cache control. Negative means lower. "
+                   "Both questions must save at least 64 MiB in peak samples with no increase in any of "
+                   "four process and task watermarks. First-token latency may increase by at most 3%.") if rows else "")+
+            '<p>The change applies only to a single request. Each pair must match all 64 predictions, '
+            'prompt bytes and final active state. This observation grants no memory. '+link(name)+'</p></details>')
 
 
 def fresh_memory(name,kind,r):
@@ -1924,6 +1958,9 @@ def warmed(bank):
             continue
         if kind in ("launch-footprint","tight-cache"):
             out.append(fresh_memory(name,kind,r))
+            continue
+        if kind=="chunk-drain":
+            out.append(chunk_memory(name,r))
             continue
         if kind=="admission":
             out.append(admission_table(name,r))
