@@ -154,6 +154,8 @@ The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six
 
 ## Memory and cancellation
 
+The [K32 warm screen](../../../Research/ProjectWarmKeys/README.md) requires a verified reverse transfer and a separate cancellation and retry on the same binary. It repeats the 16-process G64 schedule after a private warmup. The 40 service answers, matched active histories, missed interruptions and 12 GiB memory limit are separate checks. This sample can identify a failure but cannot establish a p95 wait.
+
 The [warm answer review](../../../Research/ProjectWarmAnswers/README.md) counts three distinct 32K project requests. G64 answered B and private chat correctly. A got none of four fields in the right position. It shifted the final code one place early. The overall score was 5/9 positions and 28/40 correct test turns, excluding 16 preloads. Fresh K32 results are a separate control. Compare active histories within each format and retain the private chat prompt precision caveat.
 
 **Check the first visible digit at the callback.** All 80 jobs across the published 8K and 32K warm screens passed the [independent visibility guard](../../../Research/ProjectVisibleCallback/README.md). In each case text became available from the first callback through the next prediction. Three synthetic delays accepted by the original replay failed this tighter comparison. Both screens remain descriptive. Only a verified, matched 100-pair tail can establish p95. Visibility at the engine boundary excludes display time.

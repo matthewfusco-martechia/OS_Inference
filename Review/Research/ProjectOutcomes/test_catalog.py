@@ -171,6 +171,24 @@ class Book(unittest.TestCase):
         with self.assertRaises(ValueError):
             CHECK(self.bank,self.fake,digest)
 
+    def test_k32_load_must_follow_control_and_reverse(self):
+        from unittest.mock import patch
+        resolve=M["warm_key_parents"]
+        v=dict(profile="contract",parent=dict(pin="1"*64,stamp="2"*64),
+               receiver=dict(pin="3"*64,stamp="4"*64),control=None)
+        with self.assertRaisesRegex(ValueError,"missing or ambiguous"):
+            resolve(self.bank,v)
+        def parent(root,pin,evidence,kinds):
+            self.assertEqual(root,self.bank)
+            return [kinds[0],pin,evidence]
+        with patch.dict(resolve.__globals__,prior=parent):
+            self.assertEqual(resolve(self.bank,v)[1::4],["shared-k32","receiver"])
+            for bad in (dict(v,profile="screen"),dict(v,profile="prompt"),dict(v,control=v["receiver"])):
+                with self.assertRaises(ValueError):
+                    resolve(self.bank,bad)
+            new=dict(v,profile="screen",control=dict(pin="5"*64,stamp="6"*64))
+            self.assertEqual(resolve(self.bank,new)[1::4],["shared-k32","receiver","warm-keys"])
+
     def test_single_warm_parent(self):
         find=M["screen_for_warm"]
         def record(label,n,profile):

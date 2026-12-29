@@ -41,6 +41,7 @@ KINDS = {
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
+    "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
     "restore-fit":"ProjectRestoreFitCheck/study.py",
     "restore-service":"ProjectRestoreService/study.py",
@@ -104,6 +105,7 @@ HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
+SEALED += ("warm-keys",)
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -1169,12 +1171,51 @@ def supervised_clocks(doc,pin,evidence,stopped):
     return score
 
 
+def warm_key_parents(root,plan):
+    preflight=plan["profile"]=="contract"
+    check(plan["profile"] in ("contract","screen") and (plan["control"] is None)==preflight,
+          "unexpected warm K32 phase")
+    links=[("parent","shared-k32"),("receiver","receiver")]
+    if not preflight:
+        links.append(("control","warm-keys"))
+    args=[]
+    for name,kind in links:
+        item=plan[name]
+        args.extend(["--"+name,*prior(root,item["pin"],item["stamp"],(kind,))])
+    return args
+
+
+def warm_key_check(doc,preflight):
+    s=doc["summary"]
+    check(s["release_qualified"] is s["paired_p95_established"] is False and
+          s["complete"] is True,"warm K32 scope")
+    if preflight:
+        check(len(doc["runs"])==1 and s["contract_verified"] is True and s["receiver"]=="agent_b" and
+              s["timing_eligible"] is False and s["cancelled_prefix_ids"]==4 and
+              s["matched_active_states"]==s["revoked_calls"]==3 and s["delivered_ids"]==63 and
+              s["removals"]==1,"warm K32 preflight")
+        return
+    check(s["profile"]=="screen" and s["n"]==32704 and len(doc["runs"])==s["processes"]==16
+          and s["loaded"]==12 and s["standalone"]==4 and s["all_correct"]==s["matched_active_states"]==40
+          and s["correct_chats"]==16 and s["delivered_ids"]==784 and s["warmup_ids"]==112 and
+          s["warmup_reused"]==s["missed_polls"]==s["swapouts"]==0 and s["eligible"] is True and
+          0<s["peak_gib"]<12 and 0<s["peak_required_kv_bytes"]<=2560*2**20 and
+          s["timing_descriptive_only"] is True,"warm K32 coverage")
+    loaded=[r for r in doc["runs"] if r["mode"]!="alone"]
+    check(len(loaded)==12 and all(type(r["on_time_service"]) is bool for r in loaded) and
+          s["screen_pass"] is s["ordinary_delivered"] is all(r["on_time_service"] for r in loaded),
+          "warm K32 service windows")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
+        if k=="warm-keys":
+            plan=parse(read(folder/"plan.json"))
+            flags.extend(["--pin",p,*warm_key_parents(EVIDENCE,plan)])
     elif k in (*HOSTS,"shuffle-run",*ATTEMPTS):
         flags += ["--stamp",s]
     elif k!="ac":
@@ -1445,6 +1486,8 @@ def replay(folder,meta,tokenizer):
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
         if k=="admission":
             admission_check(doc)
+        if k=="warm-keys":
+            warm_key_check(doc,plan["profile"]=="contract")
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
