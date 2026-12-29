@@ -14,6 +14,10 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [separate key and value checks](../../../Research/ProjectSplitPanel/README.md) require both native controls, plausible sample intervals, the full plane inventory and the unchanged scorer. Read the source of the first requested field separately from the six-ID opening test, agreement through the first stop and all 64 predictions. Publish either side independently and retain earlier failures. Keep reserved inputs closed.
+
+The [single-coordinate replay](../../../Research/ProjectKeyCorrection/report.json) retained zero component regressions while 457 native dot products worsened. It requires an extra 165 MiB of pitched storage. Do not advance it on component error alone. Await the existing order, precision and history checks before considering an additional reader.
+
 The [slab comparison](evidence/slabs-01/verified.json) checked 216,971,776 FP32 values and 188,426,240 output words across 18 shapes. Retain 288 timings, both negative orders and the short fallback. Useful throughput decreased from 27.108 to 26.808 TOP/s. A faster assignment of work needs more evidence before another end-to-end run.
 
 The [setup trace](evidence/compile-02/verified.json) lacks complete times for 10 and 19 of 69 commands in its two instrumented processes. Keep the threshold decision unresolved. [Launch accounting](../../../Research/ProjectLaunchAccounting/README.md) independently reconstructs 28 process intervals. The additional 321–369 ms for first uses includes both startup and teardown. Do not subtract it from time to first token. The [device matrix plan](../../../Research/ProjectDeviceMatrixPlan/README.md) now distinguishes the zero-overhead arithmetic floor from the higher rate needed if all measured residual costs remain.

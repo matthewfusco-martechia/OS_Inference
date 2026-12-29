@@ -183,3 +183,9 @@ Keep K32/V64 as the investigation control. No fixed profile solved every observe
 [The first 32K dictionary](../Review/docs/prefill/project-cycle2/evidence/lh-01/verified.json) gave both controls all eight fields in the right positions. They agreed on every prediction and the active cache. Keeping the earlier chunks' keys and values in BF16 changed the first digit, duplicated Elm, displaced Maple and removed Birch. Six positions remained correct and seven codes were present. All three replies were well formed and stopped at index 55. The combined whole-answer flag fired because exact content changed. The study stopped at the third process. Its remaining nine requests stay unattempted.
 
 The [single-operand checks](../Review/Research/ProjectHistorySplit/README.md) require both registrations first. Each has independent controls and its own stop. The [K32 completion protocol](../Review/Research/ProjectK32Completion/README.md) keeps visible time, stop, drain and exit separate and withholds successful-answer credit on misses. This evidence rules out the joint change on this dictionary. It gives no general quality or deployment approval.
+
+## A smaller reconstruction error can change the winning key
+
+Restoring one exact key coordinate decreased aggregate native squared error by 10.76% in the [synthetic replay](../Review/Research/ProjectKeyCorrection/README.md). It worsened 457 of 1,280 dot products. A controlled pair reversed the ranking in all three arithmetic paths. The pitched correction requires 165 MiB. Keep it out of device selection. This gives no model accuracy result.
+
+The [paired dictionary display](../Review/Research/ProjectSplitPanel/README.md) now distinguishes the source of the first answer, six literal opening IDs plus delimiter, agreement to stop and the complete 64 predictions. Preserve the original question, scoring, historical loss and attempt markers. The independent key and value runs remain separate.

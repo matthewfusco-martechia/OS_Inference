@@ -8,7 +8,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 C = runpy.run_path(str(HERE/"check.py"))
 S = C["reader"]()
-T = S["O"]["trusted"](HERE.parent/"ProjectHistorySplit/test_study.py",
+T = S["O"]["trusted"](C["READER"].with_name("test_study.py"),
                       "730a1c5e797845a2612a83aa7e8b2632b147315102db0426e99e1baf68901797")
 ORIGINAL,JOINT = T["ORIGINAL"],T["JOINT"]
 
@@ -106,6 +106,79 @@ class Panel(unittest.TestCase):
         hold = f.finish(ORIGINAL,lambda r,t:r["layer_history"].update(mlx_peak_bytes=12<<30))
         self.assertEqual(C["summary"](hold)["status"],"unverified")
         self.assertIn("high water",render(hold))
+
+    def test_resource_and_plane_summaries(self):
+        doc = self.f.finish(ORIGINAL)
+        for path,bad in [
+                ((0,"before","cpu_idle_pct"),[40]),((2,"before","gpu_busy_pct"),16),
+                ((2,"samples"),0),((2,"samples"),1),((1,"samples"),2000),
+                ((1,"elapsed_s"),20),((0,"exit_misses"),True),((0,"exit_misses"),2),
+                ((0,"ttft_s"),0),((1,"first_text_s"),None),((0,"first_difference_through_stop"),0),
+                ((1,"resident_bytes"),0),((1,"peak_bytes"),-1),((0,"phys_footprint_peak_bytes"),1<<50),
+                ((2,"state","mlx_peak_bytes"),-1),((2,"state","active_after_prepare"),12<<30),
+                ((2,"state","witness_sha256"),doc["cases"][1]["state"]["witness_sha256"]),
+                ((1,"comparison","prefill","first"),[0,"KC"]),
+                ((2,"comparison","final","different_planes"),-5),
+                ((2,"comparison","prefill","different_planes"),1),
+                ((2,"comparison","prefill","different_planes"),241),
+                ((2,"comparison","final","first"),[1,"KS"]),
+                ((2,"comparison","prefill","first"),[2,"KC"]),
+                ((2,"comparison","final","first"),[1,"other"]),
+                ((2,"comparison","final","layers"),[1,2,2]),
+                ((2,"comparison","prefill","layers"),[1,40]),
+                ((2,"comparison","first_seam_contrast"),1)]:
+            bad_doc = deepcopy(doc)
+            target = bad_doc["cases"]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = bad
+            with self.subTest(path=path,bad=bad),self.assertRaises(ValueError):
+                C["summary"](bad_doc)
+
+    def test_first_source_and_literal_opening(self):
+        class Newline(T["T"]["Digits"]):
+            def decode(self,ids,skip_special_tokens=True):
+                return "".join("\n" if t==198 else T["T"]["Digits"]().decode([t],skip_special_tokens)
+                               for t in ids)
+        self.f.s.tok = Newline()
+        line = self.f.finish(JOINT[:6]+[198]+JOINT[7:])
+        self.assertEqual(C["summary"](line)["status"],"different_regression")
+        self.assertEqual(C["readouts"](line),dict(first_requested="Maple",first_source="Elm",
+                         first_observed="other_station",opening_plus_space_or_stop=False,
+                         same_through_stop=False,same_all_64=False))
+        self.assertIn("Elm again",render(line))
+        altered = deepcopy(line)
+        altered["cases"][2]["slots"]["Maple"]["source"] = "Pine"
+        with self.assertRaises(ValueError):
+            C["readouts"](altered)
+        altered["cases"][2]["slots"]["Maple"]["source"] = None
+        with self.assertRaises(ValueError):
+            C["readouts"](altered)
+        self.f.choose("value")
+        early = self.f.finish(JOINT[:6]+[151645]+JOINT[7:])
+        self.assertEqual(C["summary"](early)["status"],"same_first_substitution")
+        self.assertTrue(C["readouts"](early)["opening_plus_space_or_stop"])
+        self.assertFalse(C["readouts"](early)["same_through_stop"])
+        self.assertFalse(C["readouts"](early)["same_all_64"])
+
+    def test_stop_and_following_ids(self):
+        same = C["readouts"](self.f.finish(JOINT))
+        self.assertTrue(same["same_all_64"])
+        self.f.choose("value")
+        doc = self.f.finish(JOINT[:-1]+[198 if JOINT[-1]!=198 else 220])
+        info = C["readouts"](doc)
+        self.assertTrue(info["same_through_stop"])
+        self.assertFalse(info["same_all_64"])
+        self.assertIn("Same IDs through the first stop",render(doc))
+        self.assertEqual(C["summary"](doc)["fields"],6)
+
+    def test_no_attribution_before_proof(self):
+        self.f.attempt(0)
+        self.assertIsNone(C["readouts"](self.f.replay()))
+        self.f.choose("value")
+        held = self.f.finish(ORIGINAL,lambda r,t:r["layer_history"].update(mlx_peak_bytes=12<<30))
+        self.assertIsNone(C["readouts"](held))
+        self.assertNotIn("Match",render(held))
 
     def test_raw_replay_boundary(self):
         f = self.f

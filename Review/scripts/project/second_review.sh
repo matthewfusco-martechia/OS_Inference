@@ -262,6 +262,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectKeyCorrection/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectKeyCorrection/check.py | cmp - Research/ProjectKeyCorrection/report.json
   "$PYTHON" -I -B -S Research/ProjectLaunchAccounting/test_account.py --parents
   "$PYTHON" -I -B -S Research/ProjectLaunchAccounting/account.py | cmp - Research/ProjectLaunchAccounting/report.json
   "$PYTHON" -I -B -S Research/ProjectReceiverDrain/test_refusal.py
