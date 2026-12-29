@@ -75,11 +75,30 @@ class Probe:
 
 
 def shard_stamps(model):
+    """Match the two regular files or the registered 128K profile's paired references.
+
+    Keep both identities local. The full ten-file registration still checks every byte.
+    """
+    model = model.absolute()
+    check(model.resolve(strict=True)==model, "indirect model directory")
     result = []
     for i in (1,2):
-        info = (model/f"model-{i:05}-of-00002.safetensors").lstat()
-        check(stat.S_ISREG(info.st_mode),"unexpected model entry")
-        result.append((info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns))
+        path = model/f"model-{i:05}-of-00002.safetensors"
+        entry = path.lstat()
+        reference = None
+        if stat.S_ISLNK(entry.st_mode):
+            peer = "Qwen3-14B-4bit-aligned"
+            check(model.name=="Qwen3-14B-4bit-128K" and
+                  path.readlink()==Path("..")/peer/path.name and
+                  path.resolve(strict=True)==model.parent/peer/path.name,
+                  "unregistered model reference")
+            reference = (entry.st_dev,entry.st_ino,entry.st_mtime_ns,entry.st_ctime_ns)
+            info = (model.parent/peer/path.name).lstat()
+        else:
+            info = entry
+        check(stat.S_ISREG(info.st_mode) and info.st_size>0 and path.stat()==info,"unexpected model entry")
+        result.append((info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns,reference))
+    check((result[0][-1] is None)==(result[1][-1] is None),"mixed model layout")
     check(result[0][:2]!=result[1][:2],"aliased model entries")
     return result
 

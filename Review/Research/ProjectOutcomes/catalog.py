@@ -672,11 +672,23 @@ def link_warm(folder,meta,tokenizer,obj):
     return dict(obj,screen_link=link,latency_review=detail)
 
 
+def observed_charges(records,meta,obj):
+    admission_check(obj)
+    if not obj["summary"]["clean_observation"]:
+        return None
+    bridge=runpy.run_path(str(SRC/"ProjectMemoryObservations/review.py"))
+    check(meta["pin"]==obj["pin"] and meta["kind"]=="admission" and not meta["stopped"],
+          "admission registration mismatch")
+    return bridge["from_bytes"](records,meta["pin"],meta["evidence"])
+
+
 def generate(folder,meta,tokenizer):
     records = entries(folder,meta["kind"])
     pin = "records/plan.json" if meta["kind"] in (*BLOCKS,"ac") else "plan.json"
     check(receipt(records[pin])==meta["pin"],"input plan differs")
     obj = replay(folder,meta,tokenizer)
+    if meta["kind"]=="admission":
+        obj=dict(obj,observed_charges=observed_charges(records,meta,obj))
     if meta["kind"]=="locality":
         review=runpy.run_path(str(SRC/"ProjectPanelLocality/allocations.py"))["review"]
         obj=dict(obj,allocation_review=review(records["records/samples.jsonl"]))

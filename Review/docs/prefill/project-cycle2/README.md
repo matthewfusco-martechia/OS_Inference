@@ -106,6 +106,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+The [cost check](../../../Research/ProjectMemoryObservations/README.md) tests whether the full weight mappings and known KV reservations alone would exceed a proposed total limit. The second reader must cover a private tail and a new foreground reserve. A positive remainder must still accommodate scratch, other work and fixed allocations. A recorded peak cannot establish these bounds.
+
 The [admission probe](../../../Research/ProjectAdmissionProbe/README.md) compares a warmed private chat alone, during the first reader's prompt and after its eighth callback. Observe the actual reservation, paused work, mapped spans, allocator and process peaks at the original boundaries. Check whether only private KV remains above the warm baseline. A missed route or unexplained delta blocks the longer panel. Observed peaks do not certify a safe allocation limit. Keep automatic dispatch disabled.
 
 **How much correct work finished?** The [queue replay](../../../Research/ProjectCorrectThroughput/README.md) counts exact replies with an observed stop and charges the full duration of failed calls. Under the same 2,560 MiB KV ceiling, sharing plus chat priority raised correct jobs per service minute from 8.63 to 12.19 at 8K and from 1.06 to 2.10 at 32K. Including process setup and exit, the rates were 7.45 to 10.06 and 1.03 to 1.96 respectively. These are ratios from one queue per setting. At 32K every setting still had an incorrect A answer, so zero full queues succeeded. Keep the independent foreground latency and sustained-load checks open.

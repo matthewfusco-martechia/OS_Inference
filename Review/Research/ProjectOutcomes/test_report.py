@@ -555,6 +555,19 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"observation scope"):
                 R["admission_table"]("sample",doc)
 
+    def test_accounting_cannot_clear_an_admission(self):
+        mem=runpy.run_path(str(R["HERE"].parent/"ProjectMemoryObservations/test_review.py"))
+        for n in (8192,32704):
+            raw,pin,stamp=mem["archive"](n)
+            obj=R["B"]["parse"](raw["verified.json"])
+            meta=dict(pin=pin,evidence=stamp,kind="admission",stopped=False)
+            floor=R["B"]["observed_charges"](raw,meta,obj)
+            obj["observed_charges"]=floor
+            self.assertIn("accounting minimum",R["admission_table"]("synthetic",obj))
+            floor["authorized"]=True
+            with self.assertRaisesRegex(ValueError,"accounting claim"):
+                R["admission_table"]("synthetic",obj)
+
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
         self.assertFalse(r["summary"]["advance"])
