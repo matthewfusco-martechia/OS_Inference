@@ -194,6 +194,7 @@ def manifest(engine,tokenizer):
         yield name,("--check",),None,False,False
     for source in ("MemoryEnvelope/check.py","AdmissionMetrics/check.py","AdaptiveDispatch/check.py",
                    "CreatorRollback/check.py",
+                   "CreatorOwner/check.py","TensorCustody/check.py",
                    "RestoreBudget/budget.py","LiveAdmission/check.py","PrefixDrain/check.py",
                    "WidthInventory/check_native.py","PrefixRegistry/check.py","PrefixBridge/check.py"):
         yield source,(),None,False,False
