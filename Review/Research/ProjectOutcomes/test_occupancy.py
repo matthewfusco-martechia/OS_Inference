@@ -10,6 +10,16 @@ def capture(kind,files):
 
 
 class Occupancy(unittest.TestCase):
+    def test_state_receipts_and_missing_times(self):
+        for kind in ("timed-state","launch-footprint","tight-cache"):
+            files={"00.json":{"event":{"process":{"spawn_ns":1,"wall_s":.53,"elapsed_s":.52}}},
+                   "01.json":{"failure":{"phase":"spawn"}}}
+            check=M["combine"]({"first":capture(kind,files)})
+            self.assertEqual(check["groups"],{"Prompt and projection tests":[1,520000000]})
+            files["01.json"]["event"]={}
+            with self.assertRaisesRegex(ValueError,"failed launch"):
+                capture(kind,files)
+
     def test_backend_exclusions_do_not_launch_a_process(self):
         files={"01.json":dict(clock=dict(elapsed_ns=20,status="ok")),
                "02.json":dict(reason="over_budget"),"03.started":{},

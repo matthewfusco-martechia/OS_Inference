@@ -128,6 +128,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectLaunchFootprint/test_footprint.py ${timed_state[@]+"${timed_state[@]}"}
+  tight=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    tight=(--sources "$PB" --engine Sources/OscillaEngine --cache ../qwen-prefill/.build/checkouts/mlx-swift-lm/Libraries/MLXLMCommon/KVCache.swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectTightCache/test_tight.py ${tight[@]+"${tight[@]}"}
   "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"

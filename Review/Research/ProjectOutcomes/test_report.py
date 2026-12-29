@@ -79,6 +79,36 @@ class Report(unittest.TestCase):
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
 
+    def test_host_scenario_is_not_dispatch_authority(self):
+        h=R["launch_budget"]()
+        self.assertIn(h,self.output)
+        self.assertEqual(h.count("<tr>"),5)
+        for x in ("+195.2","-61.4","16 fresh processes","401 samples","planning scenario"):
+            self.assertIn(x,h)
+
+    def test_memory_pairs_and_mismatched_evidence(self):
+        import tempfile
+        for kind,proj,test in (("launch-footprint","LaunchFootprint","footprint"),
+                               ("tight-cache","TightCache","tight")):
+            path=R["HERE"].parent/("Project"+proj)
+            example=runpy.run_path(str(path/("test_"+test+".py")))
+            study=runpy.run_path(str(path/"study.py"))
+            with tempfile.TemporaryDirectory() as root:
+                folder=Path(root).resolve()/"panel"
+                example["records"](folder)
+                p=example.get("PIN",example.get("pin"))
+                _,_,doc=study["review"](folder,p)
+                html=R["fresh_memory"]("sample",kind,doc)
+                self.assertIn("512 matching predictions and 4 checked pairs",html)
+                if kind=="tight-cache":
+                    self.assertEqual(html.count("<tr>"),5)
+                    doc["pairs"][0]["saved_capacity_bytes"]+=1
+                else:
+                    self.assertEqual(html.count("<tr>"),9)
+                    doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
+                with self.assertRaises(ValueError):
+                    R["fresh_memory"]("sample",kind,doc)
+
     def test_handoff_budget_and_measured_intervals(self):
         panel=R["handoff_costs"]()
         self.assertIn(panel,self.output)

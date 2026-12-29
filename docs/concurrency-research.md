@@ -159,3 +159,9 @@ On the M5 Pro, an [8K midpoint edit](../Review/docs/prefill/project-cycle2/evide
 Both [prompt interruption](../Review/docs/prefill/project-cycle2/evidence/retain-layer-8192-01/verified.json) and [decode interruption](../Review/docs/prefill/project-cycle2/evidence/retain-decode-8192-01/verified.json) preserved the earlier chat and both agents. Each verified 183 IDs and 15 slot checks. They establish functional behavior on the fixed inputs. Sustained tail latency and the longer restore remain open.
 
 The [four-window harness](../Review/Research/ProjectSustainedChat/README.md) exposed two missing Swift helpers on its first build. Regression tests now use the exact staged build flags and reproduce the failure before checking the corrected guards. No route changes by default.
+
+## K32 shared histories on one 32K project
+
+The [14-process replay](../Review/docs/prefill/project-cycle2/evidence/sharedk32-32704-01/verified.json) matched all 762 loaded predictions and 24 active caches against K32 controls. On these repeated questions, A recovered from 0/22 natural completions through stop in earlier G64 records to 7/7 with K32. B and chat each scored 7/7. Keep nine forced turns separate. One four-ID cancellation, two deferrals and three correct retries remain visible. Peak sampled memory was 11.44 GiB without swap-outs. A never received B’s prefix in this test. Check both directions and request order before recommending a route.
+
+The [host admission review](../Review/Research/ProjectColdAdmission/README.md) covers 401 samples from 16 earlier fresh requests. A 12 GiB total example with 1 GiB of other obligations and 112.5 MiB for chat left the current 32K path 61.4 MiB short. The launch and one-shot reservation checks have no dispatch authority. No fresh-reader latency credit here.

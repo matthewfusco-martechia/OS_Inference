@@ -74,6 +74,10 @@ def load(pin,base=ROOT):
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
+        if kind in ("launch-footprint","tight-cache"):
+            B["fresh_memory_check"](kind,full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("fresh memory summary changed")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -375,6 +379,75 @@ def queues(bank):
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 
+def launch_budget():
+    checks=runpy.run_path(str(HERE.parent/"ProjectColdAdmission/replay.py"))["review"]()
+    profiles=checks["profiles"]
+    if (checks["authorized"] or checks["live_qualified"] or checks["disposition"]!="NotBounded"
+        or checks["selected"] is not None or len(profiles)!=4 or sum(r["timed_jobs"] for r in profiles)!=16
+        or sum(r["samples"] for r in profiles)!=401):
+        raise ValueError("cold admission scope")
+    rows=[]
+    for r in profiles:
+        rows.append([LENGTH[r["n"]],"Original" if r["build"]=="ref" else "Current",
+                     f'{r["allocated_bytes"]/2**20:,.1f}',f'{r["kv_required_bytes"]/2**20:,.1f}',
+                     f'{r["process_comparison_floor"]/2**30:.3f}',
+                     f'{r["process_margin_at_most"]/2**20:+,.1f}',
+                     f'{r["example_host_margin_12gib_with_1gib_other"]/2**20:+,.1f}',
+                     str(r["correct_answers"])+" / "+str(r["timed_jobs"])])
+    return ('<details><summary>How much room is left for a new chat?</summary>'+
+            table(["Length","Path","Cache MiB","With chat MiB","Observed GiB","Process room ≤ MiB",
+                   "Example room MiB","Correct"],rows,
+                  "16 fresh processes, 401 samples. Process room uses the strict 12 GiB cutoff. The example "
+                  "shares 12 GiB across a whole host and includes 1 GiB of other use plus 112.5 MiB for chat.")+
+            '<p>The current 32K path fits the cache budget. In the example, its observed memory alone leaves '
+            'too little room for both commitments. Positive margins can shrink because opening the model and '
+            'temporary buffers may peak between samples. No route earns automatic admission from this check. '
+            'The example is a planning scenario. '+link("ac-02")+'</p></details>')
+
+
+def fresh_memory(name,kind,r):
+    total=B["fresh_memory_check"](kind,r,r["pin"],r["evidence"],not r["complete"])
+    cause=r["failure"]
+    status=("Stopped at request "+str(total["verified"]+1)+". "+
+            escape(cause.get("phase") or ", ".join(cause["issues"])).replace("_"," ")+". " if cause else "")
+    note=(status+f'{total["verified"]} of 8 verified streams, {total["predictions"]} matching predictions and '
+          f'{total["pairs"]} checked pairs. Original answer errors remain in the field counts. '
+          'These checks grant no timing or dispatch credit. '+link(name))
+    rows=[]
+    if kind=="tight-cache":
+        for i,p in enumerate(r["pairs"]):
+            doc,_,n,_=p["archive"].split("-")
+            delta=p["tight_minus_stock_observed"]
+            rows.append([LENGTH[int(n)],doc.title(),"Tight" if p["first_tight"] else "Stock",
+                         f'{p["stock_with_chat"]/2**20:,.1f}',f'{p["tight_with_chat"]/2**20:,.1f}',
+                         *[f'{delta[k]/2**20:+,.2f}' for k in ("sampled_peak_bytes","lifetime_rss",
+                                                           "reported_footprint_peak")],
+                         str(r["rows"][2*i]["correct_positions"])+" / 8"])
+        measured=(table(["Length","Document","First","Stock MiB","Tight MiB","Sample Δ","RSS Δ",
+                         "Footprint Δ","Fields"],rows,
+                        "Capacity includes the chat reserve. Deltas are tight minus stock in MiB. Negative is lower.")
+                  if rows else "")
+        return ('<details><summary>Can a single request reserve 45 MiB less?</summary>'+measured+
+                '<p>Dropping 1,024 unused rows saves 45 MiB of logical capacity for a single 64-ID response. '
+                'Actual process usage is measured separately. A follow-up with 512 more prompt IDs could trigger '
+                'a copy and leave 22.5 MiB more capacity allocated than stock.</p><p>'+note+'</p></details>')
+    for row in r["rows"]:
+        doc,arm,n,_=row["job"].split("-")
+        m=row["memory"]
+        rows.append([LENGTH[int(n)],doc.title(),arm.title(),
+                     f'{m["peak_process_observation_bytes"]/2**30:.3f}',
+                     f'{m["sampled_peak"]/2**30:.3f}',f'{m["wait4_peak_rss"]/2**30:.3f}',
+                     f'{m["max_mlx_high_or_active_bytes"]/2**30:.3f}',f'{m["max_metal_counter_bytes"]/2**30:.3f}',
+                     str(row["correct_positions"])+" / 8"])
+    measured=(table(["Length","Document","Path","Process","Sample","Peak RSS","MLX","Metal","Fields"],
+                   rows,"Memory in GiB. Process is the maximum of its observations. The counters overlap.")
+              if rows else "")
+    return ('<details><summary>Which memory peaks can we observe during a fresh launch?</summary>'+measured+
+            '<p>Fourteen checkpoints span model opening, prompt processing, generation and cleanup. '
+            'Overlapping counters and mapped files prevent a guaranteed bound on temporary memory. '
+            'Adding their maxima would count some memory more than once.</p><p>'+note+'</p></details>')
+
+
 def allocations():
     inspect=runpy.run_path(str(HERE.parent/"ProjectAdmissionReview/review.py"))["review"]
     rows=[]
@@ -391,7 +464,7 @@ def allocations():
                          f'{refused["required_mib"]:,.1f}' if refused else "—",
                          str(entry["chat_samples"])])
     third=reviewed["third_agent_plan_only"]
-    return ('<details><summary>Which agents kept their histories?</summary>'+
+    return (launch_budget()+'<details><summary>Which agents kept their histories?</summary>'+
             table(["Length","Policy","Retained","Active MiB","Capacity MiB","Reserved peak MiB",
                    "Refused MiB","Chat samples"],rows,
                   "Pilot with private chat at 250 ms. Active counts shared rows once. Capacity includes "
@@ -1465,6 +1538,9 @@ def warmed(bank):
             continue
         if kind=="restore-fit":
             out.append(restore_table(name,r))
+            continue
+        if kind in ("launch-footprint","tight-cache"):
+            out.append(fresh_memory(name,kind,r))
             continue
         if kind=="admission":
             out.append(admission_table(name,r))
