@@ -667,6 +667,85 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["order_guard"](report)
 
+    def test_sustained_long_never_awards_a_wrong_agent_reply(self):
+        sim=runpy.run_path(str(R["HERE"].parent/"ProjectSustainedLong/test_study.py"))
+        rows=[sim["measured"](i) for i in range(3)]
+        doc=dict(runs=rows,summary=sim["Policy"].outcome(rows,sim["PLAN"]))
+        html=R["repeated_long"]("example",doc)
+        for text in ("6/8","Scheduling passed","quality gate remains closed"):
+            self.assertIn(text,html)
+        rows[2]["correct"]=8
+        with self.assertRaises(ValueError):
+            R["repeated_long"]("example",doc)
+
+    def test_session_budget_accounts_for_observed_processes_only(self):
+        env=runpy.run_path(str(R["HERE"].parent/"ProjectSessionPanels/test_check.py"))
+        case=env["Budget"]
+        self.addCleanup(case.doClassCleanups)
+        case.setUpClass()
+        t=case()
+        self.addCleanup(t.doCleanups)
+        b=R["B"]
+        k="live-budget"
+        for mode,n in (({},4),({"cut":True},1),({"wrapper":True},0)):
+            triple=t.fixture(**mode)
+            doc=t.raw(triple,bool(mode))
+            root,pin,evidence=triple
+            b["validate_meta"](dict(kind=k,pin=pin,evidence=evidence,stopped=bool(mode)))
+            items=b["entries"](root,k)
+            data=R["ACCOUNT"]["summarize"](k,items,lambda key:b["parse"](items[key]))
+            self.assertEqual((len(data["undated_ns"]),data["windows"]),(n,[]))
+            counts=b["derived"](k,doc)
+            self.assertEqual(counts["verified"],n)
+            self.assertEqual(counts["labels"].count("rejected"),int(bool(mode)))
+            self.assertEqual(counts["untested"],4-n-int(bool(mode)))
+            self.assertIn("No fallback",R["warmed"]({"example":(k,counts,doc)}))
+        with self.assertRaises(ValueError):
+            b["validate_meta"](dict(kind="long-handoff",pin=pin,evidence=evidence,stopped=True))
+
+    def test_private_callbacks_never_grant_free_bytes(self):
+        t=runpy.run_path(str(R["HERE"].parent/"ProjectPrivateDrain/test_probe.py"))["Probe"]()
+        self.addCleanup(t.doCleanups)
+        t.setUp()
+        doc=t.replay()
+        html=R["private_witness"]("sample",doc)
+        self.assertIn("33,792 rows charged",html)
+        for key,val in (("grant_bytes",1),("mutation_vetoes",0),("live_authority",True),
+                        ("allocator_release_proven",True),("device_pin",doc["joint_pin"])):
+            with self.assertRaises(ValueError):
+                R["private_witness"]("sample",dict(doc,**{key:val}))
+
+    def test_first_different_digit_remains_separate_from_assisted_continuation(self):
+        s=R["stop_comparison"]()
+        self.assertIn("3.375 logit units",s)
+        self.assertIn("supplied space",s)
+        self.assertIn("43–46",s)
+        self.assertIn("separate free run",s)
+        t=runpy.run_path(str(R["HERE"].parent/"ProjectDigitChoice/test_catalog.py"))["Test"]()
+        self.addCleanup(t.doCleanups)
+        d=t.simulate()
+        self.assertIn("Both profiles placed",R["digit_view"]("sample",d))
+        self.assertIn("No paired margin",R["digit_view"]("sample",t.simulate(1)))
+        d["cases"][1]["decision"]["birch_minus_cedar"]["steps"]=555
+        with self.assertRaises(ValueError):
+            R["digit_view"]("sample",d)
+
+    def test_both_digit_margins_exceed_one_bf16_step(self):
+        kind,s,r=self.bank["digit-01"]
+        self.assertEqual(kind,"digit-choice")
+        a=s["recovery_audit"]
+        self.assertEqual(a["digit_status"],"observed")
+        m=a["margin_43"]
+        self.assertTrue(m["neither_close"])
+        self.assertEqual(m["comparison"],"strict_margin_reversal")
+        for k,steps,raw in (("k32",21,5.25),("g32",16,4.0)):
+            self.assertEqual(m["profiles"][k]["bf16_steps"],steps)
+            self.assertEqual(m["profiles"][k]["raw_gap"],raw)
+        html=R["digit_view"]("digit-01",r)
+        self.assertIn("Neither profile",html)
+        self.assertIn("+5.25",html)
+        self.assertIn("<td>-4</td>",html)
+
     def test_choice_diagnostic_preserves_the_wrong_prefix(self):
         f=runpy.run_path(str(R["HERE"].parent/"ProjectChoiceMargin/test_study.py"))
         t=f["Replay"]()
@@ -1313,6 +1392,16 @@ class Report(unittest.TestCase):
         self.assertIn("same seven rounded intermediate products",content)
         self.assertIn("2⁻²⁵",content)
         self.assertIn("no speed credit",content)
+
+    def test_k32_recheck_charges_wrong_answer_and_peak(self):
+        data=self.bank["fast-k32-02"][2]
+        html=R["fast_screen"]("fast-k32-02",data)
+        for term in ("23/24 fields","3/4 strict","1,024 of 1,024","4 of 4 first waits",
+                     "50.534 to 45.381 s","10.794 to 11.024 GiB","11.058 GiB",
+                     "exit polls without a sample · 1"):
+            self.assertIn(term,html)
+        with self.assertRaises(ValueError):
+            R["fast_screen"]("fast-k32-02",dict(data,confirmed_exit_misses=0))
 
     def test_k32_failed_launch_is_explicit(self):
         data=self.bank["fast-k32-01"][2]

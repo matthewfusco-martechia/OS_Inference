@@ -262,6 +262,37 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py --source
+  else
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectSessionPanels/test_check.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py --base ../project-before-commit
+  else
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectLiveBudget/test_budget.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py --source ../qwen-prefill
+  else
+    "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_check.py
+  split_check=()
+  fit_read_check=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    split_check=(--check-source)
+    fit_read_check=(--source ../qwen-prefill --swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectDigitChoice/test_study.py ${split_check[@]+"${split_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDigitChoice/test_catalog.py
+  "$PYTHON" -I -B -S Research/ProjectDigitAudit/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectCurrentRow/test_study.py ${split_check[@]+"${split_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectFitRead/test_stage.py ${fit_read_check[@]+"${fit_read_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectFitTrial/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectRecoveryPanels/test_check.py
   "$PYTHON" -I -B -S Research/ProjectWarmContinuity/test_review.py
   "$PYTHON" -I -B -S Research/ProjectRestoreCap/test_stage.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreCapCheck/test_study.py
