@@ -52,6 +52,7 @@ KINDS = {
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
+    "key-regions":"ProjectKeyRegions/study.py",
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
     "late-receiver":"ProjectLateReceiver/study.py",
@@ -98,7 +99,7 @@ BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","look
 QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
+ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
@@ -558,6 +559,36 @@ def private_check(k,doc):
               "invalid private service decision")
 
 
+def regions_check(doc,p,s,stopped):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="keyregions" and
+          doc["n"]==32704 and doc["stage"]=="fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c" and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          set(doc["parents"])=={"screen","GG","KK"}, "key region registration")
+    runs=doc["runs"]
+    check(len(runs)==doc["verified"] and 0<=len(runs)<=8 and (stopped or len(runs)==8),
+          "key region coverage")
+    first_failure=doc["failures"][0]["index"] if stopped else 8
+    check((not stopped or 0<=first_failure<8 and first_failure in (len(runs),len(runs)-1)) and
+          doc["controls_verified"] is (first_failure>=4), "key region control gate")
+    helper=runpy.run_path(str(SRC/KINDS["key-regions"]))
+    for i,row in enumerate(runs):
+        check((row["index"],row["case"],row["mode"])==(i,("agent_a","agent_b")[i%2],
+              ("GG","KK","KG","GK")[i//2]) and bool(row["failures"]) is (i==first_failure),
+              "key region order")
+        q=row["quality"]
+        check(len(q["fields"])==4 and sum(q["counts"].values())==4 and
+              all(q["counts"][k]==sum(x["status"]==k for x in q["fields"].values())
+                  for k in ("correct","shifted","missing")) and
+              q["exact_and_stopped"] is bool(q["exact"] and q["stop_id"]), "key region fields")
+        if i<first_failure:
+            check(q["visible"] and q["stop_id"] and not row["versus"]["GG"]["losses"] and
+                  (i>=4 or row["versus"][row["mode"]]["first_id"] is None and
+                  q["counts"]["correct"]==(0 if i==0 else 4)), "key region regression")
+    check(doc["totals"]==helper["totals"](runs) and
+          doc["mixed"]==helper["disposition"](runs,not stopped), "key region verdict")
+
+
 def choice_check(doc,p,s,stopped):
     rows=doc["cases"]
     check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
@@ -582,6 +613,7 @@ def choice_check(doc,p,s,stopped):
             check(row["token_ids"]==rows[i-1]["token_ids"] and row["off_index"]==i-1 and
                   row["matching_planes_per_snapshot"]==240,"choice pair drift")
     check(len(doc["pairs"])==(len(rows)-int(stopped))//2,"choice pair count")
+    payloads={}
     for i,pair in enumerate(doc["pairs"]):
         on=rows[i*2+1]
         check(pair["name"]==names[i] and pair["indices"]==[i*2,i*2+1] and
@@ -591,6 +623,13 @@ def choice_check(doc,p,s,stopped):
               "choice provenance")
         for d in pair["decisions"]:
             j=d["index"]
+            key=d["payload_sha256"]
+            check(HEX.fullmatch(key) and key!="0"*64, "choice payload identity")
+            observation=(d["selected"],d["emitted"],d["runner_up_bf16"])
+            if key in payloads:
+                check(payloads[key]==observation,"conflicting choice summaries for one vector")
+                raise ValueError("repeated choice vector across distinct decisions")
+            payloads[key]=observation
             a,b=(17,22) if j==42 else (220,151645)
             tokens={x["id"]:x for x in d["selected"]}
             check(d["eligible"] is True and d["prefix"]==("already_wrong" if i==0 and j==48 else "correct")
@@ -1028,6 +1067,11 @@ def activation_check(doc,pin,evidence,stopped):
               "activation controls")
 
 
+# Outer supervision receipts live beside the scoring code, apart from
+# the immutable inner observer seal. Bind both before assigning credit.
+CLOCK_LEDGER = {}
+
+
 def backend_check(doc,pin,evidence,stopped):
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
           and doc["release"] is doc["eligible_for_claims"] is False and
@@ -1046,6 +1090,26 @@ def backend_check(doc,pin,evidence,stopped):
               sum(g["excluded"] for g in score["groups"].values())==8 and
               all(score["availability"]["8192/"+k]["three_way"] for k in ("forced","natural")),
               "incomplete backend comparison")
+    return score
+
+
+def supervised_clocks(doc,pin,evidence,stopped):
+    # Preserve the original scorecard byte for byte. This is a separate
+    # display-time veto that can never add a successful inner observation.
+    score=backend_check(doc,pin,evidence,stopped)
+    helper=runpy.run_path(str(SRC/"ProjectClockLimit/limit.py"))
+    ledger=dict(schema=1,pin=pin,entries=[])
+    seal=helper["digest"](ledger)
+    if (pin,evidence) in CLOCK_LEDGER:
+        seal=CLOCK_LEDGER[(pin,evidence)]
+        check(HEX.fullmatch(seal),"supervisor digest")
+        raw=read(SRC/"ProjectClockLimit"/(seal+".json"))
+        ledger=parse(raw)
+        check(raw==helper["encode"](ledger),"noncanonical supervisor receipt")
+    outer=helper["review"](doc,score,ledger,seal)
+    for group in outer["groups"].values():
+        group.pop("observation")
+    score["supervision"]=outer
     return score
 
 
@@ -1170,6 +1234,8 @@ def replay(folder,meta,tokenizer):
         tile_check(doc,p,s)
     if k=="transfer-cancel":
         transfer_check(doc,p,s,meta["stopped"],parent)
+    if k=="key-regions":
+        regions_check(doc,p,s,meta["stopped"])
     if k in ("receiver","late-receiver"):
         receiver_check(doc,p,s,meta["stopped"],parent,late=k=="late-receiver")
     if k=="shared-packed":

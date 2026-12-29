@@ -147,3 +147,9 @@ The [clock collector](../Review/Research/ProjectBackendObserver/README.md) disti
 ## Two candidates for reducing prompt work
 
 The [projection candidate](../Review/Research/ProjectMixedOperands/README.md) substitutes one wider Metal call for two narrower ones. The [attention candidate](../Review/Research/ProjectPairedPanels/README.md) shares a key or value fragment between two query panels. Static accounting puts its long-path logical reads 37.34% lower. Per-lane state could rise from 124 to 212 words, which could erase the saving. The CPU checks verify layout and registration. Neither estimate measures GPU bandwidth or first-token wait. Require the separate device screens and fresh full-request gates. Leave native routing unchanged.
+
+## Two reasons to withhold a speed claim
+
+The [activation check](../Review/Research/ProjectFreshStrategy/README.md) limits whole-row reuse within a prompt chunk to about 0.25% of 8K and 0.22% of 32K current wait on two dictionaries. The recorded samples cannot establish that shorter input prefixes match. Even its most favorable 32K scenario misses 60%. Retire this idea until a different observation establishes eligibility.
+
+The [comparison guard](../Review/Research/ProjectClockLimit/README.md) checks supervisory exits separately from the observed replies. A missing or failed return blocks favorable timing credit. The original receipt and all known costs remain visible. Within-task order is fixed and the checked MLX 32K panel exceeds the process limit. No competitive ranking.
