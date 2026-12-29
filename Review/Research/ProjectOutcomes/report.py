@@ -64,6 +64,11 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="ac" and name=="ac-02":
+            latency=runpy.run_path(str(HERE.parent/"ProjectCorrectLatency/latency.py"))["review"]()
+            if latency["index_sha256"]!=registration["stamp"] or latency["plan"]!=full["plan"]:
+                raise ValueError("wrong AC completion evidence")
+            summary=dict(summary,correct_latency=latency)
         if kind=="selective" and full["plan_sha256"]==RECOVERY["PLAN"]:
             def raw(key):
                 return checked(path/"data"/key,meta["files"][key])
@@ -511,6 +516,34 @@ def arithmetic_cost(times):
             'each real operation, then preserve the answers and active history in the full reader.</p></details>')
 
 
+def correct_latency(detail):
+    if detail["natural_stop_clocks"] or detail["full_visible_answer_clocks"]:
+        raise ValueError("AC-02 lacks individual completion timestamps")
+    rows=[]
+    for size in ("8192","32704"):
+        for arm in ("original","current"):
+            entry=detail["lengths"][size][arm]
+            counts=[entry[k] for k in ("correct","wrong","truncated")]
+            if sum(counts)!=entry["requests"] or entry["requests"]!=len(entry["records"]):
+                raise ValueError("not all fresh requests are scored")
+            bounds=entry["mean_correct_stop_bounds_s"]
+            interval=f'{bounds[0]:.3f}–{bounds[1]:.3f} s' if bounds else "No success"
+            rate=median(r["forced_decode_tps"] for r in entry["records"])
+            rows.append([LENGTH[int(size)]+" "+arm,*(str(n) for n in counts),
+                         f'{entry["mean_first_text_s"]:.3f} s',f'{entry["mean_forced64_s"]:.3f} s',
+                         f'{rate:.2f}',interval])
+    return ('<h3>How long did a correct answer take?</h3>'+
+            table(["Route","Correct","Wrong at stop","Truncated","First text","Forced ID 64",
+                   "Forced tok/s","Correct stop bounds"],rows,
+                  "Four requests per row. Each document ran twice. Times are means. "
+                  "Generation speed is the median over 63 forced intervals per request.")+
+            '<p>Only the 8K dictionary was answered correctly. These runs recorded first text '
+            'and forced output but missed the clock at the natural stop. The ranges bound the '
+            'mean stop time for the two successful replies per 8K arm. They overlap. No correct '
+            '32K answer was available to time. An earlier first token alone cannot establish '
+            'a faster correct answer.</p>')
+
+
 def fresh(bank):
     out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
            'the timer. The goal is 60% less time than the original route at each length.</p>']
@@ -543,6 +576,8 @@ def fresh(bank):
                        f'{v["peak_gib"]["original"]:.2f} GiB and {v["peak_gib"]["current"]:.2f} GiB respectively. '
                        f'The two documents scored {v["correct_fields"]} of {v["total_fields_per_panel"]} '
                        f'fields. {link(name)}</p>')
+        if "correct_latency" in s:
+            out.append(correct_latency(s["correct_latency"]))
         out.append('<details><summary>Which work has to get faster?</summary>'+
                    table(["Length","Goal","Target","Still to save","Cut remaining wait","Projections only",
                           "Projections + attention"],speeds,
@@ -1841,7 +1876,8 @@ def render(bank,pin):
             '<nav aria-label="Experiments"><a href="#queue">Busy project</a><a href="#fresh">First read</a>'
             '<a href="#safety">Interruption</a><a href="#quality">Answer quality</a><a href="#evidence">Evidence</a></nav>')
     foot = section("evidence","05  /  Method","What these measurements cover",
-                   '<p>All measurements come from a local research host on external power. The user interface and '
+                   '<p><a href="ROADMAP.md">See the approved roadmap and competitive scorecard</a>. '
+                   'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
                    'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+

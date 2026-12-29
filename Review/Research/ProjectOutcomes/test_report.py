@@ -435,6 +435,22 @@ class Report(unittest.TestCase):
         self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
         self.assertIn("672 IDs and 36 active states",long)
 
+    def test_fresh_correctness_keeps_failed_turns_and_missing_stop_clocks(self):
+        base=self.bank["ac-02"][1]["correct_latency"]
+        html=R["correct_latency"](base)
+        self.assertEqual(html.count("No success"),2)
+        self.assertIn("10.355–12.715 s",html)
+        self.assertIn("8.323–10.583 s",html)
+        self.assertIn("Truncated",html)
+        self.assertIn("They overlap",html)
+        with self.assertRaises(ValueError):
+            R["correct_latency"](dict(base,natural_stop_clocks=True))
+        import copy
+        incomplete=copy.deepcopy(base)
+        incomplete["lengths"]["32704"]["current"]["records"].pop()
+        with self.assertRaisesRegex(ValueError,"all fresh requests"):
+            R["correct_latency"](incomplete)
+
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
         self.assertFalse(r["summary"]["advance"])

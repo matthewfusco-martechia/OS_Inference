@@ -2,7 +2,7 @@
 
 **Keep the standard reader and MLX fallback enabled.** Shared public history and foreground priority deserve further testing together. The short pilot finished sooner and needed less retained cache. Long-context answer quality and the tail of the chat wait still block a release. No result here enables an experimental path in Oscilla.
 
-[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Milestone workflow](HANDOFF.md)
+[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Development roadmap and competitive scorecard](ROADMAP.md) · [Milestone workflow](HANDOFF.md)
 
 ## User-visible results
 
@@ -47,6 +47,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**A faster first token has not yet established a faster correct answer.** The [completion review](../../../Research/ProjectCorrectLatency/README.md) rescored all 16 fresh AC requests. Each 8K route answered the same dictionary correctly twice and the logbook incorrectly twice. Both 32K routes stopped on two wrong dictionary replies and ran out of IDs on both logbooks. The clock at the natural stop is missing. The mean stop time for the two successful 8K replies lies between 10.355 and 12.715 s on the original route and between 8.323 and 10.583 s on the current route, rounded to milliseconds. Those intervals overlap. Keep all failures in the first-token comparison.
 
 The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. Both 32K questions also appear in the smaller-key study. Count each once. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
 

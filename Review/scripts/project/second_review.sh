@@ -84,6 +84,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedReceiverCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
