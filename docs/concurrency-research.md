@@ -355,3 +355,14 @@ Using one-based chunk numbers, the MLX allocator first reached its maximum in ch
 Keep the unsplit path. A final-only split cannot address the observed first allocator peak. Inspect the lifetimes of allocations starting by chunk 3 and keep the separate unchanged-project chat comparison independent. This restored workload provides no fresh first-token or quality gain.
 
 For a 64 MiB reduction on both marked runs, examine B from chunk 3 onward. In the [second marked run](../Review/docs/prefill/project-cycle2/evidence/rch-32704-03/verified.json) a sample fully inside chunk 3 reached 11,302.86 MiB, just 24.20 MiB below the process maximum. Leaving that earlier sample unchanged would prevent a 64 MiB reduction even if all later work became free. On both runs the recorded MLX maximum before chunk 5 was only 40.44 MiB below the final peak. These differences bound changes that preserve earlier samples. They do not forecast savings on another launch.
+
+## A smaller output projection lowered the restored chat peak
+
+The [32K restored project](../Review/docs/prefill/project-cycle2/evidence/rti-32704-01/verified.json) received the same private 2,048-token chat. Its final scores used only the last 64 rows in the candidate. Both paths kept the original 2,048 input rows. Across a synthetic save, the original loaded control and four comparisons, all 1,984 forced predictions, active caches, branch snapshots and admission results matched their controls. The four instrumented launches agreed on the digest of all 151,936 final BF16 vocabulary scores.
+
+| Order | MLX peak saving | Sampled process saving | First chat ID | End of chat | Whole process |
+|---|---:|---:|---:|---:|---:|
+| Full then 64 | 143.87 MiB | 209.39 MiB | 94.43 ms earlier | 83.00 ms later | 526.10 ms later |
+| 64 then full | 143.87 MiB | 26.02 MiB | 109.61 ms earlier | 22.41 ms earlier | 19.16 ms later |
+
+Each order ran once. The smaller projection saved memory and returned the first token sooner, but both whole processes ran longer. The service included agent work and verification. The chat was unscored and three original agent failures remain. Require repeated end-to-end comparisons and an independent answer-quality check. Keep the current reader and fallback enabled. This workload cannot qualify the fresh first-token goal.
