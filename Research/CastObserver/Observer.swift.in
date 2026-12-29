@@ -1,0 +1,113 @@
+
+// Read the GPU counters and rescan all three private merged tensors on CPU.
+// Return only counters, hashes, ring witnesses and small rank summaries.
+private extension NativeTail {
+    static var castBytes: Int {
+        ProcessInfo.processInfo.environment["OS_CAST_OBSERVER"] == "1" ? 5750784 : 262144
+    }
+    func castReport(_ ids: [UInt32], _ backing: Int) throws -> [String:Any] {
+        guard let ptr = taps.data, taps.bytes == Self.castBytes, !observe, !mixed,
+              ids.count == 64 else { throw Failure.request }
+        let p = UnsafeRawPointer(ptr)
+        func u32(_ offset: Int) -> Int { Int(p.load(fromByteOffset:offset,as:UInt32.self)) }
+        func u16(_ offset: Int) -> Int { Int(p.load(fromByteOffset:offset,as:UInt16.self)) }
+        func u64(_ offset: Int) throws -> Int {
+            guard let n = Int(exactly:p.load(fromByteOffset:offset,as:UInt64.self)) else {
+                throw Failure.write
+            }
+            return n
+        }
+        let bytes = UnsafeRawBufferPointer(start:p,count:taps.bytes)
+        guard bytes[..<262104].allSatisfy({ $0 == 255 }) else { throw Failure.write }
+        let memory = try (0..<5).map { try u64(262104+8*$0) }
+        var report: [String:Any] = ["native":memory, "backing":backing,
+                                    "mlx_peak": Int(Memory.peakMemory)]
+        if taps.bytes == 262144 { return report }
+        let overhead = try [u64(262144), u64(262152)]
+        guard bytes[262160..<262208].allSatisfy({ $0 == 255 }),
+              bytes[262372..<262400].allSatisfy({ $0 == 255 }),
+              bytes[262728..<278528].allSatisfy({ $0 == 255 }),
+              (0...40).allSatisfy({ u32(262208+4*$0)==$0 })
+        else { throw Failure.write }
+        report["fork_bytes"] = overhead
+        var probes = [[String:Any]]()
+        for (sample,index) in [42,48].enumerated() {
+            let base = 278528 + sample*2736128
+            let frames = try (0..<3).map { try ChoiceMargin.read(p.advanced(by:base+$0*311296),index) }
+            guard memcmp(p.advanced(by:base),p.advanced(by:base+311296),311296)==0,
+                  let ring = frames[0]["witness"] as? [Int], ring[4]==Int(ids[index]),
+                  ring[5]==Int(ids[index-1]), let alt = frames[2]["witness"] as? [Int],
+                  alt[5]==ring[5], let shadowHash = frames[1]["payload_sha256"] as? String
+            else { throw Failure.cursor }
+
+            var first = -1, total = 0
+            var layers = [[Int]]()
+            var shifted = [Int]()
+            for layer in 0...40 {
+                let before = u32(262400 + 164*sample + 4*layer)
+                let expected = 0x53000000 | ((index-1) << 16) | (layer << 8)
+                guard before == expected || (first >= 0 && before == (expected | 2))
+                else { throw Failure.write }
+                if before != expected { shifted.append(layer) }
+                if layer == 40 { break }
+                let ref = base + 933888 + 2*layer*22528
+                var rounds = 0
+                for path in 0..<2 {
+                    let off = ref + path*22528
+                    let raw = off + 2048
+                    guard memcmp(p.advanced(by:ref+2048),p.advanced(by:raw),10240)==0
+                    else { throw Failure.write }
+                    var changed = 0, earliest = 5120, lost = 0, flags = 0
+                    let tag = 0x80000000 | (layer << 25) | (path << 24) | ((index-1) << 16)
+                    for g in 0..<128 {
+                        let r = off+16*g
+                        let data = u32(r)
+                        guard (data & ~255) == (tag | (g << 8)), u32(r+12)<=10240
+                        else { throw Failure.write }
+                        flags |= data & 255
+                        lost += u32(r+12)
+                        var count = 0, minimum = 5120
+                        for lane in 0..<32 {
+                            for i in stride(from:g*32+lane,to:5120,by:4096) {
+                                let a = u16(raw + 2*i), b = u16(raw + 10240 + 2*i)
+                                guard (a & 0x7f80) != 0x7f80, (b & 0x7f80) != 0x7f80 else {
+                                    throw Failure.finite
+                                }
+                                if a != b { count += 1; minimum = min(minimum,i) }
+                            }
+                        }
+                        guard count==u32(r+4), minimum==u32(r+8) else { throw Failure.write }
+                        changed += count
+                        earliest = min(earliest,minimum)
+                    }
+                    // Reject any nonfinite, actual-read mismatch, change to
+                    // prior/future rows, or drift before the first changed word.
+                    guard flags & 224 == 0, lost > 0 else { throw Failure.write }
+                    if path == 0 {
+                        guard changed==0, flags==0 else { throw Failure.write }
+                        rounds = lost
+                    } else {
+                        if before == expected {
+                            guard flags==0, lost==rounds else { throw Failure.write }
+                        }
+                        guard flags & 16 != 0 || (flags & 8 == 0 && lost == rounds)
+                        else { throw Failure.write }
+                        if first == -1 {
+                            if changed > 0 { first = layer*5120 + earliest }
+                        }
+                        total += changed
+                        layers.append([flags,changed,earliest,rounds,lost])
+                    }
+                }
+            }
+            if !shifted.contains(40) {
+                guard memcmp(p.advanced(by:base),p.advanced(by:base+622592),311296)==0
+                else { throw Failure.write }
+            }
+            probes.append(["stock":frames[0],"shadow_sha256":shadowHash,"alternate":frames[2],
+                           "first":first, "changed":total, "layers":layers,"shifted_inputs":shifted])
+        }
+        report["calls"] = probes
+        return report
+    }
+}
