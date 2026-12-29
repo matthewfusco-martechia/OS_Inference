@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Two 32K agents shared the same project in both directions.** The [five-process check](evidence/receiver-32704-01/verified.json) matched all 126 loaded predictions and all six active cache comparisons against the three fresh controls. All nine replies passed their original scores. After 30,660 common tokens, the receiving agent processed only the remaining 2,044 tokens. The private 160-token chat reused zero. Both cancellations retained the intended agent and the chat. The highest sampled process footprint was 10.850 GiB rounded up, with zero swap-outs. This measures a shared project. The separate first-read goal still requires the entire new document and zero reuse.
+
 **The logbook still loses its last field.** The [original-order control](evidence/current-01/verified.json) got seven of eight positions and omitted Elm. The [alternate-order control](evidence/order-scale-01/verified.json) got six of eight. It gave Elm’s value for Birch, then omitted Elm. Both unassisted replies stopped after 48 visible IDs. The load guard blocked the next process in both studies. Neither tested change has an answer or timing result.
 
 **Three fresh 32K controls recovered eight fields.** [The second attempt](evidence/rk-32704-02/verified.json) scored **12/12** positions and **3/3** complete answers at the first stop with smaller key groups, compared with **4/12** and **1/3** for the previous G64 records. The first two controls also matched their original K32 references. Edited A had no independent K32 reference. These are forced 64-ID traces scored at the first stop. We still need edited B and the separate chat control. Neither [the first attempt](evidence/rk-32704-01/verified.json) nor the second tested restoration or reused history.
