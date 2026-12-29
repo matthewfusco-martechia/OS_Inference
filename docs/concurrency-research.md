@@ -311,3 +311,11 @@ The [second attempt](../Review/docs/prefill/project-cycle2/evidence/rk-32704-02/
 Across [100 matched 32K pairs](../Research/ChatTailControl/README.md), chat p95 exceeded the scheduled and actual thresholds by 28.530 and 28.520 ms respectively. Agent A missed the answer on every loaded run. Notification reached the controller one prediction late. Nine CPU checks cover an optional short wait at the callback. Keep the default unchanged. The [private writer test](../Review/Research/ProjectWriterTrial/README.md) needs a complete parent and a new controlled run. Its 23 offline checks cover the generator and the supervisor.
 
 Preserve the registered queue, receipts and both Release inputs. Switch only after evidence replay and a locked device check of fresh output and fallback.
+
+## Both agents can receive a shared 32K project
+
+All five [natural-stop processes](../Review/docs/prefill/project-cycle2/evidence/receiver-32704-01/verified.json) passed, including 126 loaded predictions and six matching active caches. Each recipient processed 2,044 private tokens after reusing 30,660. Both 160-token chats read their entire prompt. Both cancellations retained only the intended producer and private chat. Peak sampled memory stayed below 10.850 GiB with zero swap-outs. The two loaded processes do not measure p95 or fresh-document speed.
+
+Keep the next cancellation check separate and require the frozen combined source inventory. The [archive-miss verifier](../Research/ProjectFallbackAudit/README.md) and [supervised collector](../Research/ProjectFallbackCollect/README.md) passed 20 offline checks. During migration, verify the live build separately from the original combined study. The empty-archive pilot must preserve all predictions and active state, restore zero history and recompute the complete prompt. It tests one fallback route only.
+
+The [receiver input checks](../Research/ReceiverInputs/README.md) passed 15 tests. Offline parent replay with the registered tokenizer and in-memory generation reproduced all 29 Late Receiver, 34 Shared Packed and 41 Warm Keys source files. The 16-process Warm Keys screen still requires a separately verified cancellation control with the same binary.
