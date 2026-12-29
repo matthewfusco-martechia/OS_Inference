@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Can a user interrupt two agents repeatedly?** The [four-window test](../../../Research/ProjectSustainedChat/README.md) grants a fresh private chat on each interruption, retires only its own state and challenges the next turn with an expired sender. One cancellation and recovery process must pass before the idle and loaded comparisons. Four paired windows can identify stale state or a missed interruption. The 100-pair tests still own the tail-latency decision.
+
 **Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
 
 | Question | Evidence | Decision |
@@ -57,6 +59,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**Bind predictions and cache state to one request.** The [fresh-read audit](../../../Research/ProjectTimedState/README.md) uses the same empty G64 cache for timing and the post-drain check. Compare all 64 predictions to the original streams, including incorrect answers, and hash only initialized bytes. The dictionary also has a historical prompt digest. The logbook compares the two new builds. All four 8K requests must pass before the four 32K requests. A single pair per document cannot certify speed or enable automatic dispatch.
 
 **Retire the repeated-row shortcut.** The M5 Pro [activation count](evidence/count-01/verified.json) covered 624 projection inputs at 8K and 2,496 at 32K. Only the inputs to the first group of projections had even potential matches. With 64-row tiles and free checks and copies, the modeled upper bounds are 0.2514% and 0.2182% of the current wait. The screen required 3% at either length. The two probes matched the original 64 predictions and active prompt bytes at each length. The reference dictionary scores remain 8/8 and 0/8. No timed speedup or reuse follows from a partial word match.
 
@@ -152,7 +156,9 @@ The [completed answer check](../../../Research/ProjectWarmCompletion/README.md) 
 
 The [native planner check](../../../Research/ProjectRestoreAdmission/README.md) exercised eight synthetic cases without a model. On the 32K midpoint edit, B needs 3,060 MiB with the stock reservation or 2,430 MiB after fitting it. Only the second fits the ordinary 2,560 MiB KV budget. Replacing A afterward still needs 3,172.5 MiB. The live reader requires a separate test.
 
-The [opt-in restore pilot](../../../Research/ProjectRestoreFitCheck/README.md) tests a smaller reservation for a saved public prefix after an edit. The [native reader](../../../Research/ProjectRestoreFit/README.md) checks authenticated chunk records through the same open file, keeps ordinary verification and rejects changed input. The [budget calculation](../../../Research/ProjectRestoreBudget/README.md) predicts that a midpoint edit can reduce the KV reservation by 90 MiB at 8K and 630 MiB at 32K. The unchanged document is the negative control. Count physical memory, admission under load and first reads separately.
+**An 8K edit released 90 MiB of reserved cache.** The [opt-in restore pilot](evidence/fit-8192-01/verified.json) kept 4,096 rows after a midpoint edit. The fitted reader reserved 382.5 MiB versus 472.5 MiB. Both restored 6,144 rows and reserved 382.5 MiB on the unchanged document. All six active states and 384 predictions matched. Peak samples on the edited pair were 9.064 and 9.054 GiB. Time from launch to visible text was 7.909 s with the stock allocation and 7.912 s with the smaller one. One fixed-order pair cannot establish a speed or physical memory improvement. The [larger estimate](../../../Research/ProjectRestoreBudget/README.md) is 630 MiB of reserved capacity at 32K. The [reader](../../../Research/ProjectRestoreFit/README.md) still authenticates the authorized prefix. Test admission separately under the 2,560 MiB limit.
+
+**Keep existing chat state through an interruption.** [First-layer interruption](evidence/retain-layer-8192-01/verified.json) and [interruption after prediction eight](evidence/retain-decode-8192-01/verified.json) each matched 183 predictions and 15 slot checks. Both agents and the replacement chat committed. The temporary reservation was 427.5 MiB. The final state charged 517.5 MiB. Peak samples were 9.59 and 9.84 GiB. These were two separate 8K processes. Cancellation and sustained service have separate checks.
 
 The [cost check](../../../Research/ProjectMemoryObservations/README.md) tests whether the full weight mappings and known KV reservations alone would exceed a proposed total limit. The second reader must cover a private tail and a new foreground reserve. A positive remainder must still accommodate scratch, other work and fixed allocations. A recorded peak cannot establish these bounds.
 

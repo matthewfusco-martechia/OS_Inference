@@ -115,3 +115,11 @@ The [clock adapters](../Review/Research/ProjectBackendClocks/README.md) distingu
 The [generated-history probe](../Review/Research/ProjectGeneratedHistory/README.md) starts only after three independently replayed negatives. Its window contains the model's own generated tokens. The control and shadow must match all 64 archived predictions and the original active states. All three orders require a strict eight-code answer with a stop at prediction 55, preserving the correct prefix and prompt bytes. The 9.84 MiB payload and 10 MiB verification data count separately.
 
 Twenty synthetic tests exercised successful and terminal paths, and an additional report test rejected incorrect byte totals. No physical result or permission to inspect reserved examples follows from those checks.
+
+## How many missing codes came back?
+
+On [eight seen 32K requests](../Review/docs/prefill/project-cycle2/evidence/k32-02/verified.json), K32/V64 improved the original positional score from 28 to 47 of 48 and correct answers from four to seven of eight. Only seven requested codes appeared in replies that previously omitted them. The official score still requires the correct slot and format. [Independent scoring](../Review/Research/ProjectPrecisionDecision/README.md) keeps repeated documents, supplied histories, assisted stops and every later failed comparison separate.
+
+On one shared project the two independent replies covered the five distinct facts in aggregate with either cache. With G64, only B got the early and middle codes. With K32, A also got those two codes and placed its other two correctly. [Per-request checks](../Review/Research/ProjectSharedAttribution/README.md) preserve the individual answers. Eight pairs with packed G64 projections reproduced the original error. The first K32 private difference is delivered at 22, so a four-ID cancellation covers only the common portion. Test the next delivery separately before extrapolating cancellation coverage.
+
+Confirmation remains closed. The initial 8K first-ID and forced completion clocks both regressed. Reordered questions, new precision profiles and paired service controls must pass their own gates. No unseen prompt was opened and no default changed.

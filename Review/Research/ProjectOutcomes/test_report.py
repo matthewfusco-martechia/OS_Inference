@@ -225,6 +225,38 @@ class Report(unittest.TestCase):
         for term in ("2 of 4","Previous","Both","Neither","22.5 MiB","517.5 MiB","11.00 GiB","Pass","Hold"):
             self.assertIn(term,view)
 
+    def test_sustained_gate_holds_on_a_missing_resume(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectSustainedChat/test_study.py"))
+        policy=f["Policy"]
+        rows=[]
+        for j,(cmd,arm) in enumerate(zip(*policy.schedule(8192,"screen"),strict=True)):
+            idle=j==1
+            ws=[]
+            for i in range(4):
+                fault=j==0 and i==1
+                ws.append(dict(index=i,ordinal=(8,16,16,8)[i],slot=None if idle else i%2,
+                    status="cancelled" if fault else "served",chat_callbacks=4 if fault else 7,
+                    agent_callbacks=0 if idle else 28,phase="direct" if idle else "resumed",
+                    retained_kv_bytes=0 if idle else 401080320 if i==0 else 495<<20,
+                    peak_required_kv_bytes=23592960 if idle else (495,607.5,720,720)[i]*2**20,
+                    visible_ns=1000+j,terminal_ns=2000+j,first_callback_ns=1000+j))
+            rows.append(dict(arm=arm,command=cmd,service_ns=60*10**9,windows=ws,native_resumed=not idle,
+                 callbacks=(137,28,140)[j],completed_chats=(3,4,4)[j],completed_agents=0 if idle else 4,
+                 resumes=0 if idle else 4,missed_polls=0,swapouts=0,sampled_below_12_gib=True,
+                 peak_required_kv_bytes=ws[-1]["peak_required_kv_bytes"],
+                 **{k:10<<30 for k in f["S"]["V"]["PEAKS"]}))
+        def show():
+            doc=dict(summary=policy.outcome(rows,f["PLAN"]),runs=rows)
+            return R["repeated_chat"]("sample",doc)
+        self.assertIn("8.00 correct tasks",show())
+        rows[0]["windows"][1]["status"]="served"
+        with self.assertRaisesRegex(ValueError,"retirement"):
+            show()
+        rows[0]["windows"][1]["status"]="cancelled"
+        rows[2]["native_resumed"]=False
+        self.assertIn("Functional gate missed",show())
+        self.assertNotIn("8.00 correct tasks",show())
+
     def test_background_contract_ledger(self):
         s=dict(matched_ids=98,exact_turns=5,slot_checks=18,fresh_seed_reused=0,
                allocation_by_turn=[401080320,519045120,542638080,542638080,424673280],
@@ -568,6 +600,32 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_shared_retrieval_checks_each_answer_before_pooling(self):
+        part=R["shared_retrieval"](self.bank)
+        self.assertIn(part,self.output)
+        for phrase in ("5 / 5","6 / 8","4 / 8","1 / 2","8 / 8","2 / 2",
+                       "only to agent B","delivery 22","Delivery 23","cannot prove erasure"):
+            self.assertIn(phrase,part)
+        complete=lambda tag:any(k==tag and doc["complete"] for k,s,doc in self.bank.values())
+        self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
+        self.assertEqual("also passed in reverse order" in part,complete("receiver"))
+
+    def test_precision_changes_keep_original_slots_and_visible_codes_separate(self):
+        part=R["precision_decision"](self.bank)
+        for phrase in ("Confirmation on hold","the original cache placed 28 correctly",
+                       "narrower key groups placed 47 correctly","increased from 4 to 7 across 8 requests",
+                       "Only 7 requested codes","5 of 9 pairs agreed","All 64 IDs agreed in 0 pairs",
+                       "<td>19</td><td>0</td><td>7</td><td>0</td>","8K mean first-ID",
+                       "assisted stops add no credit"):
+            self.assertIn(phrase,part)
+        self.assertIn(part,self.output)
+        from copy import deepcopy
+        broken=dict(self.bank)
+        broken["k32-02"]=deepcopy(broken["k32-02"])
+        broken["k32-02"][2]["pairs"][0]["candidate"]["exact"]=False
+        with self.assertRaises(ValueError):
+            R["precision_decision"](broken)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
@@ -796,6 +854,27 @@ class Report(unittest.TestCase):
         for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
+
+    def test_timed_state_requires_both_digests_and_scored_answers(self):
+        from tempfile import TemporaryDirectory
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
+        with TemporaryDirectory() as folder:
+            data=Path(folder).resolve()/"receipts"
+            f["records"](data)
+            self.assertEqual(len(R["B"]["entries"](data,"timed-state")),17)
+            doc=f["review"](data,f["PIN"])[2]
+            html=R["timed_state"]("sample",doc)
+            for word in ("512 predictions","4 complete cache pairs","0 / 8","Audit after drain"):
+                self.assertIn(word,html)
+            for key,bad in (("correct_positions",8),("matched_ids",63),("active_sha256","c"*64),
+                            ("prompt_after_sha256","f"*64),("allocated_bytes",1)):
+                old=doc["rows"][7][key]
+                doc["rows"][7][key]=bad
+                with self.assertRaises(ValueError):
+                    R["timed_state"]("sample",doc)
+                doc["rows"][7][key]=old
+            stop=dict(doc,complete=False,failure=dict(phase="sampling"),rows=[],verified=0)
+            self.assertIn("Stopped at request 1 of eight",R["timed_state"]("sample",stop))
 
     def test_own_history_preserves_negative_and_payload(self):
         f=runpy.run_path(str(R["HERE"].parent/"ProjectGeneratedHistory/test_study.py"))
