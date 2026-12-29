@@ -14,7 +14,11 @@ python3 -I -B -S "$A/review.py" --control "$D" "$PIN" "$E" "$R" "$RS" \
   --paired "$P" "$PPIN" "$PE" "$PR" "$PRS"
 ~~~
 
-Add --partial for an explicitly partial replay. A paired comparison still requires the complete standalone control. A candidate trial without its fresh matched G64 trial contributes no contrast. The report shows scored and planned denominators, including zero for unmeasured documents. A quality regression remains reviewable. Resource or privacy failures invalidate this add-on review.
+Add --partial for an explicitly partial replay. A paired comparison still requires the complete standalone control. A candidate trial without its fresh matched G64 trial contributes no contrast. The report shows scored and planned denominators, including zero for unmeasured documents. A quality regression remains reviewable through the first failed pair. Resource or privacy failures invalidate this add-on review.
+
+After each command inspect the replay’s failures, including on the final pair. The frozen runner can return success for a process that completed with a lost answer. The [catalog](../ProjectOutcomes/catalog.py) rejects any measurement after the first resource failure, privacy failure or lost pair, including a single extra process. A final loss closes the study as stopped even if the last scheduled command ran. Require a complete paired replay with no failures and a true paired_quality_preserved flag for a preservation claim.
+
+The [report](../ProjectOutcomes/report.py) matches the registered control by both plan and evidence digest. Without a unique completed control, or on a memory or privacy failure, it retains the status and withholds the extra comparisons. The catalog still requires the registered parent before it will import any paired study. Only the diagnostic prompts are eligible for model execution here. The CPU fixture validator regenerates the fixture set for integrity checks. No model answers on the separate confirmation set are authorized by this diagnostic.
 
 The checker verifies the diagnostic plan and stage, replay and evidence digests, trial ordering and trace chain. It rehashes the prediction IDs and checks every repeated G64 ID including forced tokens after the stop. It recomputes the singleton score, first changes and four contrasts. The externally pinned primary replay supplies the visible decoding, target, other-station attribution, safety checks and prior screen qualification. It is essential to retain that original replay. Rehashing an untrusted JSON summary does not establish provenance.
 
