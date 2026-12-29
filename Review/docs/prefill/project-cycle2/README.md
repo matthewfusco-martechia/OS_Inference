@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+Two pending checks examine interruption. The [ownership check](../../../Research/ProjectPrefixJoint/README.md) follows one cancelled 30,660-row public history through the last MLX and Metal users, a single unmap and a separate accounting step. The [private-answer check](../../../Research/ProjectLateWarm/README.md) requires the model to continue a private answer after resuming. Returning only a stop token cannot earn credit. Both checks need their own prerequisites before a device test.
+
 The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
 
 **Keep BF16 for matrix products.** On the M5 Pro, the [lossless operand test](evidence/half-01/verified.json) matched all 84,213,760 FP32 accumulator words and their BF16 casts across 30 synthetic cases. Preconverted inputs sustained about 32 TOP/s with either type. Including conversion, the candidate managed 6.35 versus 13.79 TOP/s for the 8K mix and 5.66 versus 13.21 for 32K. Neither case reached the [40 TOP/s test threshold](../../../Research/ProjectHalfExact/README.md). This rejects the conversion path before model testing. The full reader’s measured speed and retrieval scores are unchanged.
@@ -372,6 +374,12 @@ For an offline replay, set `PYTHON` to a Python 3.11+ interpreter with tokenizer
 
 ~~~bash
 bash scripts/project/second_review.sh "$CATALOG_PIN"
+~~~
+
+To reproduce the public review checks on macOS, use a trusted `development` checkout with Swift 6 and a C++17 compiler. From its `Review` directory, run the [snapshot verifier](../../../scripts/project/review_snapshot.py) with the same independent digest and local tokenizer. It replays the evidence, runs the offline fixtures and lists skipped tests by suite. It needs no checkpoint, GPU execution, private history or cloud login. For a separate matching native checkout, pass `--engine` with its root.
+
+~~~bash
+"$PYTHON" -I -B -S scripts/project/review_snapshot.py "$CATALOG_PIN" --tokenizer "$TOKENIZER"
 ~~~
 
 The command checks the raw data, failed-attempt inventory, parent registrations and report. Append `--tests` in the research checkout with the registered Git history. To run the source-dependent Swift and staging tests, also set `OS_PROJECT_MAC_SOURCE=1`, `PB` to the private pbench source directory and `XCODE` to its pinned Xcode build root. The full source tests require the native worktrees named by the sender and background release fixtures. No inference runs as part of this command.

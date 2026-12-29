@@ -43,8 +43,10 @@ KINDS = {
     "follow-up":"ProjectFollowUpReview/replay.py",
     "follow-compile":"ProjectFollowUpCompile/follow.py",
     "prefix-device":"ProjectPrefixDevice/probe.py",
+    "prefix-joint":"ProjectPrefixJoint/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
+    "late-warm":"ProjectLateWarm/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
     "restore-fit":"ProjectRestoreFitCheck/study.py",
     "restore-service":"ProjectRestoreService/study.py",
@@ -110,7 +112,7 @@ HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
-SEALED += ("warm-keys",)
+SEALED += ("warm-keys","late-warm")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -201,7 +203,7 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
-    elif kind=="prefix-device":
+    elif kind in ("prefix-device","prefix-joint"):
         check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
@@ -245,7 +247,7 @@ def entries(folder,kind,importing=False):
         if name.endswith(".jsonl"):
             for line in data.splitlines():
                 parse(line)
-        elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
         elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
@@ -1281,16 +1283,60 @@ def supervised_clocks(doc,pin,evidence,stopped):
 
 def warm_key_parents(root,plan):
     preflight=plan["profile"]=="contract"
-    check(plan["profile"] in ("contract","screen") and (plan["control"] is None)==preflight,
+    check(plan["profile"] in ("contract","screen","feedback") and (plan["control"] is None)==preflight,
           "unexpected warm K32 phase")
     links=[("parent","shared-k32"),("receiver","receiver")]
     if not preflight:
         links.append(("control","warm-keys"))
+    if plan["profile"]=="feedback":
+        check(plan["study"]=="late-warm" and plan["screen"]["pin"]!=plan["control"]["pin"],
+              "same preflight and screen")
+        links.append(("screen","warm-keys"))
     args=[]
     for name,kind in links:
         item=plan[name]
         args.extend(["--"+name,*prior(root,item["pin"],item["stamp"],(kind,))])
     return args
+
+
+def late_warm_check(doc):
+    s=doc["summary"]
+    check(s["profile"]=="feedback" and s["n"]==32704 and
+          s["complete"] is s["observed_active_states_match"] is s["resources_ok"] is True and
+          s["release_qualified"] is s["paired_p95_established"] is s["timing_eligible"] is
+          s["live_cancellation_tested"] is False and
+          len(doc["runs"])==s["planned"]==s["loaded"]==s["processes"]==s["matched_preloads"]==2 and
+          s["all_correct"]==s["matched_active_states"]==6 and s["correct_chats"]==2 and
+          s["delivered_ids"]==126 and s["warmup_ids"]==14 and not s["pending_depths"] and
+          s["missed_polls"]==s["swapouts"]==0 and 0<s["peak_required_kv_bytes"]<=2560<<20
+          and 0<s["peak_gib"]<12,"late private scope")
+    gap=s["coverage"]
+    arms=["two","one"]
+    missing=[k for k in arms if not gap["prior_after_feedback"][k]]
+    check(missing and missing==gap["missing_depths"] and gap["edge"]["first_after_private_feedback"]==23
+          and s["observations"]==[r["feedback"] for r in doc["runs"]],"late feedback parent")
+    passes=[]
+    resumes=0
+    for i,(o,arm) in enumerate(zip(s["observations"],arms,strict=True)):
+        check(o["ring"]==arm and o["index"]==i and o["signal"]==23 and
+              gap["prior_after_feedback"][arm]==o["prior_after_feedback"] and
+              type(o["private_digits_after_resume"]) is int and type(o["resumed_a"]) is bool,
+              "wrong interruption")
+        count=o["private_digits_after_resume"]
+        if o["resumed_a"]:
+            resumes+=1
+            check(o["route"]=="agent_a" and o["private_feedback_at_drain"] is True and
+                  23<=o["requested"]<=o["drained"]<=27 and o["drained"]==o["requested"]+(arm=="two") and
+                  o["remaining_ids_including_stop"]==28-o["drained"]==count+1 and
+                  o["result"]==("private_digit" if count else "stop_only"),"incorrect continuation")
+            if count:
+                passes.append(arm)
+        else:
+            check(count==0 and o["result"]==("terminal" if o["route"]=="agent_a" else "other_window"),
+                  "unobserved continuation")
+    check(s["late_feedback_verified"] is (passes==arms) and s["private_digit_depths"]==passes and
+          s["missed_depths"]==[v for v in arms if v not in passes] and s["genuine_resumes"]==resumes,
+          "late resume claim")
 
 
 def warm_key_check(doc,preflight):
@@ -1392,13 +1438,47 @@ def prefix_device_check(doc,p,s):
     check(encode(doc)==encode(want),"incorrect physical mapping witness")
 
 
+def prefix_parent(bank,link,catalog=None):
+    # The child can identify a parent, never choose its path or attest its completion.
+    directory,pin,evidence=prior(bank,link["pin"],link["evidence"],("prefix-device",))
+    package=Path(directory).parent
+    if catalog is None:
+        check((bank.parent/"catalog.json").is_file(),"missing prerequisite catalog")
+        catalog=parse(read(bank.parent/"catalog.json"))["studies"]
+    entry=catalog.get(package.name)
+    check(type(entry) is dict and entry.get("kind")=="prefix-device" and
+          entry.get("registration")==pin and entry.get("stopped") is False and
+          entry.get("measurements")==3 and type(entry.get("stamp")) is str and HEX.fullmatch(entry["stamp"]),
+          "missing or wrong cataloged PrefixDevice parent")
+    check(receipt(read(package/"data/steps.json"))==evidence and
+          read(package/"data/seal.sha256")==(evidence+"\n").encode(),"changed parent seal")
+    # Recompute all three exported files from the parent's own sealed inputs.
+    check(encode(verify(package,entry["stamp"],None))==encode(entry),"parent catalog mismatch")
+    return directory,pin,evidence
+
+
+def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
+    peaks=doc["max_observed_bytes"]
+    check(set(peaks)=={"task_resident_peak","task_footprint_peak","metal_max_observed","wait4_peak_rss"}
+          and all(type(x) is int and 0<x<(4<<30) for x in peaks.values())
+          and peaks["metal_max_observed"]>=(15<<20),"invalid joint memory observations")
+    want=dict(pin=p,evidence_sha256=s,parent_pin=parent_pin,parent_evidence=parent_evidence,
+              verified=True,attempts=4,unpublished_aborts=4,successful_unmaps=4,registry_takes=4,
+              stale_cursor_refusals=4,duplicate_cursor_refusals=4,withheld_acks=4,synthetic_acks=4,
+              mlx_finalizers=960,metal_finalizers=960,blits=960,no_unclaimed=True,
+              active_bytes_per_api=5808230400,checked_bytes_per_api=5819596800,
+              max_observed_bytes=peaks,grant_bytes=0,live_authority=False,model=False,
+              timing_eligible=False,release_qualified=False)
+    check(encode(doc)==encode(want),"incorrect joint mapping witness")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-        if k=="warm-keys":
+        if k in ("warm-keys","late-warm"):
             plan=parse(read(folder/"plan.json"))
             flags.extend(["--pin",p,*warm_key_parents(EVIDENCE,plan)])
     elif k in (*HOSTS,"shuffle-run",*ATTEMPTS):
@@ -1407,6 +1487,9 @@ def replay(folder,meta,tokenizer):
         flags += ["--evidence",s]
     if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
+    if k=="prefix-joint":
+        origin,device_pin,device_evidence=prefix_parent(EVIDENCE,parse(read(folder/"plan.json"))["parent"])
+        flags+=["--parent",origin,"--parent-pin",device_pin,"--parent-evidence",device_evidence]
     if k=="natural-state":
         parent=parse(read(folder/"plan.json"))["timed"]
         flags.extend(["--timed",*prior(EVIDENCE,parent["pin"],parent["evidence"],("timed-state",))])
@@ -1484,7 +1567,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","prefix-joint","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1497,6 +1580,8 @@ def replay(folder,meta,tokenizer):
         follow_compile_check(doc,p,s)
     if k=="prefix-device":
         prefix_device_check(doc,p,s)
+    if k=="prefix-joint":
+        prefix_joint_check(doc,p,s,device_pin,device_evidence)
     if k=="chunk-drain":
         plan=parse(read(folder/"plan.json"))
         path,_,_=prior(EVIDENCE,plan["parent_plan"],plan["parent_evidence"],("tight-cache",))
@@ -1693,6 +1778,10 @@ def replay(folder,meta,tokenizer):
             admission_check(doc)
         if k=="warm-keys":
             warm_key_check(doc,plan["profile"]=="contract")
+        if k=="late-warm":
+            check(plan["profile"]=="feedback" and plan["coverage"]==doc["summary"]["coverage"],
+                  "changed late coverage")
+            late_warm_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
