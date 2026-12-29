@@ -2563,6 +2563,42 @@ class Report(unittest.TestCase):
             self.assertIn(phrase,page)
         self.assertIn(page,self.output)
 
+    def test_earlier_values_alter_prefill_but_reproduce_the_same_wrong_end(self):
+        from copy import deepcopy
+        kind,summary,doc=self.bank["ev-01"]
+        self.assertEqual(kind,"earlier-value")
+        self.assertEqual(doc["plan_sha256"],"ccf7fda1beacd24be4341c7e56b9c0510d5dee4accbc941bed332af078e6f22f")
+        self.assertEqual(doc["evidence_sha256"],"7d55dfec840c9248d39e98ab069bedc0011ee60f36cd8f9f020aac5f0018640f")
+        self.assertEqual((summary["status"],summary["attempts"],summary["skipped"]),("scored_failure",3,0))
+        self.assertFalse(any(doc[k] for k in ("complete","eligible_for_unseen","supplied_history",
+                                              "assisted","timing_eligible","release_qualified")))
+        self.assertTrue(doc["decision"]["prefix_42"])
+        self.assertEqual(doc["decision"]["integrity_holds"],[])
+        self.assertEqual([r["mode"] for r in doc["cases"]],["reference","rounded","value"])
+        self.assertEqual([r["state"]["changed_key_words"] for r in doc["cases"]],[0]*3)
+        self.assertEqual([r["state"]["changed_value_words"] for r in doc["cases"]],[0,0,9522389776])
+        for key in ("prefill_sha256","final_sha256"):
+            a,b,c=[r["state"][key] for r in doc["cases"]]
+            self.assertEqual(a,b)
+            self.assertNotEqual(a,c)
+        self.assertEqual(len({tuple(row["token_ids"]) for row in doc["cases"]}),1)
+        self.assertEqual([(r["official"],r["literal"],r["stop"],r["recovered"],r["through_first_stop"])
+                          for r in summary["rows"]],[(6,6,48,False,None)]*3)
+        api=runpy.run_path(str(R["B"]["SRC"]/R["B"]["KINDS"][kind]))
+        view=api["render"]("ev-01",doc,R["link"],R["table"])
+        for phrase in ("Recovery criterion missed","Earlier BF16 values","42 opening IDs","stop at 55"):
+            self.assertIn(phrase,view)
+        self.assertEqual(view.count("6/8"),7)
+        for field,value in (("assisted",True),("eligible_for_unseen",True),("complete",True)):
+            wrong=deepcopy(doc)
+            wrong[field]=value
+            with self.assertRaises(ValueError):
+                api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+        wrong=deepcopy(doc)
+        wrong["cases"][2]["token_ids"][42]+=1
+        with self.assertRaises(ValueError):
+            api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))

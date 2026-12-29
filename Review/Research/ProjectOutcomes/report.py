@@ -87,12 +87,12 @@ def load(pin,base=ROOT):
                 or B["encode"](extra["display_replay"](path/"data",m,base/"evidence"))!=B["encode"](full)
                 or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
                 raise ValueError("different restore probe evidence")
-        if kind in ("history-split","k32-completion"):
+        if kind in ("history-split","earlier-value","k32-completion"):
             m=meta["study"]
             B["validate_meta"](m)
             items=B["entries"](path/"data",kind)
             api,_=B["quality_sources"](path/"data",m,base/"evidence",catalog)
-            check_fn=api["validate" if kind=="history-split" else "verified_view"]
+            check_fn=api["validate" if kind!="k32-completion" else "verified_view"]
             counts=check_fn(full,m["pin"],m["evidence"],m["stopped"])
             if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
                 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
@@ -4216,6 +4216,9 @@ def quality(bank):
             out.append(recall_view(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
+        if kind=="earlier-value":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,link,table))
         if kind=="history-split":
             api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
             out.append(api["render"](name,r,link,table))

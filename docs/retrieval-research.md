@@ -266,3 +266,11 @@ GK placed all four codes correctly on A but repeated material, included a malfor
 These seven observations concern one field in a single reply. The [replay check](../Review/Research/ProjectConditionalReview/README.md) binds the original stdout digest to the pinned trace and checks the redacted file digest separately. The old diagnostic confused the two. Tests reject substitutions of either digest, edited traces, altered attempts, and disagreement after the intervention on an identical prefix. The original scorer is unchanged.
 
 Test question order and the preceding emitted order separately before considering a general correction. No speed, unseen-work, cache parity or deployment claim.
+
+## Earlier prompt values did not fix the missing fields
+
+**Restoring earlier prompt values left the wrong answer intact.** The [earlier-value comparison](../Review/docs/prefill/project-cycle2/evidence/ev-01/verified.json) revisited the same reordered 32K logbook. The stock K32 path, rounded control and BF16 treatment each got 6/8 on both the registered scorer and a separate literal field check. All 64 greedy IDs matched across the three runs. Each produced the correct opening 42 IDs, put Elm in Birch's slot, then stopped at index 48 instead of returning both final fields and stopping at 55. No answer content or history was supplied.
+
+The two controls matched both state digests. The treatment changed both digests and 9,522,389,776 out of 9,795,502,080 historical value words across 585 prefill calls. Repeated uses of an operand contribute separate comparisons to this count. Keys and current rows passed the selection checks. The highest observed process reading was 10.788 GiB with zero swap-outs and zero missed exit polls. All three observations were available when the comparison stopped on its quality rule. The result covers one previously scored ordering and does not test earlier values in decoder attention. No timing, release or unseen credit.
+
+Keep the observed miss in the scorecard. A decoder diagnosis at the first wrong decision still needs its own controls. Wider precision and extra backing remain disabled.
