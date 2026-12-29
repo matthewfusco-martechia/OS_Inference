@@ -41,3 +41,9 @@ The [8K control](../Review/Research/ProjectControl8K/README.md) requires indepen
 The [prompt-level cross-check](../Review/Research/ProjectAgentQuality/README.md) matches the same two 32K questions across fresh, restored and shared runs. G64’s first agent already missed two facts on a fresh read. Its two correct codes shifted out of position. All 11 direct prefix-hit checks on that agent reproduced the same forced stream and cache digest.
 
 K32/V64 and BF16 agreed on all 64 predictions for that question. Both agents answered correctly in separate K32 processes. A natural answer from the first agent consuming the other agent’s shared state remains untested in this set. These are two questions from one synthetic project. Keep the four independent confirmation inputs unopened.
+
+## Can the model finish the last code?
+
+On [one of four seen combinations](../Review/docs/prefill/project-cycle2/evidence/schema-01/verified.json) of logbook and cache format, K32 stopped after seven exact entries. Replacing that single stop with a required space produced the correct eighth code. The host provided no digits. The other three combinations never met the intervention condition.
+
+The assisted result is 8/8 on that logbook. The original K32 reply remains 7/8, with 47/48 across the eight seen prompts. The result applies to a known eight-entry schema. There is no general inference accuracy, speed or release claim.
