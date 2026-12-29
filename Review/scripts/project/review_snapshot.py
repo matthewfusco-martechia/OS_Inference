@@ -141,6 +141,7 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+LaunchAccounting/test_account.py
 ReceiverDrain/test_refusal.py
 GenerationInterrupt/test_study.py
 RestoreOverlap/test_overlap.py
@@ -230,6 +231,7 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("LaunchAccounting/account.py","report.json"),
         ("RestoreOverlap/review.py","report.json"),
         ("RetiringHistories/replay.py","report.json"),
         ("CrossChunkFFN/adjacent.py","report.json"),
