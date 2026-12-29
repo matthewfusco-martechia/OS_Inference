@@ -1705,18 +1705,26 @@ def distinct_check(name,r):
         return title+'<p>Hold after '+escape(f["profile"])+'. '+escape(", ".join(f["reasons"]))+'. '+link(name)+'</p>'
     labels={"fresh-t0":"First ticket alone","fresh-t1":"Second ticket alone","layer":"Reading",
             "decode":"Generating","cancel-chat":"Cancelled chat","cancel-agent":"Cancelled agent"}
+    if ([a["profile"] for a in r["cases"]]!=list(labels) or
+        sum(a["matched_ids"] for a in r["cases"])!=r["matched_ids"] or r["failures"]):
+        raise ValueError("Incomplete private-chat controls")
     rows=[]
     for a in r["cases"]:
+        peak,mlx,n=a["process"]["sampled_peak_bytes"],a["peak_mlx_bytes"],a["process"]["samples"]
+        if any(type(number) is not int or number<=0 for number in (peak,mlx,n)):
+            raise ValueError("Missing private-chat peak data")
         rows.append([labels[a["profile"]],str(a["matched_ids"]),str(a["cancelled"]),
                      {"chat_t0":"First","chat_t1":"Second"}[a["final_private"]],
-                     f'{a["process"]["sampled_peak_bytes"]/2**30:.2f} GiB'])
+                     str(n),f'{peak/2**30:.3f} GiB',f'{mlx/2**30:.3f} GiB'])
     return (title+f'<p>{r["matched_ids"]} predictions matched, including the two cancelled prefixes. '
             'Both prompts have 128 tokens. Six different digits precede 119 identical tokens. '
             'The private cache holds 134 active rows after either completed answer. '+link(name)+'</p>'+
-            table(["Case","Matched IDs","Cancellations","Final ticket","Peak sample"],rows,
+            table(["Case","Matched IDs","Cancellations","Final ticket","Samples","Process sample","MLX peak"],rows,
                   "Fresh controls had to pass before any interruption. Paused work and both private slots "
-                  "reserve 427.5 MiB during the interruption. Matching active digests cannot demonstrate "
-                  "memory erasure. These six checks do not qualify latency or deployment."))
+                  "reserve 427.5 MiB during the interruption. Process samples can miss short allocations. "
+                  "MLX tracks its own allocator. Neither measure bounds total physical memory. "
+                  "Matching active digests cannot demonstrate erasure. These six checks do not qualify "
+                  "latency or deployment."))
 
 
 def background_check(name,s):

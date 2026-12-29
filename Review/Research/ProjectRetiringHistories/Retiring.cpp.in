@@ -1,0 +1,130 @@
+// Insert after LiveAdmission.cpp's internal helpers. Use the same two planner
+// symbols as WidthAdmission. Never charge a child with both a parent's extra
+// reservation and that parent's held inventory a second time.
+Projection retiringProjection(const Snapshot& s,const Job& j,const Result& r,
+                              const PrivateDebt& d) noexcept {
+    const auto& id=s.current;
+    const auto& k=d.key;
+    const auto row=r.rowBytes;
+    if (!d.complete || !k.ledger || !same(id,j.id) || k.device!=id.device ||
+        k.reader!=id.reader || k.profile!=id.profile || k.lease!=id.lease ||
+        k.generation!=id.generation || k.ledger!=s.ledger || k.ledger!=j.ledger ||
+        k.request!=j.request || k.route!=j.route || d.scope!=id.scope ||
+        d.checkpoint!=id.checkpoint || d.binary!=id.binary || (row!=46080 && row!=48640) ||
+        s.layout.bytesPerRow!=row || (row==48640)!=(id.execution==narrow) ||
+        r.status==Status::Invalid || s.ceilingKV!=r.input.ceiling_bytes ||
+        r.input.chat_reserve_bytes!=2560*row ||
+        bool(s.paused)!=bool(r.input.in_flight_bytes)) return {};
+    auto run=[&](OscProjectBudgetInput q, OscProjectBudget& result) {
+        if (d.detachedBytes>UINT64_MAX-q.in_flight_bytes) return false;
+        q.in_flight_bytes+=d.detachedBytes;
+        const bool ok=row==48640 ? ::osc_project_budget_k32(&q,&result)
+                                 : ::osc_project_budget(&q,&result);
+        return result.required_bytes && ok==(result.required_bytes<=s.ceilingKV);
+    };
+    OscProjectBudget request{},parent{};
+    if (!run(r.input,request) || request.required_bytes<d.detachedBytes ||
+        request.required_bytes-d.detachedBytes!=r.kv.required_bytes) return {};
+    if (s.paused) {
+        const auto& p=s.paused->current;
+        if (j.work!=OSC_KV_CHAT || p.slot>1 || (p.work!=OSC_KV_RUN && p.work!=OSC_KV_CREATE) ||
+            r.input.in_flight_bytes!=s.paused->extraBytes) return {};
+        auto q=r.input;
+        q.in_flight_bytes=0;
+        q.prompt_tokens=p.tokens;
+        q.output_limit=p.limit;
+        q.shared_rows=p.sharedRows;
+        q.candidate_rows=p.work==OSC_KV_CREATE?p.sharedRows:0;
+        q.work=p.work;
+        if (!run(q,parent) || parent.extra_bytes!=s.paused->extraBytes) return {};
+    }
+    const auto state=std::max(request.required_bytes,parent.required_bytes)>s.ceilingKV
+        ? Veto::Insufficient : (d.detachedBytes ? Veto::Pending : Veto::NoExtraVeto);
+    return {state,request.required_bytes,parent.required_bytes};
+}
+
+namespace {
+bool exactExit(const PrivateExit& a,const PrivateExit& b) {
+    return a.device==b.device && a.reader==b.reader && a.profile==b.profile &&
+        a.lease==b.lease && a.generation==b.generation && a.scope==b.scope &&
+        a.checkpoint==b.checkpoint && a.binary==b.binary && a.ledger==b.ledger &&
+        a.serial==b.serial && a.owner==b.owner && a.tail==b.tail && a.bytes==b.bytes &&
+        a.slot==b.slot && a.pitch==b.pitch && a.rowBytes==b.rowBytes;
+}
+
+// Only a single private agent exit is supported. Public mappings, a child
+// transition, teardown and aggregated changes stay with independent cleanup.
+bool privateExit(const Snapshot& s,const Settlement& t,PrivateExit& out) {
+    if (!t.serial || !t.ledger || !t.pendingBytes || t.child.serial ||
+        !eq(t.before.prefix,t.after.prefix) || !eq(t.before.chat,t.after.chat)) return false;
+    const auto& i=s.current;
+    const auto& c=t.outer;
+    const auto& j=c.grant.approved;
+    uint32_t which=0;
+    uint64_t tail=0;
+    uint32_t pitch=0;
+    if (eq(t.before,t.after)) {
+        // The aborted uncommitted tail never appeared in the attached table.
+        if (c.serial!=t.serial || c.active || c.assets.prefix || c.kv!=t.pendingBytes ||
+            j.work!=OSC_KV_RUN || j.slot>1 || !same(j.id,i) || j.owner!=s.owners[j.slot] ||
+            j.tokens!=32704 || j.limit!=64 || (j.sharedRows!=0 && j.sharedRows!=30660))
+            return false;
+        tail=c.assets.tail;
+        which=j.slot;
+        pitch=j.sharedRows?2560:32768;
+    } else {
+        if (eq(t.before.a,t.after.a)==eq(t.before.b,t.after.b)) return false;
+        which=eq(t.before.a,t.after.a)?1:0;
+        const auto& old=which?t.before.b:t.before.a;
+        const auto& fresh=which?t.after.b:t.after.a;
+        if (!old.id || old.bytes!=t.pendingBytes) return false;
+        if (fresh.id) {
+            if (c.serial!=t.serial || !c.active || c.assets.prefix || j.slot!=which ||
+                j.work!=OSC_KV_RUN || j.owner!=s.owners[which] || !same(j.id,i) ||
+                fresh.id!=c.assets.tail || fresh.id==old.id) return false;
+        } else if (c.serial) return false; // settle before a selective detach
+        tail=old.id;
+        pitch=old.capacity;
+    }
+    const auto row=s.layout.bytesPerRow;
+    if (!tail || (pitch!=2560 && pitch!=32768) || (row!=46080 && row!=48640) ||
+        uint64_t(pitch)*row!=t.pendingBytes || tail==t.after.a.id || tail==t.after.b.id ||
+        tail==t.after.chat.id || tail==t.after.prefix.id) return false;
+    out={i.device,i.reader,i.profile,i.lease,i.generation,i.scope,i.checkpoint,i.binary,
+         t.ledger,t.serial,s.owners[which],tail,t.pendingBytes,which,pitch,row};
+    return true;
+}
+
+// Validate a cumulative snapshot. One missing proof keeps the entire debit.
+// Ambiguity poisons this gate. No callback, pointer or wall clock can settle it.
+enum class Returns { Corrupt, Waiting, Ready };
+Returns inspectReturns(RetirementProgress& progress,const PrivateExit& key,const ReturnBatch& batch) {
+    if (batch.failed || batch.count>240 || (batch.count && !batch.reports) ||
+        (progress.serial && (progress.serial!=key.serial || progress.issued!=batch.registered)))
+        return Returns::Corrupt;
+    for (size_t i=0;i<240;++i) {
+        if (!batch.registered[i]) return Returns::Corrupt;
+        for (size_t j=0;j<i;++j)
+            if (batch.registered[j]==batch.registered[i]) return Returns::Corrupt;
+    }
+    std::array<bool,240> seen{};
+    uint64_t bytesSeen=0;
+    for (size_t i=0;i<batch.count;++i) {
+        const auto& callback=batch.reports[i];
+        const auto index=callback.plane;
+        if (index>=240 || seen[index] || !callback.finalReturn ||
+            callback.issuerToken!=batch.registered[index] || !exactExit(key,callback.exit))
+            return Returns::Corrupt;
+        const auto col=index%6;
+        const uint64_t width=col%3==0 ? 64 : (col<3 && key.rowBytes==48640 ? 8 : 4);
+        if (callback.bytes!=8*width*key.pitch) return Returns::Corrupt;
+        seen[index]=true;
+        bytesSeen+=callback.bytes;
+    }
+    for (size_t i=0;i<240;++i)
+        if (progress.witnessed[i] && !seen[i]) return Returns::Corrupt;
+    progress={key.serial,batch.registered,seen};
+    if (batch.count<240) return Returns::Waiting;
+    return bytesSeen==key.bytes ? Returns::Ready : Returns::Corrupt;
+}
+} // namespace

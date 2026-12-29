@@ -1,0 +1,102 @@
+// Synthetic issuer and callback records for an optional independent CPU check.
+// Append after the pinned Reader fixture only. Never link this into a host.
+static_assert(rest==8864*MiB, "unexpected non-history reserve");
+void cancelled(uint64_t row,unsigned fault) {
+    Reader r(row);
+    r.seed();
+    auto& o=r.owner;
+    OscLiveTicket b{},again{};
+    auto n=o.incoming(1);
+    CHECK(r.begin(n,b)==OSC_LIVE_BEGIN);
+    CHECK(osc_live_abort(&r.gate,b));
+    const uint64_t charge=2560*row;
+    const auto prior=o.acknowledgements;
+    CHECK(r.gate.pending().pendingBytes==charge);
+    o.returned=239;
+    CHECK(r.begin(n,again)==OSC_LIVE_DEFER && !again.serial);
+    CHECK(o.debits==3 && o.acknowledgements==prior);
+    o.returned=fault==6?238:240;
+    o.mutation=fault;
+    if (fault) {
+        CHECK(!r.gate.settle());
+        o.mutation=0;
+        o.returned=240;
+        CHECK(!r.gate.settle() && o.acknowledgements==prior);
+        CHECK(r.gate.pending().pendingBytes==charge);
+        return;
+    }
+    o.stuck=true;
+    CHECK(!r.gate.settle() && r.gate.pending().pendingBytes==charge);
+    o.stuck=false;
+    CHECK(r.gate.settle() && r.gate.pending().serial==0);
+    const auto countAfter=o.acknowledgements;
+    CHECK(r.gate.settle() && o.acknowledgements==countAfter);
+    CHECK(r.begin(n,again)==OSC_LIVE_BEGIN && again.serial!=b.serial);
+    r.publish(again,n,28);
+}
+
+void detached(uint64_t row,bool stale) {
+    Reader r(row);
+    auto& o=r.owner;
+    OscLiveTicket a{},chat{},b{};
+    auto n=o.incoming(0,false);
+    CHECK(r.begin(n,a)==OSC_LIVE_BEGIN);
+    r.pause();
+    auto t=o.incoming(2,false);
+    CHECK(r.begin(t,chat)==OSC_LIVE_BEGIN);
+    r.publish(chat,t,7);
+    o.s.paused.reset();
+    r.publish(a,n,28);
+    CHECK(r.gate.settle());
+    const auto denied=o.incoming(1,false);
+    CHECK(denied.budget.required_bytes==68608*row && denied.budget.required_bytes>limit);
+    CHECK(osc_live_detach(&r.gate,&o.held,OSC_LIVE_A));
+    o.held.a={};
+    o.update();
+    auto q=o.incoming(1,false);
+    CHECK(q.budget.required_bytes==35840*row);
+    o.returned=239;
+    CHECK(r.begin(q,b)==OSC_LIVE_DEFER && !b.serial && o.debits==2);
+    CHECK(r.gate.pending().pendingBytes==32768*row);
+    o.returned=240;
+    if (stale) {
+        auto& p=r.gate.pending();
+        o.overrideAck={o.s.current.reader,o.s.current.generation,p.serial,p.ledger,p.pendingBytes};
+        CHECK(!r.gate.settle());
+        o.overrideAck={};
+        CHECK(!r.gate.settle() && r.gate.pending().pendingBytes==32768*row);
+    } else {
+        CHECK(r.begin(q,b)==OSC_LIVE_BEGIN && o.debits==3);
+        r.publish(b,q,28);
+        CHECK(o.held.chat.id==chat.tail && !o.held.a.id);
+    }
+}
+
+void debt(uint64_t row) {
+    Reader r(row);
+    auto& o=r.owner;
+    OscLiveTicket b{},chat{};
+    auto bq=o.incoming(1,false);
+    o.extraDebt=1;
+    CHECK(r.begin(bq,b)==OSC_LIVE_DEFER && o.debits==0);
+    o.extraDebt=0;
+    CHECK(r.begin(bq,b)==OSC_LIVE_DEFER && o.debits==0);
+    ++o.s.ledger;
+    CHECK(r.begin(bq,b)==OSC_LIVE_BEGIN && o.debits==1);
+    r.pause();
+    o.extraDebt=row*32768;
+    auto t=o.incoming(2,false);
+    CHECK(r.begin(t,chat)==OSC_LIVE_DEFER && o.debits==1);
+    CHECK(!osc_live_current(&r.gate,b));
+    CHECK(osc_live_abort(&r.gate,b));
+}
+} // namespace
+int main() {
+    for (auto row:{G,K}) {
+        for (unsigned fault=0; fault<=8; ++fault) cancelled(row,fault);
+        detached(row,true);
+        detached(row,false);
+        debt(row);
+    }
+    std::cout<<count<<" retirement checks\n";
+}

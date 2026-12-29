@@ -1,0 +1,212 @@
+{
+  "allocation_credit": false,
+  "cap_8k": {
+    "cases": [
+      {
+        "difference_from_standalone_chat_bytes": 0,
+        "geometry": {
+          "capacity_rows": 6144,
+          "concatenation_one_operand_bytes": 4718016,
+          "concatenation_pair_bytes": 9436032,
+          "extra_bounds_payload_bytes": 8,
+          "kv_required_bytes": 754974720,
+          "mapped_capacity_bytes": 283115520,
+          "new_rows": 2047,
+          "nominal_39_layer_volume_bytes": 368005248,
+          "private_tail_bytes": 117964800,
+          "retained_kv_bytes": 637009920,
+          "served": true,
+          "shared_rows": 6144,
+          "unchanged_dense_pair_bytes": 33550336
+        },
+        "index": 6,
+        "kv_model_residual_bytes": {
+          "a_end": 0,
+          "b_end": 0,
+          "b_start": 0,
+          "chat_end": 0,
+          "chat_start": 0
+        },
+        "max_cache_at_marks_bytes": 227016736,
+        "mlx_peak_bytes": 9974155312,
+        "mlx_peak_first_seen": "chat_end",
+        "peak_at_chat_end_minus_start_active_bytes": 1265115176,
+        "process": {
+          "all_maxima_before_first": true,
+          "before_first_max_bytes": 9970812512,
+          "before_first_samples": 3,
+          "first_peak_after_b_start_ns": 2370860709,
+          "first_peak_to_b_callback_ns": 196982500,
+          "process_bytes": 9970812512
+        }
+      },
+      {
+        "difference_from_standalone_chat_bytes": 0,
+        "geometry": {
+          "capacity_rows": 6144,
+          "concatenation_one_operand_bytes": 4718016,
+          "concatenation_pair_bytes": 9436032,
+          "extra_bounds_payload_bytes": 8,
+          "kv_required_bytes": 754974720,
+          "mapped_capacity_bytes": 283115520,
+          "new_rows": 2047,
+          "nominal_39_layer_volume_bytes": 368005248,
+          "private_tail_bytes": 117964800,
+          "retained_kv_bytes": 637009920,
+          "served": true,
+          "shared_rows": 6144,
+          "unchanged_dense_pair_bytes": 33550336
+        },
+        "index": 7,
+        "kv_model_residual_bytes": {
+          "a_end": 0,
+          "b_end": 0,
+          "b_start": 0,
+          "chat_end": 0,
+          "chat_start": 0
+        },
+        "max_cache_at_marks_bytes": 227016736,
+        "mlx_peak_bytes": 9974155312,
+        "mlx_peak_first_seen": "chat_end",
+        "peak_at_chat_end_minus_start_active_bytes": 1265115176,
+        "process": {
+          "all_maxima_before_first": true,
+          "before_first_max_bytes": 9959458448,
+          "before_first_samples": 3,
+          "first_peak_after_b_start_ns": 2296279833,
+          "first_peak_to_b_callback_ns": 264230417,
+          "process_bytes": 9959458448
+        }
+      },
+      {
+        "difference_from_standalone_chat_bytes": 0,
+        "geometry": {
+          "capacity_rows": 6144,
+          "concatenation_one_operand_bytes": 3538944,
+          "concatenation_pair_bytes": 7077888,
+          "extra_bounds_payload_bytes": 8,
+          "kv_required_bytes": 943718400,
+          "mapped_capacity_bytes": 283115520,
+          "new_rows": 2048,
+          "nominal_39_layer_volume_bytes": 276037632,
+          "private_tail_bytes": 212336640,
+          "retained_kv_bytes": 825753600,
+          "served": true,
+          "shared_rows": 4096,
+          "unchanged_dense_pair_bytes": 25165824
+        },
+        "index": 8,
+        "kv_model_residual_bytes": {
+          "a_end": 0,
+          "b_end": 0,
+          "b_start": 0,
+          "chat_end": 0,
+          "chat_start": 0
+        },
+        "max_cache_at_marks_bytes": 227016736,
+        "mlx_peak_bytes": 10068527152,
+        "mlx_peak_first_seen": "chat_end",
+        "peak_at_chat_end_minus_start_active_bytes": 1265115176,
+        "process": {
+          "all_maxima_before_first": true,
+          "before_first_max_bytes": 10165159496,
+          "before_first_samples": 6,
+          "first_peak_after_b_start_ns": 2375928250,
+          "first_peak_to_b_callback_ns": 2524485958,
+          "process_bytes": 10165159496
+        }
+      },
+      {
+        "difference_from_standalone_chat_bytes": 0,
+        "geometry": {
+          "capacity_rows": 4096,
+          "concatenation_one_operand_bytes": 3538944,
+          "concatenation_pair_bytes": 7077888,
+          "extra_bounds_payload_bytes": 8,
+          "kv_required_bytes": 849346560,
+          "mapped_capacity_bytes": 188743680,
+          "new_rows": 2048,
+          "nominal_39_layer_volume_bytes": 276037632,
+          "private_tail_bytes": 212336640,
+          "retained_kv_bytes": 731381760,
+          "served": true,
+          "shared_rows": 4096,
+          "unchanged_dense_pair_bytes": 25165824
+        },
+        "index": 9,
+        "kv_model_residual_bytes": {
+          "a_end": 0,
+          "b_end": 0,
+          "b_start": 0,
+          "chat_end": 0,
+          "chat_start": 0
+        },
+        "max_cache_at_marks_bytes": 227016736,
+        "mlx_peak_bytes": 9974155312,
+        "mlx_peak_first_seen": "chat_end",
+        "peak_at_chat_end_minus_start_active_bytes": 1265115176,
+        "process": {
+          "all_maxima_before_first": true,
+          "before_first_max_bytes": 10067019360,
+          "before_first_samples": 6,
+          "first_peak_after_b_start_ns": 2269264833,
+          "first_peak_to_b_callback_ns": 2631033125,
+          "process_bytes": 10067019360
+        }
+      }
+    ],
+    "completed": 10,
+    "original_agent_failures": [],
+    "size": 8192,
+    "standalone_chat_delta_bytes": 1265115176,
+    "stopped": null
+  },
+  "chat_quality_assessed": false,
+  "long_status": "no sealed input supplied",
+  "original_32k": {
+    "agent_failures": [
+      "fresh-a",
+      "fresh-edited-a",
+      "fresh-edited-b"
+    ],
+    "excess_bytes": 57100736,
+    "job": 6,
+    "phase": null
+  },
+  "original_8k": [
+    {
+      "all_maxima_before_first": true,
+      "before_first_max_bytes": 11378689536,
+      "before_first_samples": 3,
+      "first_peak_after_b_start_ns": 2096092042,
+      "first_peak_to_b_callback_ns": 517857583,
+      "process_bytes": 11378689536
+    },
+    {
+      "all_maxima_before_first": true,
+      "before_first_max_bytes": 11367106168,
+      "before_first_samples": 3,
+      "first_peak_after_b_start_ns": 2001822500,
+      "first_peak_to_b_callback_ns": 611269334,
+      "process_bytes": 11367106168
+    },
+    {
+      "all_maxima_before_first": false,
+      "before_first_max_bytes": 10595780240,
+      "before_first_samples": 6,
+      "first_peak_after_b_start_ns": -4930421667,
+      "first_peak_to_b_callback_ns": 9831125750,
+      "process_bytes": 10845570488
+    },
+    {
+      "all_maxima_before_first": false,
+      "before_first_max_bytes": 10589619856,
+      "before_first_samples": 6,
+      "first_peak_after_b_start_ns": -4971230750,
+      "first_peak_to_b_callback_ns": 9844640416,
+      "process_bytes": 10835232088
+    }
+  ],
+  "peak_savings_bytes": null,
+  "release_qualified": false
+}
