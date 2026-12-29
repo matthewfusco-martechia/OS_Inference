@@ -26,6 +26,10 @@ The caller supplies the route and prompt identities twice, from the request and 
 
 [Audit](Policy.cpp) rechecks a recorded execution against that snapshot. The reservation must still be current at dispatch. After dispatch the owner must keep it until completion or confirmed drain. Verify the build and settings, marker, prompt and prediction digests, allocation and zero reuse. The original plan expected an empty marker, so the control relies on binary identity and recorded command metadata. The alternative has a positive execution marker. Time runs from prepared-ID execution to the first prediction. Real elapsed time is verified in the [archived comparison](../../docs/prefill/project-cycle2/evidence/ac-02/verified.json). There is no independent hardware, driver or package attestation here.
 
+## A counterexample from review
+
+An early check compared process samples against a total containing headroom for a future chat. At 8K, a hypothetical 800 MiB of control scratch gave a 10,145,497,088 byte process allowance. The recorded sample was 10,236,822,584 bytes. Including chat headroom raised the total to 10,330,570,752 bytes and hid the shortfall. The current check compares each route's sample against resident non-KV bytes, route scratch and its actual KV allocation alone. Protected chat and unrelated reservations still count against the total allowance. Each route now rejects a declared process bound one byte short even if the combined amount looks sufficient.
+
 ## Reproduce
 
 Run from the review root with Python 3.10+ and C++17. The check verifies source and evidence digests, compares regenerated profiles, compiles a temporary CPU harness, and passes each archived row to the native checker. A split checkout can specify `--engine PATH/TO/Sources/OscillaEngine`.
@@ -34,6 +38,6 @@ Run from the review root with Python 3.10+ and C++17. The check verifies source 
 python3 -I -B -S Research/ProjectAdaptiveDispatch/check.py
 ~~~
 
-The 432 checks exercise both lengths and tasks, wrong routes, stale authority, mismatched backing IDs, changed prompts, overflow, exact byte boundaries and the 16 timed receipts in both execution orders. The test reconstructs the original per-arm sums of first-ID times from the recorded deltas. Absolute clock origins, host grants and workspaces are test data. No new first-token times were collected.
+The 451 checks exercise both lengths and tasks, wrong routes, stale authority, mismatched backing IDs, changed prompts, overflow, exact byte boundaries and the 16 timed receipts in both execution orders. The test reconstructs the original per-arm sums of first-ID times from the recorded deltas. Absolute clock origins, host grants and workspaces are test data. No new first-token times were collected.
 
 The timed control and alternative both answered only two of four requests correctly at 8K and zero of four at 32K. The four active-cache diagnostics cover dictionaries alone. Keep the [full quality and release checks](../../docs/prefill/project-cycle2/ROADMAP.md) open. Before live dispatch, measure and bound disjoint costs, verify the real selected and executed routes in a matching application build, reproduce all active state and answer checks under both orders, and qualify on unseen inputs when eligible.
