@@ -1,0 +1,55 @@
+#if OS_PROJECT_SUSTAINED
+// The trusted serial host must present both the live grant and the exact
+// terminal receipt. Identical input IDs and a digest cannot identify a turn.
+extension LiveInbox {
+    private func trackSustained(_ job: LiveJob, _ status: LiveStatus) {
+        if job.slot == 2 && job.begin != nil { sustainedTerminal = job }
+        if status == .served {
+            sustainedEpoch += 1
+            sustainedMarks[job.slot] = sustainedEpoch
+            sustainedOwners[job.slot] = job.grant
+        }
+    }
+
+    func sustainedGenerations() throws -> [String: Int] {
+        try lock.withLock {
+            guard !closed, !accepting, outer == nil, child == nil, waiting == nil,
+                  sustainedOwners.values.allSatisfy({ valid($0) })
+            else { throw LiveError.unbound }
+            return Dictionary(uniqueKeysWithValues: sustainedMarks.map { (String($0.key), $0.value) })
+        }
+    }
+
+    func retirePrivate(_ receipt: LiveReceipt, grant: LiveGrant, occupied: Bool,
+                       release: () -> Void) -> Bool {
+        lock.withLock {
+            let job = receipt.job
+            guard receipt.inbox === self, job.key === key, job.grant === grant,
+                  grant.slot == 2, valid(grant), outer == nil, child == nil, waiting == nil,
+                  !accepting, !Task.isCancelled, job.finished != nil,
+                  sustainedOwners.values.allSatisfy({ valid($0) }),
+                  (sustainedMarks[2] != nil) == occupied else { return false }
+            switch job.state {
+            case .served:
+                guard sustainedTerminal === job, occupied else { return false }
+            case .cancelled:
+                guard sustainedTerminal === job, !occupied else { return false }
+            case .deferred:
+                // A send after the final poll may finish without ever being
+                // claimed. It cannot release an existing or cancelled reply.
+                guard !occupied, sustainedTerminal == nil, job.begin == nil, job.ids.isEmpty else { return false }
+            default:
+                return false
+            }
+            // No client callbacks. The reader retains displaced storage until
+            // both this commit and the mutex release have finished.
+            grants.removeValue(forKey: 2)
+            sustainedTerminal = nil
+            sustainedMarks.removeValue(forKey: 2)
+            sustainedOwners.removeValue(forKey: 2)
+            if occupied { release() }
+            return true
+        }
+    }
+}
+#endif

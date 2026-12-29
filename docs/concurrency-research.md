@@ -151,3 +151,11 @@ The [CPU guard](../Review/Research/ProjectWidthAdmission/README.md) exercised 44
 In the [8K screen](../Review/docs/prefill/project-cycle2/evidence/s-screen-8192-01/verified.json), scheduled mean wait under load was 193.45 ms for the original and 193.67 ms for a single evaluation. The service difference between busy and idle rose 0.61 ms against a required reduction of 20 ms. Three idle memory maxima increased. The 16 processes delivered 560 IDs and matched all 32 answers and states, with 9.44 GiB peak sampled and zero swap-outs. Four blocks per arm cannot estimate p95.
 
 The [late interruption overlay](../Review/Research/ProjectInterruptionBudget/README.md) tests the last two layer boundaries. The [live K32 inventory](../Review/Research/ProjectWidthInventory/README.md) checks eleven admissions and thirty resource snapshots only after successful shared-service verification. Those two procedures passed offline checks. Neither is enabled in the product.
+
+## Preserving state across edits and interruptions
+
+On the M5 Pro, an [8K midpoint edit](../Review/docs/prefill/project-cycle2/evidence/fit-8192-01/verified.json) left 4,096 reusable tokens. Sizing the restore to the verified boundary reduced the reservation from 472.5 to 382.5 MiB. The unchanged case saved zero. Across six requests, 384 generated IDs and six final cache states matched. The edited pair reached visible output in 7.909 and 7.912 seconds. This measures a 90 MiB reservation change. A resident-memory or speed gain needs separate evidence.
+
+Both [prompt interruption](../Review/docs/prefill/project-cycle2/evidence/retain-layer-8192-01/verified.json) and [decode interruption](../Review/docs/prefill/project-cycle2/evidence/retain-decode-8192-01/verified.json) preserved the earlier chat and both agents. Each verified 183 IDs and 15 slot checks. They establish functional behavior on the fixed inputs. Sustained tail latency and the longer restore remain open.
+
+The [four-window harness](../Review/Research/ProjectSustainedChat/README.md) exposed two missing Swift helpers on its first build. Regression tests now use the exact staged build flags and reproduce the failure before checking the corrected guards. No route changes by default.

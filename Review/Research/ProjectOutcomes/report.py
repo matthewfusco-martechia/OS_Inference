@@ -68,6 +68,10 @@ def load(pin,base=ROOT):
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
+        if kind=="timed-state":
+            B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("timed state summary changed")
         if kind=="activation-counts":
             B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -756,6 +760,8 @@ def fresh(bank):
             out.append(tiles(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
+        if kind=="timed-state":
+            out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -1392,9 +1398,37 @@ def interruption_windows(name,s):
             'The test is too small for a tail percentile. '+link(name)+'</p></details>')
 
 
+def repeated_chat(name,r):
+    B["sustained_check"](r)
+    s=r["summary"]
+    rows=[]
+    for label,item in zip(("Cancellation","Idle","Busy"),r["runs"],strict=True):
+        rows.append([label,str(item["completed_chats"]),str(item["completed_agents"]),str(item["resumes"]),
+                     str(item["callbacks"]),f'{item["peak_required_kv_bytes"]/2**20:,.1f}',
+                     f'{item["sampled_peak_bytes"]/2**30:.3f}'])
+    detail=table(["Load","Chats","Agents","Resumes","Callbacks","Max KV MiB","Peak GiB"],rows,
+                 "One process per row. Each process serves four windows. The cancelled chat counts no success.")
+    if s["functional_screen"]:
+        pairs=[[str(p["index"]+1),"AB"[p["slot"]],str(p["ordinal"]),wait(p["idle_ns"]/1e6),
+                wait(p["loaded_ns"]/1e6),f'{p["completion_delta_ns"]/1e6:+.2f} ms',
+                "Yes" if p["within_ten_percent"] else "No"] for p in s["matched_windows"]]
+        detail+=table(["Window","Agent","Signal ID","Idle","Busy","Completion delay","Within 10%"],pairs,
+                      "Visible chat waits start at the agent signal or direct idle submission. "
+                      "The two agents work in sequence. Four comparisons do not establish p95.")
+        detail+=f'<p>{s["loaded_correct_tasks_per_minute"]:.2f} correct tasks per loaded service minute. '
+        detail+='The count includes four chats and four agent replies on the same fixtures. '
+        detail+='The separate cancellation process contributes no timing credit.</p>'
+    else:
+        detail+='<p>Functional gate missed. No timing comparison or release credit.</p>'
+    return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="sustained-chat":
+            out.append(repeated_chat(name,r))
+            continue
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
@@ -2042,6 +2076,45 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def timed_state(name,r):
+    total=B["state_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for x in r["rows"]:
+        doc,arm,n,_=x["job"].split("-")
+        rows.append([LENGTH[int(n)],doc.title(),arm.title(),wait(x["first_ns"]/1e6),
+                     wait(x["visible_ns"]/1e6),wait(x["audit_ns"]/1e6),str(x["matched_ids"])+" / 64",
+                     str(x["correct_positions"])+" / 8",f'{x["process"]["sampled_peak_bytes"]/2**30:.2f}'])
+    why=r["failure"]
+    note=("Stopped at request "+str(total["verified"]+1)+" of eight. "+
+          escape(why.get("phase") or ", ".join(why["issues"])).replace("_"," ")+". " if why else "")
+    return ('<h3>Does the timed request preserve the entire active cache?</h3>'+
+            (table(["Length","Document","Route","First ID","First text","Audit","Matched IDs","Fields","Peak GiB"],
+                   rows,"Audit after drain. Field counts preserve the original errors. Each row is one forced stream.") if rows else "")+
+            f'<p>{note}{total["predictions"]} predictions in verified streams and {total["pairs"]} complete '
+            'cache pairs. The dictionary also has a historical prompt digest. The logbook compares only the two new runs. '
+            'One pair per document cannot establish a speedup or authorize automatic routing. '+link(name)+'</p>')
+
+
+def history_precision(name,r):
+    B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        a,_,c=[r["cases"][i] for i in t["indices"]]
+        diff=c["first_difference_through_stop"]
+        stop=c["state"]["stop_index"]
+        rows.append([escape(t["name"].title()),f'{a["correct_positions"]} / 8',f'{c["correct_positions"]} / 8',
+                     "None" if diff is None else str(diff),"No stop" if stop is None else str(stop),
+                     "Yes" if c["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders passed." if r["complete"] else
+              f'Stopped at request {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Does precision on the model’s own reply change retrieval?</h3>'+
+            (table(["Order","Control","BF16 history","First difference","Stop","Strict","Check"],rows,
+                   "Zero-based predictions up to the first stop. No supplied answers.") if rows else "")+
+            '<p>'+decision+' The registered window adds 9.84 MiB of history and 10 MiB of diagnostic data. '
+            'One seen logbook. No latency or release credit. '+link(name)+'</p>')
+
+
 def question_precision(name,r):
     B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -2232,6 +2305,8 @@ def quality(bank):
             out.append(early_keys(name,r,values=True))
         if kind=="question-precision":
             out.append(question_precision(name,r))
+        if kind=="generated-history":
+            out.append(history_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

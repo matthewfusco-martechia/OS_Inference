@@ -21,6 +21,7 @@ if [[ $# == 1 ]]; then
   stage=()
   producer=()
   counts=()
+  timed_state=()
   short_rows=()
   controls=()
   early_parent=()
@@ -43,6 +44,7 @@ if [[ $# == 1 ]]; then
         cmp - Research/ProjectRestoreAdmission/results.json
     producer=(--parent "$PB")
     counts=(--pbench "$PB")
+    timed_state=(--sources "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
     short_rows=(--native)
@@ -121,6 +123,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshElision/test_elision.py
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
@@ -195,6 +199,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py

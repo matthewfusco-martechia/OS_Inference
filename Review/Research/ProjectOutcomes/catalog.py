@@ -17,7 +17,9 @@ SRC = HERE.parent
 KINDS = {
     "ac":"ProjectAC/controls.py",
     "activation-counts":"ProjectActivationCheck/study.py",
+    "timed-state":"ProjectTimedState/study.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
+    "generated-history":"ProjectGeneratedHistory/study.py",
     "combined":"ProjectCombinedCheck/study.py",
     "interactive":"ProjectLiveCheck/interactive.py",
     "projections":"ProjectPathCheck/packed.py",
@@ -50,6 +52,7 @@ KINDS = {
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -81,12 +84,12 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -142,6 +145,10 @@ def entries(folder,kind,importing=False):
                    for ext in ("started","json","failure.json")}
         check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
               "invalid "+kind+" inventory")
+    elif kind=="timed-state":
+        check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
+              f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
+              "timed state inventory")
     elif kind=="activation-counts":
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
@@ -171,7 +178,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind in ("early-keys","tail-values","question-precision"):
+    elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
@@ -205,7 +212,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","restore-service","activation-counts") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts","timed-state") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -218,7 +225,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -519,6 +526,51 @@ def question_check(doc,p,s,stopped):
                   "unsubstantiated final query")
 
 
+def history_parents(root,plan):
+    check(plan["study"]=="generated-history" and plan["source_tokens"]=="own_previous_only" and
+          plan["supplied_history"] is False and plan["first_eligible_prediction"]==2 and
+          plan["sidecar_bytes"]==10321920 and plan["witness_bytes"]==10485760 and
+          plan["required_exact"] is True and plan["required_stop_index"]==55 and
+          plan["required_control_prefix"]=={"sham":42,"original":48,"exchange":56},
+          "changed history registration")
+    args=[]
+    for key,kind in (("keys","early-keys"),("values","tail-values"),("question","question-precision")):
+        item=plan[key]
+        check("birch_not_recovered" in item["holds"],"require a scored negative")
+        parent=prior(root,item["pin"],item["evidence"],(kind,),allow_stopped=True)
+        check(parse(read(Path(parent[0]).parent/"index.json"))["study"]["stopped"] is True,
+              "generated history requires three negative parents")
+        args.extend(["--"+key,*parent])
+    return args
+
+
+def history_check(doc,p,s,stopped):
+    plain=[{k:v for k,v in t.items() if k!="observations"} for t in doc["triplets"]]
+    early_check(dict(doc,triplets=plain),p,s,stopped)
+    check(doc["independently_qualified"] is doc["assisted"] is doc["supplied_history"] is False
+          and all("birch_not_recovered" in doc[k]["holds"] for k in ("keys","values","question"))
+          and (doc["parent_pin"],doc["parent_evidence"])==(doc["question"]["pin"],doc["question"]["evidence"]),
+          "wrong history parents or scope")
+    for t in doc["triplets"]:
+        a,b,c=rows=[doc["cases"][i] for i in t["indices"]]
+        obs=[dict(mode=r["mode"],first_difference=r["first_difference_from_order"],
+                  stop_callback_ns=r["state"]["stop_callback_ns"],forced_callback_ns=r["state"]["last_callback_ns"],
+                  sampled_bytes=r["peak_bytes"],footprint_high_water=r["phys_footprint_peak_bytes"],
+                  mlx_prefill_peak=r["state"]["mlx_prefill_peak_bytes"],payload_bytes=r["state"]["sidecar_bytes"],
+                  witness_bytes=r["state"]["witness_bytes"]) for r in rows]
+        check(t["observations"]==obs and [x["payload_bytes"] for x in obs]==[0,10321920,10321920]
+              and [x["witness_bytes"] for x in obs]==[0,10485760,10485760],"history accounting mismatch")
+        if t["accepted"]:
+            comp=t["comparison"]
+            end={"sham":42,"original":48,"exchange":56}[t["name"]]
+            check(c["exact"] and c["correct_positions"]==8 and c["state"]["stop_index"]==55 and
+                  a["token_ids"][:end]==c["token_ids"][:end] and
+                  all(r["state"]["prefill_sha256"]==comp["prefill_sha256"] for r in rows) and
+                  all(comp["changed_samples"][k]>0 for k in ("changed_k","changed_v")) and
+                  all(max(x["sampled_bytes"],x["footprint_high_water"],x["mlx_prefill_peak"])<12<<30 for x in obs),
+                  "unsupported generated history improvement")
+
+
 def question_parents(root,plan):
     check(plan["history"]==[32640,32703] and plan["query_row"]==32703 and
           plan["required_exact"] is plan["required_attention_change"] is True,
@@ -667,6 +719,72 @@ def service_check(doc,pin,evidence,stopped):
               doc["forced_ids"]=={8192:2112,32704:2048}[n],"incomplete restore service")
 
 
+def sustained_check(doc):
+    rows=doc["runs"]
+    s=doc["summary"]
+    policy=runpy.run_path(str(SRC/"ProjectSustainedChat/study.py"))["Sustained"]
+    check(s==policy.outcome(rows,dict(n=8192,profile="screen")) and s["complete"] and
+          s["paired_p95_established"] is s["release_qualified"] is False,
+          "unverified repeated service result")
+    if not s["functional_screen"]:
+        check(s["matched_windows"] is None,"no comparison on failed service")
+        return
+    for j,r in enumerate(rows):
+        idle=j==1
+        check(len(r["windows"])==4 and r["arm"]==("cancel","idle","loaded")[j] and
+              (r["completed_chats"],r["completed_agents"],r["callbacks"],r["resumes"])==
+              ((3,4,137,4),(4,0,28,0),(4,4,140,4))[j] and
+              r["peak_required_kv_bytes"]==(23592960 if idle else 720<<20),
+              "wrong sustained counts")
+        for i,w in enumerate(r["windows"]):
+            cancelled=j==0 and i==1
+            check(w["index"]==i and w["status"]==("cancelled" if cancelled else "served") and
+                  w["phase"]==("direct" if idle else "resumed") and
+                  w["chat_callbacks"]==(4 if cancelled else 7) and w["agent_callbacks"]==(0 if idle else 28)
+                  and w["retained_kv_bytes"]==(0 if idle else 401080320 if i==0 else 495<<20)
+                  and w["peak_required_kv_bytes"]==(23592960 if idle else (495,607.5,720,720)[i]*2**20),
+                  "cancellation or retirement drift")
+    check(len(s["matched_windows"])==4 and s["final_kv_bytes"]==495<<20 and
+          s["loaded_correct_tasks_per_minute"]==480_000_000_000/s["loaded_service_ns"],
+          "wrong repeated service denominator")
+
+
+def state_check(doc,pin,evidence,stopped):
+    rows=doc["rows"]
+    count=doc["verified"]
+    check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
+          and doc["timing_eligible"] is doc["release_qualified"] is doc["adaptive_authority"] is False
+          and bool(doc["failure"]) is stopped and type(count) is int and 0<=count<=8
+          and (count<8 if stopped else count==8) and count<=len(rows)<=min(8,count+int(stopped)),
+          "timed state scope")
+    if stopped:
+        if len(rows)>count:
+            check(rows[-1]["issues"] and doc["failure"]==dict(index=count,issues=rows[-1]["issues"]),
+                  "missing timed state mismatch")
+        else:
+            check("phase" in doc["failure"],"missing terminal step")
+    for i,r in enumerate(rows):
+        n=8192 if i<4 else 32704
+        docname="dictionary" if i%4<2 else "logbook"
+        arm="original" if i in (0,3,5,6) else "current"
+        route="ref" if arm=="original" else "m5extended" if n==8192 else "m5attnl"
+        proc=r["process"]
+        check(r["index"]==i and r["job"]==f"{docname}-{arm}-{n}-{1+i//4}" and r["route"]==route and
+              r["active_bytes"]==(n+63)*46080 and r["allocated_bytes"]==(448266240 if n==8192 else 1557135360)
+              and 0<r["first_ns"]<=r["visible_ns"]<=r["last_ns"] and r["audit_ns"]>0
+              and proc["power"]=="AC Power" and proc["swapouts"]==0 and 0<proc["sampled_peak_bytes"]<12<<30
+              and r["max_poll_gap_s"]<=1.5 and all(HEX.fullmatch(r[k]) for k in ("prompt_after_sha256","active_sha256")),
+              "timed state geometry or clocks")
+        if i<count:
+            check(not r["issues"] and r["matched_ids"]==64 and r["correct_positions"]==(8,7,0,4)[i//2],
+                  "timed prediction drift")
+            if i%2:
+                check(all(rows[i-1][k]==r[k] for k in ("prompt_after_sha256","active_sha256","exact_answer")),
+                      "timed cache or answer drift")
+    return dict(predictions=count*64,pairs=count//2,verified=count,
+                peak=max((r["process"]["sampled_peak_bytes"] for r in rows),default=None))
+
+
 def activation_check(doc,pin,evidence,stopped):
     rows=doc["rows"]
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped) and
@@ -701,7 +819,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state",*ATTEMPTS):
         flags.append("--partial")
     if k=="restore-service":
         flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json"))))
@@ -726,6 +844,11 @@ def replay(folder,meta,tokenizer):
         order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
         check(Path(order[0])==EVIDENCE/"order-01/data","different value order control")
         flags.extend(["--keys",*parent])
+    if k=="generated-history":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(history_parents(EVIDENCE,plan))
+        order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
+        check(Path(order[0])==EVIDENCE/"order-01/data","wrong history order parent")
     if k=="question-precision":
         plan=parse(read(folder/"plan.json"))
         flags.extend(question_parents(EVIDENCE,plan))
@@ -763,7 +886,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","shuffle-run","activation-counts"):
+    if k not in (*BLOCKS,"ac","follow-up","shuffle-run","activation-counts","timed-state"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -772,6 +895,9 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="timed-state":
+        state_check(doc,p,s,meta["stopped"])
+        check(proc.returncode==int(meta["stopped"]),"timed state return code")
     if k=="activation-counts":
         activation_check(doc,p,s,meta["stopped"])
     if k=="restore-service":
@@ -788,6 +914,8 @@ def replay(folder,meta,tokenizer):
         packed_service_check(doc,p,s,meta["stopped"],parent)
     if k=="width-inventory":
         inventory_check(doc,p,s,meta["stopped"],parent)
+    if k=="sustained-chat":
+        sustained_check(doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
@@ -896,6 +1024,11 @@ def replay(folder,meta,tokenizer):
                   plan["keys"]["key_ids"]==doc["key_sham_ids_sha256"] and
                   plan["keys"]["holds"]==doc["key_sham_holds"],"value comparison anchor drift")
             value_check(doc,p,s,meta["stopped"])
+        if k=="generated-history":
+            check(all(plan[key]==doc[key] for key in
+                      ("order_pin","order_evidence","parent_pin","parent_evidence","keys","values","question")),
+                  "history dependency mismatch")
+            history_check(doc,p,s,meta["stopped"])
         if k=="question-precision":
             check(all(plan[key]==doc[key] for key in
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
@@ -916,7 +1049,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
