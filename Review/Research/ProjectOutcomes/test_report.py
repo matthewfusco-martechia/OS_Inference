@@ -2761,6 +2761,71 @@ class Report(unittest.TestCase):
         self.assertIn("K32</th><td>3 / 4</td><td>4 / 4</td><td>4 / 4</td><td>4 / 4",view)
         self.assertIn(view,self.output)
 
+    def test_warm_ceiling_is_the_largest_possible_cap_in_nanoseconds(self):
+        calc=R["queue_ceiling"]
+        idle=[100]*100
+        self.assertIsNone(calc(idle,[111]*5+[110]*95,[1]*100)["cap_ns"])
+        self.assertEqual(calc(idle,[111]*6+[110]*94,[0]*100)["cap_ns"],-1)
+        self.assertEqual(calc(idle,[111]*6+[110]*94,[1]*100)["cap_ns"],0)
+        self.assertEqual(calc(idle,[125]*5+[115]*11+[109]*84,[8]*100)["cap_ns"],3)
+        for i in range(28):
+            x=[93+(t*13+i)%12 for t in range(100)]
+            y=[101+(t*17+i)%23 for t in range(100)]
+            q=[(t*t+i)%17 for t in range(100)]
+            caps=[k for k in range(max(q)+1) if
+                  10*sorted(v-z+min(k,z) for v,z in zip(y,q))[94]<=11*sorted(x)[94]]
+            self.assertEqual(calc(x,y,q)["cap_ns"],None if max(q) in caps else max(caps,default=-1))
+        for item in ([1]*99, [True]*100, [111]*100, [-1]*100):
+            with self.assertRaises(ValueError):
+                calc(idle,[111]*100,item)
+
+    def test_warm_matrix_replays_four_distinct_cells(self):
+        name="w-prompt-8192-01"
+        bank={f"w-{job}-{n}-01":self.bank[f"w-{job}-{n}-01"]
+              for n in (8192,32704) for job in ("prompt","generation")}
+        kind,s,r=bank[name]
+        page=R["warm_matrix"](bank)
+        self.assertIn(page,self.output)
+        Parse().feed(page)
+        for term in ("1.932 / 11.940","23.920 / 23.929","20.256 / 20.268","8K reading",
+                     "8K generating","32K reading","32K generating","Modeled queue cap"):
+            self.assertIn(term,page)
+        self.assertEqual(page.count("<th scope=\"row\">"),4)
+        self.assertEqual(R["warm_matrix"]({k:v for k,v in bank.items() if k!=name}),"")
+        for summary in (dict(s,callback_guard={}),dict(s,continuity={}),dict(s,correct_stop={})):
+            self.assertIn("withheld",R["warm_matrix"]({**bank,name:(kind,summary,r)}))
+        for summary in (dict(s,n=32704),dict(s,loaded=99),dict(s,exact_loaded_all=-1),
+                        dict(s,continuity=dict(s["continuity"],pin="0"*64))):
+            with self.assertRaises(ValueError):
+                R["warm_matrix"]({**bank,name:(kind,summary,r)})
+
+    def test_8k_prompt_fulfils_all_triples_but_queue_alone_cannot_meet_scheduled_p95(self):
+        name="w-prompt-8192-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","prompt",8192,200))
+        self.assertEqual((s["matched_active_states"],s["exact_loaded_all"],s["total_loaded_all"]),(400,300,300))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,47))
+        self.assertAlmostEqual(s["peak_gib"],9.383347943425179)
+        self.assertEqual((s["correct_chats"],s["missed_target_arrivals"]),(200,0))
+        for key,loaded in (("from_intended_arrival",235.097875),("from_submit",225.448125)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],183.504166)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(min(v["delete_ten_range"]),1.10)
+        c=s["continuity"]
+        self.assertEqual((c["joint"]["post_chat_progress"],c["joint"]["timely_progress_correct"]),(100,17))
+        self.assertEqual([c["conditional_diagnostics"][k]["zero_queue_only"]["above_cutoff"]
+                          for k in ("scheduled","submitted")],[7,3])
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,300,0)])
+        self.assertEqual([p["roles"]["chat"]["scheduled"]["p95_ms"] for p in s["correct_stop"]["panels"]],
+                         [384.9945,505.545583])
+        page=R["warm_matrix"](self.bank)
+        for term in ("Insufficient / 2.967","1.281× / 1.229×","300/300","17/100","12.14","9.383"):
+            self.assertIn(term,page)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
