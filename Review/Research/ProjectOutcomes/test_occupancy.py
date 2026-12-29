@@ -10,6 +10,17 @@ def capture(kind,files):
 
 
 class Occupancy(unittest.TestCase):
+    def test_count_and_layout_clocks_keep_their_workload(self):
+        bank={"a":capture("activation-counts",{"00.json":dict(process=dict(
+                  wall_s=.61,elapsed_s=.60,spawn_ns=1)),"01.failure.json":dict(phase="busy")}),
+              "b":capture("locality",{"records/clock.json":dict(elapsed_ns=750)}),
+              "c":capture("cross-history",{"00.trace.json":dict(
+                  wall_s=1.01,elapsed_s=1.0,spawn_ns=1000000000)})}
+        d=M["combine"](bank)
+        self.assertEqual(d["total_ns"],1600000750)
+        self.assertEqual(d["groups"],{"Prompt and projection tests":[1,600000000],
+                                      "Matrix probes":[1,750],"Retrieval and cache tests":[1,1000000000]})
+
     def test_counts(self):
         bank={
             "a":capture("live",{"trace.json":dict(started_ns=1,ended_ns=6,elapsed_ns=5)}),

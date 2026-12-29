@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="activation-counts":
+            B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("activation summary changed")
         if kind=="restore-fit":
             budget=B["fit_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if full["budget_check"]!=budget or B["derived"](kind,full)!=summary:
@@ -545,6 +549,26 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def census(name,r):
+    B["activation_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for item in r["rows"]:
+        b=item["upper_pct"]
+        rows.append([LENGTH[item["n"]],str(item["rows"]),f'{item["correct_positions"]} / 8',
+                     f'{b["64"]:.3f}%',f'{b["256"]:.3f}%',
+                     "Below 3%" if item["below_three_pct"] else "Needs full row check"])
+    decision=('The probe stopped during '+escape(r["failure"]["phase"])+'. No paired conclusion.'
+              if r["failure"] else 'Both lengths fall below the 3% screen. Retire this shortcut.'
+              if r["retire_both"] else 'A larger bound still requires exact comparison of every word.')
+    return ('<h3>Can repeated rows remove whole matrix tiles?</h3>'+
+            (table(["Input","Sites","Fields","64 rows","256 rows","Screen"],rows,
+                   "Best modeled savings at two packing widths. Checking and copying are assumed free.")
+             if rows else "")+
+            '<p>'+decision+' Eight sampled words can rule out identical rows. Matching samples cannot '
+            'authorize reuse. The probe synchronizes each site, so it earns no speed credit. '
+            +link(name,"Review counts and controls")+'</p>')
+
+
 def tiles(name,r):
     B["tile_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -704,6 +728,8 @@ def fresh(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="locality":
             out.append(tiles(name,r))
+        if kind=="activation-counts":
+            out.append(census(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '

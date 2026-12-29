@@ -21,6 +21,27 @@ class Book(unittest.TestCase):
         self.fake = self.root/"does-not-exist"
         self.pin = ADD(self.bank,"first",META,SRC,self.fake)
 
+    def test_activation_pair_and_stopped_receipt(self):
+        helper=runpy.run_path(str(M["SRC"]/"ProjectActivationCheck/test_study.py"))
+        pin=helper["PIN"]
+        for count in (2,1,0):
+            src=self.root/f"diagnostic-{count}"
+            last=helper["make"](src,count)
+            if count<2:
+                marker=helper["T"]["marker"](pin,last,count)
+                helper["put"](src/f"0{count}.started",marker)
+                helper["put"](src/f"0{count}.failure.json",
+                              dict(marker=marker,phase="busy",exit_code=None,peak_bytes=0,sample_count=0))
+            report=helper["review"](src,pin)[2]
+            meta=dict(kind="activation-counts",pin=pin,evidence=report["evidence"],stopped=count<2)
+            self.assertEqual(M["replay"](src,meta,self.fake),report)
+            self.assertEqual(len(M["entries"](src,meta["kind"])),1+min(count+1,2)*2)
+            with self.assertRaises(ValueError):
+                M["activation_check"](report,pin,meta["evidence"],not meta["stopped"])
+            helper["put"](src/"private-input.json",[123])
+            with self.assertRaisesRegex(ValueError,"activation inventory"):
+                M["entries"](src,meta["kind"])
+
     def test_fit_scope_and_private_exports(self):
         test=runpy.run_path(str(M["SRC"]/"ProjectRestoreFitCheck/test_study.py"))
         src=self.root/"fitted"

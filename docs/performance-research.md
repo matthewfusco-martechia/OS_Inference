@@ -101,3 +101,9 @@ The test harness passed its CPU checks. Device measurements remain pending. Even
 The M5 Pro [registered operator comparison](../Review/docs/prefill/project-cycle2/evidence/locality-01/verified.json) used real weights from three layers and synthetic activations. All 84 checked FP32 products and 1,200 BF16 outputs matched. Across the seven operations, resident time fell by 0.75% at 8K and 1.23% at 32K, below the respective 3.72% and 4.99% requirements. Both differences reversed when the experimental layout ran first. Conversion would add more work.
 
 Retire the layout. No fresh-document timing qualifies from this test. Keep the reader and verified fallback unchanged.
+
+## Which projection work can we remove safely?
+
+[An exact cancellation test](../Review/Research/ProjectFFNSkip/README.md) showed a small nonzero contribution changing the final BF16 result. Removing every down projection would still miss 60% at both lengths. Keep the original accumulation order.
+
+[Repeated token IDs](../Review/Research/ProjectFreshElision/README.md) alone can establish only a first-layer opportunity, modeled at no more than 0.48% at 8K and 1.08% at 32K. The [guarded diagnostic](../Review/Research/ProjectActivationCheck/README.md) checks whether later layers may contain enough identical rows to justify a full equality test. It stores aggregate counts only. The portable review includes the two earlier stage generators as source witnesses. No device result, reuse grant, timing or dispatch change is included here.

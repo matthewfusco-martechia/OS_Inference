@@ -20,6 +20,7 @@ if [[ $# == 1 ]]; then
   swift=()
   stage=()
   producer=()
+  counts=()
   short_rows=()
   controls=()
   early_parent=()
@@ -37,6 +38,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectRestoreAdmission/check.py --readers ../project-admission ../project-warm-interactive |
         cmp - Research/ProjectRestoreAdmission/results.json
     producer=(--parent "$PB")
+    counts=(--pbench "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
     short_rows=(--native)
@@ -107,6 +109,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectRestoreBudget/test_budget.py
   "$PYTHON" -I -B -S Research/ProjectMemoryObservations/test_review.py
   "$PYTHON" -I -B -S Research/ProjectFreshArchitecture/test_panels.py
+  "$PYTHON" -I -B -S Research/ProjectFreshElision/test_elision.py
+  "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
+  "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
+  "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
