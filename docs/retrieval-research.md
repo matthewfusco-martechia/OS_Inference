@@ -147,3 +147,9 @@ The [independent warmed answer check](../Review/Research/ProjectWarmAnswers/READ
 The [control comparison](../Review/Research/ProjectPrecisionJoin/README.md) binds the prompt, 64 forced predictions, first stop, scores and both active cache snapshots for each available order. It retains unavailable comparisons and the first failed attempt. The three observer pairs all matched internally. The earlier order study has no cache snapshot. It cannot prove state equivalence across builds.
 
 The first [key region](../Review/Research/ProjectKeyRegions/README.md) source build failed on a duplicate Swift variable before model registration. The new stage changed that variable and its single reference. The remaining 28 generated files were identical. A successful build and device verification are pending.
+
+## A tied score hides a regression
+
+The [crossover review](../Review/Research/ProjectPrecisionCrossover/README.md) matched eight public prompts and all 512 original G64 predictions across two earlier studies. K32/V64 and BF16 each returned seven exact answers with a stop. BF16 recovered the final logbook field, lost two previously correct fields in a dictionary and reached 14.24 GiB. Keep K32 under test and reject a universal BF16 switch.
+
+Six separate natural runs of A, B and private chat reproduced their own forced streams through the first stop. The logbook lacks that separate natural comparison. The score does not establish timing, behavior on reordered prompts or generalization. No reserved inputs were opened.

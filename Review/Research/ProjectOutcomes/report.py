@@ -243,6 +243,9 @@ def load(pin,base=ROOT):
             inputs[label]=(base/"evidence"/key,catalog[key]["stamp"])
         verifier=runpy.run_path(str(HERE.parent/"ProjectWidthReview/review.py"))["review"]
         bank["k32-02"][1]["width_check"]=verifier(base/"evidence/k32-02",**inputs)
+    if {"k32-02","c-smoke-32704-01","sharedk32-32704-01"} <= bank.keys():
+        crossover=runpy.run_path(str(HERE.parent/"ProjectPrecisionCrossover/review.py"))["review"]
+        bank["k32-02"][1]["crossover"]=crossover(base.parent)
     if {"order-01","k32-02","schema-01"} <= bank.keys():
         order_review=runpy.run_path(str(HERE.parent/"ProjectOrderAttribution/review.py"))
         if any(catalog[key]["stamp"]!=pin for key,(pin,_,_) in order_review["PINS"].items()):
@@ -2798,6 +2801,41 @@ def answer_service(bank):
             ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
 
 
+def cache_crossover(r):
+    if not r:
+        return ""
+    if (r["release_qualified"] is not False or r["timing_eligible"] is not False or
+        (r["matched_g64_ids"],r["fields"],r["prompts"])!=(512,48,8) or
+        (r["k32_bf16_same_through_stop"],r["k32_bf16_same_forced"])!=(6,3)):
+        raise ValueError("changed precision crossover")
+    delta=[(v["name"],v["bf16_gained"],v["bf16_lost"]) for v in r["questions"]
+           if v["bf16_gained"] or v["bf16_lost"]]
+    if delta!=[("archive_logbook",["Elm"],[]),("held_out_dictionary",[],["Maple","Elm"])]:
+        raise ValueError("changed field exchange")
+    rows=[]
+    for key,label,count,exact in (("g64","G64",28,4),("k32","K32 / V64",47,7),("bf16","BF16",46,7)):
+        item=r["profiles"][key]
+        if (item["correct_positions"], item["exact"], item["correct_stopped"])!=(count,exact,exact):
+            raise ValueError("changed strict score")
+        rows.append([label,f'{count}/48',f'{exact}/8',f'{item["stopped"]}/8',
+                     f'{item["allocated_bytes"]/2**20:,.1f} MiB',f'{item["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    for key,ids in (("g64",[21,28,7]),("k32",[28,28,7])):
+        fresh=r["fresh_natural"][key]
+        if [fresh[k]["through_stop"] for k in ("agent_a","agent_b","chat_short")]!=ids:
+            raise ValueError("changed natural stop controls")
+    return ('<details><summary>32K · Why did two caches tie at 7/8?</summary>'+
+            table(["Cache","Fields","Exact with stop","Stopped","KV allocation","Peak sample"],rows,
+                  "Eight known prompts. The original G64 controls matched on all 512 predictions. "
+                  "The samples come from separate runs.")+
+            '<p>BF16 recovered Elm on the original logbook but lost Maple and Elm on a dictionary '
+            'that K32 answered correctly. Its peak also exceeded 12 GiB. Keep K32 under test. '
+            'These observations provide no BF16 result for a reordered question.</p>'
+            '<p>K32 and BF16 matched through the first stop on six of eight prompts and across all '
+            '64 predictions on three. Six independent runs of A, B and a short private chat matched '
+            'their own G64 or K32 controls through the stop. Those six exclude the logbook. '
+            +link("k32-02","K32 records")+'</p></details>')
+
+
 def precision_controls(bank):
     module=runpy.run_path(str(HERE.parent/"ProjectPrecisionJoin/review.py"))
     check=module["review"](bank)
@@ -2920,6 +2958,7 @@ def quality(bank):
     out = [raw_fields(bank)]
     if "k32-02" in bank:
         out.append(precision_decision(bank))
+        out.append(cache_crossover(bank["k32-02"][1].get("crossover")))
     if {"choice-01","order-01"}<=set(bank):
         out.append(precision_controls(bank))
     if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
