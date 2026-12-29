@@ -1,0 +1,198 @@
+#if OS_PROJECT_WIDTH_INVENTORY
+// Same-file extension of the private research reader only. Holds numeric
+// intervals for continuity checks, never arrays, contents, grants or handles.
+private final class WidthInventory {
+    private typealias Record = [String: Any]
+    private struct Span: Equatable {
+        let start, end: UInt
+        init(_ p: UnsafeRawPointer?, _ bytes: Int) throws {
+            guard let p, bytes > 0 else { throw Fault.invalid }
+            start = UInt(bitPattern: p)
+            let (value, overflow) = start.addingReportingOverflow(UInt(bytes))
+            guard !overflow else { throw Fault.invalid }
+            end = value
+        }
+        var bytes: Int { Int(end - start) }
+    }
+    private enum Fault: Error { case invalid }
+    private struct Binding {
+        let number: Int
+        let spans: [Span]
+    }
+    private var admitted = 0
+    private var attempts = [Int: Int]()
+    private var published = [Int: Binding]()
+    private var pending = [Int: Binding]()
+    private var interrupted: (Record, [Span])?
+    private var rows = [Record]()
+    private var failed = false
+
+    // MLX noCopy calls eval internally. Restrict it to committed tensors or
+    // layers already explicitly evaluated and synchronized by the original host.
+    private func spans(_ states: [MLXArray], _ pitch: Int) throws -> [Span] {
+        try states.enumerated().map { i, x in
+            let (words, type) = rowLayout[i % 6]
+            let data = x.asData(access: .noCopy)
+            guard x.dtype == type, data.shape == [1, 8, pitch, words],
+                  Array(data.strides.suffix(3)) == [pitch * words, words, 1]
+            else { throw Fault.invalid }
+            return try data.data.withUnsafeBytes { (v: UnsafeRawBufferPointer) in
+                try Span(v.baseAddress, v.count)
+            }
+        }
+    }
+
+    private func region(_ slot: Int, _ serial: Int, _ physical: [Span],
+                        _ pitch: Int, _ active: Int, _ shared: Int,
+                        layers: Int = 40) throws -> Record {
+        guard (1...40).contains(layers), physical.count == 6 * layers,
+              (1...32768).contains(pitch), (0...pitch).contains(active) else { throw Fault.invalid }
+        let widths = physical.prefix(6).map { $0.bytes / (8 * pitch) }
+        guard widths == [64,8,8,64,4,4] else { throw Fault.invalid }
+        for (i, v) in physical.enumerated() {
+            guard v.bytes == 8 * pitch * widths[i % 6] else { throw Fault.invalid }
+            if slot == -1 {
+                guard v.start % UInt(getpagesize()) == 0, i == 0 || physical[i-1].end == v.start
+                else { throw Fault.invalid }
+            }
+        }
+        return ["slot": slot, "allocation": serial, "pitch": pitch, "active": active,
+                "shared": shared, "widths": Array(widths), "planes": physical.count,
+                "bytes": physical.reduce(0) { $0 + $1.bytes }]
+    }
+
+    private func publicSpans(_ p: ProjectMapping) throws -> [Span] {
+        var spans = [Span]()
+        for i in 0..<240 {
+            let plane = osc_project_plane(p.value, p.scope, i)
+            spans.append(try Span(plane.data, plane.bytes))
+        }
+        guard p.allocated == spans.reduce(0, { $0 + $1.bytes }) else { throw Fault.invalid }
+        return spans
+    }
+
+    func pause(_ part: ProjectTail, layer: Int, candidate: ProjectMapping?) {
+        let at = now()
+        do {
+            guard interrupted == nil, attempts[0] == 1, (1...39).contains(layer)
+            else { throw Fault.invalid }
+            let ready = part.layers.prefix(layer + 1)
+            guard ready.count == layer+1, ready.allSatisfy({ $0.offset == 2044 }) else { throw Fault.invalid }
+            let visible = try spans(ready.flatMap { $0.innerState() }, part.capacity)
+            let readyRegion = try region(0, 1, visible, part.capacity, 2044, 0, layers: layer + 1)
+            // At the first layer poll no public row has been appended. The
+            // unpublished mapping's native extent is available but its planes
+            // must never be opened to an interval check before sealing.
+            let meta: Record = ["at_ns": at, "end_ns": now(), "layer": layer,
+                                "mapping_bytes": candidate?.allocated ?? 0,
+                                "mapping_pitch": candidate?.capacity ?? 0,
+                                "mapping_planes_observed": 0, "complete_rows": 0,
+                                "ready": readyRegion]
+            interrupted = (meta, visible)
+        } catch { failed = true }
+    }
+
+    func resume() { interrupted = nil }
+
+    // Any instrumentation discrepancy invalidates the final observation.
+    // No branch here can change the engine decision or suppress a callback.
+    func record(_ phase: String, slot: Int, mapping: ProjectMapping?,
+                branches: [Int: ProjectBranch],
+                plan: (OscProjectBudgetInput, OscProjectBudget, Bool)? = nil,
+                staged: (ProjectMapping?, [OscBuffer], Int, Int, Int)? = nil) {
+        let at = now()
+        guard rows.count < 12, (0...2).contains(slot), !failed else { failed = true; return }
+        do {
+            if phase == "admit" {
+                admitted += 1
+                attempts[slot] = admitted
+                pending[slot] = nil  // cancelled allocation is never a live alias
+            }
+            guard let attempt = attempts[slot] else { throw Fault.invalid }
+            var ranges = [Span]()
+            var held = [Record](), next = [Record]()
+            if phase == "commit" {
+                guard let data = pending.removeValue(forKey: slot), published[slot] == nil
+                else { throw Fault.invalid }
+                published[slot] = data
+                if let prefix = pending.removeValue(forKey: -1) { published[-1] = prefix }
+            }
+            if let p = mapping {
+                let all = try publicSpans(p)
+                guard let old = published[-1], old.spans == all else { throw Fault.invalid }
+                held.append(try region(-1, old.number, all, p.capacity, p.ids.count, 0))
+                ranges += all
+            } else if published[-1] != nil { throw Fault.invalid }
+            for i in 0...2 {
+                guard let b = branches[i] else { published[i] = nil; continue }
+                let all = try spans(b.tensors, b.capacity)
+                guard let old = published[i], old.spans == all else { throw Fault.invalid }
+                held.append(try region(i, old.number, all, b.capacity, b.privateRows, b.prefixUsed))
+                ranges += all
+            }
+            if let (candidate,buffers,pitch,count,shared) = staged {
+                if let p = candidate {
+                    if let live = mapping {
+                        guard live === p else { throw Fault.invalid }
+                    } else {
+                        // The original code has sealed this candidate before
+                        // constructing the private tail. It is not published yet.
+                        let all = try publicSpans(p)
+                        pending[-1] = Binding(number: 4*attempt, spans: all)
+                        next.append(try region(-1, 4*attempt, all, p.capacity, p.ids.count, 0))
+                        ranges += all
+                    }
+                }
+                let all = try buffers.map { b -> Span in
+                    guard let ptr = b.data else { throw Fault.invalid }
+                    return try Span(UnsafeRawPointer(ptr), b.bytes)
+                }
+                let number = 4*attempt+slot+1
+                pending[slot] = Binding(number: number, spans: all)
+                next.append(try region(slot, number, all, pitch, count-shared, shared))
+                ranges += all
+            }
+            var item: Record = ["phase": phase, "slot": slot, "attempt": attempt,
+                                "at_ns": at, "held": held, "next": next]
+            if let (meta, active) = interrupted {
+                guard slot == 2 else { throw Fault.invalid }
+                ranges += active
+                item["paused"] = meta
+            }
+            let ordered = ranges.sorted { $0.start < $1.start }
+            guard zip(ordered,ordered.dropFirst()).allSatisfy({ $0.0.end <= $0.1.start })
+            else { throw Fault.invalid }
+            item["extents"] = ranges.count
+            item["extent_bytes"] = ranges.reduce(0) { $0 + $1.bytes }
+            if let (q,k,ok) = plan {
+                let input: Record = [
+                    "work": q.work.rawValue, "prompt": q.prompt_tokens, "output": q.output_limit,
+                    "shared": q.shared_rows, "candidate": q.candidate_rows, "page": q.page_bytes,
+                    "prefix": q.held_prefix_bytes, "private": q.held_private_bytes,
+                    "flight": q.in_flight_bytes, "limit": q.ceiling_bytes, "reserve": q.chat_reserve_bytes
+                ]
+                let decision: Record = [
+                    "held": k.held_bytes, "candidate": k.candidate_bytes, "chunk": k.chunk_bytes,
+                    "tail": k.tail_bytes, "extra": k.extra_bytes, "peak": k.peak_bytes,
+                    "required": k.required_bytes, "accepted": ok
+                ]
+                item["input"] = input
+                item["decision"] = decision
+            }
+            item["end_ns"] = now()
+            rows.append(item)
+        } catch { failed = true }
+    }
+
+    func receipt() throws -> [String: Any] {
+        defer { pending.removeAll(); published.removeAll(); interrupted = nil }
+        guard !failed, interrupted == nil, pending.isEmpty, !rows.isEmpty
+        else { throw EngineError("Unverified width inventory") }
+        return ["schema": 1, "row_bytes": tokenBytes, "samples": rows]
+    }
+}
+
+extension ProjectReader {
+    func widthReceipt() throws -> [String: Any] { try widthInventory.receipt() }
+}
+#endif

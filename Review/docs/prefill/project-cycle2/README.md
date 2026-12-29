@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
+
 | Question | Evidence | Decision |
 | --- | --- | --- |
 | How soon does an answer start on an unfamiliar document? | The [AC comparison](evidence/ac-02/verified.json) reduced the mean from 10.32 to 8.25 s at 8K and 54.26 to 45.09 s at 32K. Both settings won all four pairs. Earlier battery controls reduced the wait by 11.2% at 8K and 10.9% at 32K. | Keep the existing device settings. The target is a 60% reduction against the original for each power source and length. |
@@ -127,6 +129,10 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**Separate sender delay from an actual interruption.** The [8K clock analysis](../../../Research/ProjectInterruptionBudget/README.md) shows that both later tickets arrived after the last check and both paths delivered prediction 17. Of the apparent 53.43 ms gain in one pair, 44.14 ms came from chat service after admission. A new isolated reader checks after layers 20 and 40. Require an observed interruption during the target command and shorter waits to drain from both the deadline and actual submission. Keep the original policy in regular use.
+
+**Can the reader explain every admission?** The [five-process observation](../../../Research/ProjectWidthInventory/README.md) keeps the existing scheduler and requires a complete 32K K32 service parent. Check the eleven admissions and thirty snapshots against the CPU planner. Distinguish active tokens from stored rows. Keep old allocations charged through deferral, cancellation, release and retry. While the public mapping is still being built, report the reservation and keep its unpublished backing unobserved. These records cannot establish a whole-device memory bound.
 
 **Eight thousand tokens, chat during a prediction.** In the [ten-layer interruption screen](evidence/y-screen-8192-01/verified.json) mean scheduled wait under load fell from 211.03 to 187.98 ms. Queueing fell from 18.77 to 5.68 ms. All 32 replies were correct. The two paths matched all 560 delivered IDs and 32 active states with 9.507 GiB maximum sampled memory, no missed polls and no swap-outs. Only two of four pairs met the timing and interruption rules, both at callback eight. The rule required three wins covering both signal points. Keep the original policy. These pairs cannot establish a p95.
 

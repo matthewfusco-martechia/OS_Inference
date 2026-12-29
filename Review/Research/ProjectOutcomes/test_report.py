@@ -778,13 +778,24 @@ class Report(unittest.TestCase):
         bad[0]=dict(bad[0],before=dict(bad[0]["before"],peak_footprint_bytes=2**40))
         with self.assertRaisesRegex(ValueError,"lifetime peak"):
             compare("veto",runs,bad)
-        for kind in ("service","yield"):
+        for kind in ("service","yield","postnorm"):
             arms=R["PEAKS"]["ARMS"][kind]
             changed=[dict(item,arm=arms[int(item["arm"]=="recheck")]) for item in runs]
             updated=[dict(item,arm=r["arm"]) for item,r in zip(markers,changed,strict=True)]
             self.assertEqual(compare(kind,changed,updated),compare("veto",runs,markers))
             with self.assertRaisesRegex(ValueError,"unmatched"):
                 compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
+
+    def test_service_report_shows_measured_centers_without_rescaling(self):
+        name="s-screen-8192-01"
+        kind,summary,verified=self.bank[name]
+        self.assertEqual(kind,"service")
+        self.assertEqual((summary["all_correct"],summary["matched_active_states"]),(32,32))
+        self.assertFalse(summary["advance"])
+        panel=R["warmed"]({name:(kind,summary,verified)})
+        for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
+                     "3 memory checks regressed","Hold",name):
+            self.assertIn(word,panel)
 
     def test_panel_links_exact_control_and_clips_unsafe_results(self):
         base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])
