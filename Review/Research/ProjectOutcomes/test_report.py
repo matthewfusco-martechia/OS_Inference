@@ -415,6 +415,32 @@ class Staggered(unittest.TestCase):
                 R["staggered_attention"]("example",dict(result,**fields))
 
     def test_cpu_catalog_and_raw_replay(self):
+        self.check_attention_receipts("staggered")
+
+    def test_direct_read_catalog_and_raw_replay(self):
+        self.f=runpy.run_path(str(R["HERE"].parent/"ProjectAttentionSchedule/test_schedule.py"))
+        self.kind="slab-schedule"
+        self.f["s"]=dict(self.f["S"],encode=self.f["G"]["encode"])
+        self.check_attention_receipts("scheduled")
+
+    def test_slab_identity_cannot_swap_clocks(self):
+        import copy
+        self.f=runpy.run_path(str(R["HERE"].parent/"ProjectAttentionSchedule/test_schedule.py"))
+        r=self.trial(self.f["events"]())
+        show=R["staggered_attention"]
+        self.assertIn("216,971,776",show("cpu",r,"slab-schedule"))
+        self.assertRaises(ValueError,show,"cpu",r)
+        for edit in (lambda d:d.update(reader_authorized=True),
+                     lambda d:d.update(study="wrong"),
+                     lambda d:d["progress"].update(fp32_words=424364544),
+                     lambda d:d["long_by_order"]["scheduled_first"].update(faster=False),
+                     lambda d:d["by_shape"][4]["times"]["scheduled"].pop(),
+                     lambda d:d["by_shape"][4]["peak_growth_bytes"].update(scheduled=1)):
+            trial=copy.deepcopy(r)
+            edit(trial)
+            self.assertRaises(ValueError,show,"cpu",trial,"slab-schedule")
+
+    def check_attention_receipts(self,method):
         import tempfile
         b=R["B"]
         s=self.f["s"]
@@ -429,7 +455,7 @@ class Staggered(unittest.TestCase):
                 rows=list(self.f["events"]())
                 if attempt=="negative":
                     for row in rows:
-                        if row["event"]=="sample" and row["method"]=="staggered":
+                        if row["event"]=="sample" and row["method"]==method:
                             row["ns"]=110
                 elif attempt=="launch_error":
                     rows=[]
@@ -437,7 +463,10 @@ class Staggered(unittest.TestCase):
                     rows=rows[:4]
                     if attempt=="rejected":
                         rows[-1]["bad_route"]=1
-                samples,clock=self.f["frame"](rows,pin,exit="launch_error" if attempt=="launch_error" else int(attempt=="rejected"))
+                packet=self.f["frame"](rows,pin,exit="launch_error" if attempt=="launch_error" else int(attempt=="rejected"))
+                if self.kind=="slab-schedule":
+                    self.assertEqual(packet[2],pin)
+                samples,clock=packet[:2]
                 (slot/"samples.jsonl").write_bytes(samples)
                 if attempt!="interrupted":
                     (slot/"clock.json").write_bytes(s["encode"](clock))
@@ -462,7 +491,7 @@ class Staggered(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     R["load"](b["receipt"](doc),root)
                 with self.assertRaises(ValueError):
-                    b["stagger_check"](raw,pin,meta["evidence"],not stopped)
+                    b["stagger_check"](raw,pin,meta["evidence"],not stopped,self.kind)
                 (slot/"samples.jsonl").write_bytes(samples+b"{")
                 with self.assertRaises(ValueError):
                     b["entries"](slot.parent,self.kind)
@@ -714,6 +743,70 @@ class Report(unittest.TestCase):
                         ("allocator_release_proven",True),("device_pin",doc["joint_pin"])):
             with self.assertRaises(ValueError):
                 R["private_witness"]("sample",dict(doc,**{key:val}))
+
+    def test_no_selection_from_faster_incorrect_requests(self):
+        panel=R["device_selection"]()
+        self.assertIn("Keep the current policy",panel)
+        self.assertIn("47.5 MiB",panel)
+        self.assertIn("1,686.25",panel)
+        self.assertIn("0.00",panel)
+        self.assertIn("Capped",panel)
+        self.assertIn("K32",panel)
+
+    def test_pointwise_stops_cannot_be_repriced(self):
+        import tempfile
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectPointwise/test_probe.py"))
+        b=R["B"]
+        for code in (20,21,0):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve()
+                slot=root/"raw"/"records"
+                slot.mkdir(parents=True)
+                plan=f["enc"](f["R"]["layout"]("a"*64))
+                raw,c=f["bundle"](f["events"]()[:{0:None,20:0,21:1}[code]],code)
+                (slot/"plan.json").write_bytes(plan)
+                (slot/"clock.json").write_bytes(f["enc"](c))
+                (slot/"trials.jsonl").write_bytes(raw)
+                pin=f["sha"](plan)
+                expected=f["R"]["replay"](slot,pin)
+                meta=dict(kind="pointwise",pin=pin,evidence=expected["evidence_sha256"],stopped=bool(code))
+                self.assertRaises(ValueError,b["performance_replay"],slot.parent,dict(meta,stopped=not code))
+                bank=root/"evidence"
+                stamp=b["add"](bank,"case",meta,slot.parent,None)
+                reg=b["verify"](bank/"case",stamp,None)
+                doc=b["encode"](dict(schema=1,studies=dict(case=reg)))
+                (root/"catalog.json").write_bytes(doc)
+                data=R["load"](b["receipt"](doc),root)
+                self.assertEqual(data["case"][2],expected)
+                html=R["fresh"](data)
+                self.assertIn("No speed comparison" if code else "262,144,000",html)
+                self.assertEqual(len(data["case"][1]["occupancy"]["windows"]),1)
+                (bank/"case"/"data/records/trials.jsonl").write_bytes(raw+b"{}\n")
+                self.assertRaises(ValueError,R["load"],b["receipt"](doc),root)
+
+    def test_k64_and_followup_scopes(self):
+        root=R["HERE"].parent
+        b=R["B"]
+        sim=runpy.run_path(str(root/"ProjectDeviceMatrixPlan/test_view.py"))
+        t=sim["Views"]()
+        self.addCleanup(t.doCleanups)
+        t.setUp()
+        for stop in (True,False):
+            f,p,s=t.use([] if stop else sim["F"]["rows"](400),partial=stop)
+            result=b["performance_replay"](f,dict(kind="matrix-plan",pin=p,evidence=s,stopped=stop))
+            html=R["matrix_plan"]("test",result)
+            self.assertIn("No timings" if stop else "Modeled saving",html)
+        sim=runpy.run_path(str(root/"ProjectTurnCommitTrial/test_trial.py"))
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp).resolve()
+            sim["record"](d)
+            doc,_=sim["A"]["review"](d,sim["PIN"])
+            proof=b["performance_replay"](d,dict(kind="turn-window",pin=sim["PIN"],
+                      evidence=doc["evidence_sha256"],stopped=False))
+            html=R["turn_window"]("test",proof)
+            self.assertIn("6 of 6",html)
+            self.assertIn("original visibility failure",html)
 
     def test_first_different_digit_remains_separate_from_assisted_continuation(self):
         s=R["stop_comparison"]()

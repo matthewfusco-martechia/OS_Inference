@@ -1,0 +1,83 @@
+{
+  "frozen_harness": {
+    "Trace.swift.in": "e543b3f97f95ec6fa8cb8769e9ce20e25571feb28b9df0c88d849270dcd653f6",
+    "journal.json": "7bc31e119d7250c574df456786203d27645b90dfee6604e5a3c568f0f202e4f0",
+    "sources.py": "4fabca92186c4dfa3f85a61ddc235a3ab1eb5d9ccc931058e58b7e46a12aea0d",
+    "stagger.py": "5e79a31a2d987b27bb06a4b5ec37b5e6e0e24392b9ad8a3833da39aaaf4224f2"
+  },
+  "generator": "1f4ef228645daa3fdc5c4b284de94806741c13441ad5c18c59bd31077e7f56a0",
+  "group": [
+    32,
+    4,
+    1
+  ],
+  "kernel": "18db94749a0783113128565cd06c464b87fe583f3f880257625a37db5faa69ec",
+  "methods": [
+    "resident",
+    "scheduled"
+  ],
+  "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+  "parent": "m5attnl",
+  "parent_inputs": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+  },
+  "rounds": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "schema": 1,
+  "score": [
+    16,
+    32,
+    128
+  ],
+  "selector": "G64 n=32704 only. Original path for short controls.",
+  "shared_bytes": 0,
+  "source": "7b9235a381dbd4030d89932ff39b959eeae385c22ca9ad6770b754257d29a55d",
+  "staged": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextBench.swift": "4e279b8e035508a42d1c3d496b79dedd51691fe2d20adc3c1670133a6a9c6073",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "M5Scheduled.swift": "4580b886fe3e834488aa178434a968fd4ebfa118d80591cb2d1943db95ccae4b",
+    "M5ScheduledSource.swift": "5802a04d2d4e6334be29dab623d9cc2986f6738cac55fd8fe1e5f60e90a0712d",
+    "build.sh": "686652e796b7877d932de49cc24906bc1fc2fced08363d47e30d19d261449aac"
+  },
+  "suffix": "unchanged",
+  "trace": "block 31, head (7*chunk)%40, 184 FP32 per lane/slab + 66 FP32 per lane",
+  "values": [
+    16,
+    64,
+    32
+  ]
+}
