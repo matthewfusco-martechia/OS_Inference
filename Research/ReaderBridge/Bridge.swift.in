@@ -1,0 +1,212 @@
+// A separate, full-width control. Compiled in a future isolated TimedState
+// source set only. The existing model retains all projection parameters.
+private extension M5ExtendedProjection {
+    func wired(_ owner: M5ExtendedState, _ position: Int, _ mode: String, _ k: Int) -> Bool {
+        guard let installed = schedule else { return false }
+        return installed === owner && slot == position && variant == mode && inputWidth == k
+    }
+}
+
+private extension ChunkKVCache {
+    func bridgeReady(_ end: Int) -> Bool {
+        let planes = innerState()
+        return offset == end && packed.offset == end && packed.groupSize == 64 &&
+            packed.bits == 4 && planes.count == 6 && planes.indices.allSatisfy { i in
+                let codes = i % 3 == 0
+                return planes[i].shape == [1,8,9728,codes ? 16 : 2] &&
+                    planes[i].dtype == (codes ? .uint32 : .bfloat16)
+            }
+    }
+}
+
+private final class Bridge8 {
+    static let mode = ProcessInfo.processInfo.environment["OS_READER_BRIDGE"] ?? "off"
+    static let csv = "@CSV@"
+    private static let scale = pow(Float(128), -0.5)
+    private var appends = 0, attentionCalls = 0, history = 0, checked = 0, liveWords = 0
+
+    // The caller already enforces a single fresh TimedState request.
+    static func checkRequest(_ owner: M5ExtendedState, _ n: Int) throws {
+        if mode == "off" { return }
+#if OSC_READER_BRIDGE_DRAFT
+        let env = ProcessInfo.processInfo.environment
+        guard ["full","stride"].contains(mode), n == 8192, owner.slots == 273,
+              owner.csv == csv, owner.rows == 0, owner.counts.isEmpty, owner.tails.isEmpty,
+              env["OS_TIMED_STATE"] == "1", env["OS_M5_EXTENDED"] == csv,
+              env["OS_PREFILL_TRIAL"] == "off", env["OS_DECODE_TRIAL"] == "standard",
+              MLX.Device.defaultDevice().deviceType == .gpu, scale.bitPattern == 0x3db504f3
+        else { throw EngineError("Ineligible bridge") }
+#else
+        throw EngineError("Bridge disabled")
+#endif
+    }
+
+@BLOCKS@
+
+    private func routed(_ owner: M5ExtendedState) -> Bool {
+        let modes = Self.csv.components(separatedBy: ",")
+        let widths = [5120,5120,17408,5120,5120,5120,5120]
+        guard modes.count == 7, modes.allSatisfy({ M5Packed.modes.contains($0) }),
+              blocks.count == 40, owner.csv == Self.csv, owner.slots == 273,
+              owner.rows == 2048, owner.chunks == 4 else { return false }
+        for (l,block) in blocks.enumerated() {
+            guard block.products.count == modes.count else { return false }
+            for (r,p) in block.products.enumerated() {
+                if l == 39 {
+                    guard !(p is M5ExtendedProjection) else { return false }
+                } else {
+                    guard let wrapper = p as? M5ExtendedProjection,
+                          wrapper.wired(owner,7*l+r,modes[r],widths[r]) else { return false }
+                }
+            }
+        }
+        return true
+    }
+
+    // Read metadata after evaluation in the detached observer only. No saved
+    // pointer is dereferenced. Only singleton batch strides may be ignored.
+    private func span(_ x: MLXArray, _ shape: [Int], _ strides: [Int],
+                      _ type: DType = .bfloat16) throws -> Range<UInt> {
+        let view = x.asData(access:.noCopy)
+        let bytes = shape.reduce(1, *) * (type == .uint32 ? 4 : 2)
+        guard view.shape == shape, x.dtype == type,
+              Array(view.strides.suffix(strides.count)) == strides, view.data.count == bytes
+        else { throw EngineError("Bridge producer layout") }
+        return try view.data.withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+            guard let base = p.baseAddress else { throw EngineError("Empty bridge view") }
+            let address = UInt(bitPattern: base)
+            let (end, overflow) = address.addingReportingOverflow(UInt(bytes))
+            guard !overflow, address != 0, address % 16 == 0 else { throw EngineError("Bridge range") }
+            return address..<end
+        }
+    }
+
+    private func proveViews(_ block: Block, _ start: Int, _ q: MLXArray,
+                            _ k: MLXArray, _ v: MLXArray, _ dk: MLXArray, _ dv: MLXArray,
+                            _ hidden: MLXArray, _ heads: MLXArray, _ post: MLXArray) throws {
+        let m = min(2048,8191-start), end = start+m
+        let arrays = [q,k,v,dk,dv,hidden,heads,post]
+        eval(arrays)
+        try withExtendedLifetime(arrays) {
+            let ys = [128,5120,1], ks = [end*128,128,1]
+            let postSpan = try span(post,[1,m,5120],[5120,1])
+            var ranges = try [
+                span(q,[1,40,m,128],ys), span(dk,[1,8,end,128],ks),
+                span(dv,[1,8,end,128],ks), span(hidden,[1,m,5120],[5120,1]),
+                span(heads,[1,40,m,128],ys), postSpan
+            ]
+            for role in [Role.output,.gate,.up,.down] {
+                let p = block.products[role.rawValue]
+                let n = role == .gate || role == .up ? 17408 : 5120
+                let width = role == .down ? 17408 : 5120
+                guard let bias = p.biases else { throw EngineError("Missing bridge bias") }
+                ranges.append(try span(p.weight,[n,width/8],[width/8,1],.uint32))
+                ranges.append(try span(p.scales,[n,width/64],[width/64,1]))
+                ranges.append(try span(bias,[n,width/64],[width/64,1]))
+            }
+            ranges.sort { $0.lowerBound < $1.lowerBound }
+            for (a,b) in zip(ranges,ranges.dropFirst()) where a.upperBound > b.lowerBound {
+                throw EngineError("Overlapping bridge producers")
+            }
+            var cursor = postSpan.lowerBound
+            for band in 0..<4 {
+                let lo = 512*band, hi = min(m,lo+512)
+                let view = post[0...,lo..<hi,0...]
+                eval(view)
+                let piece = try span(view,[1,hi-lo,5120],[5120,1])
+                guard piece.lowerBound == cursor, piece.upperBound <= postSpan.upperBound else {
+                    throw EngineError("Unexpected post-norm rebase")
+                }
+                cursor = piece.upperBound
+            }
+            guard cursor == postSpan.upperBound else { throw EngineError("Bridge partition") }
+            for (dense,live) in [(dk,k),(dv,v)] {
+                let tail = dense[.ellipsis,start..<end,0...]
+                guard live.shape == [1,8,m,128], live.dtype == .bfloat16,
+                      tail.shape == live.shape,
+                      (tail.view(dtype:.uint16) .!= live.view(dtype:.uint16))
+                        .asType(.int32).sum().item(Int.self) == 0 else {
+                    throw EngineError("Rounded current cache rows")
+                }
+                liveWords += live.size
+            }
+        }
+        checked += 1
+    }
+
+    private func forward(_ tokens: MLXArray, _ layers: [ChunkKVCache], _ start: Int) throws {
+        let m = tokens.dim(1)
+        var hidden = embedding(tokens)
+        for (index, block) in blocks.enumerated() {
+            let cache = layers[index]
+            guard cache.offset == start, hidden.shape == [1,m,5120], hidden.dtype == .bfloat16
+            else { throw EngineError("Bridge cursor") }
+            let x = block.pre(hidden)
+            func project(_ role: Role, _ input: MLXArray) -> MLXArray {
+                // Dynamic dispatch through the original installed QuantizedLinear.
+                block.products[role.rawValue](input)
+            }
+@QKV@
+            let (dk,dv) = cache.update(keys:k, values:v)
+            appends += 1
+            guard cache.offset == start+m else { throw EngineError("Unexpected bridge append") }
+            guard let query else { return }
+@Q@
+            guard q.shape == [1,40,m,128], q.dtype == .bfloat16,
+                  dk.shape == [1,8,start+m,128], dv.shape == dk.shape,
+                  dk.dtype == .bfloat16, dv.dtype == .bfloat16 else { throw EngineError("Bridge SDPA") }
+            let attention = MLXFast.scaledDotProductAttention(queries:q, keys:dk, values:dv,
+                                                            scale:Self.scale, mask:.causal)
+            attentionCalls += 1
+@FFN@
+            let active = compiledSiluProduct(gate, up)
+            if start > 0 {
+                history += 1
+                if Self.mode == "stride" {
+                    try autoreleasepool {
+                        try proveViews(block,start,q,k,v,dk,dv,hidden,attention,post)
+                    }
+                }
+            }
+            hidden = residual + project(.down, active)
+        }
+    }
+
+    func prepare(_ input: LMInput, _ cache: [BaseKVCache], _ prefill: PrefillParameters,
+                 _ owner: M5ExtendedState) throws -> LMInput.Text {
+        guard input.text.tokens.shape == [8192], input.text.mask == nil,
+              prefill.chunkLength(forChunking:8191) == 2048, routed(owner),
+              let layers = cache as? [ChunkKVCache], layers.count == 40,
+              Set(layers.map { ObjectIdentifier($0) }).count == 40,
+              layers.allSatisfy({ $0.bridgeReady(0) }),
+              owner.counts == [Int](repeating:0,count:273), owner.tails == owner.counts
+        else { throw EngineError("Unsupported bridge producer") }
+        var chunk = 0
+        let processed = try withPreparedCache(cache, lengths:input.text.sequenceLengths) {
+            let rows = try prefill.forEachChunk(total:8192,reserving:1) { span in
+                try Task.checkCancellation()
+                guard chunk < 4, span.lowerBound == chunk*2048,
+                      span.upperBound == min(8191,(chunk+1)*2048)
+                else { throw EngineError("Bridge seam") }
+                try forward(input.text[.newAxis,span].tokens,layers,span.lowerBound)
+                chunk += 1
+                guard layers.allSatisfy({ $0.bridgeReady(span.upperBound) }),
+                      !owner.unexpected, owner.counts.allSatisfy({ $0 == chunk }),
+                      owner.tails.allSatisfy({ $0 == (chunk == 4 ? 1 : 0) })
+                else { throw EngineError("Incomplete bridge route") }
+                asyncEval(cache)
+            }
+            eval(cache)
+            return rows
+        }
+        let audit = Self.mode == "stride"
+        guard processed == 8191, chunk == 4, appends == 160, attentionCalls == 156, history == 117,
+              checked == (audit ? 117 : 0), liveWords == (audit ? 39*6143*2048 : 0)
+        else { throw EngineError("Incomplete bridge proof") }
+        return input.text[processed...]
+    }
+
+    var proof: String {
+        "BRIDGE8 \(Self.mode) \(appends) \(attentionCalls) \(history) \(checked) \(liveWords)\n"
+    }
+}
