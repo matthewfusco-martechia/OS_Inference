@@ -1,0 +1,104 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+// Used only by the supervised, fixed-length, fresh-process reader.
+@main
+private struct MixedCommand {
+    private enum Refusal: Error { case invalid }
+    static let allowed: [String: String] = [
+@PROMPTS@
+    ]
+    static let inputs: [String: String] = [
+@MODEL@
+    ]
+
+    static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func checkedFile(_ path: String) throws -> stat {
+        var s = stat()
+        guard path.hasPrefix("/"), (path as NSString).resolvingSymlinksInPath == path,
+              lstat(path, &s) == 0, s.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+              s.st_size > 0 else { throw Refusal.invalid }
+        return s
+    }
+
+    static func checkedData(_ path: String, _ expected: String, _ maxBytes: Int) throws -> Data {
+        let initial = try checkedFile(path)
+        guard initial.st_size <= Int64(maxBytes) else { throw Refusal.invalid }
+        let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw Refusal.invalid }
+        defer { _ = close(fd) }
+        var s = stat()
+        guard fstat(fd, &s) == 0, initial.st_dev == s.st_dev, initial.st_ino == s.st_ino,
+              initial.st_size == s.st_size else { throw Refusal.invalid }
+        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+        guard let raw = try file.read(upToCount: Int(s.st_size) + 1),
+              raw.count == Int(s.st_size), digest(raw) == expected else { throw Refusal.invalid }
+        return raw
+    }
+
+    static func main() async {
+        do { try await run() }
+        catch {
+            FileHandle.standardError.write(Data("Mixed probe refused\n".utf8))
+            exit(1)
+        }
+    }
+
+    static func run() async throws {
+        let args = CommandLine.arguments
+        let env = ProcessInfo.processInfo.environment
+        var output = stat()
+        guard fstat(STDOUT_FILENO, &output) == 0,
+              output.st_mode & mode_t(S_IFMT) == mode_t(S_IFIFO),
+              env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
+              env["OS_REQUIRE_POWER"] == "1", env["HF_HUB_OFFLINE"] == "1",
+              env["TRANSFORMERS_OFFLINE"] == "1", env["TOKENIZERS_PARALLELISM"] == "false",
+              env["OS_MIXED_CHECKPOINT"] == "@CHECKPOINT@",
+              let name = env["OS_MIXED_CASE"], let promptPin = allowed[name],
+              let mode = env["OS_RESEARCH_VALUE"], ["k32", "k32-vbf4"].contains(mode),
+              let watch = env["OS_TAIL_OBSERVE"], ["0", "1"].contains(watch),
+              let root = env["OSCILLA_MODEL_DIR"], let home = env["HOME"],
+              home == FileManager.default.homeDirectoryForCurrentUser.path,
+              root == home + "/Developer/oscilla-models/Qwen3-14B-4bit-128K",
+              args.count == 7, args[1] == "probe",
+              Array(args.dropFirst(3)) == ["--kv-bits", "4", "--max-tokens", "64"] else {
+            throw Refusal.invalid
+        }
+        let raw = try checkedData(args[2], promptPin, 1 << 20)
+        let prompt = try JSONDecoder().decode([UInt32].self, from: raw)
+        guard prompt.count == 32704, prompt.allSatisfy({ $0 < 151936 }) else { throw Refusal.invalid }
+
+        // The supervisor hashes all ten files across this process, including both shards.
+        for (name, pin) in inputs {
+            let path = root + "/" + name
+            if name.hasSuffix(".safetensors") { _ = try checkedFile(path) }
+            else { _ = try checkedData(path, pin, 64 << 20) }
+        }
+        let session = try await Oscilla(directory: URL(fileURLWithPath: root, isDirectory: true),
+                                       kvBits: 4, densePrefill: false, splitPrefill: .off)
+        var callbacks = 0
+        let result = try session.generate(prompt, limit: 64, fixed: true, independent: false,
+                                          onToken: { callbacks += 1 }, onText: { _ in })
+        let idPin = digest(try JSONEncoder().encode(result.ids))
+        guard result.reused == 0, result.ids.count == 64, callbacks == 64,
+              result.ids.allSatisfy({ $0 < 151936 }),
+              session.kvAllocatedBytes == 33792 * (mode == "k32" ? 48640 : 54528),
+              session.splitProjectionCount == 0, session.overlappedAttentionCount == 0,
+              let state = session.mixedState, let counts = session.tailCounts,
+              let writes = session.writeCounts, counts["observe"] == Int(watch),
+              state["prompt_sha256"] as? String == promptPin,
+              state["predictions_sha256"] as? String == idPin,
+              state["profile"] as? String == mode, state["cursor"] as? Int == 32767 else {
+            throw Refusal.invalid
+        }
+        let packet: [String: Any] = ["state": state, "counts": counts, "writes": writes, "ids": result.ids]
+        var line = try JSONSerialization.data(withJSONObject: packet, options: [.sortedKeys])
+        line.append(10)
+        guard line.count <= 65536 else { throw Refusal.invalid }
+        try FileHandle.standardOutput.write(contentsOf: line)
+    }
+}
