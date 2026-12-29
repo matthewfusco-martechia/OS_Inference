@@ -110,6 +110,11 @@ def load(pin,base=ROOT):
                 raise ValueError("Independent prefix timing check disagrees")
             summary=dict(summary,host_control=analysis)
         if kind=="projections":
+            screens=runpy.run_path(str(HERE.parent/"ProjectPackedDecision/decision.py"))
+            decision=screens["review"](path,summary["n"],meta["study"]["evidence"])
+            if decision["advance"] is not summary["advance"] or decision["release_qualified"] is not False:
+                raise ValueError("changed projection decision")
+            summary=dict(summary,interval_review=decision)
             clean = []
             for i in range(2,14):
                 f=f"{i:02}.json"
@@ -953,6 +958,37 @@ def sensitivity(record):
             'The screen earned a new comparison. The speedup attributable to the kernel remains unknown.</p>')
 
 
+def packed_intervals(s):
+    trial=s["interval_review"]
+    data=trial["all_clean"]
+    means=data["mean_ms"]
+    pairs=trial["clean_pairs"]
+    if (len(pairs)!=data["pairs"] or len(pairs)!=6 or len(trial["interrupt_pairs"])!=2 or
+        trial["n"]!=s["n"] or trial["advance"] is not s["advance"] or
+        abs(data["first_saved_pct"]-s["fresh"]["saved_pct"])>1e-8 or
+        any(p["gap_swap_pages"]<0 for p in pairs)):
+        raise ValueError("projection pair mismatch")
+    clocks=[("Start to first poll","start_to_poll1"),("Within chunks","within_chunks"),
+            ("Between chunks","between_chunks"),("Final poll to prediction","last_poll_to_prediction"),
+            ("Prediction to callback","handoff")]
+    for arm in ("stock","packed"):
+        if abs(sum(means[k][arm] for _,k in clocks)-means["first"][arm])>1e-5:
+            raise ValueError("missing projection interval")
+    rows=[[label,wait(means[k]["stock"]),wait(means[k]["packed"]),
+           f'{means[k]["saved"]:+,.2f} ms'] for label,k in clocks]
+    pages=sum(p["gap_swap_pages"] for p in pairs)
+    omitted=trial["omit_pair_min_max_pct"]
+    return (table(["Interval","Original","Packed","Time saved"],rows,
+                  "Six uninterrupted reads per arm. Polls include synchronization and other work. "
+                  "A positive saving means the packed path spent less time in that interval.")+
+            '<p>Including process startup changes the measured wait by '+
+            delta(data["process_to_first_saved_pct"])+'. Omitting one pair at a time leaves savings of '
+            f'{omitted[0]:+.2f}% to {omitted[1]:+.2f}%. The largest gap within a pair was '
+            f'{max(p["gap_s"] for p in pairs):,.1f} s. The system swap-out counter advanced by '
+            f'{pages:,} pages between launches in these pairs. The change cannot be attributed to either arm. '
+            'The original inequalities still use every registered pair.</p>')
+
+
 def packed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -1026,7 +1062,7 @@ def packed(bank):
                    f'{min(s["pair_gaps_s"]):,.1f}–{max(s["pair_gaps_s"]):,.1f} seconds. '
                    f'{s["predictions"]:,} predictions and {s["caches"]:,} active states matched. '
                    f'The maximum memory sample was {s["sampled_peak_gib"]:.3f} GiB. '
-                   f'{link(name)}</p></details>')
+                   f'{link(name)}</p>'+packed_intervals(s)+'</details>')
     return "".join(out)
 
 

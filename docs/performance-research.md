@@ -107,3 +107,9 @@ Retire the layout. No fresh-document timing qualifies from this test. Keep the r
 [An exact cancellation test](../Review/Research/ProjectFFNSkip/README.md) showed a small nonzero contribution changing the final BF16 result. Removing every down projection would still miss 60% at both lengths. Keep the original accumulation order.
 
 [Repeated token IDs](../Review/Research/ProjectFreshElision/README.md) alone can establish only a first-layer opportunity, modeled at no more than 0.48% at 8K and 1.08% at 32K. The [guarded diagnostic](../Review/Research/ProjectActivationCheck/README.md) checks whether later layers may contain enough identical rows to justify a full equality test. It stores aggregate counts only. The portable review includes the two earlier stage generators as source witnesses. No device result, reuse grant, timing or dispatch change is included here.
+
+## Seven packed projections on a shared project
+
+The [completed M5 Pro repeat](../Review/docs/prefill/project-cycle2/evidence/p-packed-32704-02/verified.json) matched 910 predictions and 50 active states. Agent A was wrong in both configurations. On six fresh pairs the first ID fell from 51.470 to 49.941 seconds, a 2.971% reduction with five wins. The mean missed the 3% requirement by 14.92 ms. Packed first gave 0.097% while stock first gave 5.747%. Over all eight loaded pairs, the second agent waited 3.50% longer and final output arrived 0.63% later. Keep the original reader. The improvement cannot be added to AC-02.
+
+The [interval replay](../Review/Research/ProjectPackedDecision/README.md) preserves between-process gaps and the original interrupted attempt separately. The [offline attention bound](../Review/Research/ProjectFreshWork/README.md) finds no basis to drop whole updates or accept a lossy threshold. Neither path earns release credit.
