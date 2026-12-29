@@ -142,6 +142,11 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+EarlierValue/test_study.py
+OperandAttribution/test_review.py
+MissAttribution/test_review.py
+MissTrial/test_study.py
+PanelStop/test_review.py
 PairedHost/test_host.py
 PairedCustody/test_custody.py
 PairedPilot/test_verify.py

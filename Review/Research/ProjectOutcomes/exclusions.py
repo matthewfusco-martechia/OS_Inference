@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "diag-k32-01":("diagnostic-gap",24,"70e1383f4452f03ea1b3035b4e8b2ffc180761d2f5a9436b0a9172f4a442e02b"),
     "recvdrain-32704-01":("receiver-drain",0,"f4b96c37b39694300baa30f4b2147c395a8af80dd429b403e6abad170211cad5"),
     "v-screen-8192-01":("veto",2,"feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5"),
     "p-packed-32704-01":("packed",10,"1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da"),
@@ -37,6 +38,11 @@ def inventory(folder,kind,n,pin,source=False):
             skip.add("private.stderr")
     elif kind=="preflight":
         names.add("audit-original-8192-0.json")
+    elif kind=="diagnostic-gap":
+        gap=runpy.run_path(str(HERE.parent/"ProjectPanelStop/review.py"))
+        check(n==gap["BAD"] and pin==gap["PLAN"],"unexpected diagnostic registration")
+        gap["verify_files"](folder)
+        names.update(f"{i:02}.{s}.json" for i in range(n+1) for s in ("attempt","result","trace"))
     elif kind in ("repeat","query"):
         for i in range(n):
             names.update(f"{i:02}.{s}.json" for s in ("attempt","trace","result"))
@@ -105,6 +111,10 @@ def copy_stops(work,target):
 
 
 def replay(folder,kind,n,pin,files,tokenizer):
+    if kind=="diagnostic-gap":
+        gap=runpy.run_path(str(HERE.parent/"ProjectPanelStop/review.py"))
+        check(n==gap["BAD"] and gap["bundle"](files)==gap["ALL"],"diagnostic closure changed")
+        return gap["review"](folder,pin,tokenizer,C["EVIDENCE"])
     if kind=="receiver-drain":
         review=runpy.run_path(str(HERE.parent/"ProjectReceiverDrain/refusal.py"))["review"]
         return review(folder,pin,tokenizer)

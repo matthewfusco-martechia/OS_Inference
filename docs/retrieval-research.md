@@ -203,3 +203,11 @@ The [engineering backlog](../Review/docs/prefill/project-cycle2/ROADMAP.md#engin
 The [older-key study](../Review/docs/prefill/project-cycle2/evidence/older-01/verified.json) gave 6/8 in both controls and the BF16 treatment. The change reached 216 of 240 planes at a shared boundary. The only different ID came after the stop, at 62. Keep the missed Birch and Elm fields. Restrict follow-up to independent, unassisted decisions on the existing scored inputs.
 
 The [coefficient check](../Review/docs/prefill/project-cycle2/evidence/fit-operand-02/verified.json) passed on synthetic operands only. The [split-key study](../Review/Research/ProjectRecallTrial/README.md) needs its own controls and a [separate check of the saved planes and positions](../Review/Research/ProjectRecallReadback/README.md). Neither qualifies a release.
+
+## An opening substitution and a missing answer field
+
+The [V-only prefill](../Review/docs/prefill/project-cycle2/evidence/hsv-01/verified.json) preserved the eight dictionary positions and all 64 IDs. The two changes involving K altered the first proposal before answer feedback. The [last-query intervention](../Review/docs/prefill/project-cycle2/evidence/q-query-01/verified.json) still missed two positions on the reordered logbook. Distinguish [free proposals and supplied digits](../Review/Research/ProjectMissTrial/README.md) and keep original scores unchanged.
+
+The [diagnostic panel](../Review/Research/ProjectPanelStop/README.md) stopped at process 25 because its memory coverage failed. The twelve prior pairs cover three related groups. Do not promote the incomplete result or spend independent confirmation inputs.
+
+Keep the [four-layer value layout](../Research/LongContextRecovery/README.md) disabled. The modeled 2,327.625 MiB charge includes the future chat reserve. It leaves 232.375 MiB for unmodeled KV overhead. Twelve CPU tests passed. Compilation, actual peak and unassisted accuracy remain open. Reconstruct the ABI from the matching archived engine inputs under `Review` and verify real bindings before an isolated build. The stock application entry point has a different initializer. Preserve it.

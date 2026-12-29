@@ -1,5 +1,7 @@
 # How we handled incomplete device runs
 
+The [K32 diagnostic](excluded/diag-k32-01/plan.json) stopped at process 25. Two gaps of 2.469 s and 1.673 s exceeded the registered 1.5 s limit, despite all 71 polls returning. Preserve its 24 earlier processes, the rejected observation and seven unattempted indices. The [offline readback](../../../Research/ProjectPanelStop/README.md) requires the original collector to refuse exactly that trace. The first 12 pairs are descriptive only. Repeat the entire diagnostic in a separate folder with the same plan. Do not resume at the failed index or use confirmation data.
+
 These trials ran locally on a shared M5 Pro. One heavy OS Inference job at a time can acquire the shared lock. Agent code reviews and model-free checks can proceed concurrently. Other software can still change resource use. We check external power, battery reserve, GPU activity, memory and more than 10 GiB of free storage. A quiet observation before launch does not establish constant conditions during a run.
 
 ## Attempts excluded from results
