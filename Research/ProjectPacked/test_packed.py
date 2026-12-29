@@ -1,6 +1,8 @@
 """CPU-only parent pin, source transformation, route and adverse replay tests."""
 from pathlib import Path
 import json
+import os
+from unittest.mock import patch
 import runpy
 import subprocess
 import tempfile
@@ -46,16 +48,104 @@ def sample(n=8192, active=True, route="agent_a", phase="decode", trigger="token"
     return row, summary, refs, registration
 
 
+# The current engine on development includes later session and sender work.
+# This second inventory is a refusal case only. Never give it to source().
+INTEGRATED = "9e90399cdf30f2931e212e6eecd5ae69082464361a8cb50e5ff10b4cf58c55ee"
+PRODUCT = "2d3ddf45346f578f9c5ade39ee4a97de89676543d0a5d50cd16c29debde12d95"
+ROOTS = ("Sources/OscillaEngine", stage["SESSION"], stage["KIT"])
+FILES = ("scripts/project/build.sh", "tests/project/check_interactive.py")
+EXT = {".h", ".hpp", ".mm", ".cpp", ".swift", ".metal"}
+
+
+def inventory(root):
+    paths = [root/name for name in FILES]
+    for d in ROOTS:
+        paths += [f for f in (root/d).rglob("*") if f.suffix in EXT and f.is_file()]
+    pins = {}
+    for f in paths:
+        if f.resolve(strict=True) != f or not f.is_file():
+            raise ValueError("unexpected source alias")
+        pins[f.relative_to(root).as_posix()] = stage["digest"](f.read_bytes())
+    return stage["digest"](stage["encode"](pins))
+
+
+def historical_files(dst):
+    """Extract just the 38 pinned data files from local Git. No checkout or fetch."""
+    env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1",
+               GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", stage["ROOT"], *args], env=env, timeout=15)
+
+    paths = git("ls-tree", "-rz", stage["PARENT"], "--", *FILES, *ROOTS)
+    rows = {}
+    for line in paths.split(b"\0"):
+        if not line:
+            continue
+        info, rel = line.split(b"\t", 1)
+        mode, kind, oid = info.split()
+        name = rel.decode("utf-8")
+        p = Path(name)
+        if name not in FILES and p.suffix not in EXT:
+            continue
+        if (kind != b"blob" or mode not in (b"100644", b"100755") or p.is_absolute()
+                or ".." in p.parts or name in rows or p.as_posix() != name
+                or (name not in FILES and not any(p.is_relative_to(base) for base in ROOTS))):
+            raise ValueError("unexpected parent entry")
+        rows[name] = git("cat-file", "blob", oid.decode("ascii"))
+    original = {k:stage["digest"](v) for k,v in rows.items()}
+    if len(rows) != 38 or stage["digest"](stage["encode"](original)) != stage["PILOT"]:
+        raise ValueError("historical inventory drift")
+    for name, body in rows.items():
+        out = dst/name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("xb") as stream:
+            stream.write(body)
+
+
 class PackedTests(unittest.TestCase):
     def test_source(self):
-        product = stage["source"]("test", stage["parents"]())
+        root = stage["ROOT"]
+        actual = inventory(root)
+        if actual == stage["PILOT"]:
+            self.assert_product(root)
+            return
+        self.assertEqual(actual, INTEGRATED, "unrecognized live checkout")
+        with self.assertRaisesRegex(ValueError, "pilot source differs"):
+            stage["parents"]()
+        # A test fixture only. The real generator still refuses this checkout.
+        with tempfile.TemporaryDirectory() as folder:
+            historical = Path(folder).resolve()
+            historical_files(historical)
+            self.assertEqual(inventory(historical), stage["PILOT"])
+            self.assert_product(historical)
+        with self.assertRaisesRegex(ValueError, "pilot source differs"):
+            stage["parents"]()
+
+    def test_parent_and_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            historical_files(root)
+            isolated = runpy.run_path(str(HERE/"stage.py"))
+            with patch.dict(isolated["parents"].__globals__, ROOT=root):
+                self.assertEqual(len(isolated["parents"]()), 38)
+                target = root/FILES[0]
+                target.write_bytes(target.read_bytes()+b"\n")
+                with self.assertRaisesRegex(ValueError, "pilot source differs"):
+                    isolated["parents"]()
+
+    def assert_product(self, root):
+        isolated = runpy.run_path(str(HERE/"stage.py"))
+        with patch.dict(isolated["parents"].__globals__, ROOT=root):
+            product = isolated["source"]("test", isolated["parents"]())
+        pins = {name:stage["digest"](raw) for name,raw in product.items()}
+        self.assertEqual(stage["digest"](stage["encode"](pins)), PRODUCT)
         driver = product["build.sh"].decode()
         subprocess.run(["bash", "-n"], input=driver, text=True, check=True)
         for name in [*stage["GENERATED"], *stage["LOCAL"], "InteractiveContract.swift",
                      "ProjectReader.swift", "CheckpointLease.swift", "PromptReader.swift"]:
             self.assertIn(f'"$out/{name}"', driver)
         reader = product["ProjectReader.swift"].decode()
-        pilot = (stage["ROOT"] / stage["KIT"] / "ProjectReader.swift").read_text()
+        pilot = (root / stage["KIT"] / "ProjectReader.swift").read_text()
         self.assertEqual(reader.count("try projectChunk("), 4)
         self.assertEqual(reader.count("try measured.forward(range, graph)"), 1)
         self.assertEqual(reader[reader.index("        let tensors = try tail.evaluated(prompt.count)"):],
