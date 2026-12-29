@@ -126,7 +126,14 @@ class Report(unittest.TestCase):
             result=R["choices"]("sample",doc)
             self.assertEqual(result.count("<tr>"),7)
             self.assertEqual(result.count("Already wrong"),1)
-            self.assertIn("Space vs stop",result)
+            self.assertIn("Space vs 151645",result)
+            self.assertIn("Space vs best stop",result)
+            self.assertIn("cannot distinguish Birch from Cedar",result)
+            for d in (doc["pairs"][2]["decisions"][1],doc["cases"][5]["decisions"][1]):
+                d["space_minus_best_stop"]=dict(d["space_minus_best_stop"],raw=999999)
+            with self.assertRaisesRegex(ValueError,"choice contrast"):
+                R["choices"]("sample",doc)
+            doc=t.study.replay(t.root,t.pin)
             first,second=doc["pairs"][1]["decisions"][0],doc["pairs"][2]["decisions"][0]
             old=second["payload_sha256"]
             for d in (second,doc["cases"][5]["decisions"][0]):
@@ -658,6 +665,19 @@ class Report(unittest.TestCase):
         self.assertIn("four requested codes",html.lower())
         self.assertNotIn("different question set",self.output)
 
+    def test_partial_digits_never_receive_additional_retrieval_credit(self):
+        source=self.bank["k32-02"][2]["pairs"]
+        (chat,)=[p["control"] for p in source if p["name"]=="chat" and p["n"]==32704]
+        self.assertIn("3728415",chat["raw_runs"])
+        self.assertIn("372841",chat["expected"].values())
+        result=R["RECOVERY"]["decompose"]("chat",chat)
+        self.assertEqual([result[k] for k in ("frozen","raw_slot","anywhere","malformed_runs")],[0,3,3,1])
+        row=self.bank["panel-01"][2]["rows"][0]
+        self.assertEqual(row["visible_text"].strip(),"8916352")
+        self.assertEqual(row["details"]["kind"],"malformed")
+        self.assertIsNone(row["details"]["other_station"])
+        self.assertFalse(row["exact"])
+
     def test_held_probes(self):
         for text in ("232,243,200","70.69 µs","476 of 504","100 µs minimum",
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
@@ -756,12 +776,34 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_natural_clocks_keep_failures_and_caps(self):
+        suite=runpy.run_path(str(R["HERE"].parent/"ProjectNaturalState/test_natural.py"))["Cases"]
+        for n,code in ((16,0),(3,1),(8,None)):
+            t=suite()
+            t.setUp()
+            try:
+                t.write(n,last_code=code)
+                doc=t.doc()
+                html=R["natural_state"]("sample",doc)
+                self.assertIn("All 16 observations" if n==16 else "Later requests deferred",html)
+                self.assertIn("Wrong stop",html)
+                doc["groups"]["32704/current"]["correct_stopped"]+=1
+                with self.assertRaises(ValueError):
+                    R["natural_state"]("sample",doc)
+            finally:
+                t.doCleanups()
+
     def test_new_backend_clock_comparison_needs_all_control_clocks(self):
         helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
         for n in (1,26,48):
             record=helper["report"](n,torn=n<48)
-            score=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            raw=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            score=R["B"]["supervised_clocks"](record,record["pin"],record["evidence"],n<48)
+            self.assertEqual(raw,{k:v for k,v in score.items() if k!="supervision"})
             part=R["backend_clocks"]("example",score)
+            self.assertIn("missing returns",part)
+            self.assertIn("cannot establish a winner",part)
+            self.assertTrue(all(g["guarded_correct"]==0 for g in score["supervision"]["groups"].values()))
             self.assertIn("Launch to text",part)
             self.assertIn("Right/min",part)
             self.assertIn("no matching three-way",part)
@@ -770,7 +812,18 @@ class Report(unittest.TestCase):
                 self.assertIn("interrupted",part)
             else:
                 self.assertIn("All 48 positions accounted for",part)
-                self.assertIn("7.50",part)
+                self.assertNotIn("7.50",part)
+                fixture=runpy.run_path(str(R["HERE"].parent/"ProjectClockLimit/test_limit.py"))
+                inputs=fixture["fixture"]()
+                receipts=[fixture["BATCH"]]+[fixture["slot"](i) for i in range(3,48)]
+                good=fixture["check"](inputs,receipts)
+                checked=R["backend_clocks"]("example",dict(inputs[1],supervision=good))
+                self.assertNotIn("missing returns",checked)
+                self.assertIn("4 / 4",checked)
+                self.assertIn("7.50",checked)
+                receipts[-1]["returncode"]=1
+                failed=fixture["check"](inputs,receipts)
+                self.assertIn("supervisory failures 1",R["backend_clocks"]("example",dict(inputs[1],supervision=failed)))
             with self.assertRaisesRegex(ValueError,"terminal disposition"):
                 R["B"]["backend_check"](record,record["pin"],record["evidence"],n==48)
             with self.assertRaisesRegex(ValueError,"unsupported backend"):
@@ -1013,6 +1066,63 @@ class Report(unittest.TestCase):
             obj["panels"][-1]["attempts"]-=1
             with self.assertRaises(ValueError):
                 R["warm_stops"](s)
+
+    def test_repeats_and_preloads_are_not_distinct_questions(self):
+        report=runpy.run_path(str(R["HERE"].parent/"ProjectWarmAnswers/review.py"))["review"]()
+        html=R["warm_answers"](report)
+        self.assertIn("Three distinct requests",html)
+        self.assertIn("0 / 12",html)
+        self.assertIn("comparison is pending",html)
+        report["g64"]["service_correct"]+=report["g64"]["preload_checks"]
+        with self.assertRaises(ValueError):
+            R["warm_answers"](report)
+
+    def test_answer_coverage_on_the_collector_format(self):
+        # A synthetic replay checks that the independent answer review accepts
+        # the actual warm collector schema. Never append its data to the catalog.
+        from tempfile import TemporaryDirectory
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectWarmKeys/test_study.py"))
+        service,p,pin=fixture["screen"]()
+        encode=fixture["encode"]
+        reviewer=runpy.run_path(str(R["HERE"].parent/"ProjectWarmAnswers/review.py"))["review"]
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp).resolve()
+            (path/"plan.json").write_bytes(encode(p))
+            for i in range(16):
+                row=fixture["capture"](p,pin,i)
+                (path/f"{i:02}.json").write_bytes(encode(row))
+            report,registry=service.done(path,pin)
+            (path/"registry.json").write_bytes(encode(registry))
+            (path/"verified.json").write_bytes(encode(report))
+            stamp=sha256(encode(registry)).hexdigest()
+            actual=service.replay(path,stamp)
+            evidence=reviewer(screen=(path,pin,stamp))
+            self.assertTrue(evidence["k32_quality_verified"])
+            self.assertIn("all three correct answers",R["warm_answers"](evidence))
+            self.assertIn("0 of 12 loaded",R["warm_key_panel"]("sample",actual))
+
+    def test_k32_warm_keeps_missed_service_and_cancel_separate(self):
+        guard=dict(complete=True,release_qualified=False,paired_p95_established=False)
+        pre=dict(guard,contract_verified=True,receiver="agent_b",cancelled_prefix_ids=4,
+                 matched_active_states=3,revoked_calls=3,delivered_ids=63,removals=1,timing_eligible=False)
+        panel=R["warm_key_panel"]
+        self.assertIn("excluded from service",panel("unit",dict(summary=pre,runs=[{}])))
+        with self.assertRaises(ValueError):
+            panel("unit",dict(summary=dict(pre,revoked_calls=2),runs=[{}]))
+        cell=dict(n=2,user_ms=382,submit_ms=370,queue_ms=93,last_s=64)
+        data=dict(alone=cell,deadline=cell,decode=dict(cell,n=4))
+        screen=dict(guard,profile="screen",n=32704,processes=16,loaded=12,standalone=4,all_correct=40,
+                    matched_active_states=40,correct_chats=16,delivered_ids=784,warmup_ids=112,
+                    warmup_reused=0,missed_polls=0,swapouts=0,eligible=True,peak_gib=11,
+                    peak_required_kv_bytes=1805*2**20,timing_descriptive_only=True,
+                    screen_pass=False,ordinary_delivered=False,use_one_for_generation=False,
+                    means=dict(one=data,two=data))
+        rows=[dict(mode="alone")]*4+[dict(mode="decode",on_time_service=i!=7) for i in range(12)]
+        self.assertIn("1 of 12 loaded",panel("unit",dict(summary=screen,runs=rows)))
+        for change in (dict(screen_pass=True),dict(ordinary_delivered=True),dict(delivered_ids=896),
+                       dict(peak_gib=12),dict(paired_p95_established=True),dict(release_qualified=True)):
+            with self.assertRaises(ValueError):
+                panel("unit",dict(summary=dict(screen,**change),runs=rows))
 
     def test_warm_visibility_is_an_additional_timing_gate(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectVisibleCallback/test_review.py"))

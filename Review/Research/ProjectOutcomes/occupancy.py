@@ -43,6 +43,16 @@ def summarize(kind,files,read):
             r=item["event"]["process"]
             need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad state interval")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
+        elif kind=="natural-state" and re.fullmatch(r"[0-9]{2}\.json",path):
+            entry=read(path)
+            if "event" not in entry:
+                need("failure" in entry,"missing natural disposition")
+                continue
+            event=entry["event"]["clock"]
+            if event["status"]!="spawn":
+                ns=event["elapsed_ns"]
+                need(type(ns) is int and ns>0,"invalid natural duration")
+                unattributed.append(ns)
         elif kind=="backend-clocks" and re.fullmatch(r"[0-9]{2}\.json",path):
             entry=read(path)
             if entry.get("reason")=="over_budget":
@@ -68,7 +78,7 @@ def summarize(kind,files,read):
                 continue
             need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
-    need(len(unattributed)<=(40 if kind=="backend-clocks" else 1) and not (unattributed and windows),"mixed process clocks")
+    need(len(unattributed)<=(40 if kind=="backend-clocks" else 16 if kind=="natural-state" else 1) and not (unattributed and windows),"mixed process clocks")
     if kind in ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels"):
         need(len(unattributed)==1,"missing block time")
     return dict(windows=windows,undated_ns=unattributed)
@@ -90,7 +100,7 @@ def combine(bank):
                   "History attention probes" if kind in ("history-fragments","paired-panels") else
                   "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
-                    "timed-state","launch-footprint","tight-cache") else
+                    "timed-state","launch-footprint","tight-cache","natural-state") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
                     "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history")

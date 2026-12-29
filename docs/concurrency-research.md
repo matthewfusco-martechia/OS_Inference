@@ -187,3 +187,9 @@ The [CPU turnover test](../Review/Research/ProjectLayerTurnover/README.md) verif
 The [8K memory trial](../Review/docs/prefill/project-cycle2/evidence/admission-8192-02/verified.json) delivered 133 matching IDs, seven matching active states and seven correct outcomes. The sampled peak was 9.50 GiB. Non-KV costs are unbounded. Keep admission in observation mode.
 
 The [independent timing check](../Review/Research/ProjectVisibleCallback/README.md) confirmed the first visible digit in all 80 jobs in two earlier screens, including incorrect answers. An in-memory delay that still satisfied the old check is now rejected. Keep the original verdict available and suppress any latency claim if the stricter test fails. Only 100 paired arrivals per condition can establish p95.
+
+## Test private chat during K32 generation
+
+The [K32 warm screen](../Review/Research/ProjectWarmKeys/README.md) requires the completed reverse receiver and a separate cancellation, retry and revocation test. Recheck the same binary, held cache, private reset and active states before measuring service. Count missed service windows even when the model answered correctly.
+
+The 16-process schedule repeats three requests after a private preload. It can check 40 service answers and 784 output IDs. Exclude all 112 preload IDs. The CPU tests exercised the collector format, independent scorer and missed-window display. A hardware result is still required. The 100-pair p95 and release decisions remain separate.
