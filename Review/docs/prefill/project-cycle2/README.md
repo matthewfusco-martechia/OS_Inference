@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**The 32K restore with chat exceeded the 12 GiB limit.** The [seventh process](evidence/rs-32704-01/verified.json) reached 12,942,002,624 bytes, 54.46 MiB over. This was the original allocation on an unchanged document. Six earlier controls verified 576 predictions. Original A and both edited agents failed their answer checks. No loaded configuration completed. The smaller edited mapping remains untested under this pressure. The stop record cannot identify which allocation caused the peak.
+
+**Interrupting generation after ten-layer blocks reduced 32K chat waits by 18.49 ms.** In the [four loaded pairs](evidence/y-screen-32704-01/verified.json), mean arrival to first visible chat text fell from 267.87 to 249.39 ms. All four pairs passed. Background completion rose from 57.45 to 57.62 s. All 16 chat answers were correct across loaded and idle runs. Background A repeated its known error in all eight loaded cases. All 504 delivered IDs and 32 active states matched. Peak sampled memory was 10.91 GiB. The [8K screen](evidence/y-screen-8192-01/verified.json) passed only two pairs. Both samples are too small to establish p95.
+
 **Keep the current decoder and device settings.** The [16K grouped pass](evidence/g5-01/verified.json) reproduced every checked word but took 3.15% longer. It lost at all 63 position medians. It runs after the first token. The [blind timing comparison](../../../Research/ProjectRouteRegret/README.md) also found no first-read advantage over the existing length table. Waiting for two calibration wins cost 4.310 s at 8K and 11.600 s at 32K across the replay. Held-out order peaks exceeded the memory allowance estimated from the calibration pairs.
 
 The [two-lane calculation](../../../Research/ProjectOverlapCeiling/README.md) predicts at most 3.047% at 8K and 1.053% at 32K from issuing adjacent chunks together under its stated timing assumptions. Preserve both original paths. A new matrix or attention design must measure the whole request.
