@@ -53,3 +53,9 @@ The [8K device check](../Review/docs/prefill/project-cycle2/evidence/bg-8192-02/
 On the [32K warm screen](../Review/docs/prefill/project-cycle2/evidence/w-screen-32704-01/verified.json), reducing generation depth to one brought the mean wait to visible chat text from 362.67 to 310.06 ms. It won four of four pairs. Keep depth two during prompt processing. The first agent still failed its question in every busy run, although all 16 chats were correct. The larger matched trials must establish tail latency separately.
 
 The [paid restart review](../Review/Research/ProjectReopenCost/README.md) charges for the first save. In the v9 midpoint edit test one return cost an extra 1.40 s at 8K and saved 14.00 s at 32K. Keep storage opt-in and experimental. The larger v9 study missed its memory and answer gates.
+
+## Interruptions and reversed ownership
+
+[Reversed K32 ownership](../Review/Research/ProjectSharedReceiverCheck/README.md) requires the complete shared-reader result before either agent receives the other's public rows. A and B begin their answers with the same four IDs. Slot identity, the producer and chat digests, and a correct complete retry must also match.
+
+The [delayed chat test](../Review/Research/ProjectDecodeYield/README.md) compares two single-step G64 decoders in an isolated build. The candidate drains work after every ten layers and can yield to chat before producing the next ID. To count a win, both receipts must fall within the corresponding interval from observed submission to completion. Keep late arrivals in the averages. The mock verified 54 schedules, six aborted continuations, six device failures and six invalid boundaries. These source checks grant no device speed, quality or release credit.
