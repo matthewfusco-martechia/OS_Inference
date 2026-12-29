@@ -262,6 +262,14 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/test_retirement.py --engine Sources/OscillaEngine
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/check.py --engine Sources/OscillaEngine
+  tail_data=docs/prefill/project-cycle2/evidence/w-generation-32704-01/data
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/test_audit.py --tail "$tail_data"
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/audit.py "$tail_data" | cmp - Research/ProjectWarmQueueAudit/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/test_overlap.py ${restore_parent[@]+"${restore_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/review.py | cmp - Research/ProjectRestoreOverlap/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/replay.py | cmp - Research/ProjectRetiringHistories/report.json
   hs_source=()
   completion_source=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
