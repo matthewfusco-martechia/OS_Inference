@@ -155,6 +155,28 @@ void caps(const Profile& p) {
     CHECK(d.original.extraKV == 45*MiB && d.alternative.extraKV == 45*MiB);
     CHECK(d.alternative.total == d.alternative.kv + 8*GiB + (256+64+1536)*MiB);
     CHECK(d.original.total + 256*MiB == d.alternative.total);
+    CHECK(d.original.process == 8*GiB + (256+1280)*MiB + p.allocatedKV);
+    CHECK(d.alternative.process == 8*GiB + (256+1536)*MiB + p.allocatedKV);
+    for (int arm = 0; arm < 2; ++arm) {
+        Trial edge(p);
+        const auto sample = arm ? p.peakBytes : p.originalPeakBytes;
+        auto& scratch = arm ? edge.costs[1][0].bytes : edge.costs[0][3].bytes;
+        scratch = sample - (8*GiB + 256*MiB + p.allocatedKV);
+        CHECK(advise(edge.r).action == Disposition::Compare);
+        --scratch;
+        auto below = advise(edge.r);
+        CHECK(below.cause == Cause::InsufficientBound && below.action == Disposition::Denied);
+        auto limit = arm ? below.alternative : below.original;
+        CHECK(limit.total > sample && limit.process == sample-1);
+    }
+    if (p.n == 8192) {
+        Trial hidden(p);
+        hidden.costs[0][3].bytes = 800*MiB;
+        auto result = advise(hidden.r);
+        CHECK(result.cause == Cause::InsufficientBound);
+        CHECK(result.original.process == 10145497088ULL);
+        CHECK(result.original.total == 10330570752ULL);
+    }
     l.ceiling = d.alternative.total;
     l.input.ceiling_bytes = d.alternative.kv;
     t.sync();

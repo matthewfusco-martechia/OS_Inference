@@ -43,6 +43,7 @@ struct Request {
 struct Limits {
     OscMetricStatus status = OSC_METRIC_MISSING;
     uint64_t extraKV = 0, kv = 0, total = 0;
+    uint64_t process = 0; // excludes unrelated work and future chat headroom
 };
 
 struct Decision {
