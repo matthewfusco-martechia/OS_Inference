@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Retain the [paired diagnostic](evidence/diag-k32-02/verified.json) and the earlier interrupted run separately.** Keep original scoring. Preserve all 12 G64 successes, three recoveries and the early Elm error in document 1 when testing any precision change. Four independent documents limit generalization. The reserved confirmation set stays closed. No release, wider timing or reuse credit follows from a passed diagnostic.
+
 **Keep the 8K service hold.** The [completed screen](evidence/c-screen-8192-02/verified.json) remains separate from the [interrupted attempt](OPERATIONS.md). No observations from the old schedule enter its timings. Preserve the 33.44% overrun on the compatible long chat after eight predictions. Test that arrival in both switch orders with the same 10% comparator before any matched-arrival series. Background completion and a responsive chat are both required.
 
 The [two-writer check](evidence/duo-8192-02/verified.json) matched serial and withheld active states at one extra prediction. The prior initialization refused a redirected tokenizer before any registration or attempt. The verified regular-file view supported the fresh registration. Keep controls, veto, cancellation and revocation separate. Require longer service histories before making a throughput claim.
