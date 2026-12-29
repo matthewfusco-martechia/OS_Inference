@@ -310,9 +310,32 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def contiguous_backend(name,r):
+    stages=[("repack_verified","Reorder verified"),("layout_bound","Buffers bound"),
+            ("encoded","Encoded"),("submitted","Submitted"),("command_completed","Output checked")]
+    counts=[[label,str(sum(row[key] for row in r["rows"]))] for key,label in stages]
+    exact=sum(row["status"]=="exact" for row in r["rows"])
+    untouched=sum(row["status"]=="not_run" for row in r["rows"])
+    counts+=[["Exact FP32 and BF16",str(exact)],["Never started",str(untouched)]]
+    detail=""
+    for row in r["rows"]:
+        if row["status"]=="numerical_failure":
+            detail=(f' The first failed shape disagreed on {row["bad32"]:,} FP32 and {row["bad16"]:,} BF16 '
+                    f'words out of {row["words"]:,} in each format.')
+    reason="All original numerical checks passed" if r["complete"] else escape(r["failure"].replace("_"," ").capitalize())
+    return ('<h3>Contiguous affine matrix diagnostic</h3><p>'+reason+'.'+detail+
+            ' Packing the same codes and parameters into a second arrangement costs 47.8125 MiB per matrix. '
+            'Duplicating all 39 layers of feed-forward weights would add 5.46 GiB. '+link(name)+'</p>'+
+            table(["Step","Shapes"],counts,
+                  "Eight synthetic shapes were planned. The attempt stops on its first failure. "
+                  "No inference timing or task result is inferred from the layout check."))
+
+
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="contiguous":
+            out.append(contiguous_backend(name,r))
         if kind!="affine":
             continue
         tested=[x for x in r["rows"] if x["status"]!="not_run"]
@@ -1242,6 +1265,34 @@ def matched_questions(info):
             '<p>'+link("ac-02","First-read evidence")+' · '+link("k32-02","Precision evidence")+'</p></details>')
 
 
+def control8k(name,r):
+    out=['<h3>8K precision and projection controls</h3>']
+    old=r["original_delta_pct"]
+    out.append(f'<p>One previously scored document. The original K32 first-token change of '
+               f'{old["ttft_s"]:+.2f}% and the change to the 64th ID of {old["forced_s"]:+.2f}% '
+               'remain on record. The two archived replies ended at the same stop. Each new process '
+               'must repeat the entire 64-ID stream for its own key width.</p>')
+    t=r["timing_diagnostic"]
+    if t is None:
+        failure=r["failures"][0]
+        out.append(f'<p>Stopped at launch {failure["index"]+1} of 20. '
+                   f'{escape(", ".join(failure["codes"]))}. No timing comparison.</p>')
+    else:
+        rows=[]
+        labels={"AB":"G64 · packed vs original","CD":"K32 · packed vs original",
+                "AC":"K32 vs G64 · original","BD":"K32 vs G64 · packed","AD":"Packed K32 vs original G64"}
+        for label,desc in labels.items():
+            c=t["comparisons"][label]["clocks"]
+            rows.append([desc,*[f'{c[key]["mean_delta_pct"]:+.2f}%' for key in
+                               ("ttft_s","forced_s","entry_to_first_s")]])
+        out.append(table(["Candidate vs reference","First ID","64th ID","Entry to first ID"],rows,
+                         "Four setup audits precede four balanced timing blocks. Negative values mean less wait. "
+                         "Entry starts inside the executable and includes session setup."))
+        out.append('<p>'+('Eligible for another 8K test.' if t["warrants_follow_up_8k_only"] else
+                         'Hold the packed K32 route.')+' This diagnostic cannot qualify a fresh document.</p>')
+    return "".join(out)+'<p>'+link(name)+'</p>'
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append('<details><summary>Question-only intervention · retired</summary>'
@@ -1274,6 +1325,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="control8k":
+            out.append(control8k(name,r))
         if kind=="list-order":
             out.append(list_order(name,r))
         if kind=="native-width":

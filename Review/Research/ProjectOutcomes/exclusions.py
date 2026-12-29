@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "bg-8192-01":("background",0,"bc3d68f06a979e64224ff79e3c5dcfc8337b16a82b061231686f82522178253e"),
     "c-screen-8192-01":("combined",35,"d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559"),
     "query-01":("query",9,"4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216"),
     "ac-01":("preflight",1,"c2d8bfeb3610d9c85a53d6c2717de9949c6b7130bcb803271a3edf19c0ee0025"),
@@ -25,7 +26,12 @@ def inventory(folder,kind,n,pin,source=False):
     secure(folder)
     names={"plan.json"}
     skip=set()
-    if kind=="preflight":
+    if kind=="background":
+        check(n==0,"no complete process in the interrupted release")
+        names.add("started")
+        if source:
+            skip.add("private.stderr")
+    elif kind=="preflight":
         names.add("audit-original-8192-0.json")
     elif kind in ("repeat","query"):
         for i in range(n):
@@ -74,6 +80,13 @@ def copy_stops(work,target):
 def replay(folder,kind,n,pin,files,tokenizer):
     if kind in ("setup","preflight"):
         return {}
+    if kind=="background":
+        study=runpy.run_path(str(HERE.parent/"ProjectBackgroundCheck/study.py"))
+        ctx=study["S"]["context"](study["ROOT"],tokenizer)
+        plan=study["read_plan"](ctx,folder,pin)
+        check(plan["n"]==8192 and plan["require_ack"] and not plan["timing_eligible"],
+              "expected a separate 8K contract")
+        return dict(predictions=0,states=0,receipt_complete=False)
     if kind=="combined":
         review=runpy.run_path(str(HERE.parent/"ProjectCombinedStop/review.py"))["review"]
         return review(folder,pin,tokenizer)

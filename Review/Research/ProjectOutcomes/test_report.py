@@ -291,6 +291,35 @@ class Report(unittest.TestCase):
                      "separate matched decoder comparison","shuffle-01/verified.json"):
             self.assertIn(item,block)
 
+    def test_width_control_separates_interrupted_and_complete(self):
+        r=dict(original_delta_pct=dict(ttft_s=10.71,forced_s=8.84),timing_diagnostic=None,
+               failures=[dict(index=2,codes=["a<b"])])
+        body=R["control8k"]("mock",r)
+        for value in ("+10.71%","launch 3 of 20","a&lt;b","No timing comparison"):
+            self.assertIn(value,body)
+        clocks={k:dict(mean_delta_pct=-2.5) for k in ("ttft_s","forced_s","entry_to_first_s")}
+        r.update(timing_diagnostic=dict(comparisons={k:dict(clocks=clocks) for k in ("AB","CD","AC","BD","AD")},
+                                        warrants_follow_up_8k_only=False),failures=[])
+        view=R["control8k"]("mock",r)
+        for value in ("Hold","-2.50%","Entry to first ID","Packed K32 vs original G64"):
+            self.assertIn(value,view)
+
+    def test_contiguous_arithmetic_and_layout_are_separate(self):
+        absent=dict(status="not_run",repack_verified=False,layout_bound=False,encoded=False,
+                    submitted=False,command_completed=False)
+        bad=dict(status="numerical_failure",repack_verified=True,layout_bound=True,encoded=True,
+                 submitted=True,command_completed=True,bad32=17,bad16=3,words=1024)
+        result=dict(rows=[bad]+[absent]*7,complete=False,failure="numerical_failure")
+        html=R["contiguous_backend"]("mock",result)
+        for label in ("17 FP32 and 3 BF16","1,024","47.8125 MiB","5.46 GiB",
+                      "Exact FP32 and BF16</th><td>0","Never started</th><td>7"):
+            self.assertIn(label,html)
+        result["rows"][0]=dict(absent,status="stopped_at_mps_encode",layout_bound=True,repack_verified=True)
+        result["failure"]="stopped_at_mps_encode"
+        html=R["contiguous_backend"]("mock",result)
+        self.assertNotIn("disagreed",html)
+        self.assertIn("Submitted</th><td>0",html)
+
     def test_layout_rejection_cannot_claim_numerical_or_speed_results(self):
         r=dict(failure="stopped_at_mps_layout",
                rows=[dict(status="stopped_at_mps_layout",m=2048,k=5120,n=17408)]+
