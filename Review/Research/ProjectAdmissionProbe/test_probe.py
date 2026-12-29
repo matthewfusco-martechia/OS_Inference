@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import runpy
+import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -76,6 +77,41 @@ def verify(plan,item):
 
 
 class ProbeTest(unittest.TestCase):
+    def test_shard_registration_follows_only_the_bound_pair(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+            root=Path(tmp).resolve()
+            profile=root/"Qwen3-14B-4bit-128K"
+            peer=root/"Qwen3-14B-4bit-aligned"
+            profile.mkdir()
+            peer.mkdir()
+            names=[f"model-{i:05}-of-00002.safetensors" for i in (1,2)]
+            for i,name in enumerate(names):
+                (peer/name).write_bytes(b"x"*(i+1))
+                (profile/name).symlink_to(Path("..")/peer.name/name)
+            direct=M["shard_stamps"](peer)
+            linked=M["shard_stamps"](profile)
+            self.assertEqual([s[:5] for s in linked],[s[:5] for s in direct])
+            self.assertEqual([s[2] for s in linked],[1,2])
+            first=profile/names[0]
+            first.rename(profile/"previous")
+            first.symlink_to(Path("..")/peer.name/first.name)
+            self.assertNotEqual(linked,M["shard_stamps"](profile))
+            for target in (peer/first.name,Path("..")/peer.name/names[1],Path("previous")):
+                first.unlink()
+                first.symlink_to(target)
+                with self.assertRaisesRegex(ValueError,"unregistered"):
+                    M["shard_stamps"](profile)
+            first.unlink()
+            first.write_bytes(b"x")
+            with self.assertRaisesRegex(ValueError,"mixed"):
+                M["shard_stamps"](profile)
+            first.unlink()
+            first.symlink_to(Path("..")/peer.name/first.name)
+            (peer/first.name).unlink()
+            (peer/first.name).hardlink_to(peer/names[1])
+            with self.assertRaisesRegex(ValueError,"aliased"):
+                M["shard_stamps"](profile)
+
     def test_plan(self):
         p = Study(CTX)
         p.bind(FAKE)

@@ -4,6 +4,8 @@ This pilot asks which memory charges can be seen together when a warm private ch
 
 ## Registration
 
+The first 8K preflight stopped before plan creation. Its file check saw two symbolic links where it expected regular shards. The 128K profile points to two identically named weight files in the adjacent aligned checkpoint. Registration accepts either two regular files or this exact pair of relative links. It compares both entry identities and resolved file stamps across the existing ten-file digest check. Mixed layouts, chains and aliased files fail. Only the ordered shard sizes enter the observation plan. The native probe and stored checkpoints are unchanged.
+
 The trusted parent is `project-warm-interactive` at `a311ca24dce1a32eb735c7ffcaabb09661963a8d`. Its 41-file source inventory must hash to `24a4b527354420977908f0ac3ae8cda5b6aeb3d23b6709e45e6ce5b193c53c1c`. The isolated copy must hash to `2b16198b4953cb44f818685a1acc854c3991b2653fe6d40224d509629acf8508`. The [stager](stage.py) changes five files in that new copy and adds [one recorder](AdmissionProbe.swift.in). The C++ planner and Metal sources are unchanged. The generated build accepts only `admission warm`. Its entry point requires the registered synthetic arguments, the original lane flags and ACK, depth two, private warmup and the observation opt-in.
 
 Each length gets a separate three-process registration. Start at 8,192. Hold the optional 32,704 panel until the first panel is complete, replayed and reviewed.
