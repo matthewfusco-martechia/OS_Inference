@@ -159,3 +159,9 @@ Six separate natural runs of A, B and private chat reproduced their own forced s
 The [interruption review](../Review/Research/ProjectWarmParity/README.md) verifies all eight G64 resumes. Four followed feedback from A’s private answer. In the K32 controls A and B share their first 21 predictions. The first prediction using A’s own private digit is delivery 23. Use the actual pause and subsequent deliveries to check coverage. A four-token cancellation tests a different property.
 
 The [single-layer precision pilot](../Review/Research/ProjectLayerHistory/README.md) protects the previously correct second dictionary answer before testing three question orders. A failed input preflight caught a different filler window at the same record offsets. The original digest and all anchors now pass with the registered tokenizer. These are setup checks. No new 32K quality recovery is claimed.
+
+## Retire the final 64 prompt keys as a standalone repair for the sham order
+
+In [early-02](../Review/docs/prefill/project-cycle2/evidence/early-02/verified.json) the standard K32 reader, shadow and high-precision path reproduced all 64 predicted IDs of the archived sham reply on the M5 Pro. The prompt state agreed on all 240 planes. Using BF16 keys for the final 64 prompt positions during generation changed 234 final planes. Birch was still missing, Elm occupied its slot and all three runs stopped at index 48 with six of eight positions correct. None passed the full task.
+
+The first triplet reached the registered stop. Preserve the six unattempted positions and keep protected documents closed. The next isolated test can change values for the same region while preserving both controls. This result is specific to one previously seen logbook and carries no speed or release credit.
