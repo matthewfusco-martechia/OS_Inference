@@ -70,6 +70,8 @@ def load(pin,base=ROOT):
                                          registration["stopped"])
             if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
                 raise ValueError("backend score drift")
+            full=dict(full,scorecard=B["supervised_clocks"](replayed,meta["study"]["pin"],
+                                                          meta["study"]["evidence"],registration["stopped"]))
         if kind in ("private-service","prompt-polling"):
             B["private_check"](kind,full)
             if B["derived"](kind,full)!=summary:
@@ -82,6 +84,10 @@ def load(pin,base=ROOT):
             B["fresh_memory_check"](kind,full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("fresh memory summary changed")
+        if kind=="natural-state":
+            B["natural_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("natural state summary changed")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -158,6 +164,8 @@ def load(pin,base=ROOT):
                 plan=checked(path/"data"/"plan.json",meta["files"]["plan.json"])
                 complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
                 summary=dict(summary,correct_stop=complete(plan,full,arrivals))
+                visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
+                summary["callback_guard"]=visible(plan,full,arrivals)
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -174,6 +182,10 @@ def load(pin,base=ROOT):
                 return list(map(json.loads,raw.splitlines()))
             return checked(path/"data"/key,meta["files"][key])
         account=ACCOUNT["summarize"](kind,meta["files"],read_clock)
+        if kind=="sustained-chat":
+            visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
+            records=[read_clock(f"{i:02}.json") for i in range(len(full["runs"]))]
+            summary=dict(summary,callback_guard=visible(read_clock("plan.json"),full,records))
         bank[name]=(kind,dict(summary,occupancy=account),full)
     diagnostic={name:(s,r) for name,(kind,s,r) in bank.items() if kind=="panel" and r["phase"]=="diagnostic"}
     if diagnostic:
@@ -235,6 +247,15 @@ def load(pin,base=ROOT):
         if "panel-01" in catalog:
             guard=runpy.run_path(str(HERE.parent/"ProjectOrderGuard/guard.py"))
             bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
+    if {"w-screen-32704-01","sharedk32-32704-01"}<=set(bank):
+        answer=runpy.run_path(str(HERE.parent/"ProjectWarmAnswers/review.py"))["review"]
+        for name,(kind,s,r) in bank.items():
+            if kind=="warm-keys" and not s.get("contract_verified"):
+                path=base/"evidence"/name
+                meta=checked(path/"index.json",catalog[name]["stamp"])["study"]
+                s["warm_answers"]=answer(root=base.parent,screen=(path/"data",meta["pin"],meta["evidence"]))
+        if not any("warm_answers" in s for k,s,r in bank.values()):
+            bank["w-screen-32704-01"][1]["warm_answers"]=answer(root=base.parent)
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -954,6 +975,8 @@ def fresh(bank):
             out.append(paired_panels(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
+        if kind=="natural-state":
+            out.append(natural_state(name,r))
         if kind=="timed-state":
             out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
@@ -1625,9 +1648,69 @@ def repeated_chat(name,r):
     return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
 
 
+def warm_answers(doc):
+    if doc["release_qualified"] or doc["timing_eligible"]:
+        raise ValueError("warm answer authority")
+    rows=[]
+    for key in ("g64","k32"):
+        block=doc[key]
+        if key=="k32" and not doc["k32_quality_verified"]:
+            if block is not None or doc["warm_screen_passed"] is not None:
+                raise ValueError("missing warm answer evidence")
+            continue
+        expected=(2,5,28,700) if key=="g64" else (3,9,40,784)
+        if ((block["correct_requests"],block["correct_positions"],block["service_correct"],
+             block["service_ids"])!=expected or block["service_checks"]!=40 or block["requests"]!=3
+             or block["requested_positions"]!=9 or block["preload_checks"]!=16):
+            raise ValueError("warm answer coverage")
+        for role,caption in (("agent_a","A"),("agent_b","B"),("chat_short","Private chat")):
+            task=block["tasks"][role]
+            times=16 if role=="chat_short" else 12
+            correct=(key=="k32" or role!="agent_a")
+            if (task["correct_stop"] is not correct or task["correct_repeats"]!=int(correct)*times or
+                    sum(task["repeated_by_arm"].values())!=times or
+                    task["positions"]!=int(correct)*task["fields"]):
+                raise ValueError("warm answer task")
+            rows.append([key.upper(),caption,f'{task["positions"]} / {task["fields"]}',
+                         f'{task["correct_repeats"]} / {times}',str(task["stop_index"])])
+    status=('The warmed K32 comparison is pending.' if doc["k32"] is None else
+            'Warmed K32 reproduced all three correct answers. The separate service check '+
+            ('passed.' if doc["warm_screen_passed"] else 'missed its target.'))
+    return ('<details><summary>Which 32K answers repeat under interruption?</summary>'+
+            table(["Profile","Request","Positions","Correct repeats","Stop index"],rows,
+                  "Three distinct requests. The 16 private preloads are excluded from the 40 service checks.")+
+            '<p>G64 missed A’s early and middle codes. Its final code appeared one slot early. '
+            'B and chat stayed correct. '+status+' The short chat also changes live prompt precision, '
+            'so any difference there has two possible causes. No p95 or release decision.</p></details>')
+
+
+def first_digit_guard(name,detail):
+    if detail is None:
+        return False,'<p>Timing withheld. First visible digit checks are unavailable. '+link(name)+'</p>'
+    count=detail["checked_jobs"]
+    expected=detail["expected_jobs"]
+    usable=(detail["latency_usable"] is detail["visibility_valid"] is detail["complete"] is True
+            and count==expected and expected>0 and not detail["issues"] and not detail["pending_indices"])
+    note=f'First visible digit verified for {count}/{expected} jobs by the second prediction.'
+    if not usable:
+        outcome=detail["original_target_met"]
+        if outcome is None:
+            outcome=detail["original_functional_screen"]
+        decision={None:"unavailable",True:"passed",False:"missed"}[outcome]
+        note+=f' Original gate {decision}. Timing withheld pending a complete valid comparison. '+link(name)
+    return usable,'<p>'+note+'</p>'
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if "warm_answers" in s:
+            out.append(warm_answers(s["warm_answers"]))
+        if kind in ("warm","sustained-chat"):
+            usable,explanation=first_digit_guard(name,s.get("callback_guard"))
+            out.append(explanation)
+            if not usable:
+                continue
         if kind=="sustained-chat":
             out.append(repeated_chat(name,r))
             continue
@@ -2284,6 +2367,35 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def natural_state(name,r):
+    B["natural_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for n in (8192,32704):
+        for arm,caption in (("original","Original"),("current","Optimized")):
+            group=r["groups"][f"{n}/{arm}"]
+            def average(key):
+                total=group["totals_ns"][key]
+                return "—" if total is None else f"{total/4e9:.3f}"
+            correct=group["correct_launch_ns"]
+            outcomes=group["outcomes"]
+            rows.append([LENGTH[n],caption,str(group["verified"])+" / 4",average("engine_ttft_ns"),
+                         average("prepared_to_visible_ns"),average("launch_to_visible_ns"),
+                         str(group["correct_stopped"]),str(outcomes["wrong_stop"]),
+                         str(outcomes["capped_wrong"]+outcomes["capped_exact"]),
+                         f"{sum(correct)/len(correct)/1e9:.3f}" if correct and group["verified"]==4 else "—"])
+    status=("All 16 observations verified." if r["complete"] else
+            "Stopped on request "+str(r["failure"]["index"]+1)+". Later requests deferred.")
+    return ('<h3>What happens when the reader stops on its own?</h3><p>'+status+
+            ' Two existing documents at each length, read in both orders. No history reused.</p>'+
+            table(["Length","Reader","Verified","First ID","Ready to text","Launch to text",
+                   "Correct stop","Wrong stop","Cap","Launch to correct"],rows,
+                  "Means in seconds for complete groups. Launch to correct includes only correct stopped "
+                  "answers. A dash means no such measurement.")+
+            '<p>These instrumented natural replies check prompt and active cache state. '
+            'The four inputs differ from the competitor tasks. Original fresh-read timings remain the '
+            'baseline for the 60% goal. '+link(name)+'</p>')
+
+
 def timed_state(name,r):
     total=B["state_check"](r,r["pin"],r["evidence"],not r["complete"])
     rows=[]
@@ -2384,17 +2496,20 @@ def choices(name,r):
             winners={17:"2",22:"7",220:"Space",151645:"Stop",151643:"Stop"}
             rows.append([escape(pair["name"].title()),str(decision["index"]),
                          "Correct" if decision["prefix"]=="correct" else "Already wrong",
-                         "2 vs 7" if digits else "Space vs stop",
+                         "2 vs 7" if digits else "Space vs 151645",
                          winners[decision["emitted"]],f'{delta["raw"]:+.5g}',
-                         str(delta["bf16_steps"]),str(pair["correct_positions"])+" / 8"])
+                         str(delta["bf16_steps"]),"—" if digits else
+                         f'{decision["space_minus_best_stop"]["raw"]:+.5g} ({decision["best_stop"]})',
+                         str(pair["correct_positions"])+" / 8"])
     visible=table(["Order","Index","Earlier output","Expected vs rival","Chosen","Score gap",
-                   "BF16 steps","Fields"],rows,
+                   "BF16 steps","Space vs best stop (ID)","Fields"],rows,
                   "Expected score minus rival. Positive favors the expected choice. Indices start at zero. "
                   "Repeated field counts apply to the whole reply.") if rows else ""
     stop=("Stopped at run "+str(r["failures"][0]["index"]+1)+". " if r["failures"] else "")
     return ('<h3>How close was the model to choosing the right next token?</h3>'+visible+
             '<p>'+stop+'One known document, three question orders. The first comparison checks a digit '
-            'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
+            'in field seven. A leading 2 alone cannot distinguish Birch from Cedar. '
+            'The second checks whether to continue to field eight against both stop IDs. Once an earlier digit '
             'is wrong, the later decision has a different context. Scores describe the choice and cannot '
             'establish what caused it. Each verified pair retains the original predictions and active caches. '
             'The pinned observer records selected values and a digest. The exported summary cannot '
@@ -3023,6 +3138,10 @@ def backend_clocks(name,score):
         raise ValueError("unsupported backend claim")
     status=("All 48 positions accounted for" if score["complete"] else
             f'Stopped at position {score["terminal"]} · {score["observed_positions"]} of 48 accounted for')
+    outer=score["supervision"]
+    if (outer["pin"]!=score["pin"] or outer["evidence"]!=score["evidence"] or
+            outer["release"] or outer["eligible_for_claims"]):
+        raise ValueError("supervisor identity")
     rows=[]
     outcomes=[]
     notes=[]
@@ -3030,19 +3149,24 @@ def backend_clocks(name,score):
         for policy in ("natural","forced"):
             for arm,label in (("original","OS original"),("llama","llama.cpp"),("mlx","MLX-LM")):
                 g=score["groups"][f"{count}/{policy}/{arm}"]
+                audit=outer["groups"][f"{count}/{policy}/{arm}"]
+                usable=g["complete"] and audit["guarded_valid"]==4 and audit["outer"]["passed"]==4
                 nameplate=f'{LENGTH[count]} · {policy} · {label}'
+                if audit["outer"]["failed"] or audit["outer"]["unknown"]:
+                    notes.append(escape(nameplate+" · supervisory failures "+
+                        str(audit["outer"]["failed"])+", missing returns "+str(audit["outer"]["unknown"])))
                 def mean(key):
                     total=g["valid_waits"][key]["total"]
-                    return wait(total/4e6) if total is not None else "—"
+                    return wait(total/4e6) if usable and total is not None else "—"
                 conditional=g["conditional_correct"]["launch_to_correct_ns"]
-                correct=conditional["median_observed"]
-                tpm=g["correct_per_observer_minute"]
-                forced=g["forced_work"]
+                correct=conditional["median_observed"] if usable else None
+                tpm=g["correct_per_observer_minute"] if usable else None
+                forced=g["forced_work"] if usable else None
                 peak=g["observed_peak_bytes"]
-                rows.append([nameplate,str(g["valid"])+" / 4",mean("engine_ttft_ns"),
+                rows.append([nameplate,str(audit["guarded_valid"])+" / 4",mean("engine_ttft_ns"),
                              mean("prepared_to_visible_ns"),mean("launch_to_visible_ns"),
                              wait(correct/1e6) if correct is not None else "—",
-                             f'{g["stopped_correct"]} / 4',f'{tpm:.2f}' if tpm is not None else "—",
+                             f'{audit["guarded_correct"]} / 4',f'{tpm:.2f}' if tpm is not None else "—",
                              f'{forced["decode_ids_per_second"]:.2f}' if forced else "—",
                              f'{peak/2**30:.3f}' if peak is not None else "—"])
                 outcomes.append([nameplate,str(g["wrong_stopped"]),str(g["capped_exact"]+g["capped_wrong"]),
@@ -3061,8 +3185,9 @@ def backend_clocks(name,score):
                    "Correct","Right/min","ID/s","Peak GiB"],rows,
                   "First ID uses the engine clock. Text is the first nonblank decoded prefix in the host, "
                   "before UI display. Launch includes process startup. The ready clock starts at the host signal.")+
-            '<p>Right/min charges all four timed attempts, including failures, and omits the rate for an '
-            'unknown cost. Forced generation measures 63 additional IDs per attempt and charges output '
+            '<p>Times and rates require four successful supervised executions. Right/min includes incorrect '
+            'answers. The underlying record retains costs for failed attempts. The first three positions '
+            'can have one collective supervision receipt. Forced generation measures 63 additional IDs per attempt and charges output '
             'after stop. The peak is a sampled estimate. A dash means the measure is unavailable.</p>'+
             '<details><summary>Failures, budget exclusions and control checks</summary>'+
             table(["Condition","Wrong stop","No stop","Failed","Unrun","Excluded","IDs changed","Fields","Unknown cost"],
@@ -3072,7 +3197,10 @@ def backend_clocks(name,score):
             'MLX-LM exceeded the 12 GiB limit on each archived 32K document, so no matching three-way '
             'comparison is available there. OS and MLX-LM use aligned 4-bit weights. llama.cpp uses Q4_K_M '
             'and a q4_0 cache. Prompt chunks, cache precision and token delivery boundaries differ. '
-            'This comparison covers whole configurations and provides no release, energy or sustained throughput '
+            'The OS original uses MLX during prefill. Weight verification may warm storage. Backend order '
+            'was fixed within each task and policy, so correct-only waits can also reflect run order. '
+            'These observations cannot establish a winner. This comparison covers whole configurations and '
+            'provides no release, energy or sustained throughput '
             'claim. The separate 60% target retains its original uninstrumented baseline. '+
             link(name,"See each attempt and the scoring checks")+'</p></details>')
 

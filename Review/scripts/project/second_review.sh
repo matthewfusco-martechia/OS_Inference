@@ -145,10 +145,16 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMixedOperands/test_probe.py ${matrices[@]+"${matrices[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPairedPanels/test_panels.py ${panels[@]+"${panels[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectNaturalState/test_natural.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
   "$PYTHON" -I -B -S Research/ProjectReservationTransition/check.py
+  "$PYTHON" -I -B -S Research/ProjectClockLimit/test_limit.py
+  "$PYTHON" -I -B -S Research/ProjectFreshStrategy/test_prefix.py
+  "$PYTHON" -I -B -S Research/ProjectFreshStrategy/prefix.py | cmp - Research/ProjectFreshStrategy/report.json
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
+  "$PYTHON" -I -B -S Research/ProjectWarmAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
+  "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()
   head_options=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -196,6 +202,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectClockAccuracy/test_score.py
   "$PYTHON" -I -B -S Research/ProjectClockBuild/test_guard.py
   "$PYTHON" -I -B Research/ProjectClockBuild/test_catalog.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectNaturalState/test_archive.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectSharedAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py

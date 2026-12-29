@@ -6,6 +6,12 @@
 
 ## User-visible results
 
+The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.
+
+The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
+
+The [projection reuse review](../../../Research/ProjectFreshStrategy/README.md) caps a full-row shortcut within each chunk at about 0.25% and 0.22% of current wait on the two known dictionaries. The counts cannot establish whether four groups of rows share a shorter prefix of channels. Even universal eligibility for this proposed partial product would miss the 32K target. Do not queue a kernel from these counts.
+
 **Combining private GPU waits saved 0.12 ms at 32K.** In the [16-process comparison](evidence/s-screen-32704-01/verified.json), mean visible wait under load changed from 260.08 to 259.96 ms after the scheduled arrival. All 16 private chats were correct and all 32 active states matched. The G64 reader still missed A’s answer eight times. Sampled peaks, lifetime RSS and footprint all increased at idle and under load, including a 3.05 MiB increase in the busy peak sample. Keep separate waits. A four-block screen cannot establish p95 latency.
 
 The [private projection check](../../../Research/ProjectPrivateService/README.md) keeps the complete prompt and compares every final score against the full implementation. The [prompt polling check](../../../Research/ProjectPromptPolling/README.md) adds interruption points during the first chunk and charges the background delay. The [pre-commit priority review](../../../Research/ProjectChatPriority/README.md) keeps its original timing limits. Its earlier host trace suggests less opportunity than the fixed 2 ms target. The model run stays on hold.
@@ -64,7 +70,9 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
-**Test the larger matrix call and the cost of keeping two panels live.** The [matrix experiment](../../../Research/ProjectMixedOperands/README.md) keeps the order of 16-term additions while replacing two operations with one larger call in the shader source. A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. Neither experiment changes the active engine.
+**Retire the wider matrix call.** The [12-shape device screen](evidence/operand-01/verified.json) reproduced 16,384 basis words, all 84 FP32 products and 1,200 BF16 output checks. With checkpoint weights and synthetic activations, seven-role time rose from 173.81 to 174.08 ms at 8K shapes and 686.51 to 686.93 ms at 32K shapes. The candidate won none of the 12 shape medians. Control first gave apparent gains of 1.03% and 1.14%. Reversing order gave losses of 1.34% and 1.25%. Maximum net allocation growth was unchanged. Keep the original two operations. This is an isolated operator measurement.
+
+A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. The active reader stays unchanged.
 
 The [rolling activation schedule](evidence/rolling-01/verified.json) passed 84 FP32 and 1,200 BF16 comparisons. The isolated seven-projection time rose from 174.72 to 191.01 ms for the 8K shapes and from 695.23 to 757.57 ms for the 32K shapes. It lost all six shapes at each length, with the same maximum net allocation growth. Keep the original load order. See the [source and rejection criteria](../../../Research/ProjectPromptOverlap/README.md). No whole-request clock changes.
 
@@ -145,6 +153,12 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six fields correct in every K32 order and two in every G64 order. The K32 original reply equals the requested list minus Elm. In the sham order it equals the list minus Birch, leaving Elm one slot early. Both original position losses stand. All three G64 replies scored 4/8, with different correct fields. This is one known document.
 
 ## Memory and cancellation
+
+The [warm answer review](../../../Research/ProjectWarmAnswers/README.md) counts three distinct 32K project requests. G64 answered B and private chat correctly. A got none of four fields in the right position. It shifted the final code one place early. The overall score was 5/9 positions and 28/40 correct test turns, excluding 16 preloads. Fresh K32 results are a separate control. Compare active histories within each format and retain the private chat prompt precision caveat.
+
+**Check the first visible digit at the callback.** All 80 jobs across the published 8K and 32K warm screens passed the [independent visibility guard](../../../Research/ProjectVisibleCallback/README.md). In each case text became available from the first callback through the next prediction. Three synthetic delays accepted by the original replay failed this tighter comparison. Both screens remain descriptive. Only a verified, matched 100-pair tail can establish p95. Visibility at the engine boundary excludes display time.
+
+The [8K memory observation](evidence/admission-8192-02/verified.json) matched 133 delivered IDs and seven active states across three processes. All seven jobs were correct. The sampled peak reached 9.50 GiB with no missed polls. The non-KV bound is still unknown. A measured peak can veto an allowance, but it cannot guarantee that the next request will fit.
 
 **The previous chat survived cancellation.** [Cancel the replacement](evidence/retain-cancel-chat-8192-01/verified.json) after four predictions and the old chat survives while both agents complete. [Cancel A](evidence/retain-cancel-agent-8192-01/verified.json) before prediction nine and the replacement chat commits. Only its 22.5 MiB remains, with no new mapping to B. These two single-process 8K checks matched 180 and 135 predictions with 15 slot checks each. They exercise ownership at two boundaries. They cannot establish tail latency or fairness under sustained load.
 
@@ -248,7 +262,7 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 **Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
 
-**What happened at the first wrong choice?** The [decision observer](../../../Research/ProjectChoiceMargin/README.md) compares the expected digit against the competing digit at index 42, then checks space against stop at index 48 in three known orders. Preserve the difference between stopping after seven correct fields and stopping after a prior error. Match 64 predictions and all active cache planes before interpreting a pair.
+**Why the eighth field was missing.** On the original order, K32 produced seven correct fields. At prediction 48 it favored stopping over continuing by 3.375 raw score units. Exchanging Cedar and Elm moved Elm to second. That answer favored continuing by 30.75 and scored 8/8. Swapping only the earlier Cedar and Oak produced a different mistake at prediction 42. The wrong digit 7 outscored 2 by 4.50 and the reply scored 6/8. These gaps describe the [observed choices](evidence/choice-01/verified.json). They are neither probabilities nor a causal explanation. The [observer](../../../Research/ProjectChoiceMargin/README.md) preserved all 64 predictions and 240 active cache planes per snapshot in each of three pairs. The original tests and scores stand.
 
 **Follow the first differing private digit.** The [later cancellation check](../../../Research/ProjectLateReceiver/README.md) depends on verified prefix receipt in both directions. The first four IDs coincide. Delivery 22 separates the two answers and delivery 23 depends on that digit. Recovering cleanly after this boundary tests logical isolation. Physical data erasure is outside this experiment.
 
