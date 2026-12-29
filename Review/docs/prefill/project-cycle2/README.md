@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**The logbook still loses its last field.** The [original-order control](evidence/current-01/verified.json) got seven of eight positions and omitted Elm. The [alternate-order control](evidence/order-scale-01/verified.json) got six of eight. It gave Elm’s value for Birch, then omitted Elm. Both unassisted replies stopped after 48 visible IDs. The load guard blocked the next process in both studies. Neither tested change has an answer or timing result.
+
 **Three fresh 32K controls recovered eight fields.** [The second attempt](evidence/rk-32704-02/verified.json) scored **12/12** positions and **3/3** complete answers at the first stop with smaller key groups, compared with **4/12** and **1/3** for the previous G64 records. The first two controls also matched their original K32 references. Edited A had no independent K32 reference. These are forced 64-ID traces scored at the first stop. We still need edited B and the separate chat control. Neither [the first attempt](evidence/rk-32704-01/verified.json) nor the second tested restoration or reused history.
 
 [The 32K memory test](evidence/chunk-01/verified.json) reduced the sampled process peak by **355.1 to 367.9 MiB** across its three observed pairs. All six processes reproduced their 64 predictions and paired states. Every answer was still wrong. First-ID changes ranged from 1.30% less time to 1.98% more. The device was busy before the final logbook pair. The [8K state check](evidence/state-01/verified.json) also stopped early. Neither observation changes the fresh-read result.
