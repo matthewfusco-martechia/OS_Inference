@@ -119,3 +119,9 @@ The [interval replay](../Review/Research/ProjectPackedDecision/README.md) preser
 The [staged source](../Review/Research/ProjectSharedPacked/README.md) changes only eligible prompt products under an explicit opt-in. The [collector](../Review/Research/ProjectSharedPackedCheck/README.md) refuses incomplete precision, speed, sharing or receiver controls. Ten physical processes are planned on one seen project. The synthetic fixture exercised both orders, stopped answers, repeated callbacks, cancellation and failed registrations. It rejected altered timings and state. No model ran in this milestone.
 
 Require individual wins and at least 3% less time for both fresh first IDs and loaded completion. Protect stopped answers, chat in both directions, active state and maximum loaded sampled memory. Even a clean result would only justify a larger test. The preceding G64 hold and standard route remain in effect.
+
+## Count matrix inputs before adding a reuse path
+
+The [two M5 probes](../Review/docs/prefill/project-cycle2/evidence/count-01/verified.json) checked 624 sites at 8K and 2,496 at 32K. Even with free checks and movement, the model for 64-row tiles gives at most 0.2514% and 0.2182% saved. Both miss the 3% screen. The 64 original predictions and active prompt state matched at each length. The 32K dictionary still scored 0/8. Retire the shortcut. This diagnostic receives no timing or reuse credit.
+
+The [CPU launch rehearsal](../Review/Research/ProjectAdaptiveLaunch/README.md) joined 1,024 archived IDs and four separate active-state audits with sixteen inert launches. It rejected stale or overlapping reservations and a second submission. The real child loads its own model after launch. Keep the ordinary reader until an owner provides independent resident and route bounds and a same-request state receipt.

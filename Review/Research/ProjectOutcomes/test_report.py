@@ -61,6 +61,13 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_stand_in_commands_have_no_live_authority(self):
+        panel=R["launch_rehearsal"]()
+        self.assertIn(panel,self.output)
+        for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
+                       "ordinary reader","No measured gain"):
+            self.assertIn(phrase,panel)
+
     def test_handoff_budget_and_measured_intervals(self):
         panel=R["handoff_costs"]()
         self.assertIn(panel,self.output)
