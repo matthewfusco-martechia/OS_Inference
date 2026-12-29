@@ -4,7 +4,11 @@ This isolated experiment asks whether one MLX matrix substitution helps both a n
 
 ## CPU checks
 
-From this checkout, run the offline tests with Python 3.9+ and the Swift interpreter.
+Use Python 3.9+, the Swift interpreter and a local Git clone containing the [original pilot](https://github.com/matthewfusco-martechia/OS_Inference/commit/9f17222ff54424e67bccfbd1bca74d44f76f4cf0).
+
+The original 38-file pilot and the integrated 45-file reader have different source identities. The original test passed on the performance branch and correctly refused the newer reader on development. To reproduce the historical transformation on both branches, the test reads the 38 original files from local Git into an isolated temporary directory, verifies their complete digest and checks all seven generated outputs. It also checks that one changed byte invalidates the source. On the known integrated tree it requires the ordinary staging command to reject the current reader before and after the fixture. Unknown reader revisions fail the test. No model, build, checkout change or network connection is needed for the Python tests.
+
+The original pilot ID and generated output digest remain fixed. The newer reader cannot run this historical experiment. The build instructions below apply only to the original pilot.
 
 ```sh
 P=Research/ProjectPacked
