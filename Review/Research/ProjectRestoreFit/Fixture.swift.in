@@ -1,0 +1,235 @@
+// Test-only substitutes for model validation, allocation and layer import.
+// ArchiveIO, AppleArchive, ProjectStorage, ProjectPlan and restoreVerified are the staged code.
+import Foundation
+import CryptoKit
+
+private let layerBytes = 1152
+private let OSC_KV_RESTORE = 2
+private struct EngineError: Error { init(_ message: String = "") {} }
+
+private final class ProjectMapping {
+    let requested: Int
+    let width: Int
+    var ids: [UInt32]
+    var bytes = Data()
+    var value: ProjectMapping { self }
+    init(owner: Int, scope: String, ids: [UInt32], width: Int) throws {
+        guard !ids.isEmpty, ids.count % width == 0 else { throw EngineError() }
+        requested = ids.count
+        self.ids = ids
+        self.width = width
+    }
+    func seal(completed: Int) throws {
+        guard completed <= requested, bytes.count == completed * 40 * layerBytes else { throw EngineError() }
+        ids = Array(ids.prefix(completed))
+    }
+}
+private func osc_project_import(_ p: ProjectMapping, _ scope: String, _ chunk: UInt32, _ layer: UInt32,
+                                _ raw: UnsafeRawPointer?, _ count: Int) -> Bool {
+    guard let raw, count == p.width * layerBytes, Int(chunk+1) * p.width <= p.requested,
+          p.bytes.count == (Int(chunk)*40+Int(layer))*count else { return false }
+    p.bytes.append(raw.assumingMemoryBound(to: UInt8.self), count: count)
+    return true
+}
+
+private struct Keys: ArchiveKeys {
+    func key(for scope: String, create: Bool) throws -> SymmetricKey {
+        SymmetricKey(data: Data(repeating: 5, count: 32))
+    }
+    func forget(_ scope: String) throws { throw EngineError() }
+}
+
+private final class Lease: ProjectAuthorization {
+    let scope: String
+    let binding: Data
+    let directory: URL
+    var shards: [ProjectSource] { [] }
+    var active = true
+    var onValidate: (() -> Void)?
+    init(_ identity: ProjectIdentity, _ root: URL) {
+        scope = identity.scope
+        binding = identity.binding
+        directory = root
+    }
+    func validate() throws {
+        onValidate?()
+        guard active else { throw ProjectAccessError.revoked }
+    }
+    func archiveBinding() throws -> Data { binding }
+    func revoke() { active = false }
+}
+
+private final class Reader {
+    let authorization: (any ProjectAuthorization)?
+    let owner: String
+    let lane = NSLock()
+    let branches = [Int]()
+    let handle = 1
+    var width = 2
+    var project: ProjectMapping?
+    var admission: Int?
+    var afterScan: (() throws -> Void)?
+    init(_ lease: Lease) { owner = lease.scope; authorization = lease }
+    func enter(_ scope: String) throws {
+        guard scope == owner, lane.try() else { throw EngineError() }
+    }
+    func plan(_ prompt: [UInt32], shareable: Int) throws -> ProjectPlan {
+        ProjectPlan(total: prompt.count, shareable: shareable, balancedWidth: width)
+    }
+    func admit(_ work: Int, count: Int, limit: Int, shared: Int, candidate: Int) throws -> Int {
+        guard work == 2, limit == 0, shared == 0, candidate > 0, candidate < count else { throw EngineError() }
+        admission = candidate
+        try afterScan?()
+        return candidate
+    }
+    func restore(_ ids: [UInt32], _ archive: ProjectArchive, cap: Int = 6,
+                 afterSeal: (() -> Void)? = nil) throws -> Int {
+        try restoreVerified(ids, scope: owner, shareable: cap, from: archive, afterSeal: afterSeal)
+    }
+// RESTORE_BODY
+}
+
+@main private struct RestoreTests {
+    static func main() async throws {
+        let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        let dir = root.appendingPathComponent("local")
+        func identity(_ account: String = "fixture", _ revision: String = "one") throws -> ProjectIdentity {
+            try ProjectIdentity(account: account, project: "test", model: Data(repeating: 2, count: 32),
+                                execution: revision)
+        }
+        let owner = try identity(), path = dir.appendingPathComponent(owner.scope + ".prefix")
+        let ids: [UInt32] = [1,2,3,4,5,6,7]
+        let edit: [UInt32] = [1,2,3,4,9,6,7]
+        let miss: [UInt32] = [1,9,3,4,5,6,7]
+        let stride = 60 + 40 * (2 * layerBytes + 28)
+        var count = 0
+        func expect(_ ok: Bool, _ message: String) {
+            guard ok else { fatalError(message) }
+            count += 1
+        }
+        func archive(_ fit: Bool = true, save: Bool = false) throws -> ProjectArchive {
+            try ProjectArchive(folder: dir, policy: .optedIn, identity: owner, budget: 1<<20, keys: Keys(),
+                               save: save ? (2,3) : nil, fitRestore: fit)
+        }
+        func write() throws {
+            let a = try archive(false, save: true)
+            for c in 0..<3 {
+                for l in 0..<40 {
+                    let d = Data(repeating: UInt8(c*40+l), count: 2*layerBytes)
+                    try a.write(c, Array(ids[(c*2)..<(c*2+2)]), l, d)
+                }
+            }
+            try a.commit {}
+            expect(a.transferred == 52 + 3*stride, "unchanged archive size")
+        }
+        try write()
+        let original = try Data(contentsOf: path)
+        func run(_ input: [UInt32], _ match: Int, _ checks: Int, width: Int = 2,
+                 cap: Int = 6, fit: Bool = true) throws -> ProjectMapping? {
+            let a = try archive(fit)
+            let reader = Reader(Lease(owner,root))
+            reader.width = width
+            let result = try reader.restore(input,a,cap:cap)
+            expect(result == match && reader.project?.ids ?? [] == Array(input.prefix(match)), "matched rows")
+            let mismatch = width == 2 && match < cap/width*width ? 60 : 0
+            let expectedRead = 52 + match/2*stride + mismatch + checks*60
+            expect(a.fitReadBytes == checks*60 && a.transferred == expectedRead, "every extra digest charged")
+            expect(a.fitRows == (fit ? match : 0) && a.fitSeconds >= 0, "measured fit")
+            if match == 0 { expect(reader.project == nil, "no mapping on miss") }
+            if match > 0 {
+                expect(reader.admission == (fit ? match : cap/width*width) &&
+                       reader.project?.requested == reader.admission, "actual planned capacity")
+            }
+            return reader.project
+        }
+        let stock = try run(edit,4,0,fit:false)
+        let fitted = try run(edit,4,3)
+        expect(stock?.requested == 6 && fitted?.requested == 4 &&
+               stock?.ids == fitted?.ids && stock?.bytes == fitted?.bytes, "only capacity shrinks")
+        _ = try run(ids,6,3)
+        _ = try run(miss,0,1)
+        _ = try run(ids,0,0,width:3)
+        _ = try run(ids,2,1,cap:3)
+        _ = try run(ids,0,0,cap:1)
+        _ = try run([1,2,3,4,5,6,123],6,3)
+        expect(try Data(contentsOf:path) == original, "restore never writes")
+
+        func rejects(_ name: String, _ operation: () throws -> Void) {
+            do { try operation() } catch { count += 1; return }
+            fatalError(name)
+        }
+        rejects("fitted writer") { _ = try archive(save:true) }
+        rejects("read before scan") { _ = try archive().read(0,[1,2],0) }
+        for foreign in [try identity("other"),try identity("fixture","two")] {
+            let reader = Reader(Lease(foreign,root)), record = try archive()
+            rejects("foreign scope or binding") { _ = try reader.restore(ids,record) }
+            expect(record.transferred == 52 && reader.admission == nil && reader.project == nil,
+                   "foreign records were scanned")
+        }
+        do {
+            let lease = Lease(owner,root), a = try archive()
+            let r = Reader(lease)
+            lease.onValidate = { [weak lease] in if a.fitReadBytes >= 60 { lease?.revoke() } }
+            do { _ = try r.restore(ids,a); fatalError("published after revoke") }
+            catch ProjectAccessError.revoked {}
+            expect(r.project == nil && r.admission == nil && a.fitReadBytes == 60, "revoked during scan")
+            rejects("single use scan") { _ = try a.read(0,[1,2],0) }
+        }
+        for phase in 0...2 {
+            let cancelled = try await Task { @MainActor in
+                let a = try archive(), lease = Lease(owner,root)
+                let r = Reader(lease)
+                func cancel() { withUnsafeCurrentTask { $0?.cancel() } }
+                lease.onValidate = {
+                    if (phase == 0 && a.fitReadBytes == 60) ||
+                       (phase == 1 && a.transferred >= 52+180+stride) { cancel() }
+                }
+                do {
+                    _ = try r.restore(ids,a,afterSeal: { if phase == 2 { cancel() } })
+                    return false
+                } catch is CancellationError {
+                    return r.project == nil && (phase != 0 || r.admission == nil)
+                }
+            }.value
+            expect(cancelled, "cancellation ignored")
+            _ = try run(ids,6,3)
+        }
+
+        func corrupt(_ pos: Int) throws {
+            let f = try FileHandle(forWritingTo:path)
+            defer { try? f.close() }
+            try f.seek(toOffset:UInt64(pos))
+            try f.write(contentsOf:Data([original[pos] ^ 1]))
+        }
+        // Mutate only this disposable synthetic entry. Required layers and tags
+        // still have to pass the real sequential open on the same descriptor.
+        for phase in 0...6 {
+            try original.write(to:path)
+            if phase == 0 { try corrupt(52 + stride) }
+            if phase == 1 { try corrupt(112) }
+            let a = try archive(), r = Reader(Lease(owner,root))
+            r.afterScan = {
+                switch phase {
+                case 2: try corrupt(52)
+                case 3: try corrupt(112 + stride)
+                case 4: try original.write(to:path,options:.atomic)
+                case 5:
+                    let f = try FileHandle(forWritingTo:path)
+                    try f.truncate(atOffset:UInt64(original.count-1))
+                    try f.close()
+                default: break
+                }
+            }
+            rejects("published stale or corrupted record") {
+                _ = try r.restore(edit,a,afterSeal: { if phase == 6 { try! corrupt(52) } })
+            }
+            expect(r.project == nil, "invalid state leaked")
+            if phase == 0 { expect(r.admission == nil, "corrupt token digest admitted") }
+            if phase == 2 { expect(a.transferred == 52+180+60, "token digest not reread sequentially") }
+            if phase == 3 { expect(a.transferred == 52+180+stride+60+2*1152+28, "layer not reread") }
+        }
+        try original.write(to:path)
+        _ = try run(edit,4,3)
+        print("restore-fit CPU checks passed",count)
+    }
+}

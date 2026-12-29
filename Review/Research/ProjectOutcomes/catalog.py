@@ -29,6 +29,7 @@ KINDS = {
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
     "admission":"ProjectAdmissionProbe/study.py",
+    "restore-fit":"ProjectRestoreFitCheck/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "sender-device":"ProjectSenderDevice/device.py",
@@ -54,6 +55,7 @@ KINDS = {
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
+    "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
@@ -72,7 +74,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -132,6 +134,10 @@ def entries(folder,kind,importing=False):
                    for ext in ("started","json","failure.json")}
         check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
               "invalid "+kind+" inventory")
+    elif kind=="restore-fit":
+        base={"plan.json","started","terminal.json"}
+        check(base<=names<=base|{f"0{i}.{suffix}" for i in range(6) for suffix in ("json","started")},
+              "restore-fit inventory")
     elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
@@ -149,7 +155,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind=="early-keys":
+    elif kind in ("early-keys","tail-values"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
@@ -183,7 +189,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind=="restore-fit" or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -196,7 +202,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS)),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -395,6 +401,19 @@ def early_check(doc,p,s,stopped):
     check(doc["triplets"]==seen,"early key triplet status")
 
 
+def value_check(doc,p,s,stopped):
+    # Same order, stopping, scoring, prefix and shadow gates as the key probe.
+    early_check(doc,p,s,stopped)
+    cases=doc["cases"]
+    comparable=(len(cases)>=3 and cases[2].get("comparison",{}).get("candidate_checked") is True and
+                cases[2]["failures"]==cases[2]["quality"]["quality_holds"])
+    check(doc["plane"]=="value" and "birch_not_recovered" in doc["key_sham_holds"] and
+          doc["sham_comparable"] is comparable and doc["independently_qualified"] is False and
+          (stopped or comparable) and HEX.fullmatch(doc["key_sham_ids_sha256"]) and
+          all(c["value_tag"]==(0,0xb610,0xb611)[i%3] for i,c in enumerate(cases) if "token_ids" in c),
+          "incorrect value witness, decision or parent")
+
+
 def admission_check(doc):
     """An observation never certifies headroom or authorizes a route."""
     rows,s=doc["runs"],doc["summary"]
@@ -429,6 +448,40 @@ def admission_check(doc):
           and s["all_correct"]==sum(r["exact"] for r in rows),"admission summary mismatch")
 
 
+def fit_check(doc,pin,stamp,stopped):
+    """Never infer resident or time savings from a matched KV reservation."""
+    n,terminal=doc["size"],doc["terminal"]
+    count=terminal["verified"]
+    check(n in (8192,32704) and doc["pin"]==pin==terminal["pin"] and doc["evidence"]==stamp and
+          doc["complete"] is (not stopped) and bool(terminal["reason"]) is stopped and
+          doc["status"]==("failed" if stopped else "complete") and
+          doc["release_qualified"] is False and doc["timing_eligible"] is False and
+          (doc["short"] is None)==(n==8192) and doc["verified_predictions"]==count*64 and
+          doc["verified_active_caches"]==count==len(doc["processes"])==len(doc["rows"]) and 0<=count<=6,
+          "invalid restore-fit scope")
+    check(doc["sampled_peak_bytes"]==max((r["sampled_peak_bytes"] for r in doc["processes"]),default=None)
+          and all(0<r["sampled_peak_bytes"]<12<<30 and r["quality"]["exact"] is True
+                  and r["quality"]["stopped"] is True for r in doc["processes"]),"restore-fit parity")
+    if stopped:
+        return None
+    check(count==6 and terminal["cleaned"] is True and set(doc["comparisons"])=={"edit_at","baseline"},
+          "incomplete restore-fit controls")
+    compare=runpy.run_path(str(SRC/"ProjectRestoreBudget/budget.py"))["compare"]
+    budget=compare(doc,pin,stamp)["cross_check"]
+    for case,i in (("edit_at",2),("baseline",4)):
+        a,b=doc["rows"][i:i+2]
+        pair=doc["comparisons"][case]
+        check(a["allocated_bytes"]-b["allocated_bytes"]==pair["allocated_bytes_saved"]==
+              budget[case]["charged_bytes_removed"] and
+              b["archive_read_bytes"]-a["archive_read_bytes"]==pair["extra_read_bytes"]==
+              budget[case]["extra_read_bytes"] and
+              a["restored_tokens"]==b["restored_tokens"]==pair["restored_rows"] and
+              b["fit_s"]==pair["fit_scan_in_restore_s"] and
+              pair["stock_exit_s"]==doc["processes"][i]["elapsed_s"] and
+              pair["fit_exit_s"]==doc["processes"][i+1]["elapsed_s"],"restore-fit comparison drift")
+    return budget
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -439,8 +492,13 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit",*ATTEMPTS):
         flags.append("--partial")
+    if k=="restore-fit":
+        plan=parse(read(folder/"plan.json"))
+        if plan["size"]==32704:
+            parent=plan["short"]
+            flags.extend(["--short",*prior(EVIDENCE,parent["pin"],parent["evidence"],("restore-fit",))])
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
@@ -449,6 +507,14 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
+    if k=="tail-values":
+        plan=parse(read(folder/"plan.json"))
+        parent=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("early-keys",),allow_stopped=True)
+        check(parse(read(Path(parent[0]).parent/"index.json"))["study"]["stopped"] is True,
+              "value comparison requires a stopped key screen")
+        order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
+        check(Path(order[0])==EVIDENCE/"order-01/data","different value order control")
+        flags.extend(["--keys",*parent])
     if k=="dictionary":
         plan = parse(read(folder/"plan.json"))
         fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
@@ -487,6 +553,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="restore-fit":
+        doc["budget_check"]=fit_check(doc,p,s,meta["stopped"])
     if k=="locality":
         tile_check(doc,p,s)
     if k=="transfer-cancel":
@@ -589,6 +657,12 @@ def replay(folder,meta,tokenizer):
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "early key anchor drift")
             early_check(doc,p,s,meta["stopped"])
+        if k=="tail-values":
+            check(all(plan[key]==doc[key] for key in
+                      ("order_pin","order_evidence","parent_pin","parent_evidence","plane")) and
+                  plan["keys"]["key_ids"]==doc["key_sham_ids_sha256"] and
+                  plan["keys"]["holds"]==doc["key_sham_holds"],"value comparison anchor drift")
+            value_check(doc,p,s,meta["stopped"])
         if k=="panel":
             panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
@@ -603,7 +677,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","early-keys","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
@@ -612,6 +686,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="restore-fit":
+        return {k:v for k,v in result.items() if k not in ("rows","processes")}
     if kind=="follow-up":
         return {k:v for k,v in result.items() if k!="observations"}
     if kind=="ac":

@@ -498,6 +498,27 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"divergence"):
                 R["early_keys"]("synthetic",doc)
 
+    def test_value_comparison_requires_its_own_witness_and_negative_parent(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectTailValues/test_study.py"))
+        for full in (False,True):
+            fixture=test["Test"]("test_complete_series")
+            self.addCleanup(fixture.doCleanups)
+            fixture.setUp()
+            trial=fixture.fresh()
+            for i in range(9 if full else 2):
+                trial.emit(i)
+            if not full:
+                trial.emit(2,test["V"]["anchors"]("sham"))
+            doc=trial.replay()
+            html=R["early_keys"]("synthetic",doc,values=True)
+            self.assertIn("prompt values",html)
+            self.assertIn("key-only trial did not recover",html)
+            self.assertIn("All three orders" if full else "Stopped at launch 3",html)
+            self.assertNotIn("prompt keys help",html)
+            doc["cases"][2]["value_tag"]=0xa511
+            with self.assertRaisesRegex(ValueError,"value witness"):
+                R["early_keys"]("synthetic",doc,values=True)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
@@ -530,6 +551,21 @@ class Report(unittest.TestCase):
         incomplete["lengths"]["32704"]["current"]["records"].pop()
         with self.assertRaisesRegex(ValueError,"all fresh requests"):
             R["correct_latency"](incomplete)
+
+    def test_restore_distinguishes_reservations_from_samples(self):
+        from tempfile import TemporaryDirectory
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreFitCheck/test_study.py"))
+        with TemporaryDirectory() as tmp:
+            pin,doc=fixture["make"](Path(tmp).resolve()/"control",8192)
+            doc["budget_check"]=R["B"]["fit_check"](doc,pin,doc["evidence"],False)
+            html=R["warmed"]({"sample":("restore-fit",{},doc)})
+            for label in ("90 MiB of reserved capacity","384 predictions","Peak GiB","To visible","unproven"):
+                self.assertIn(label,html)
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",dict(doc,budget_check=None))
+            doc["processes"][4]["quality"]["exact"]=False
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",doc)
 
     def test_admission_reports_overlapping_counters_without_authorizing_dispatch(self):
         probe=runpy.run_path(str(R["HERE"].parent/"ProjectAdmissionProbe/test_probe.py"))
