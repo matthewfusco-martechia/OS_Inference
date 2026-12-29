@@ -75,6 +75,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
+    "$PYTHON" -I -B -S Research/ProjectCriticalPath/test_probe.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
   fi
   for f in Research/ProjectPathCheck/test_pairs.py Research/ProjectPathCheck/test_prefix.py Research/ProjectAC/test_controls.py Research/ProjectAmdahl/test_budget.py \
@@ -89,6 +90,7 @@ if [[ $# == 1 ]]; then
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPanelLocality/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPromptOverlap/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectWordDecode/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
@@ -123,7 +125,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshElision/test_elision.py
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
@@ -151,6 +155,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
   "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectSharedAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py

@@ -131,3 +131,11 @@ The [CPU launch rehearsal](../Review/Research/ProjectAdaptiveLaunch/README.md) j
 The [timed state procedure](../Review/Research/ProjectTimedState/README.md) binds the output clock, active prompt bytes and final generated cache to one fresh request. The original 64 IDs and all existing errors remain the references. Only initialized rows enter either digest. The dictionary also has a prior prompt anchor. Both new logbook runs must agree with one another.
 
 Ten local tests covered source identity, positions, memory and numerical checks. A separate report test checks both digests and preserves a failed attempt. The hardware series remains pending. One pair per document cannot establish the primary speed target.
+
+## A narrower cache and a rolling matrix schedule
+
+The [8K control](../Review/docs/prefill/project-cycle2/evidence/control8k-01/verified.json) checked four cache states and ran four balanced timing blocks on one seen document. With packed projections, G64 averaged 8.256 seconds to first ID and K32 averaged 8.068 seconds. K32 was slower when G64 ran first, by 0.45% to first ID and 0.43% through the forced 64 IDs. This misses both order gates. The initial regression and the fresh-document baseline stay unchanged.
+
+The [rolling activation experiment](../Review/docs/prefill/project-cycle2/evidence/rolling-01/verified.json) preserved all 84 FP32 products and 1,200 BF16 comparisons. All six tested shapes at each size lost time. The aggregate increases were 9.32% at 8K and 8.97% at 32K. Do not promote this schedule. Later work should address the delay between a load and its use.
+
+A [separate synthetic 16K decoder study](../Review/Research/ProjectCriticalPath/README.md) checks reusing a K/V load between five query heads. It has a different workload and no first-token credit. No new kernel is enabled in the application.

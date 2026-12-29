@@ -10,6 +10,13 @@ def capture(kind,files):
 
 
 class Occupancy(unittest.TestCase):
+    def test_decode_and_rolling_are_different_costs(self):
+        panel={k:capture(k,{"records/clock.json":dict(elapsed_ns=42)}) for k in ("rolling","g5")}
+        self.assertEqual(M["combine"](panel)["groups"],{"Matrix probes":[1,42],"Standard decode probes":[1,42]})
+        for k in panel:
+            with self.assertRaisesRegex(ValueError,"missing block"):
+                capture(k,{})
+
     def test_count_and_layout_clocks_keep_their_workload(self):
         bank={"a":capture("activation-counts",{"00.json":dict(process=dict(
                   wall_s=.61,elapsed_s=.60,spawn_ns=1)),"01.failure.json":dict(phase="busy")}),

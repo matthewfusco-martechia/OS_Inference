@@ -29,6 +29,8 @@ KINDS = {
     "merge":"ProjectStandardDecode/screen.py",
     "shuffle":"ProjectShuffledMerge/screen.py",
     "short-rows":"ProjectShortLogits/screen.py",
+    "g5":"ProjectCriticalPath/screen.py",
+    "rolling":"ProjectPromptOverlap/probe.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -52,6 +54,7 @@ KINDS = {
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -82,13 +85,13 @@ KINDS = {
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling")
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -171,7 +174,7 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind=="follow-up":
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
-    elif kind in ("merge","shuffle","short-rows"):
+    elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="control8k":
         check({"plan.json","00.attempt.json"}<=names and all(
@@ -406,6 +409,41 @@ def receiver_check(doc,p,s,stopped,parent):
               [record["tasks"][k]["reused"] for k in (a,b,"chat_short")]==[0,30660,0] and
               record["tasks"][b]["processed"]==2044 and record["required"]==1805<<20 and
               record["retained"]==36352*48640, "receiver direction or budget drift")
+
+
+def grouped_check(doc,p,s):
+    check(doc["pin"]==p and doc["evidence"]==s and doc["release"] is False and
+          type(doc["guarded"]) is bool and type(doc["allow_engine_study"]) is bool,
+          "grouped first pass scope")
+    if doc["failed"] is not None:
+        check(doc["allow_engine_study"] is False and "saved_us" not in doc and "wins" not in doc
+              and "pairs" not in doc and doc["exit"]!=0,"invalid timing after grouped failure")
+        return
+    check(doc["exit"]==0 and doc["positions"]==63 and doc["pairs"]==504 and
+          doc["dispatches"]==[25200,22680,47880] and doc["exact_bf16"]==59686502400 and
+          doc["exact_fp32"]==928972800 and len(doc["order_median_us"])==2,
+          "incomplete grouped comparison")
+    eligible=(doc["guarded"] and doc["saved_us"]>=600 and doc["saved_pct"]>=5 and
+              doc["wins"]>=378 and min(doc["worst_omission_us"],*doc["order_median_us"])>0)
+    check(doc["allow_engine_study"] is eligible,"incorrect grouped decision")
+
+
+def rolling_check(doc,p,s):
+    check(doc["registration"]==p and doc["evidence_sha256"]==s and
+          doc["eligible_for_release"] is doc["reader_test_authorized"] is False and
+          doc["real_checkpoint"] is doc["synthetic_activations"] is doc["all_exact"] is True and
+          doc["fp32_products"]==84 and doc["checked_bf16_outputs"]==1200 and doc["swapouts"]==0 and
+          doc["power"]=="AC Power" and set(doc["lengths"])=={"8192","32704"},
+          "rolling prefetch coverage")
+    for n,bps in (("8192",372),("32704",499)):
+        row=doc["lengths"][n]
+        data=row["all_roles"]
+        a,b=data["twice_median_sum_ns"]
+        eligible=(10000*(a-b)>=bps*a and data["wins"]>=4 and data["full_wins"]>=2 and
+                  min(data["ab_saved_pct"],data["ba_saved_pct"])>0 and data["no_extra_growth"]
+                  and row["proxy_saved_pct"]>=3)
+        check(row["minimum_bps"]==bps and row["screen_pass"] is eligible and
+              abs(100*(a-b)/a-data["saved_pct"])<1e-10,"rolling prefetch decision")
 
 
 def tile_check(doc,p,s):
@@ -718,6 +756,36 @@ def service_check(doc,pin,evidence,stopped):
               doc["forced_ids"]=={8192:2112,32704:2048}[n],"incomplete restore service")
 
 
+def sustained_check(doc):
+    rows=doc["runs"]
+    s=doc["summary"]
+    policy=runpy.run_path(str(SRC/"ProjectSustainedChat/study.py"))["Sustained"]
+    check(s==policy.outcome(rows,dict(n=8192,profile="screen")) and s["complete"] and
+          s["paired_p95_established"] is s["release_qualified"] is False,
+          "unverified repeated service result")
+    if not s["functional_screen"]:
+        check(s["matched_windows"] is None,"no comparison on failed service")
+        return
+    for j,r in enumerate(rows):
+        idle=j==1
+        check(len(r["windows"])==4 and r["arm"]==("cancel","idle","loaded")[j] and
+              (r["completed_chats"],r["completed_agents"],r["callbacks"],r["resumes"])==
+              ((3,4,137,4),(4,0,28,0),(4,4,140,4))[j] and
+              r["peak_required_kv_bytes"]==(23592960 if idle else 720<<20),
+              "wrong sustained counts")
+        for i,w in enumerate(r["windows"]):
+            cancelled=j==0 and i==1
+            check(w["index"]==i and w["status"]==("cancelled" if cancelled else "served") and
+                  w["phase"]==("direct" if idle else "resumed") and
+                  w["chat_callbacks"]==(4 if cancelled else 7) and w["agent_callbacks"]==(0 if idle else 28)
+                  and w["retained_kv_bytes"]==(0 if idle else 401080320 if i==0 else 495<<20)
+                  and w["peak_required_kv_bytes"]==(23592960 if idle else (495,607.5,720,720)[i]*2**20),
+                  "cancellation or retirement drift")
+    check(len(s["matched_windows"])==4 and s["final_kv_bytes"]==495<<20 and
+          s["loaded_correct_tasks_per_minute"]==480_000_000_000/s["loaded_service_ns"],
+          "wrong repeated service denominator")
+
+
 def state_check(doc,pin,evidence,stopped):
     rows=doc["rows"]
     count=doc["verified"]
@@ -864,6 +932,11 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="g5":
+        grouped_check(doc,p,s)
+        check(proc.returncode==int(bool(doc["failed"]) or not doc["guarded"]),"grouped return code")
+    if k=="rolling":
+        rolling_check(doc,p,s)
     if k=="timed-state":
         state_check(doc,p,s,meta["stopped"])
         check(proc.returncode==int(meta["stopped"]),"timed state return code")
@@ -883,6 +956,8 @@ def replay(folder,meta,tokenizer):
         packed_service_check(doc,p,s,meta["stopped"],parent)
     if k=="width-inventory":
         inventory_check(doc,p,s,meta["stopped"],parent)
+    if k=="sustained-chat":
+        sustained_check(doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
@@ -1016,6 +1091,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
+          or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
           or (k in ("timed-state","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):

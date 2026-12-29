@@ -598,6 +598,26 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def rolling(name,r):
+    B["rolling_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for count in ("8192","32704"):
+        item=r["lengths"][count]
+        m=item["all_roles"]
+        rows.append([LENGTH[int(count)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
+                     "Review" if item["screen_pass"] else "Hold"])
+    return ('<details><summary>When should the kernel fetch the next block of activations?</summary>'+
+            table(["Length","Original","Rolling","Time change","Wins","Original first","Rolling first","Result"],
+                  rows,"Seven projections with real weights and synthetic activations at three layers. "
+                  "The times weight each measured shape by its chunk count.")+
+            '<p>Each new load follows the last use of the previous 16-channel section. '
+            'All 84 FP32 and 1,200 BF16 checks matched. The gate requires a decrease of at least 3.72% '
+            'at 8K and 4.99% at 32K with wins in both orders, consistent shapes and no extra allocation growth. '
+            'Only a later comparison on full requests can measure first-token latency. '+
+            link(name,"Inspect each order and its memory checks")+'</p></details>')
+
+
 def tiles(name,r):
     B["tile_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -758,6 +778,8 @@ def fresh(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="locality":
             out.append(tiles(name,r))
+        if kind=="rolling":
+            out.append(rolling(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
         if kind=="timed-state":
@@ -1398,9 +1420,37 @@ def interruption_windows(name,s):
             'The test is too small for a tail percentile. '+link(name)+'</p></details>')
 
 
+def repeated_chat(name,r):
+    B["sustained_check"](r)
+    s=r["summary"]
+    rows=[]
+    for label,item in zip(("Cancellation","Idle","Busy"),r["runs"],strict=True):
+        rows.append([label,str(item["completed_chats"]),str(item["completed_agents"]),str(item["resumes"]),
+                     str(item["callbacks"]),f'{item["peak_required_kv_bytes"]/2**20:,.1f}',
+                     f'{item["sampled_peak_bytes"]/2**30:.3f}'])
+    detail=table(["Load","Chats","Agents","Resumes","Callbacks","Max KV MiB","Peak GiB"],rows,
+                 "One process per row. Each process serves four windows. The cancelled chat counts no success.")
+    if s["functional_screen"]:
+        pairs=[[str(p["index"]+1),"AB"[p["slot"]],str(p["ordinal"]),wait(p["idle_ns"]/1e6),
+                wait(p["loaded_ns"]/1e6),f'{p["completion_delta_ns"]/1e6:+.2f} ms',
+                "Yes" if p["within_ten_percent"] else "No"] for p in s["matched_windows"]]
+        detail+=table(["Window","Agent","Signal ID","Idle","Busy","Completion delay","Within 10%"],pairs,
+                      "Visible chat waits start at the agent signal or direct idle submission. "
+                      "The two agents work in sequence. Four comparisons do not establish p95.")
+        detail+=f'<p>{s["loaded_correct_tasks_per_minute"]:.2f} correct tasks per loaded service minute. '
+        detail+='The count includes four chats and four agent replies on the same fixtures. '
+        detail+='The separate cancellation process contributes no timing credit.</p>'
+    else:
+        detail+='<p>Functional gate missed. No timing comparison or release credit.</p>'
+    return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="sustained-chat":
+            out.append(repeated_chat(name,r))
+            continue
         if kind=="width-inventory":
             out.append(width_inventory(name,r))
             continue
@@ -2228,10 +2278,101 @@ def answer_service(bank):
             ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
 
 
+def precision_decision(bank):
+    """Keep the first unassisted score separate from answers after interventions."""
+    ledger=runpy.run_path(str(HERE.parent/"ProjectPrecisionDecision/review.py"))["review"](bank)
+    head=ledger["screen"]
+    rows=[]
+    total=[0]*6
+    for scope,item in head["long_classes"].items():
+        nums=[item["requests"],item["requested_fields"],item["frozen"]["gained"],
+              item["frozen"]["lost"],item["anywhere"]["gained"],item["anywhere"]["lost"]]
+        total=[a+b for a,b in zip(total,nums,strict=True)]
+        rows.append([scope.capitalize(),*map(str,nums)])
+    rows.append(["Total",*map(str,total)])
+    rule=ledger["decision"]
+    status="Ready for independent review" if rule["confirmation_ready"] else "Confirmation on hold"
+    seen=head["by_size"]["32704"]
+    reasons="".join("<li>"+escape(s)+"</li>" for s in rule["blockers"])
+    if reasons:
+        reasons="<ul>"+reasons+"</ul>"
+    paired=ledger["panel"]
+    decisions=[]
+    for key,item in paired.items():
+        decisions.append(link(key,("Stopped on a failed check" if item["failures"] else
+                         "Passed" if item["qualifies_diagnostic"] else "Held")+" · "+key))
+    trials=", ".join(decisions) if decisions else "No paired result has been verified."
+    return ('<details><summary>32K precision · '+status+'</summary>'
+            f'<p>Of {total[1]} requested fields, the original cache placed {seen["fields"][0]} correctly '
+            f'and the narrower key groups placed {seen["fields"][1]} correctly. Entire correct answers '
+            f'increased from {seen["exact"][0]} to {seen["exact"][1]} across {total[0]} requests. '
+            'These requests include repeated material.</p>'+
+            table(["Task","Requests","Fields","In place +","In place −","Present +","Present −"],rows,
+                  "Field changes on the original requests",chosen=len(rows)-1)+
+            f'<p>Only {total[4]} requested codes appeared in a reply that previously omitted them. '
+            'A code already present in another slot can improve the official score when it moves. '
+            'The two counts overlap. Only the original slot and format rules award points. '
+            'Other request orders, supplied histories and assisted stops add no credit.</p>'
+            f'<p>Across both lengths, {head["through_stop_same"]} of {len(head["rows"])} pairs agreed '
+            f'through the normal stop or cap. All 64 IDs agreed in {head["forced_equal"]} pairs.</p>'
+            '<p>Paired order checks on previously seen records · '+trials+'</p>'+
+            reasons+'<p>'+link("k32-02","Original precision results")+
+            ' · A timing or quality failure stays in the decision even if a later variant improves.</p></details>')
+
+
+def shared_retrieval(bank):
+    review=runpy.run_path(str(HERE.parent/"ProjectSharedAttribution/review.py"))["review"]
+    audit=review(bank)
+    pair=audit["standalone_forced"]
+    cancel=audit["cancellation"]["k32"]
+    if (audit["release_qualified"] or audit["timing_eligible"] or audit["reversed_g64_pair"] is not None
+            or not cancel["same_first_four"] or cancel["aborted_state_observed"]
+            or cancel["verified_distinguishing_field"]!="private"):
+        raise ValueError("unsupported private receiver claim")
+    rows=[]
+    for key,label in (("g64","G64"),("k32","K32")):
+        p=pair["per_profile"][key]
+        rows.append([label,f'{p["distinct_facts_present"]} / {pair["distinct_facts"]}',
+                     f'{p["role_fields_present"]} / {pair["role_fields"]}',
+                     f'{p["role_fields_positional"]} / {pair["role_fields"]}',
+                     f'{p["exact_stopped"]} / {pair["requests"]}'])
+    studies=[]
+    for key,label in (("shared","Forward"),("receiver","Reversed"),("packed","Packed")):
+        seal=audit["sealed"][key]
+        if seal["status"]=="complete":
+            text=link(seal["name"],"Verified")
+        else:
+            text="Pending" if seal["status"]=="not_supplied" else "Held"
+        for failure in seal.get("terminal",[]):
+            text+=" · "+link(failure["name"],"Stopped at index "+str(failure["failed_index"]))
+        studies.append([label,text])
+    note=""
+    if audit["natural_both_correct_forward"] is True:
+        note+=" Both agents answered correctly in the verified forward K32 trials with natural stops."
+    if audit["natural_both_correct_both_directions"] is True:
+        note+=" Both agents also passed in reverse order on K32. Only K32 has this reversal."
+    return ('<details><summary>Shared 32K project · Did each agent receive the facts?</summary>'+
+            table(["Cache","Found across both","Found per request","In the right slot","Correct through stop"],
+                  rows,"One project. Two requests share three facts and have one private field each.")+
+            '<p>Both cache settings produced all five distinct facts across the two replies. '
+            'G64 supplied the early and middle codes only to agent B. K32 supplied both to A as well '
+            'and put its other two fields in place. This table uses independent runs through the first stop. '
+            'Repeating them with sharing adds no new questions.</p>'+
+            table(["Shared execution","Evidence"],studies,"K32 service checks. Count each retry once.")+
+            '<p>In the two K32 controls the first four IDs match. The first private difference appears at '
+            f'delivery {cancel["first_distinguishing_delivery"]}. Delivery {cancel["first_callback_after_feedback"]} '
+            'is the first point after that digit has been fed back. A four-ID cancellation tests rollback '
+            'before the replies diverge. It cannot prove erasure of the cancelled state.'+note+'</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
+    if "k32-02" in bank:
+        out.append(precision_decision(bank))
     if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
         out.append(answer_service(bank))
+        if "p-packed-32704-02" in bank:
+            out.append(shared_retrieval(bank))
     out.append('<details><summary>Question-only intervention · retired</summary>'
                '<p>The first dictionary miss persisted and the ninth request changed a previously wrong '
                'Elm response into another wrong response. The next launch stopped during a resource check. '
@@ -2502,6 +2643,33 @@ def short_rows(name,r):
             +link(name,"Inspect the dispatch timings")+'</p></details>')
 
 
+def grouped_decode(name,r):
+    B["grouped_check"](r,r["pin"],r["evidence"])
+    fail=r["failed"]
+    if fail=="process":
+        body=f'The measurement process ended with status {r["exit"]}. No speed result is available.'
+    elif fail is not None:
+        counts=fail["planes"]
+        words=sum(p["words"] for p in counts.values())
+        body=(f'The first mismatch occurred at {fail["n"]:,} active rows, phase {fail["phase"]}. '
+              f'{words:,} words and {sum(p["guard_bytes"] for p in counts.values()):,} guard bytes differed. '
+              'The screen stopped immediately. No timing qualifies.')
+    elif not r["guarded"]:
+        body="The process did not pass the run guards. The timing is excluded."
+    else:
+        body=(f'All {r["positions"]} positions matched, including both partial and final state. '
+              f'The original took {r["stock_us"]/1000:.3f} ms and the grouped version took '
+              f'{r["grouped_us"]/1000:.3f} ms per 40-layer batch. Time change {delta(r["saved_pct"])}. '
+              f'The grouped version won {r["wins"]} / {r["pairs"]} pairs. '
+              'Advance requires 600 µs and 5% saved, at least 378 wins and a positive result in each order '
+              'and after omitting any one position.')
+    decision="Eligible for a separate test" if r["allow_engine_study"] else "Hold"
+    return ('<details><summary>One K/V load for five heads · '+decision+'</summary><p>'+body+
+            '</p><p>These synthetic 16K generation steps occur after the first prediction. '
+            'They contribute no improvement to the 8K or 32K first-read result. '+
+            link(name,"Inspect the recorded screen")+'</p></details>')
+
+
 def decode_probe(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
@@ -2510,6 +2678,9 @@ def decode_probe(bank):
             continue
         if kind=="short-rows":
             out.append(short_rows(name,r))
+            continue
+        if kind=="g5":
+            out.append(grouped_decode(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))

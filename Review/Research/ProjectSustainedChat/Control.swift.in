@@ -1,0 +1,83 @@
+#if OS_PROJECT_SUSTAINED
+private func sustainedTrial(_ reader: ProjectReader, _ inbox: LiveInbox, _ scope: String,
+                            _ fixtures: [Fixture], _ warm: WarmControl,
+                            _ arm: String, _ label: String) throws -> Evidence {
+    let idle = arm == "idle"
+    func issue(_ slot: Int) throws -> LiveGrant {
+        guard let grant = inbox.issue(scope: scope, principal: subjects[slot], slot: slot)
+        else { throw LiveError.unbound }
+        return grant
+    }
+    guard warm.mode == .one, try VetoArm.selected.get() == .recheck else { throw LiveError.boundary }
+    let agents = try [issue(0), issue(1)]
+    let seed = try issue(2)
+    guard var stale = inbox.sender(seed), inbox.revoke(seed) else { throw LiveError.unbound }
+    let initial = try reader.sustainedState(scope: scope, inbox: inbox)
+    guard initial["allocated_bytes"] as? Int == 0 else { throw LiveError.boundary }
+    var preload = warm.preload
+    preload["retained_bytes"] = 0
+    let before = try warm.before()
+    var previous: LiveReceipt?
+    var windows = [Evidence]()
+    var batch: UInt64?
+    let clock = now()
+    for (i, trigger) in [8,16,16,8].enumerated() {
+        let row: Evidence = try autoreleasepool {
+            let start = now()
+            // Both agent requests in a pair are available at its first window.
+            // Each has an individual opening and full begin / return clocks.
+            if !idle && i % 2 == 0 { batch = start }
+            let grantStart = now()
+            let grant = try issue(2)
+            guard let sender = inbox.sender(grant) else { throw LiveError.unbound }
+            let grantEnd = now()
+            let turn = SustainedWindow(reader, inbox, fixtures, stale, idle ? nil : i % 2,
+                                       idle ? 0 : trigger, arm == "cancel" && i == 1)
+            let (data, receipt) = try turn.execute(scope, agents, grant, sender)
+            let live = try reader.sustainedState(scope: scope, inbox: inbox)
+            let audit = now()
+            if let previous {
+                guard try !reader.retireSustained(scope: scope, inbox: inbox, receipt: previous, grant: grant)
+                else { throw LiveError.unbound }
+            }
+            let retire = now()
+            guard try reader.retireSustained(scope: scope, inbox: inbox, receipt: receipt, grant: grant)
+            else { throw LiveError.unbound }
+            let retired = now()
+            guard try !reader.retireSustained(scope: scope, inbox: inbox, receipt: receipt, grant: grant),
+                  receipt.delivered.isEmpty, inbox.sender(grant) == nil, !receipt.cancel()
+            else { throw LiveError.unbound }
+            let released = try reader.sustainedState(scope: scope, inbox: inbox)
+            var row = data
+            row["index"] = i
+            row["ordinal"] = idle ? 0 : trigger
+            row["agent_enqueued_ns"] = batch as Any
+            row["start_ns"] = start
+            row["grant_begin_ns"] = grantStart
+            row["grant_end_ns"] = grantEnd
+            row["live"] = live
+            row["audit_ns"] = audit
+            row["stale_release_denied"] = previous != nil
+            row["retire_ns"] = retire
+            row["retired_ns"] = retired
+            row["replay_denied"] = true
+            row["released"] = released
+            row["checked_ns"] = now()
+            previous = receipt
+            stale = sender
+            return row
+        }
+        var done = row
+        done["memory"] = try sustainedMemory()
+        done["end_ns"] = now()
+        windows.append(done)
+    }
+    let end = now()
+    let final = try reader.sustainedState(scope: scope, inbox: inbox)
+    let after = try sustainedMemory()
+    return ["schema": 1, "n": 8192, "run": label, "arm": arm,
+            "mode": idle ? "alone" : "decode", "owner_denied": true,
+            "clock_ns": clock, "end_ns": end, "audited_ns": now(), "windows": windows,
+            "preload": preload, "initial": initial, "final": final, "before": before, "after": after]
+}
+#endif
