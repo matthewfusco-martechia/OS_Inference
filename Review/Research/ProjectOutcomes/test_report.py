@@ -2177,6 +2177,18 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"unmatched"):
                 compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
 
+    def test_layer_checks_hold_for_both_shortfall_and_memory(self):
+        name="post-screen-8192-01"
+        kind,summary,r=self.bank[name]
+        self.assertEqual(kind,"postnorm")
+        page=R["interruption_windows"](name,summary,r)
+        for word in ("Hold","197.31","189.97","7.34 ms against a 10 ms minimum",
+                     "Standalone lifetime RSS","6.59% against a 2% ceiling","32 of 32"):
+            self.assertIn(word,page)
+        for update in (dict(advance=True),dict(memory_regressions=[]),dict(mean_arrival_saved_ms=10.01)):
+            with self.assertRaisesRegex(ValueError,"changed interruption decision"):
+                R["interruption_windows"](name,dict(summary,**update),r)
+
     def test_service_report_shows_measured_centers_without_rescaling(self):
         name="s-screen-8192-01"
         kind,summary,verified=self.bank[name]

@@ -1,0 +1,254 @@
+{
+  "allocation_credit": false,
+  "chat_quality_assessed": false,
+  "dispatch_allowed": false,
+  "fallback_allowed": false,
+  "original_32k_overshoot": 57100736,
+  "panels": [
+    {
+      "binary": "6eab691da56088c28b4420390b7efe34c83e7d3b3b2ba2b87a74628dad57abef",
+      "evidence": "dd2728561e6ab6cd9f9a5568a0f6bbce00eeeec692985c04a3aa34b24605f757",
+      "observations": [
+        {
+          "cache_at_exit": 1359095048,
+          "index": 4,
+          "limit_at_exit": 48962627174,
+          "mlx": {
+            "entry_active": 8307927048,
+            "exit_active": 8425891848,
+            "exit_high": 9573042224,
+            "new_high": true,
+            "prior_high": 8307957736,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": false,
+          "sampled_whole_process_peak": 9990718640
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 235929600,
+          "b_kv_including_next_ticket": 754974720,
+          "cache_at_exit": 227016736,
+          "index": 6,
+          "kv_at_pickup": 519045120,
+          "kv_at_reservation": 519045120,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 8709040136,
+            "exit_active": 8827004936,
+            "exit_high": 9974155312,
+            "new_high": true,
+            "prior_high": 9501272168,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "79c045566f30e6c3015906a7e522ba6ffc49f6c4bf6227e40eea1a6d95f6b7b6",
+          "sampled_whole_process_peak": 9970812512
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 235929600,
+          "b_kv_including_next_ticket": 754974720,
+          "cache_at_exit": 227016736,
+          "index": 7,
+          "kv_at_pickup": 519045120,
+          "kv_at_reservation": 519045120,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 8709040136,
+            "exit_active": 8827004936,
+            "exit_high": 9974155312,
+            "new_high": true,
+            "prior_high": 9501272168,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "7964efc7db4419235af9d14abc2946fd487c7a59f27e0c381961f015672f7b8f",
+          "sampled_whole_process_peak": 9959458448
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 330301440,
+          "b_kv_including_next_ticket": 943718400,
+          "cache_at_exit": 227016736,
+          "index": 8,
+          "kv_at_pickup": 613416960,
+          "kv_at_reservation": 613416960,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 8803411976,
+            "exit_active": 8921376776,
+            "exit_high": 10068527152,
+            "new_high": true,
+            "prior_high": 9571952744,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "ef34c8832ec6529a011407a4039db89acc8c3c2fac3f472aaad03339400f0d87",
+          "sampled_whole_process_peak": 10165159496
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 330301440,
+          "b_kv_including_next_ticket": 849346560,
+          "cache_at_exit": 227016736,
+          "index": 9,
+          "kv_at_pickup": 519045120,
+          "kv_at_reservation": 519045120,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 8709040136,
+            "exit_active": 8827004936,
+            "exit_high": 9974155312,
+            "new_high": true,
+            "prior_high": 9477580904,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "f0971debd0cf3b288a93f00aed2f3e6010f95fc7908d633a5feca83c12812ea2",
+          "sampled_whole_process_peak": 10067019360
+        }
+      ],
+      "original_agent_failures": [],
+      "plan": "e359aaf34228176b63b0bba7e55f6543bcbbcad8bbcacb5fcbc2d1469bcc3f2c",
+      "size": 8192
+    },
+    {
+      "binary": "6eab691da56088c28b4420390b7efe34c83e7d3b3b2ba2b87a74628dad57abef",
+      "evidence": "84cb8cb93d7a6d824d5d987d26e605300ab581534a7db8eef88ff9c68b602d72",
+      "observations": [
+        {
+          "cache_at_exit": 1359095048,
+          "index": 4,
+          "limit_at_exit": 48962627174,
+          "mlx": {
+            "entry_active": 8307927048,
+            "exit_active": 8425891848,
+            "exit_high": 9573042224,
+            "new_high": true,
+            "prior_high": 8307957728,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": false,
+          "sampled_whole_process_peak": 9990898768
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 235929600,
+          "b_kv_including_next_ticket": 1887436800,
+          "cache_at_exit": 210765024,
+          "index": 6,
+          "kv_at_pickup": 1651507200,
+          "kv_at_reservation": 1651507200,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 9841600520,
+            "exit_active": 9959565320,
+            "exit_high": 11106715696,
+            "new_high": true,
+            "prior_high": 10719930440,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "596f896942f9673e1870f633d14d7a661f982b61e5ec1252556600b74e847eb2",
+          "sampled_whole_process_peak": 11509156000
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 235929600,
+          "b_kv_including_next_ticket": 1887436800,
+          "cache_at_exit": 210765024,
+          "index": 7,
+          "kv_at_pickup": 1651507200,
+          "kv_at_reservation": 1651507200,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 9841600520,
+            "exit_active": 9959565320,
+            "exit_high": 11106715696,
+            "new_high": true,
+            "prior_high": 10719930440,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "33b56beadeedb2d64be8ffdc96316b920505753f947748033806830e5368db16",
+          "sampled_whole_process_peak": 11500718240
+        },
+        {
+          "b_accepted": false,
+          "b_held_private": 896532480,
+          "b_kv_including_next_ticket": 3208642560,
+          "cache_at_exit": 210732256,
+          "index": 8,
+          "kv_at_pickup": 2312110080,
+          "kv_at_reservation": 2312110080,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 10502203400,
+            "exit_active": 10620168200,
+            "exit_high": 11767318576,
+            "new_high": true,
+            "prior_high": 11209762884,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "3b84887806a012a832711ca80034ab548bbff9c44d9c27ccb347debc3e3c3003",
+          "sampled_whole_process_peak": 11108370760
+        },
+        {
+          "b_accepted": true,
+          "b_held_private": 896532480,
+          "b_kv_including_next_ticket": 2548039680,
+          "cache_at_exit": 210732256,
+          "index": 9,
+          "kv_at_pickup": 1651507200,
+          "kv_at_reservation": 1651507200,
+          "limit_at_exit": 201326592,
+          "mlx": {
+            "entry_active": 9841600520,
+            "exit_active": 9959565320,
+            "exit_high": 11106715696,
+            "new_high": true,
+            "prior_high": 10549160004,
+            "residual_after_full_kv": 1147150376,
+            "rise_lower": 1265115176,
+            "rise_upper": 1265115176
+          },
+          "policy_applied": true,
+          "profile": "0da8e6d8bcb20a24a2ee9317a3c42672c8412fa6f665b4b8a8c2b745d87afc7a",
+          "sampled_whole_process_peak": 11868998056
+        }
+      ],
+      "original_agent_failures": [
+        "fresh-a",
+        "fresh-edited-a",
+        "fresh-edited-b"
+      ],
+      "plan": "dd3ff30752c55c6cfa1bd6b0347f5146a3a009fb99eb4805762fa5fd9a4cb8c6",
+      "size": 32704
+    }
+  ],
+  "schema": 1,
+  "scratch_upper_bound": null,
+  "ticket_logical_active": 106122240,
+  "ticket_storage": 117964800,
+  "units": "bytes"
+}
