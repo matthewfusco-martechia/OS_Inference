@@ -1,0 +1,121 @@
+// Lives only for the synchronous native call in one fresh process.
+private final class GeneratedHistory {
+    let mode: String
+    let saved, visits: OscBuffer
+    let peak = Int(Memory.peakMemory)
+
+    init() throws {
+        guard let mode = ProcessInfo.processInfo.environment["OS_GENERATED_HISTORY"],
+              ["reference", "shadow", "bf16"].contains(mode) else { throw ActiveKV.Failure.history }
+        self.mode = mode
+        func buffer(_ n: Int) -> OscBuffer {
+            if mode == "reference" { return OscBuffer(data: nil, bytes: 0) }
+            let p = UnsafeMutableRawPointer.allocate(byteCount: n, alignment: 16384)
+            memset(p, 0, n)
+            return OscBuffer(data: p, bytes: n)
+        }
+        saved = buffer(40 * 63 * 4096)
+        visits = buffer(40 * 64 * 512 * 8)
+    }
+
+    deinit {
+        saved.data?.deallocate()
+        visits.data?.deallocate()
+    }
+
+    func proof(_ audit: ActiveKV, read: (Int) throws -> Data) throws -> [String: Any] {
+        // All 240 planes, only the first row consumed by the native decoder.
+        var first = SHA256()
+        for i in 0..<240 {
+            let plane = try read(i)
+            let stride = audit.stride(i)
+            guard plane.count == 8 * audit.pitch * stride else { throw ActiveKV.Failure.extent }
+            plane.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+                for h in 0..<8 {
+                    let start = (h * audit.pitch + audit.n) * stride
+                    first.update(bufferPointer: UnsafeRawBufferPointer(rebasing: bytes[start..<(start+stride)]))
+                }
+            }
+        }
+        var result: [String:Any] = [
+            "schema":1, "mode":mode, "prompt_sha256":audit.promptSHA, "first_decode":32704,
+            "last_decode":32766, "sidecar_bytes":saved.bytes, "witness_bytes":visits.bytes,
+            "first_packed":ActiveKV.hex(first.finalize()), "mlx_prefill_peak_bytes":peak]
+        if mode == "reference" { return result }
+        guard let p = saved.data, let w = visits.data else { throw ActiveKV.Failure.layout }
+        var layer0 = [String](), consumed = [UInt32]()
+        var kDelta = [Int](repeating:0, count:63), vDelta = [Int](repeating:0, count:63)
+        var uses = 0, boundaries = 0
+        var initial = SHA256(), boundary = SHA256(), capture = SHA256(), witness = SHA256()
+        for i in stride(from: 0, to: saved.bytes, by: 2) {
+            guard p.load(fromByteOffset:i, as:UInt16.self) & 0x7f80 != 0x7f80
+            else { throw ActiveKV.Failure.history }
+        }
+        capture.update(bufferPointer: UnsafeRawBufferPointer(start:p, count:saved.bytes))
+        for l in 0..<40 {
+            for step in 0..<63 {
+                let row = UnsafeRawBufferPointer(start:p.advanced(by:(l*63+step)*4096), count:4096)
+                if step == 0 { initial.update(bufferPointer:row) }
+                if l == 0 {
+                    var h = SHA256()
+                    h.update(bufferPointer:row)
+                    layer0.append(ActiveKV.hex(h.finalize()))
+                }
+                for head in 0..<8 {
+                    let slot = ((l*64+63)*512+head*64+step)*8
+                    let stamp = w.load(fromByteOffset:slot, as:UInt32.self)
+                    let token = w.load(fromByteOffset:slot+4, as:UInt32.self)
+                    guard stamp == (0xd0600000 | UInt32(32704+step)) else { throw ActiveKV.Failure.history }
+                    if l == 0 && head == 0 { consumed.append(token) }
+                    guard consumed[step] == token else { throw ActiveKV.Failure.history }
+                    for col in 0..<64 {
+                        let index = ((l*64+step)*512+head*64+col)*8
+                        if col > step+1 {
+                            guard w.load(fromByteOffset:index, as:UInt64.self) == 0
+                            else { throw ActiveKV.Failure.history }
+                            continue
+                        }
+                        let target = col > 0 && col <= step
+                        if target { uses += 1 } else { boundaries += 1 }
+                        for part in 0..<2 {
+                            let x = w.load(fromByteOffset:index+4*part, as:UInt32.self)
+                            let expected: UInt32 = target ? (mode == "bf16" ? 0xd0200000 : 0xd0100000)
+                                : (col == 0 ? 0xd0400000 : 0xd0500000)
+                            guard x & 0xfffe0000 == (expected | UInt32(part << 17)),
+                                  x & 0x7f80 != 0x7f80 else { throw ActiveKV.Failure.history }
+                            if x & 0x10000 != 0 {
+                                guard target && mode == "bf16" else { throw ActiveKV.Failure.history }
+                                if part == 0 { kDelta[step] += 1 } else { vDelta[step] += 1 }
+                            }
+                            if target {
+                                let base = (l*63 + col-1)*2048 + part*1024 + head*128
+                                let offset = base + 4*(step%32) + step/32
+                                guard x & 0xffff == UInt32(p.load(fromByteOffset:offset*2, as:UInt16.self))
+                                else { throw ActiveKV.Failure.history }
+                            }
+                        }
+                        if step == 0 {
+                            boundary.update(bufferPointer: UnsafeRawBufferPointer(start:w.advanced(by:index), count:8))
+                        }
+                    }
+                }
+            }
+            for h in 0..<8 {
+                let unused = ((l*64+63)*512+h*64+63)*8
+                guard w.load(fromByteOffset:unused, as:UInt64.self) == 0 else { throw ActiveKV.Failure.history }
+            }
+        }
+        witness.update(bufferPointer: UnsafeRawBufferPointer(start:w, count:visits.bytes))
+        result["first_generated"] = ActiveKV.hex(initial.finalize())
+        result["first_boundary"] = ActiveKV.hex(boundary.finalize())
+        result["layer_zero"] = layer0
+        result["capture"] = ActiveKV.hex(capture.finalize())
+        result["witness"] = ActiveKV.hex(witness.finalize())
+        result["consumed"] = ActiveKV.hex(SHA256.hash(data:try JSONEncoder().encode(consumed)))
+        result["prior_pairs"] = uses
+        result["boundary_pairs"] = boundaries
+        result["changed_k"] = kDelta
+        result["changed_v"] = vDelta
+        return result
+    }
+}
