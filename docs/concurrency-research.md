@@ -65,3 +65,9 @@ The [delayed chat test](../Review/Research/ProjectDecodeYield/README.md) compare
 The [complete 16-process repeat](../Review/docs/prefill/project-cycle2/evidence/w-screen-8192-02/verified.json) matched 784 delivered predictions, 40 active histories and all 40 correct turns. Peak sampled memory was 9.51 GiB with no swap-outs or missed polls. The first attempt stopped on a swap-out and remains excluded.
 
 One pending step won all four generation pairs. Visible chat averaged 238.09 ms against 346.30 ms at depth two. Queueing accounted for 60.79 ms of the 108.21 ms difference. The remaining interval varied after pickup. Keep depth two for prompt arrivals and use depth one for generation in the larger matched comparisons. The small screen does not establish the p95 target.
+
+## Failures during a private answer and late requests
+
+In the [32K fault probe](../Review/docs/prefill/project-cycle2/evidence/sender-contract-32704-01/verified.json), A resumed and B completed after ordinary service, cancellation and a simulated consumer error. The loaded agents matched 147 predictions and six active states. Both interrupted chats left the private slot empty. All three A answers repeated a known task error. The largest of 262 samples was 10.90 GiB, with no missed polls or swap-outs.
+
+The [8K single-use handoff](../Review/docs/prefill/project-cycle2/evidence/t-edge-8192-01/verified.json) transferred all four late requests, reducing mean wait from 3.96 s to 373 ms. One took 603 ms, above the 500 ms per-request gate. It spent 472 ms after pickup. Mean completion grew 5.23%. All 36 turns were correct. Hold the change. The independent precommit screen stopped before its first loaded process. Its two direct controls appear only in the exclusion ledger.
