@@ -1014,6 +1014,18 @@ class Report(unittest.TestCase):
             with self.assertRaises(ValueError):
                 R["warm_stops"](s)
 
+    def test_warm_visibility_is_an_additional_timing_gate(self):
+        sample=runpy.run_path(str(R["HERE"].parent/"ProjectVisibleCallback/test_review.py"))
+        for n in (8192,32704):
+            g=sample["review"](*sample["screen"](n))
+            self.assertTrue(R["first_digit_guard"]("sample",g)[0])
+            bad=dict(g,checked_jobs=39,issues=[{"reason":"late"}],original_target_met=True)
+            text=R["warmed"]({"sample":("warm",dict(callback_guard=bad),{})})
+            self.assertIn("39/40",text)
+            self.assertIn("Original gate passed. Timing withheld",text)
+            self.assertNotIn("Busy p95",text)
+        self.assertFalse(R["first_digit_guard"]("sample",None)[0])
+
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
         self.assertFalse(r["summary"]["advance"])

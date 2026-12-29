@@ -146,6 +146,10 @@ The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six
 
 ## Memory and cancellation
 
+**Check the first visible digit at the callback.** All 80 jobs across the published 8K and 32K warm screens passed the [independent visibility guard](../../../Research/ProjectVisibleCallback/README.md). In each case text became available from the first callback through the next prediction. Three synthetic delays accepted by the original replay failed this tighter comparison. Both screens remain descriptive. Only a verified, matched 100-pair tail can establish p95. Visibility at the engine boundary excludes display time.
+
+The [8K memory observation](evidence/admission-8192-02/verified.json) matched 133 delivered IDs and seven active states across three processes. All seven jobs were correct. The sampled peak reached 9.50 GiB with no missed polls. The non-KV bound is still unknown. A measured peak can veto an allowance, but it cannot guarantee that the next request will fit.
+
 **The previous chat survived cancellation.** [Cancel the replacement](evidence/retain-cancel-chat-8192-01/verified.json) after four predictions and the old chat survives while both agents complete. [Cancel A](evidence/retain-cancel-agent-8192-01/verified.json) before prediction nine and the replacement chat commits. Only its 22.5 MiB remains, with no new mapping to B. These two single-process 8K checks matched 180 and 135 predictions with 15 slot checks each. They exercise ownership at two boundaries. They cannot establish tail latency or fairness under sustained load.
 
 The [layer migration prototype](../../../Research/ProjectLayerTurnover/README.md) allocated real CPU buffers at 1/512 of the row counts. In the full-size arithmetic a 32K continuation could peak at 1,656 MiB including chat if each old layer is exclusively owned and freed before advancing. This is a projection. One lingering view blocked the next allocation. Aborting after the first release requires dropping the incomplete history and recomputing. Keep live migration disabled until command completion, allocator residency and release are verified.

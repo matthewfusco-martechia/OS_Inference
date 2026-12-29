@@ -149,6 +149,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectReservationTransition/check.py
   "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
+  "$PYTHON" -I -B -S Research/ProjectVisibleCallback/test_review.py
   priority=()
   head_options=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
