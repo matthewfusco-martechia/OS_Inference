@@ -333,3 +333,9 @@ The [private lookahead check](../Research/PrivateLookahead/README.md) addresses 
 Can chat cancel one of eight requests and preserve accurate progress under load? The [first arm](../Review/docs/prefill/project-cycle2/excluded/sustained-long-32704-01/plan.json) cancelled one request and committed seven. Three of three completed chats were right. Two of four background answers were wrong. The replay retained both misses and all 123 expected callbacks.
 
 The collector stopped on a change to the system swap counter in process two. Only its start marker exists. The count, source and exact exposure cannot be reconstructed. The third process did not run. Keep this [exclusion](../Review/docs/prefill/project-cycle2/exclusions.json) out of the speed and memory scorecards. Require a new complete three-arm registration before evaluating a 95th percentile or admitting the dependent sustained K32 test.
+
+## More frequent checks shortened chat waits and delayed background work
+
+Could four chances to interrupt each first-chunk layer improve chat without delaying both agents? At [eight 8K arrival times](../Review/docs/prefill/project-cycle2/evidence/p-poll-8192-01/verified.json), mean scheduled wait fell from 201.47 to 190.49 ms. The new policy won six pairs and four wins came from new pickup points. All 1,008 predictions, 48 active states and 48 answers matched.
+
+The second agent needed 4.22% longer to its first prediction. Overall completion increased 4.80%, from 14.535 to 15.234 seconds. Both exceeded the 3% limit. The peak lifetime physical footprint also rose 93.52 MiB. Keep the existing schedule. Eight deadlines cannot establish p95. Test a cheaper way to observe the inbox before increasing polling frequency.
