@@ -6,6 +6,12 @@
 
 ## User-visible results
 
+**All 300 tasks succeeded under load at 8K. Chat still missed the latency target.** Across [100 idle and loaded pairs](evidence/w-generation-8192-01/verified.json), p95 time to first visible text rose from 181.81 to 217.02 ms during generation. The limit was 200.00 ms. Background work resumed after every chat.
+
+**Smaller key groups recovered three exact replies on eight known 32K requests.** [Same native schedule](evidence/widths-01/verified.json) with 4-bit keys and values. Moving from 64 to 32 key channels per group raised the field score from 28 to 47 out of 48. The first-token mean fell 0.47 s overall but rose 0.59 s in the four pairs that ran G64 first. Retain the standard setting.
+
+**The 16K follow-up remains unverified.** The [new run](evidence/turn-window-02/verified.json) stopped during the second process while collecting memory samples. One of 15 processes passed. No timing result.
+
 **Fewer output rows saved memory in a restored project chat.** [Computing the final 64 of 2,048 rows](evidence/rti-32704-01/verified.json) preserved every word of the final vocabulary scores. The MLX peak fell 143.87 MiB in both orders. The first chat token arrived 94–110 ms sooner, but the whole processes took 19–526 ms longer. Hold the change pending repeated full-service tests.
 
 **Four correct fields can still make a failed answer.** In the [32K key comparison](evidence/regions-32704-01/verified.json), finer keys on the public project alone matched both K32 answers through the stop token. With finer keys only on the private prompt and generated history, the first answer included all four expected fields but repeated material and never stopped within 64 predictions. The run ended there. Keep both controls and the fallback.

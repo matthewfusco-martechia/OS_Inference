@@ -779,6 +779,28 @@ class Report(unittest.TestCase):
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
 
+    def test_native_width_gains_do_not_hide_a_slower_subset(self):
+        name="widths-01"
+        kind,_,doc=self.bank[name]
+        self.assertEqual(kind,"native-width")
+        self.assertTrue(doc["complete"])
+        self.assertFalse(doc["no_mean_loss"] or doc["release_qualified"])
+        self.assertEqual((doc["matched_ids"],doc["compared_ids"],doc["matched_through_stop"]),(1024,1024,16))
+        for p,expected in (("g64",(28,48,4,7,2)),("k32",(47,48,7,8,0))):
+            self.assertEqual(tuple(doc["profiles"][p][k] for k in
+                             ("correct","fields","strict","stops","exit_misses")),expected)
+        for clock in doc["clocks"].values():
+            self.assertLess(clock["delta_pct"],0)
+            self.assertFalse(clock["by_first"]["g64"]["no_mean_loss"])
+            self.assertTrue(clock["by_first"]["k32"]["no_mean_loss"])
+        self.assertEqual([k for k,v in doc["clocks"]["ttft_s"]["omit"].items() if not v["no_mean_loss"]],["chat"])
+        page=R["native_widths"](name,doc)
+        self.assertIn(page,self.output)
+        Parse().feed(page)
+        for term in ("A timing check did not hold","47 / 48","28 / 48","10.948","11.064","0 / 4",
+                     "+1.23%","−3.06%","Polls missed at exit","cannot isolate an order effect"):
+            self.assertIn(term,page)
+
     def test_public_key_matches_stop_but_private_key_only_does_not_stop(self):
         name="regions-32704-01"
         kind,_,doc=self.bank[name]
@@ -1003,6 +1025,53 @@ class Report(unittest.TestCase):
         for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
                       "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
             self.assertIn(value,html)
+
+    def test_8k_generation_under_load_is_correct_but_misses_both_chat_limits(self):
+        name="w-generation-8192-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","generation",8192,200))
+        self.assertEqual((s["matched_active_states"],s["exact_loaded_all"],s["total_loaded_all"]),(400,300,300))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,61))
+        self.assertLess(s["peak_gib"],12)
+        self.assertEqual((s["resumed"],s["correct_chats"],s["missed_target_arrivals"]),(100,200,0))
+        for key,loaded in (("from_intended_arrival",217.016250),("from_submit",217.004416)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],181.814917)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(v["ratio"],1.10)
+            self.assertGreater(min(v["delete_ten_range"]),1.10)
+        self.assertEqual(s["continuity"]["joint"]["post_chat_progress"],100)
+        self.assertEqual(s["continuity"]["joint"]["timely_progress_correct"],1)
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,300,0)])
+        page=R["warmed"]({name:(kind,s,r)})
+        Parse().feed(page)
+        for term in ("during generation","First visible text missed target","1.194×","300/300",
+                     "continued progress in 1.","12.34 correct jobs per minute"):
+            self.assertIn(term,page)
+
+    def test_second_window_does_not_fill_the_first_attempt(self):
+        name="turn-window-02"
+        _,_,row=self.bank[name]
+        first=self.bank["turn-window-01"][2]
+        self.assertEqual(first["pin"],row["pin"])
+        self.assertNotEqual(first["evidence_sha256"],row["evidence_sha256"])
+        self.assertNotEqual(first["failure"]["previous"],row["failure"]["previous"])
+        self.assertEqual((first["verified"],row["verified"],row["expected"]),(12,1,15))
+        self.assertEqual(row["failure"]["index"],1)
+        self.assertEqual(row["failure"]["sample_count"],29)
+        self.assertEqual(row["failure"]["peak"],12590662592)
+        self.assertIsNone(row["failure"]["exit"])
+        self.assertFalse(row["release_eligible"] or row["complete"] or row["original_gate_pass"])
+        page=R["turn_window"](name,row)
+        self.assertIn(page,self.output)
+        for term in ("1 of 15","Process 2","29 samples","sampling","exit status unavailable","No timing credit"):
+            self.assertIn(term,page)
+        for key in ("timed_mean_ms","pairs","api_wins","service_signal"):
+            with self.assertRaises(ValueError):
+                R["turn_window"]("bad",dict(row,**{key:None}))
 
     def test_panel_cost_and_stopped_turn_are_separate(self):
         _,_,panel=self.bank["matrix-plan-01"]
