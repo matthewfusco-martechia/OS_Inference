@@ -37,6 +37,7 @@ KINDS = {
     "query":"ProjectQueryRecovery/recovery.py",
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
+    "distinct-chat":"ProjectDistinctChatCheck/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -60,8 +61,10 @@ KINDS = {
     "word-decode":"ProjectWordDecode/probe.py",
     "affine":"ProjectMatrixNext/probe.py",
     "contiguous":"ProjectMatrixContiguous/probe.py",
+    "history-fragments":"ProjectHistoryFragments/fragments.py",
+    "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("affine","contiguous","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -116,7 +119,11 @@ def entries(folder,kind,importing=False):
     if source!=folder and not importing:
         check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
     names = {x.name for x in source.iterdir()}
-    if kind in HOSTS:
+    if kind=="distinct-chat":
+        check({"plan.json","00.started"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[0-5][.](started|json|failure[.]json)",s) for s in names),
+              "distinct private-chat inventory")
+    elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
     elif kind in SEALED:
@@ -143,7 +150,7 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
-    elif kind in ("affine","contiguous"):
+    elif kind in ("affine","contiguous","mixed-issue"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
@@ -163,7 +170,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json"):
+        elif name.endswith(".json") or (kind=="distinct-chat" and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -176,7 +183,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in QUALITY),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -229,11 +236,11 @@ def replay(folder,meta,tokenizer):
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in (*HOSTS,"shuffle-run"):
+    elif k in (*HOSTS,"shuffle-run","distinct-chat"):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k!="dictionary":
+    if meta["stopped"] and k not in ("dictionary","distinct-chat"):
         flags.append("--partial")
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
@@ -246,6 +253,14 @@ def replay(folder,meta,tokenizer):
         check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
               parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
               "different dictionary audit parents")
+    if k=="distinct-chat":
+        plan=parse(read(folder/"plan.json"))
+        parent=plan["parent"]
+        flags.extend(["--control",*prior(EVIDENCE,parent["pin"],parent["stamp"],("background",))])
+        check([r["profile"] for r in plan["priors"]]==["layer","decode","cancel-chat","cancel-agent"],
+              "missing or reordered parent")
+        for record in plan["priors"]:
+            flags.extend(["--prior",*prior(EVIDENCE,record["pin"],record["stamp"],("retained",))])
     if k=="retained":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--control",*prior(EVIDENCE,parent["pin"],parent["stamp"],("background",))])
@@ -262,6 +277,16 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="distinct-chat":
+        check(doc["pin"]==p and doc["stamp"]==s and doc["timing_eligible"] is doc["release_qualified"] is False
+              and doc["contract_verified"] is doc["complete"] is (not meta["stopped"])
+              and bool(doc["failures"]) is meta["stopped"],"invalid distinct-chat status")
+        if doc["complete"]:
+            check(doc["controls_verified"] is True and doc["matched_ids"]==467 and not doc["pending"] and
+                  [x["matched_ids"] for x in doc["cases"]]==[7,7,126,126,123,78] and
+                  [x["final_private"] for x in doc["cases"]]==["chat_t0","chat_t1","chat_t1","chat_t1","chat_t0","chat_t1"] and
+                  all(x["nested_peak_bytes"]==448266240 for x in doc["cases"][2:]),
+                  "wrong private replacement outcome")
     if k=="retained":
         counts={"layer":183,"decode":183,"cancel-chat":180,"cancel-agent":135}
         check(doc["pin"]==p and doc["stamp"]==s and doc["release_qualified"] is False and
@@ -276,6 +301,16 @@ def replay(folder,meta,tokenizer):
     if k=="short-rows":
         check(doc["pin"]==p and doc["evidence"]==s and doc["release_qualified"] is False and
               doc["shapes"]["42"]["advance_to_separate_trial"] is False,"short rows scope")
+    if k=="mixed-issue":
+        check(doc["pin"]==p and doc["evidence_sha256"]==s and
+              doc["eligible_for_release"] is doc["promotion"] is False and doc["synthetic_only"] is True
+              and doc["environment_verified"] is True and doc["clock_missing"] is False
+              and doc["incomplete_event_bytes"]==0 and
+              doc["complete"] is (doc["failure"] is None),"synthetic mixed-issue scope")
+        check((doc["arithmetic_exact"] or not doc["timing_commands_including_warmups"]) and
+              (not doc["complete"] or len(doc["checks"])==6 and len(doc["timing_results"])==2)
+              and all(v["promotion"] is False for v in doc["sensitivity"].values()),
+              "timing requires arithmetic agreement")
     if k=="contiguous":
         parent=EVIDENCE/"affine-01"
         check(receipt(read(parent/"index.json"))=="5bb794b214459c2727f99cabb80bd6e3674e44737d619439dbc2c1465bfa99ca",
@@ -295,6 +330,16 @@ def replay(folder,meta,tokenizer):
               and len(doc["rows"])==8 and doc["complete"] is (doc["failure"] is None)
               and (doc["complete"] or not any(v["advance"] for v in doc["lengths"].values())),
               "unsupported matrix advance")
+    if k=="history-fragments":
+        check(doc["registration"]==p and doc["evidence_sha256"]==s and doc["synthetic"] is True and
+              doc["eligible_for_release"] is False and doc["shapes"]==18 and doc["pairs"]==144 and
+              doc["inverse_words"]==doc["kv_words"]==602869760 and doc["aligned_planes"]==72 and
+              doc["attention_words_per_pass"]==188426240 and doc["short_fallbacks"]==3 and
+              doc["exact"] is (not doc["failures"]),"history fragment registration")
+        passed=(doc["exact"] and doc["long_totals"]["at_least_ten_percent"] and
+                all(t["faster"] for t in doc["long_by_order"].values()))
+        check(doc["advance_to_first_reads"] is passed and (doc["proxy_if_proportional"] is None)==(not passed),
+              "invalid fragment advancement")
     if k=="word-decode":
         check(doc["registration"]==p and doc["evidence_sha256"]==s and
               doc["eligible_for_release"] is False,"matrix scope")
@@ -324,7 +369,8 @@ def replay(folder,meta,tokenizer):
             check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
-    check(proc.returncode==0 or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+    check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
+          or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

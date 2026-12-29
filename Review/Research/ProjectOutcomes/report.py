@@ -310,6 +310,58 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def mixed_issue(name,r):
+    if r["promotion"] or r["eligible_for_release"] or not r["synthetic_only"]:
+        raise ValueError("Invalid matrix scope")
+    title='<h3>Using two Metal matrix APIs together</h3>'
+    counts=sum(x["words"] for x in r["checks"])
+    detail=f'Checked {counts:,} positions in FP32 and again after BF16 conversion. '
+    bad=[x for x in r["checks"] if x["first_bad_k"]]
+    if bad:
+        a,=bad
+        if r["timing_commands_including_warmups"]:
+            raise ValueError("Timing after a mismatch")
+        detail+=(f'The first different accumulation ended at K={a["first_bad_k"]:,}. '
+                 f'That panel differed in {a["bad32"]:,} FP32 and {a["bad16"]:,} BF16 words. '
+                 'No speed measurements were started. ')
+    elif r["complete"]:
+        detail+='All six comparisons agreed. The timings cover repeated inputs in a synthetic loop. '
+    else:
+        detail+='Stopped during '+escape(r["failure"].replace("_"," "))+'. '
+    body=title+'<p>'+detail+'No model, cache or release result. '+link(name)+'</p>'
+    if r["complete"]:
+        rows=[]
+        for x in r["timing_results"]:
+            rates=x["methods"]
+            rows.append([f'K={x["k"]:,}']+[f'{rates[a]["median_gpu_ns"]/1e6:.3f} ms'
+                         for a in ("nax_nax","nax_classic","classic_classic")])
+        body+=table(["Input width","NAX only","Mixed","SIMD only"],rows,
+                    "GPU medians over six orders. Concurrent encoding does not prove independent execution.")
+    return body
+
+
+def fragment_result(name,r):
+    if r["eligible_for_release"] or not r["synthetic"]:
+        raise ValueError("Invalid history fragment scope")
+    title='<h3>Reading previous attention blocks in a different order in memory</h3>'
+    if not r["exact"]:
+        return title+'<p>Output check failed. No speed credit. '+link(name)+'</p>'
+    def timing(label,row):
+        return [label, f'{row["resident_x2_ns"]/2e6:.2f} ms', f'{row["fragments_x2_ns"]/2e6:.2f} ms',
+                delta(row["saved_pct"])]
+    rows=[timing("All pairs",r["long_totals"])]
+    for key,label in (("resident_first","Standard first"),("fragments_first","Reordered first")):
+        rows.append(timing(label,r["long_by_order"][key]))
+    verdict="Eligible for a separate first-read test" if r["advance_to_first_reads"] else "Hold"
+    return (title+f'<p><strong>{verdict}.</strong> All 18 shapes matched. The inverse layout check '
+            f'covered {r["inverse_words"]:,} BF16 key and value words. '+link(name)+'</p>'+
+            table(["Dispatch order","Standard","Reordered","Time change"],rows,
+                  "Sum of medians for 15 long shapes, including conversion and synchronization. "
+                  "The three shorter shapes also check fallback. Only 10% less time overall and "
+                  "a win in both orders qualify for a separate trial. These synthetic measurements "
+                  "do not estimate time to a first answer."))
+
+
 def contiguous_backend(name,r):
     stages=[("repack_verified","Reorder verified"),("layout_bound","Buffers bound"),
             ("encoded","Encoded"),("submitted","Submitted"),("command_completed","Output checked")]
@@ -334,6 +386,10 @@ def contiguous_backend(name,r):
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="mixed-issue":
+            out.append(mixed_issue(name,r))
+        if kind=="history-fragments":
+            out.append(fragment_result(name,r))
         if kind=="contiguous":
             out.append(contiguous_backend(name,r))
         if kind!="affine":
@@ -488,6 +544,29 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def distinct_check(name,r):
+    if r["timing_eligible"] or r["release_qualified"]:
+        raise ValueError("Unsupported private-chat claim")
+    title='<h3>Two different private tickets with the same cache length</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return title+'<p>Hold after '+escape(f["profile"])+'. '+escape(", ".join(f["reasons"]))+'. '+link(name)+'</p>'
+    labels={"fresh-t0":"First ticket alone","fresh-t1":"Second ticket alone","layer":"Reading",
+            "decode":"Generating","cancel-chat":"Cancelled chat","cancel-agent":"Cancelled agent"}
+    rows=[]
+    for a in r["cases"]:
+        rows.append([labels[a["profile"]],str(a["matched_ids"]),str(a["cancelled"]),
+                     {"chat_t0":"First","chat_t1":"Second"}[a["final_private"]],
+                     f'{a["process"]["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    return (title+f'<p>{r["matched_ids"]} predictions matched, including the two cancelled prefixes. '
+            'Both prompts have 128 tokens. Six different digits precede 119 identical tokens. '
+            'The private cache holds 134 active rows after either completed answer. '+link(name)+'</p>'+
+            table(["Case","Matched IDs","Cancellations","Final ticket","Peak sample"],rows,
+                  "Fresh controls had to pass before any interruption. Paused work and both private slots "
+                  "reserve 427.5 MiB during the interruption. Matching active digests cannot demonstrate "
+                  "memory erasure. These six checks do not qualify latency or deployment."))
+
+
 def background_check(name,s):
     m=s["process"]
     title="Verified for one session" if s["contract_verified"] else "Hold for incomplete sampling or memory"
@@ -564,21 +643,24 @@ def safety(bank):
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
     out.append(retained_checks(bank))
+    out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():
         if kind=="sender-device":
             faults.append([link(name,LENGTH[s["n"]]),"Pass" if s["contract_verified"] else "Hold",
                            str(s["matched_agent_ids"]),str(s["matched_agent_states"]),
                            str(s["served_chats"]),str(s["cancelled_chats"]),str(s["failed_chats"]),
-                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB'])
+                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB',str(s["known_32k_a_errors"])])
     if faults:
         out.append('<h3>Can both agents finish when a private chat fails?</h3>'+
-                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample"],
-                         faults,"Three real-model requests per length. Two interrupted chats stop after four "
+                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample",
+                          "Known A errors"],
+                         faults,"Three independently launched processes per length. Two interrupted chats stop after four "
                          "deliveries. Neither may publish private state. A deliberate pause for the fault "
                          "disqualifies the timings.")+
-                   '<p>The incoming chat has its own outcome. Reproducing an incorrect 32K agent answer '
-                   'remains a task failure.</p>')
+                   '<p>Each process runs both agents and a private chat. The contract checks that A resumes '
+                   'and B can finish. Known A errors count repeated incorrect 32K responses. '
+                   'They still count as task failures, even when all reference IDs match.</p>')
     out.append(transition(bank))
     return section("safety","03  /  Cancellation and resume","Can the decoder give up its turn safely?","".join(out))
 

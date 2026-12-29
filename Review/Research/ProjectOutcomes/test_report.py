@@ -103,12 +103,35 @@ class Report(unittest.TestCase):
         self.assertIn("resident trials",self.output)
         self.assertEqual(R["sensitivity"](None),"")
 
+    def test_distinct_history_never_turns_a_failed_control_into_success(self):
+        result=dict(timing_eligible=False,release_qualified=False,complete=False,failures=[
+                    dict(profile="fresh-t1",reasons=["control denied"])])
+        html=R["distinct_check"]("test",result)
+        self.assertIn("Hold after fresh-t1",html)
+        self.assertNotIn("predictions matched",html)
+        with self.assertRaises(ValueError):
+            R["distinct_check"]("test",dict(result,release_qualified=True))
+        result.update(complete=True,failures=[],matched_ids=467,cases=[
+             dict(profile=k,matched_ids=m,cancelled=int(i>=4),final_private="chat_t0" if i in (0,4) else "chat_t1",
+                  process=dict(sampled_peak_bytes=10*2**30))
+             for i,(k,m) in enumerate(zip(("fresh-t0","fresh-t1","layer","decode","cancel-chat","cancel-agent"),
+                                           (7,7,126,126,123,78),strict=True))])
+        html=R["distinct_check"]("test",result)
+        for word in ("467 predictions","427.5 MiB","134 active rows",
+                     "Cancelled chat</th><td>123</td><td>1</td><td>First",
+                     "Cancelled agent</th><td>78</td><td>1</td><td>Second"):
+            self.assertIn(word,html)
+
     def test_sender_status(self):
-        s=dict(n=8192,contract_verified=True,matched_agent_ids=112,matched_agent_states=6,served_chats=1,
+        s=dict(n=8192,contract_verified=True,matched_agent_ids=168,matched_agent_states=6,served_chats=1,known_32k_a_errors=0,
                cancelled_chats=1,failed_chats=1,sampled_peak_bytes=10*2**30)
         view=R["safety"]({**self.bank,"example":("sender-device",s,{})})
         self.assertIn("Can both agents finish",view)
-        self.assertIn("<td>Pass</td><td>112</td><td>6</td><td>1</td><td>1</td><td>1</td><td>10.00 GiB",view)
+        self.assertIn("<td>Pass</td><td>168</td><td>6</td><td>1</td><td>1</td><td>1</td><td>10.00 GiB</td><td>0</td>",view)
+        longer=dict(s,n=32704,known_32k_a_errors=3)
+        again=R["safety"]({"other":("sender-device",longer,{})})
+        self.assertIn("10.00 GiB</td><td>3</td>",again)
+        self.assertIn("task failures",again)
         s["contract_verified"]=False
         self.assertIn("<td>Hold</td>",R["safety"]({"example":("sender-device",s,{})}))
 
@@ -303,6 +326,40 @@ class Report(unittest.TestCase):
         view=R["control8k"]("mock",r)
         for value in ("Hold","-2.50%","Entry to first ID","Packed K32 vs original G64"):
             self.assertIn(value,view)
+
+    def test_mixed_arithmetic_must_precede_speed(self):
+        row=dict(words=5000,bad32=17,bad16=0,first_bad_k=16)
+        data=dict(promotion=False,eligible_for_release=False,synthetic_only=True,
+                  complete=False,failure="arithmetic_rejected",checks=[row],
+                  timing_commands_including_warmups=0,timing_results=[])
+        s=R["mixed_issue"]("trial",data)
+        for word in ("K=16","5,000 positions","17 FP32 and 0 BF16","No speed measurements"):
+            self.assertIn(word,s)
+        with self.assertRaises(ValueError):
+            R["mixed_issue"]("trial",dict(data,timing_commands_including_warmups=1))
+        with self.assertRaises(ValueError):
+            R["mixed_issue"]("trial",dict(data,promotion=True))
+        clean=dict(row,bad32=0,first_bad_k=0)
+        a={"median_gpu_ns":1_123_000}
+        methods=dict(nax_nax=a,nax_classic=a,classic_classic=a)
+        done=dict(data,checks=[clean]*6,complete=True,failure=None,
+                  timing_commands_including_warmups=42,
+                  timing_results=[dict(k=k,methods=methods) for k in (5120,17408)])
+        self.assertIn("1.123 ms",R["mixed_issue"]("trial",done))
+
+    def test_fragment_result_scopes_the_winner(self):
+        stats=dict(resident_x2_ns=200_000_000,fragments_x2_ns=180_000_000,saved_pct=10)
+        observed=dict(eligible_for_release=False,synthetic=True,inverse_words=602869760,exact=True,
+                      long_totals=stats,long_by_order=dict(resident_first=stats,fragments_first=stats),
+                      advance_to_first_reads=True)
+        html=R["fragment_result"]("example",observed)
+        for expected in ("Eligible for a separate","602,869,760","Standard first","Reordered first",
+                         "100.00 ms","90.00 ms","−10.00%","15 long shapes"):
+            self.assertIn(expected,html)
+        self.assertIn("Hold",R["fragment_result"]("example",dict(observed,advance_to_first_reads=False)))
+        self.assertNotIn("100.00 ms",R["fragment_result"]("example",dict(observed,exact=False)))
+        with self.assertRaises(ValueError):
+            R["fragment_result"]("example",dict(observed,eligible_for_release=True))
 
     def test_contiguous_arithmetic_and_layout_are_separate(self):
         absent=dict(status="not_run",repack_verified=False,layout_bound=False,encoded=False,
