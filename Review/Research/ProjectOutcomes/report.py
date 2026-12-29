@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="warm-keys":
+            if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
+                raise ValueError("warm K32 result drift")
+            B["warm_key_check"](full,summary.get("contract_verified") is True)
         if kind=="backend-clocks":
             replayed={k:v for k,v in full.items() if k!="scorecard"}
             secondary=B["backend_check"](replayed,meta["study"]["pin"],meta["study"]["evidence"],
@@ -1701,11 +1705,43 @@ def first_digit_guard(name,detail):
     return usable,'<p>'+note+'</p>'
 
 
+def warm_key_panel(name,r):
+    s=r["summary"]
+    preflight=s.get("contract_verified") is True
+    B["warm_key_check"](r,preflight)
+    if preflight:
+        return ('<details><summary>32K K32 cancellation and retry</summary><p>'
+                'B stopped after four callbacks. The retry and the two other requests matched '
+                'all 63 expected IDs and three active states. Three revoked calls were refused. '
+                'This controlled interruption is excluded from service timings. '+link(name)+'</p></details>')
+    misses=sum(not row["on_time_service"] for row in r["runs"] if row["mode"]!="alone")
+    rows=[]
+    for arm,caption in (("one","One"),("two","Two")):
+        for mode,stage in (("alone","Idle"),("deadline","Prompt"),("decode","Generation")):
+            v=s["means"][arm][mode]
+            rows.append([caption,stage,str(v["n"]),wait(v["user_ms"]),wait(v["submit_ms"]),
+                         wait(v["queue_ms"]),f'{v["last_s"]:.2f} s'])
+    desc=('Depth one met the generation screen.' if s["use_one_for_generation"] else
+          'Keep the original generation depth.')
+    return ('<details><summary>32K K32 chat during background work</summary>'+
+            table(["Depth","Arrival","Runs","Scheduled wait","Submitted wait","Queue","Last finish"],rows,
+                  "Means on one warmed project. The idle arm has no background work.")+
+            f'<p>{misses} of 12 loaded arrivals missed their service window. {desc} All 40 answers and '
+            'active states matched. The 112 private preload IDs were excluded. '
+            f'Peak sample {s["peak_gib"]:.2f} GiB. Largest KV requirement including reserve '
+            f'{s["peak_required_kv_bytes"]/2**20:.2f} MiB. Zero swap-outs. '
+            'The schedules match the earlier G64 trial, but the runs were separate. '
+            'There are too few arrivals for p95. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
         if "warm_answers" in s:
             out.append(warm_answers(s["warm_answers"]))
+        if kind=="warm-keys":
+            out.append(warm_key_panel(name,r))
+            continue
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))
             out.append(explanation)
