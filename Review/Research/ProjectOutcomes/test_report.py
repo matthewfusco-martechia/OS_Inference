@@ -1306,7 +1306,11 @@ class Report(unittest.TestCase):
                     self.assertEqual(html.count("<tr>"),5)
                     doc["pairs"][0]["saved_capacity_bytes"]+=1
                 else:
-                    self.assertEqual(html.count("<tr>"),9)
+                    self.assertEqual(html.count("<tr>"),14)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]+=1
+                    with self.assertRaisesRegex(ValueError,"wrong footprint delta"):
+                        R["fresh_memory"]("sample",kind,doc)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]-=1
                     doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
                 with self.assertRaises(ValueError):
                     R["fresh_memory"]("sample",kind,doc)
@@ -2500,6 +2504,64 @@ class Report(unittest.TestCase):
         for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
+
+    def test_new_state_pairs_bind_each_timed_request_without_a_speed_claim(self):
+        name="state-02"
+        kind,_,report=self.bank[name]
+        self.assertEqual(kind,"timed-state")
+        self.assertTrue(report["complete"])
+        self.assertFalse(report["failure"] or report["adaptive_authority"] or
+                         report["timing_eligible"] or report["release_qualified"])
+        self.assertEqual((report["verified"],len(report["rows"])),(8,8))
+        self.assertEqual(report["pin"],"3004ca66de3514d1d34f9be50850a25aaaad3a42e72d1fdb13ad8be7d22094e5")
+        self.assertEqual(report["evidence"],"34f71fe5dbf3621809b1292e67818aa15420c9b4ff462ba9996030541875f5cc")
+        self.assertNotEqual(report["evidence"],self.bank["state-01"][2]["evidence"])
+        rows=report["rows"]
+        self.assertEqual([x["correct_positions"] for x in rows],[8,8,7,7,0,0,4,4])
+        self.assertEqual([x["exact_answer"] for x in rows],[True]*2+[False]*6)
+        self.assertEqual([x["first_ns"] for x in rows],
+                         [9106964042,8069449542,8065724875,9108068667,
+                          44370270083,49288475125,50622227750,45577091208])
+        for i,x in enumerate(rows):
+            self.assertEqual(x["matched_ids"],64)
+            self.assertFalse(x["issues"])
+            self.assertEqual(x["active_bytes"],40*8*144*((8192 if i<4 else 32704)+63))
+            for k in ("active_sha256","prompt_after_sha256","active_bytes","allocated_bytes"):
+                self.assertEqual(x[k],rows[i^1][k])
+            p=x["process"]
+            self.assertLess(p["sampled_peak_bytes"],12<<30)
+            self.assertEqual((p["missed_polls"],p["possible_exit_polls"],p["swapouts"]),
+                             (int(i==7),int(i==7),0))
+        self.assertEqual(len({x["active_sha256"] for x in rows}),4)
+        page=R["timed_state"](name,report)
+        self.assertIn("512 predictions in verified streams and 4 complete cache pairs",page)
+        self.assertIn("cannot establish a speedup",page)
+        self.assertIn(page,self.output)
+
+    def test_process_high_water_and_timed_state_agree_without_adding_counters(self):
+        kind,_,r=self.bank["footprint-02"]
+        self.assertEqual((kind,r["disposition"],r["complete"]),("launch-footprint","NotBounded",True))
+        self.assertEqual(r["pin"],"ef91a21d4ffceb57c410133f95b9486189d251db5b10c9ac8d667439ce00f890")
+        self.assertEqual(r["evidence"],"333f1e00f29ef12679b334c1576e2fd287e15c73f8b9ce8a5c10b98305f1861a")
+        self.assertIsNone(r["linked_timed_state"])
+        self.assertFalse(r["adaptive_authority"] or r["timing_eligible"] or r["release_qualified"])
+        src=R["HERE"].parent/"ProjectLaunchFootprint/study.py"
+        f=runpy.run_path(str(src))
+        ts=self.bank["state-02"][2]
+        pair=f["link"](ROOT/"evidence/footprint-02/data",r["pin"],r["evidence"],
+                       ROOT/"evidence/state-02/data",ts["pin"],ts["evidence"])["linked_timed_state"]
+        self.assertEqual(pair,dict(pin=ts["pin"],evidence=ts["evidence"],matched_jobs=8,
+                                   matched_ids=512,matched_active_digests=8,matched_prompt_digests=8))
+        self.assertEqual([t["current_minus_original_bytes"]["peak_process_observation_bytes"]
+                          for t in r["matched_pairs"]],[31916440,41009392,258981912,250577064])
+        for x in r["rows"]:
+            self.assertEqual(x["memory"]["final_task_peak_first_seen"]["footprint_peak"],"prepared")
+            self.assertEqual((x["process"]["missed_polls"],x["process"]["swapouts"]),(0,0))
+            self.assertLess(x["memory"]["peak_process_observation_bytes"],12<<30)
+        page=R["fresh_memory"]("footprint-02",kind,r)
+        for phrase in ("+246.98","+238.97","+147.59","+201.94","1,485.0","Do not add"):
+            self.assertIn(phrase,page)
+        self.assertIn(page,self.output)
 
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
