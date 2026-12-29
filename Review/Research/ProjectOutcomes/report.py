@@ -3473,6 +3473,8 @@ def timed_state(name,r):
 
 def history_precision(name,r):
     B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    if reference_load_stop(r):
+        return reference_stop(name, "Precision on the model’s own reply", r)
     rows=[]
     for t in r["triplets"]:
         a,_,c=[r["cases"][i] for i in t["indices"]]
@@ -3523,9 +3525,11 @@ def key_regions(name,r):
                      *(str(q["counts"][k]) for k in ("correct","shifted","missing")),
                      str(q["stop_index"]) if q["stop_index"] is not None else "Absent",
                      *("Match" if x["first_through_stop"] is None else str(x["first_through_stop"]) for x in pairs),
+                     "Match" if pairs[1]["first_id"] is None else str(pairs[1]["first_id"]),
                      "Hold" if row["failures"] else "Exact" if q["exact_and_stopped"] else "Miss"])
-    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Answer"],rows,
-               "Four fields per answer. Stop and first differences through stop are zero-based indices.") if rows else ""
+    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Δ KK all 64","Answer"],rows,
+               "Four fields per answer. The first two differences count through the stop. "
+               "The last includes forced predictions after the stop. Indices start at zero.") if rows else ""
     if r["complete"]:
         wins=[m for m,v in r["mixed"].items() if v["recovered_without_loss"]]
         result=("Both mixed settings reproduced both KK answers." if len(wins)==2 else
@@ -3533,6 +3537,13 @@ def key_regions(name,r):
                 "Neither mixed setting reproduced both KK answers without a loss.")
     else:
         result="Stopped at request "+str(1+r["failures"][0]["index"])+". No recovery decision."
+        left=len(r["pending"])
+        if left:
+            result+=(" One request remained unrun." if left==1 else f" {left} requests remained unrun.")
+        if r["runs"] and r["runs"][-1]["failures"]:
+            q=r["runs"][-1]["quality"]
+            if q["counts"]["correct"]==4 and q["stop_id"] is None:
+                result+=" All four fields matched on that request, but the model never stopped. The answer failed."
     return ('<h3>Which part of the 32K project needs finer keys?</h3><p>'+result+
             ' The first letter covers 30,660 public tokens. The second covers the private prompt and '
             'generated history. G uses groups of 64 and K uses groups of 32. Values always use groups of 64. '
@@ -3911,9 +3922,25 @@ def recall_view(name,r):
     return runpy.run_path(str(B["SRC"]/"ProjectRecallReadback/check.py"))["view"](name,r,link,table)
 
 
+def reference_load_stop(r):
+    return (not r["complete"] and not r["triplets"] and len(r["cases"])==1 and
+            r["cases"][0].get("mode")=="reference" and
+            r["cases"][0].get("phase")=="collect" and "token_ids" not in r["cases"][0] and
+            r["failures"]==[dict(index=0,codes=["load"])])
+
+
+def reference_stop(name,subject,r):
+    return ("<h3>32K · "+escape(subject)+"</h3>"
+            "<p>The prelaunch load check stopped the first control. "
+            "No prediction, accuracy score or timing was recorded. "
+            f'{len(r["pending"])} later requests stayed unrun. '+link(name)+"</p>")
+
+
 def older_keys(name,r,values=False):
     subject="values" if values else "keys"
     B["older_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    if values and reference_load_stop(r):
+        return reference_stop(name,"Older prompt values",r)
     rows=[]
     for a in r["cases"]:
         mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 "+subject}[a["mode"]]

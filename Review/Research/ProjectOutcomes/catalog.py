@@ -775,6 +775,10 @@ def regions_check(doc,p,s,stopped):
     first_failure=doc["failures"][0]["index"] if stopped else 8
     check((not stopped or 0<=first_failure<8 and first_failure in (len(runs),len(runs)-1)) and
           doc["controls_verified"] is (first_failure>=4), "key region control gate")
+    observed=[dict(index=r["index"],reason=f) for r in runs for f in r["failures"]]
+    check(doc["pending"]==list(range(first_failure+1,8)) and
+          (doc["failures"]==observed if first_failure<len(runs) or not stopped else
+           not observed and len(doc["failures"])==1), "key region first failure or pending")
     helper=runpy.run_path(str(SRC/KINDS["key-regions"]))
     for i,row in enumerate(runs):
         check((row["index"],row["case"],row["mode"])==(i,("agent_a","agent_b")[i%2],
@@ -785,6 +789,13 @@ def regions_check(doc,p,s,stopped):
               all(q["counts"][k]==sum(x["status"]==k for x in q["fields"].values())
                   for k in ("correct","shifted","missing")) and
               q["exact_and_stopped"] is bool(q["exact"] and q["stop_id"]), "key region fields")
+        for base in ("GG","KK"):
+            diff=row["versus"][base]
+            full,through=diff["first_id"],diff["first_through_stop"]
+            check((full is None or type(full) is int and 0<=full<64) and
+                  (through is None and (full is None or q["stop_index"] is not None and full>q["stop_index"])
+                   or type(through) is int and through==full and
+                   (q["stop_index"] is None or through<=q["stop_index"])), "key region difference boundary")
         if i<first_failure:
             check(q["visible"] and q["stop_id"] and not row["versus"]["GG"]["losses"] and
                   (i>=4 or row["versus"][row["mode"]]["first_id"] is None and
@@ -2083,7 +2094,9 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
+    # OlderValues has mutually exclusive partial and sealed replay modes.
+    # Even a sealed stop must use its recorded evidence digest.
+    if meta["stopped"] and k not in ("older-values","unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="sustained-long":
         ref=parse(read(folder/"plan.json"))["short"]
