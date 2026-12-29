@@ -1,0 +1,151 @@
+
+// Exactly one request-scoped owner. No pointers outlive the synchronous use or the GPU drain.
+private final class PromptVFix {
+    typealias F = MixedState.Failure
+    static let bytes = 40*8*33792*8
+    static let proofStart = 40*24576
+    static let proofBytes = 40*63*16
+    let role: String
+    let apply: Bool
+    let audit: Bool
+    private let base: UnsafeMutableRawPointer?
+    private var completed = 0, confirmations = 0
+    private var changed = Array(repeating:0,count:40)
+    private var before = ""
+    private var applied = 0, sampled = 0, visits = 0
+    private var decoded = false
+
+    init(_ watch: Bool) throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let mode = env["OS_FREE_REPAIR"],
+              ["reference","shadow","change","observed"].contains(mode),
+              watch == (mode == "shadow" || mode == "observed"),
+              env["OS_VALUE_PHASE"] == "64-64", getpagesize() == 16384 else { throw F.request }
+        role = mode
+        audit = watch
+        apply = mode == "change" || mode == "observed"
+        if role == "reference" { base = nil; return }
+        guard let p = mmap(nil,Self.bytes,PROT_READ | PROT_WRITE,MAP_PRIVATE | MAP_ANON,-1,0),
+              p != MAP_FAILED else { throw F.mapping }
+        base = p
+        memset(p,0xff,Self.bytes)
+    }
+    deinit {
+        if let p = base { memset(p,0,Self.bytes); munmap(p,Self.bytes) }
+    }
+
+    func append(_ raw: VPOperand, _ layer: Int, _ j: Int, _ start: Int, _ m: Int,
+                _ state: [MLXArray], _ tape: [MLXArray]) throws {
+        guard completed == 17*layer+j, (0..<40).contains(layer), (0..<17).contains(j),
+              start == (j == 16 ? 32703 : j*2044), m == (j == 16 ? 1 : j == 15 ? 2043 : 2044),
+              state.count == 6, tape.count == 3, raw.array.shape == [1,8,m,128],
+              raw.array.dtype == .bfloat16, before.isEmpty else { throw F.cursor }
+        completed += 1
+        guard let p = base else { return }
+        func inspect(_ fields: [MLXArray], _ checking: Bool) throws -> Int {
+            var views = [OscProjectView]()
+            for (slot,a) in fields.enumerated() {
+                let cols = slot == 0 ? 16 : 2
+                let view = a.asData(access:.noCopy)
+                guard let ptr = mlx_array_data_uint8(a.ctx), a.dtype == (slot == 0 ? .uint32 : .bfloat16),
+                      view.shape == [1,8,33792,cols], Array(view.strides.suffix(3)) == [33792*cols,cols,1],
+                      view.data.count == a.nbytes, Memory.bufferSize([a]) == a.nbytes,
+                      view.data.withUnsafeBytes({ (b: UnsafeRawBufferPointer) in b.baseAddress == UnsafeRawPointer(ptr) })
+                else { throw F.owner }
+                views.append(OscProjectView(data:UnsafeRawPointer(ptr),bytes:a.nbytes))
+            }
+            return withExtendedLifetime(fields) {
+                raw.read { bytes in
+                    Int(osc_vfix_select(OscProjectView(data:bytes.baseAddress,bytes:bytes.count),
+                        views,views.count,UInt32(layer),UInt32(start),UInt32(m),
+                        OscBuffer(data:p,bytes:Self.bytes),checking))
+                }
+            }
+        }
+        let selected = try inspect(Array(state.suffix(3)),false)
+        guard selected >= 0, selected <= 16*m else { throw F.write }
+        changed[layer] += selected
+        if audit {
+            guard try inspect(tape,true) == selected else { throw F.write }
+            confirmations += 1
+        }
+    }
+
+    private func check() throws -> String {
+        guard let p = base else { return "" }
+        let words = UnsafeRawBufferPointer(start:p,count:Self.bytes)
+        for layer in 0..<40 {
+            var count = 0
+            for h in 0..<8 {
+                let lo = (layer*8+h)*33792*8
+                for byte in stride(from:lo,to:lo+32704*8,by:4) {
+                    let w = words.loadUnaligned(fromByteOffset:byte,as:UInt32.self)
+                    if w == 0 { continue }
+                    guard w >> 22 == 512, w & 0x7f80 != 0x7f80 else { throw F.write }
+                    count += 1
+                }
+                guard words[(lo+32704*8)..<(lo+33792*8)].allSatisfy({ $0 == 255 })
+                else { throw F.write }
+            }
+            guard count == changed[layer], count > 0 else { throw F.write }
+        }
+        var hash = SHA256()
+        hash.update(bufferPointer:words)
+        return MixedState.hex(hash.finalize())
+    }
+
+    func views(_ source: [OscProjectView]) throws -> [OscProjectView] {
+        guard source.count == 240, completed == 680, confirmations == (audit ? 680 : 0),
+              !decoded, before.isEmpty else { throw F.cursor }
+        before = try check()
+        guard let p = base else { return source }
+        return source + [OscProjectView(data:UnsafeRawPointer(p),bytes:Self.bytes)]
+    }
+
+    func prepare(_ taps: OscBuffer) throws {
+        guard let p = taps.data, taps.bytes == 1048576 + (audit ? 311296 : 0),
+              !decoded, visits == 0 else { throw F.write }
+        if apply { memset(p.advanced(by:Self.proofStart),0,Self.proofBytes) }
+    }
+
+    func inspect(_ bytes: UnsafeRawBufferPointer) throws {
+        let end = Self.proofStart + (apply ? Self.proofBytes : 0)
+        guard !decoded, bytes[end..<(1048576-40)].allSatisfy({ $0 == 255 }) else { throw F.write }
+        if apply {
+            for layer in 0..<40 {
+                for step in 0..<63 {
+                    let begin = Self.proofStart+16*(layer*63+step)
+                    func total(_ n: Int) -> Int {
+                        Int(bytes.loadUnaligned(fromByteOffset:begin+4*n,as:UInt32.self))
+                    }
+                    guard total(0) == 8*32704*2, total(1) == changed[layer],
+                          total(2) == changed[layer], total(3) == 0 else { throw F.write }
+                    visits += total(0)
+                    applied += total(2)
+                }
+            }
+        }
+        decoded = true
+    }
+
+    func expected(_ stock: Float, _ layer: Int, _ pos: Int, _ c: Int) throws -> Float {
+        guard apply, let p = base else { return stock }
+        let idx = (layer*8*33792 + pos)*2 + c/64
+        let w = p.loadUnaligned(fromByteOffset:idx*4,as:UInt32.self)
+        guard w != 0, Int((w >> 16) & 63) == c%64 else { return stock }
+        let result = Float(bitPattern:w << 16)
+        guard result.isFinite, result != stock else { throw F.write }
+        sampled += 1
+        return result
+    }
+
+    func receipt() throws -> [String:Any] {
+        let after = try check()
+        guard decoded, before == after, (sampled > 0) == (audit && apply),
+              (base == nil) == (role == "reference") else { throw F.write }
+        return ["schema":1,"profile":"k32-v64-prompt-vfix1","role":role,
+                "bytes":base == nil ? 0 : Self.bytes,"before":before,"after":after,
+                "spans":completed,"confirmed":confirmations,"changed":changed,
+                "visited":visits,"applied":applied,"sampled":sampled]
+    }
+}

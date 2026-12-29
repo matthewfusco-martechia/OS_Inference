@@ -1,0 +1,19 @@
+        if (source) {
+            // One corrected coordinate per active half. Each SIMD group covers one head.
+            // The generated suffix, including this step's live value, never reads the side mapping.
+            const uint pair = (lane & 15u) == 0u ? corrections[index*2u + lane/16u] : 0u;
+            const uint word = simd_shuffle(pair,ushort(lane & 16u));
+            if ((lane & 15u) == 0u) {
+                coverage += 1u;
+                present += uint(word != 0u);
+                badWords += uint(word != 0u && ((word >> 22u) != 512u ||
+                                 (word & 0x7f80u) == 0x7f80u));
+            }
+            if (word != 0u && ((word >> 18u) & 15u) == (lane & 15u)) {
+                const uint component = (word >> 16u) & 3u;
+                const float raw = val[component];
+                val[component] = as_type<float>(word << 16u);
+                changed += uint(as_type<uint>(raw) != as_type<uint>(val[component]));
+                badWords += uint(as_type<uint>(val[component]) != (word << 16u));
+            }
+        }
