@@ -1,0 +1,85 @@
+#if OS_PROJECT_RECEIVER_DRAIN && OS_PROJECT_COMBINED
+// One observer per private serial reader, no retained tensors or prompt contents.
+// Timestamps share the original turn clock. The outer collector rebases only
+// the original event fields to spawn time.
+final class ReceiverDrain {
+    private struct Point {
+        let begin = now()
+        let active = Memory.activeMemory
+        let cache = Memory.cacheMemory
+        let peak = Memory.peakMemory
+        let end = now()
+        func fields(_ origin: UInt64) -> [String: Any] {
+            ["begin_ns": begin - origin, "end_ns": end - origin,
+             "active_bytes": active, "cached_bytes": cache, "peak_bytes": peak]
+        }
+    }
+
+    private let index: Int
+    private var clear: Bool { index == 1 || index == 2 }
+    private var before: Point?
+    private var after: Point?
+    private var evaluated: Point?
+    private var cleared: Point?
+    private var begin: UInt64 = 0, end: UInt64 = 0
+    private var existingBegin: UInt64 = 0, existingEnd: UInt64 = 0
+
+    init(_ args: [String], env: [String: String]) throws {
+        let approved: [[String]] = [
+            // REGISTERED COMMANDS
+        ]
+        guard args.count == 12, args[2] == "32704",
+              env["OS_PROJECT_COMBINED_ACK"] == "1",
+              let i = approved.firstIndex(of: Array(args.dropFirst(3))) else {
+            throw EngineError("Unregistered receiver experiment")
+        }
+        index = i
+    }
+
+    func prepare() throws {
+        guard before == nil else { throw EngineError("Repeated B admission") }
+        before = Point()
+        begin = now()
+        if clear { Memory.clearCache() }
+        end = now()
+        after = Point()
+    }
+
+    func existingBoundary(_ range: Range<Int>) throws {
+        guard after != nil, evaluated == nil, range == (30660..<32703) else {
+            throw EngineError("Wrong private chunk")
+        }
+        evaluated = Point()
+        existingBegin = now()
+        Memory.clearCache()
+        existingEnd = now()
+        cleared = Point()
+    }
+
+    func report(_ origin: UInt64) throws -> [String: Any] {
+        guard let before, let after, let evaluated, let cleared,
+              origin > 0, before.begin >= origin, begin >= origin, existingBegin >= origin
+        else { throw EngineError("Missing receiver observation") }
+        let final = Point()
+        var vm = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let capacity = Int(count)
+        let result = withUnsafeMutablePointer(to: &vm) { value in
+            value.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS, vm.phys_footprint > 0, vm.resident_size > 0,
+              vm.ledger_phys_footprint_peak > 0, vm.resident_size_peak > 0
+        else { throw EngineError("Missing process watermarks") }
+        return ["schema": 1, "index": index, "arm": clear ? "clear" : "base",
+                "before": before.fields(origin), "after": after.fields(origin),
+                "begin_ns": begin - origin, "end_ns": end - origin,
+                "evaluated": evaluated.fields(origin), "cleared": cleared.fields(origin),
+                "existing_begin_ns": existingBegin - origin, "existing_end_ns": existingEnd - origin,
+                "final": final.fields(origin), "vm_ns": now() - origin,
+                "resident_bytes": vm.resident_size, "peak_resident_bytes": vm.resident_size_peak,
+                "footprint_bytes": vm.phys_footprint, "peak_footprint_bytes": vm.ledger_phys_footprint_peak]
+    }
+}
+#endif

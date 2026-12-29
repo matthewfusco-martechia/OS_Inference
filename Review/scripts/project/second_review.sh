@@ -84,6 +84,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectCreatorRollback/stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectReceiverDrain/test_drain.py --combined ../project-combined
     layer_source=(--source ../qwen-prefill)
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
@@ -159,6 +161,7 @@ if [[ $# == 1 ]]; then
   fi
   "$PYTHON" -I -B -S Research/ProjectMixedOperands/test_probe.py ${matrices[@]+"${matrices[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPairedPanels/test_panels.py ${panels[@]+"${panels[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectStaggeredAttention/test_stagger.py ${panels[@]+"${panels[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectNaturalState/test_natural.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
@@ -201,6 +204,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
+  "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py
   fi
@@ -248,6 +254,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/test_frontier.py
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
+  "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
+  "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py

@@ -104,6 +104,7 @@ Outcomes/test_occupancy.py
 Outcomes/test_report.py
 PackedDecision/test_decision.py
 PairedPanels/test_panels.py
+StaggeredAttention/test_stagger.py
 PanelLocality/test_probe.py
 PrecisionCrossover/test_review.py
 PrecisionDecision/test_review.py
@@ -133,8 +134,12 @@ ShortLogits/test_probe.py
 ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
+GateWork/test_gate.py
 StableScreen/test_release.py
 StableScreen/test_step.py
+CombinedSafety/test_guard.py
+UnrelatedRepeat/test_study.py
+ReceiverDrain/test_drain.py
 SustainedChat/test_study.py
 TailValues/test_study.py
 TightCache/test_tight.py
@@ -169,6 +174,7 @@ def manifest(engine,tokenizer):
         ("AdaptiveLaunch/replay.py","results.json"),
         ("FreshStrategy/prefix.py","report.json"),
         ("SpeedFrontier/frontier.py","report.json"),
+        ("GateWork/gate.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):
         yield source,(),target,False,False
@@ -178,6 +184,7 @@ def manifest(engine,tokenizer):
     for name in ("ReopenCost/review.py","RouteEvidence/generate.py"):
         yield name,("--check",),None,False,False
     for source in ("MemoryEnvelope/check.py","AdmissionMetrics/check.py","AdaptiveDispatch/check.py",
+                   "CreatorRollback/check.py",
                    "RestoreBudget/budget.py","LiveAdmission/check.py","PrefixDrain/check.py",
                    "WidthInventory/check_native.py","PrefixRegistry/check.py","PrefixBridge/check.py"):
         yield source,(),None,False,False
