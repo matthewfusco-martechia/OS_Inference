@@ -89,3 +89,9 @@ Test cancellation at the boundary next. Keep the 8K timing miss and the original
 The [optional regression](../Review/Research/ProjectTransferCancel/README.md) uses the same detached producer and single-use inbox that passed the late-arrival screen. It deliberately synchronizes the gap after A. The [independent replay](../Review/Research/ProjectTransferCancelCheck/README.md) requires the original receipt and no direct retry. The three cases cover ordinary transfer, cancellation before B starts and cancellation after the fourth chat delivery. Both agents must match their own controls, and the cancelled private slot must stay absent.
 
 Offline tests check the source and the recorded decision rules on synthetic mutations. Device execution remains pending. The timing screen, model quality and physical erasure are separate questions.
+
+## Correct work at fixed KV capacity
+
+The [sealed service replay](../Review/Research/ProjectCorrectThroughput/README.md) counts exact answers with an observed stop and charges failed work. With both sharing and chat priority, the single 8K queue delivered 12.19 correct jobs per minute versus 8.63 serially. The 32K rates were 2.10 versus 1.06. All four 32K configurations missed A. Zero 32K queues finished entirely correctly. Keep sustained capacity and tail latency open.
+
+A [research admission helper](../Review/Research/ProjectMemoryEnvelope/README.md) replicated eight sets of KV charges and both deferrals. The total memory check needs measured, disjoint charges for resident work and scratch. It cannot treat a sample peak as a reservation.
