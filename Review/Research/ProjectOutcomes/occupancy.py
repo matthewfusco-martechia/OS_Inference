@@ -31,6 +31,10 @@ def summarize(kind,files,read):
             c=read(path)["clock"]
             record(round(c["start_unix"]*1e9),round(c["end_unix"]*1e9),
                    round((c["end_uptime_s"]-c["start_uptime_s"])*1e9))
+        elif kind=="activation-counts" and path in {"00.json","01.json"}:
+            r=read(path)["process"]
+            need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad count interval")
+            record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
         elif path=="trace.json" or re.fullmatch(r"[0-9]{2,3}\.json",path):
             r=read(path)
             record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
@@ -66,10 +70,11 @@ def combine(bank):
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
                   "History attention probes" if kind=="history-fragments" else
-                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode") else
-                  "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check") else
+                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality") else
+                  "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
-                    "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention")
+                    "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
+                    "early-keys","tail-values","cross-history","question-precision")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

@@ -64,6 +64,14 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="restore-service":
+            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("service result changed")
+        if kind=="activation-counts":
+            B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("activation summary changed")
         if kind=="restore-fit":
             budget=B["fit_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if full["budget_check"]!=budget or B["derived"](kind,full)!=summary:
@@ -545,6 +553,26 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def census(name,r):
+    B["activation_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for item in r["rows"]:
+        b=item["upper_pct"]
+        rows.append([LENGTH[item["n"]],str(item["rows"]),f'{item["correct_positions"]} / 8',
+                     f'{b["64"]:.3f}%',f'{b["256"]:.3f}%',
+                     "Below 3%" if item["below_three_pct"] else "Needs full row check"])
+    decision=('The probe stopped during '+escape(r["failure"]["phase"])+'. No paired conclusion.'
+              if r["failure"] else 'Both lengths fall below the 3% screen. Retire this shortcut.'
+              if r["retire_both"] else 'A larger bound still requires exact comparison of every word.')
+    return ('<h3>Can repeated rows remove whole matrix tiles?</h3>'+
+            (table(["Input","Sites","Fields","64 rows","256 rows","Screen"],rows,
+                   "Best modeled savings at two packing widths. Checking and copying are assumed free.")
+             if rows else "")+
+            '<p>'+decision+' Eight sampled words can rule out identical rows. Matching samples cannot '
+            'authorize reuse. The probe synchronizes each site, so it earns no speed credit. '
+            +link(name,"Review counts and controls")+'</p>')
+
+
 def tiles(name,r):
     B["tile_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -704,6 +732,8 @@ def fresh(bank):
     for name,(kind,_,r) in bank.items():
         if kind=="locality":
             out.append(tiles(name,r))
+        if kind=="activation-counts":
+            out.append(census(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -1075,6 +1105,31 @@ def peak_table(s):
             '</details>')
 
 
+def service_table(name,doc):
+    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"])
+    jobs=doc["jobs"]
+    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes</summary>'
+    if not doc["complete"]:
+        return head+f'<p>Stopped after {len(jobs)} of 10 processes during '+escape(doc["terminal"]["reason"])+\
+               '. No admission claim. '+link(name)+'</p></details>'
+    rows=[]
+    for i,j in enumerate(jobs[6:]):
+        rows.append(["Edited" if i>=2 else "Unchanged","Fitted" if i%2 else "Stock",
+                     "Deferred" if "b" in j["deferred"] else "Served",
+                     f'{j["max_accepted_bytes"]/2**20:,.1f}',
+                     ", ".join(f'{v/2**20:,.1f}' for v in j["deferred_bytes"]) or "—",
+                     f'{j["sampled_peak_bytes"]/2**30:.3f}'])
+    caveat=('The edited stock route deferred B. The fitted route served B and then refused a replacement for A.'
+            if doc["size"]==32704 else 'Both routes served every request at this length.')
+    failures=", ".join(doc["agent_quality_failures"]) or "none"
+    return (head+table(["Project","Mapping","B","Largest accepted MiB","Refused MiB","Sample GiB"],rows,
+            "The 2,560 MiB cache ceiling includes a private chat reserve. Peak samples cover the process.")+
+            '<p>'+caveat+f' The {doc["forced_ids"]:,} forced predictions include controls and a synthetic private '
+            'fragment. Agent failures in fresh controls were '+escape(failures)+'. Served agents matched their '
+            'own controls. The fragment tests allocation and interruption only. There is no chat score or '
+            'speed claim. '+link(name)+'</p></details>')
+
+
 def restore_table(name,doc):
     count=doc["verified_active_caches"]
     stopped=not doc["complete"]
@@ -1103,7 +1158,7 @@ def restore_table(name,doc):
            f'{doc["verified_predictions"]} predictions and {count} active states matched the fresh controls. '
            'All six answers, including the fresh edit and the initial save, were correct. '
            'One fixed-order run per condition under a 6 GiB KV limit. A physical reduction, a faster first read '
-           'and concurrent admission at 2.5 GiB remain unproven. '+link(name)+'</p></details>')
+           'and concurrent admission at 2.5 GiB remain unproven by this single-reader check. '+link(name)+'</p></details>')
 
 
 def admission_table(name,doc):
@@ -1179,6 +1234,9 @@ def warm_stops(s):
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="restore-service":
+            out.append(service_table(name,r))
+            continue
         if kind=="restore-fit":
             out.append(restore_table(name,r))
             continue
@@ -1817,6 +1875,28 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def question_precision(name,r):
+    B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        first,_,result=[r["cases"][i] for i in t["indices"]]
+        obs=t["resource_observations"][2]
+        c=t["comparison"] or {}
+        layer=c.get("first_attention_difference")
+        rows.append([escape(t["name"].title()),f'{first["correct_positions"]} / 8',
+                     f'{result["correct_positions"]} / 8',"Yes" if result["exact"] else "No",
+                     "Unresolved" if layer is None else str(layer),
+                     f'{obs["sampled_bytes"]/2**30:.3f}',"Pass" if t["accepted"] else "Hold"])
+    decision=("Three orders cleared these checks." if r["complete"] else
+              f'Stopped at launch {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Can the last prompt token read the original question more accurately?</h3>'+
+            (table(["Order","Control","BF16 window","Strict","First changed layer","Peak sample GiB","Check"],
+                   rows,"K32/V64 in all arms. Only the final query sees 63 previous rows at higher precision.") if rows else "")+
+            '<p>'+decision+' The carried payload was set to 9.84 MiB. The process can use more memory. '
+            'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
+
+
 def early_keys(name,r,values=False):
     B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -1924,6 +2004,8 @@ def quality(bank):
             out.append(early_keys(name,r))
         if kind=="tail-values":
             out.append(early_keys(name,r,values=True))
+        if kind=="question-precision":
+            out.append(question_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

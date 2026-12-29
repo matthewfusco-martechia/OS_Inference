@@ -91,3 +91,9 @@ The CPU controls passed. Registration requires a prior three-process key test wi
 On one previously scored 32K logbook, [the first disagreements](../Review/Research/ProjectLossIsolation/README.md) appeared even with six correct answers and nine matching recent IDs before a wrong digit, or seven correct answers and 35 matching recent IDs before a premature stop. Both the question and older answers changed. In G64 the observed labels left too little room to finish all eight codes by index 23.
 
 The [conditional test](../Review/Research/ProjectCrossHistory/README.md) requires a separate matched-history review, three exact own-history controls and then four reciprocal probes. This milestone includes CPU replay and the guarded protocol only. Supplied prefixes earn zero answer credit. The strict answers, original scores and reserved inputs remain unchanged.
+
+## The last prompt query
+
+The [guarded precision diagnostic](../Review/Research/ProjectQuestionPrecision/README.md) keeps 63 prior key and value rows in BF16 for the one query that completes prompt processing. It leaves the user's text, earlier cache, decoder, original scoring and 64-ID limit fixed. It requires verified first-order failures on both preceding single-plane tests before any device launch.
+
+Controls must reproduce their original outputs and active state. The candidate must preserve the earlier prefix, demonstrate a change in attention with the same inputs up to that layer, and recover all required fields. The 9.84 MiB payload is a calculated size. Device memory and quality are unmeasured here.
