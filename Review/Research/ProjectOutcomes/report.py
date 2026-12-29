@@ -68,6 +68,10 @@ def load(pin,base=ROOT):
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
+        if kind=="timed-state":
+            B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("timed state summary changed")
         if kind=="activation-counts":
             B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -756,6 +760,8 @@ def fresh(bank):
             out.append(tiles(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
+        if kind=="timed-state":
+            out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -2040,6 +2046,25 @@ def control8k(name,r):
         out.append('<p>'+('Eligible for another 8K test.' if t["warrants_follow_up_8k_only"] else
                          'Hold the packed K32 route.')+' This diagnostic cannot qualify a fresh document.</p>')
     return "".join(out)+'<p>'+link(name)+'</p>'
+
+
+def timed_state(name,r):
+    total=B["state_check"](r,r["pin"],r["evidence"],not r["complete"])
+    rows=[]
+    for x in r["rows"]:
+        doc,arm,n,_=x["job"].split("-")
+        rows.append([LENGTH[int(n)],doc.title(),arm.title(),wait(x["first_ns"]/1e6),
+                     wait(x["visible_ns"]/1e6),wait(x["audit_ns"]/1e6),str(x["matched_ids"])+" / 64",
+                     str(x["correct_positions"])+" / 8",f'{x["process"]["sampled_peak_bytes"]/2**30:.2f}'])
+    why=r["failure"]
+    note=("Stopped at request "+str(total["verified"]+1)+" of eight. "+
+          escape(why.get("phase") or ", ".join(why["issues"])).replace("_"," ")+". " if why else "")
+    return ('<h3>Does the timed request preserve the entire active cache?</h3>'+
+            (table(["Length","Document","Route","First ID","First text","Audit","Matched IDs","Fields","Peak GiB"],
+                   rows,"Audit after drain. Field counts preserve the original errors. Each row is one forced stream.") if rows else "")+
+            f'<p>{note}{total["predictions"]} predictions in verified streams and {total["pairs"]} complete '
+            'cache pairs. The dictionary also has a historical prompt digest. The logbook compares only the two new runs. '
+            'One pair per document cannot establish a speedup or authorize automatic routing. '+link(name)+'</p>')
 
 
 def history_precision(name,r):

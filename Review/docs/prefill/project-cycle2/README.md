@@ -58,6 +58,8 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Bind predictions and cache state to one request.** The [fresh-read audit](../../../Research/ProjectTimedState/README.md) uses the same empty G64 cache for timing and the post-drain check. Compare all 64 predictions to the original streams, including incorrect answers, and hash only initialized bytes. The dictionary also has a historical prompt digest. The logbook compares the two new builds. All four 8K requests must pass before the four 32K requests. A single pair per document cannot certify speed or enable automatic dispatch.
+
 **Retire the repeated-row shortcut.** The M5 Pro [activation count](evidence/count-01/verified.json) covered 624 projection inputs at 8K and 2,496 at 32K. Only the inputs to the first group of projections had even potential matches. With 64-row tiles and free checks and copies, the modeled upper bounds are 0.2514% and 0.2182% of the current wait. The screen required 3% at either length. The two probes matched the original 64 predictions and active prompt bytes at each length. The reference dictionary scores remain 8/8 and 0/8. No timed speedup or reuse follows from a partial word match.
 
 **One decision per request.** The [host rehearsal](../../../Research/ProjectAdaptiveLaunch/README.md) exercised the native comparison policy with sixteen inert commands, 1,024 archived prediction IDs and four separate cache audits. Unknown bounds leave selection with the ordinary reader. The timed command currently loads its own session after launch. Enabling automatic selection requires trusted resident state, separate device bounds and a same-request audit. The rehearsal supplies none of those live permissions.
