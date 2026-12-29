@@ -41,6 +41,23 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_late_warm_requires_actual_digits(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectLateWarm/test_study.py"))
+        cls=h["Late"]
+        cls.setUpClass()
+        self.addCleanup(cls.doClassCleanups)
+        a=cls()
+        d=a.summarize(a.rows)
+        self.assertIn("2/2 depths",R["late_warm"]("trial",d))
+        d=a.summarize([h["capture"](a.study.original,a.p,a.pin,i,k) for i,k in enumerate((28,27))])
+        output=R["late_warm"]("trial",d)
+        self.assertIn("0/2 depths",output)
+        self.assertIn("Only the stop remained",output)
+        self.assertIn("Agent already finished",output)
+        d["summary"]["late_feedback_verified"]=True
+        with self.assertRaises(ValueError):
+            R["late_warm"]("trial",d)
+
     def test_document(self):
         p = Parse()
         p.feed(self.output)

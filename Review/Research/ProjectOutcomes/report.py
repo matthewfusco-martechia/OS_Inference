@@ -69,6 +69,10 @@ def load(pin,base=ROOT):
             if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
                 raise ValueError("warm K32 result drift")
             B["warm_key_check"](full,summary.get("contract_verified") is True)
+        if kind=="late-warm":
+            if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
+                raise ValueError("changed late resume")
+            B["late_warm_check"](full)
         if kind=="backend-clocks":
             replayed={k:v for k,v in full.items() if k!="scorecard"}
             secondary=B["backend_check"](replayed,meta["study"]["pin"],meta["study"]["evidence"],
@@ -97,6 +101,16 @@ def load(pin,base=ROOT):
             B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed setup clocks")
+        if kind=="prefix-joint":
+            p,s=meta["study"]["pin"],meta["study"]["evidence"]
+            parent=checked(path/"data"/"plan.json",p)["parent"]
+            source,pp,pe=B["prefix_parent"](base/"evidence",parent,catalog)
+            B["prefix_joint_check"](full,p,s,pp,pe)
+            replay=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))["replay"]
+            if (registration["registration"]!=p or registration["stopped"] or
+                    B["encode"](replay(path/"data",p,s,Path(source),pp,pe))!=B["encode"](full) or
+                    B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("joint prefix witness changed")
         if kind=="prefix-device":
             B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
@@ -1885,6 +1899,23 @@ def private_feedback(doc):
             'distinguish their private answers. The G64 timings apply only to that configuration.</p></details>')
 
 
+def late_warm(name,r):
+    B["late_warm_check"](r)
+    s=r["summary"]
+    labels={"private_digit":"Continued private digits","stop_only":"Only the stop remained",
+            "terminal":"Agent already finished","other_window":"Missed A’s window"}
+    items=[[o["ring"].title(),str(o["prior_after_feedback"]),str(o["signal"]),
+            str(o.get("drained","—")),str(o["private_digits_after_resume"]),labels[o["result"]]]
+           for o in s["observations"]]
+    return (f'<details><summary>32K · private digits after a live chat · {len(s["private_digit_depths"])}/2 depths</summary>'+
+            table(["Depth","Earlier resumes after feedback","Signal","Paused after","Digits left","Result"],items,
+                  "Both starts use the same K32 public project. The two runs interrupt at different queue depths. "
+                  "A stop by itself does not demonstrate continued private work.")+
+            '<p>Six completed answers and all six active states agreed with their fresh controls. '
+            'This covers three distinct questions. The two observations test continuation. '
+            'Live cancellation and p95 latency remain untested. '+link(name)+'</p></details>')
+
+
 def warm_key_panel(name,r):
     s=r["summary"]
     preflight=s.get("contract_verified") is True
@@ -1921,6 +1952,28 @@ def warmed(bank):
             out.append(warm_answers(s["warm_answers"]))
         if "private_feedback" in s:
             out.append(private_feedback(s["private_feedback"]))
+        if kind=="prefix-joint":
+            pp,pe=r["parent_pin"],r["parent_evidence"]
+            matches=[(key,result) for key,(k,_,result) in bank.items() if k=="prefix-device" and
+                     (result["pin"],result["evidence_sha256"])==(pp,pe)]
+            if len(matches)!=1:
+                raise ValueError("missing or ambiguous mapping prerequisite")
+            source,device=matches[0]
+            B["prefix_device_check"](device,pp,pe)
+            B["prefix_joint_check"](r,r["pin"],r["evidence_sha256"],pp,pe)
+            peaks=r["max_observed_bytes"]
+            out.append('<details><summary>Cancelled prefix · 4 full mappings reconciled</summary>'
+                       '<p>Each process cancelled one unpublished mapping with 30,660 active rows '
+                       'on a 30,720-row allocation. MLX and Metal checked every active and padding byte '
+                       'in both release orders for G64 and K32/V64. Each mapping stayed live until '
+                       'the last view left. The registry collected each unmap once. The gate held '
+                       'the entire reservation until a separate synthetic acknowledgment.</p>'
+                       f'<p>Peak task footprint {peaks["task_footprint_peak"]/2**20:,.1f} MiB. '
+                       'Each of four overlapping memory indicators stayed below 4 GiB. '
+                       'No model or private tail was allocated. This grants zero live bytes '
+                       'and measures no inference speed. '+link(source,"Prerequisite")+' · '
+                       +link(name,"Reconciliation receipts")+'</p></details>')
+            continue
         if kind=="prefix-device":
             B["prefix_device_check"](r,r["pin"],r["evidence_sha256"])
             out.append('<details><summary>Shared memory · 4 mappings released exactly once</summary>'
@@ -1933,6 +1986,9 @@ def warmed(bank):
             continue
         if kind=="warm-keys":
             out.append(warm_key_panel(name,r))
+            continue
+        if kind=="late-warm":
+            out.append(late_warm(name,r))
             continue
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))

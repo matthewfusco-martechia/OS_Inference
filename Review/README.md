@@ -12,6 +12,12 @@ From the repository root, set PYTHON to a Python 3.11 or later interpreter with 
 bash Review/scripts/project/second_review.sh 5b7a51e2098c16c00bf97cfc808cd029eb5a218eb777b85cdd0c94de35c99f43
 ~~~
 
-This directory preserves an offline snapshot through research revision 0c7e93b829cda97317647759a2fd2d223c5084b9. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
+To repeat the snapshot tests on macOS, use a trusted development checkout with Swift 6 and a C++17 compiler. Set CATALOG_PIN to the digest above. The [offline test runner](scripts/project/review_snapshot.py) repeats the evidence check and lists every skipped suite.
+
+~~~bash
+"$PYTHON" -I -B -S Review/scripts/project/review_snapshot.py "$CATALOG_PIN" --tokenizer "$TOKENIZER"
+~~~
+
+This directory preserves an offline snapshot through research revision cc5a8382f48368aa21f4d848a07bc3cda2e40d79. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
 
 Use the root package for native development. The files here provide independent verification and experimental source snapshots. The recorded numbers describe the individual binaries and profiles named in the studies. No result certifies the merged development tree or the Oscilla application.

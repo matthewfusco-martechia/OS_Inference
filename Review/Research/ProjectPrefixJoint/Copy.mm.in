@@ -1,0 +1,33 @@
+bool copy() const {
+        // Reuse a single output for every completed plane. The 15 MiB plane
+        // limit is layout-independent and is checked before any submission.
+        constexpr size_t maxPlane=count*8*64;
+        auto output=[device newBufferWithLength:maxPlane options:MTLResourceStorageModeShared];
+        auto q=[device newCommandQueue];
+        if (!q || !output || output.length!=maxPlane || projectCache.size()!=planes) return false;
+        size_t copied=0;
+        for (size_t i=0;i<planes;++i) {
+            @autoreleasepool {
+                Buffer b=projectCache[i];
+                if (b.length!=count*8*stride(i) || b.length>maxPlane || b.contents==output.contents)
+                    return false;
+                auto cb=[q commandBuffer];
+                auto blit=[cb blitCommandEncoder];
+                if (!cb || !blit) return false;
+                std::memset(output.contents,0xcd,b.length);
+                [blit copyFromBuffer:b sourceOffset:0 toBuffer:output destinationOffset:0 size:b.length];
+                [blit endEncoding];
+                devicePeak=std::max(devicePeak,uint64_t(device.currentAllocatedSize));
+                if (devicePeak>=(4ULL<<30)) return false;
+                [cb commit];
+                [cb waitUntilCompleted];
+                if (cb.status!=MTLCommandBufferStatusCompleted || cb.error ||
+                    !joint_verify(i,output.contents,b.length)) return false;
+                copied+=b.length;
+            }
+        }
+        return copied==count*TEST_ROW;
+    }
+};
+}
+extern "C" uint64_t joint_device_peak() { return devicePeak; }
