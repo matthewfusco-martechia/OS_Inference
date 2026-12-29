@@ -4,9 +4,24 @@ Approved for staged development on 29 December 2026. These priorities guide rese
 
 **The product goal is one local model that can read a new project, keep authorized work across visits and serve a user while two agents make progress.** Start with Qwen3-14B on Apple silicon. Keep the portable C++ core, Metal backend, Swift interface and verified fallback. The Oscilla app team owns the macOS UI.
 
-## The next cycle
+## Engineering backlog
 
-Develop hardware selection and memory admission together. A faster path is useful only if the complete request fits, reproduces the verified result and leaves the promised capacity available for chat. Keep three tracks active in parallel. Use the same frozen prompts and comparison rules through each experiment.
+Allocate engineering effort across the six areas below, in priority order. The shares sum to 100% across the cycle. A slow device job can occupy the queue while other work proceeds offline. Keep the three existing research teams and one heavy queue per device.
+
+| Priority | Effort | Area | Next measurable milestone | Evidence needed to move forward |
+| --- | ---: | --- | --- | --- |
+| 1 | 25% | Intelligence and long-context accuracy | Compare the independent K-only and V-only changes on the same 32K dictionary. Check both original and both edited K32 project requests. | Require four strict stopped answers and matching original predictions and state. Count lost and gained fields by position. Recheck all three logbook orders before independent confirmation. |
+| 2 | 25% | Native Metal inference architecture | Capture eight paired-control process records for 8K and 32K, then 16 natural completions. Measure first prediction, visible text and correct completion separately. | Each equivalent route must match all 64 fixed-length IDs, natural answers through stop and active state. Advance an architectural change only with whole-request evidence at both lengths. Preserve the 30% checkpoint and 60% goal. |
+| 3 | 20% | Memory management and KV cache | Localize the 32K peak twice. Measure the full and last-64-row output heads in both orders. Include backing allocations, live owners and the next chat reserve. | Require all 151,936 last-logit words to match. Keep the 2,560 MiB KV ceiling and sampled process peak below 12 GiB with zero swap-outs. Test rejection one byte over. A logical byte saving alone earns no admission. |
+| 4 | 15% | Multi-agent concurrency | Complete 100 matched idle and loaded pairs in each of four conditions, covering prompt processing and generation at both lengths. Verify a sustained cancellation, idle and loaded sequence. | Both p95 wait ratios must be at most 1.10 in every condition. Require private isolation, cancellation at the requested boundary and continued progress by each agent. Count every incorrect or unfinished answer. |
+| 5 | 10% | Hardware-adaptive execution | Compare CPU and Metal FP32 accumulators after every 16-term update. Replay selection with the actual cache pitch, power and reservation bounds. | Stop an equivalent path at any word difference, including signed zero. Check unsupported hardware, unknown slack and stale authorization before mutation. Require a measured gain with the fallback still available. |
+| 6 | 5% | Competitive benchmarking | Account for all 48 registered OS Inference, MLX and llama.cpp observations across fixed and natural output limits. | Separate completed measurements, refusals, failures and timeouts. Compare only eligible matched cases under the same memory ceiling. Disclose configuration and clock differences. Withhold rankings on unmatched or previously seen data. |
+
+Correct answers and complete requests take precedence over small kernel variants. A new isolated kernel needs a distinct mechanism, a quantified route to a useful end-to-end improvement, an acceptance test and a stopping condition. Retire a failed mechanism before another integration attempt. Keep future scorecard work separate from the fresh-read target.
+
+## Three parallel research tracks
+
+The intelligence team owns accuracy. The performance team owns the native Metal architecture and the hardware checks. The memory team owns KV management and multi-agent scheduling. The coordinator owns cross-engine comparisons and checks that hardware selection accounts for memory admission. Use the same frozen prompts and comparison rules through each experiment.
 
 | Track | Next measurable result | Decision rule |
 | --- | --- | --- |
@@ -16,7 +31,9 @@ Develop hardware selection and memory admission together. A faster path is usefu
 
 The [M5 Pro AC comparison](evidence/ac-02/verified.json) sets the fresh-read baseline. The original mean was 10.320 s at 8K and 54.256 s at 32K. The current means were 8.255 s and 45.091 s, reductions of 20.02% and 16.89%. Reaching 60% requires at most 4.128 s and 21.702 s respectively, rounded for display. Use unrounded values in decisions. Both paths scored 15/16 fields at 8K and 4/16 at 32K. Agreement still permits a wrong answer. Keep [battery and M4 controls](../../../Research/ProjectSelection/README.md) separate.
 
-## Priorities in order
+## Product milestones in dependency order
+
+The ten longer-term directions below remain approved for staged work. Use the [engineering backlog](#engineering-backlog) to decide where to spend time this cycle. Hardware selection and the memory ledger must agree before any new route can serve requests.
 
 | Priority | What to build | Evidence required before adoption |
 | --- | --- | --- |
@@ -49,5 +66,7 @@ Compare OS Inference, MLX and llama.cpp on the same machine and workload when el
 The [aligned MLX comparison](aligned/verified.json) uses different cache settings from the research reader. Do not substitute it for the 8K or 32K baseline. A matched three-engine comparison and energy measurements remain open. Reserve unseen evaluation inputs for a fixed candidate that passes the earlier gates.
 
 ## Handoff
+
+At every review, give each area a measured result or a pending decision, the next test, and any reason to change the effort split. Report actual device time separately. Avoid counting one implementation twice across areas.
 
 Follow the [milestone workflow](HANDOFF.md). Preserve active tests and one heavy queue per physical device. Keep experiments off by default, publish negative results and stop at unexplained divergence. A research decision does not change the signed app. Recheck the fallback and the integrated tree before any release claim.

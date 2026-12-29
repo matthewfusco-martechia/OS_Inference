@@ -1,0 +1,66 @@
+{
+  "causal_savings_ns": null,
+  "evidence_sha256": "90329eacb2f9f92c7d0f18679b041f135d5d8abf920d736125c541274ebb352f",
+  "first": {
+    "command_envelope_union_in_prediction_ns": 170321625,
+    "commands": 69,
+    "counted_dispatches": 967,
+    "creation_before_submit_ns": 265017791,
+    "creation_vs_envelope_intersection_ns": 0,
+    "direct_before_submit_ns": 264815084,
+    "direct_by_family_ns": {
+      "qmm32": 169264208,
+      "split_k": 64768834,
+      "split_sum": 30782042
+    },
+    "equal_gpu_stamps_incomplete": 10,
+    "first_submit_stamp_ns": 268698875,
+    "graph_ns": 3019084,
+    "graph_to_submit_ns": 265679791,
+    "last_creation_end_ns": 268523375,
+    "visible_ns": 439108959,
+    "zero_dispatch_commands": 29
+  },
+  "first_minus_last": {
+    "creation_before_submit_ns": 263816458,
+    "direct_before_submit_ns": 263782084,
+    "direct_by_family_ns": {
+      "qmm32": 168960667,
+      "split_k": 64282791,
+      "split_sum": 30538626
+    },
+    "graph_to_submit_ns": 264036249,
+    "visible_ns": 264702543
+  },
+  "gpu_overlap_ns": null,
+  "last": {
+    "command_envelope_union_in_prediction_ns": 170643833,
+    "commands": 69,
+    "counted_dispatches": 967,
+    "creation_before_submit_ns": 1201333,
+    "creation_vs_envelope_intersection_ns": 0,
+    "direct_before_submit_ns": 1033000,
+    "direct_by_family_ns": {
+      "qmm32": 303541,
+      "split_k": 486043,
+      "split_sum": 243416
+    },
+    "equal_gpu_stamps_incomplete": 19,
+    "first_submit_stamp_ns": 3689958,
+    "graph_ns": 2046416,
+    "graph_to_submit_ns": 1643542,
+    "last_creation_end_ns": 3604458,
+    "visible_ns": 174406416,
+    "zero_dispatch_commands": 29
+  },
+  "original_aligned_pass": false,
+  "original_gap_ns": 124070542,
+  "original_threshold_crossed": null,
+  "pin": "c6a139887eb3e4bdae5b854a33b53107cda4479a2de6e6eefdacf224b0689c00",
+  "priming_eligible": false,
+  "promotion": false,
+  "schema": 1,
+  "scope": "compile-02_26_new_rows_16388_reused_host_only",
+  "stock_visible_ns": 168595292,
+  "zero_reuse_8192_or_32704_credit": false
+}
