@@ -99,6 +99,8 @@ KINDS = {
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "layer-history":"ProjectLayerHistory/study.py",
+    "history-split":"ProjectSplitPanel/check.py",
+    "k32-completion":"ProjectK32Completion/view.py",
     "digit-choice":"ProjectDigitChoice/study.py",
     "current-row":"ProjectCurrentRow/study.py",
     "order-robustness":"ProjectOrderRobustness/study.py",
@@ -202,7 +204,9 @@ def entries(folder,kind,importing=False):
               "timed state inventory")
     elif kind in SESSIONS:
         runpy.run_path(str(SRC/KINDS[kind]))["inventory"](kind,names)
-    elif kind=="natural-state":
+    elif kind=="history-split":
+        runpy.run_path(str(SRC/KINDS[kind]))["inventory"](names)
+    elif kind in ("natural-state","k32-completion"):
         check({"plan.json"}<=names<={"plan.json"}|{f"{i:02}.{ext}" for i in range(16)
               for ext in ("started","json","outer")} and bool(names & {"00.started","00.outer"}),
               "natural clock inventory")
@@ -310,7 +314,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint","private-drain") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -323,7 +327,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1965,6 +1969,27 @@ def recovery_check(folder,kind,doc,pin,evidence,stopped):
     return runpy.run_path(str(SRC/"ProjectRecoveryPanels/check.py"))["validate"](kind,doc,pin,evidence,stopped)
 
 
+def quality_sources(folder,meta,bank,catalog=None):
+    """Use published parents. Only a split trial can use the stopped joint experiment."""
+    k=meta["kind"]
+    api=runpy.run_path(str(SRC/KINDS[k]))
+    plan=parse(read(folder/"plan.json"))
+    check(receipt(read(folder/"plan.json"))==meta["pin"],"quality plan identity")
+    if k=="history-split":
+        parent=prior(bank,plan["parent_pin"],plan["parent_evidence"],("layer-history",),allow_stopped=True)
+        where=Path(parent[0]).parent
+        index=read(where/"index.json")
+        check(parse(index)["study"]["stopped"] is True and plan["prior_joint_failure"] is True and
+              (catalog is None or catalog.get(where.name,{}).get("stamp")==receipt(index)),
+              "missing failed joint sentinel")
+        return api,parent
+    check(k=="k32-completion" and plan["parent"]["indices"]==api["K"]["INDEX"],"completion parents")
+    for name,stamp in api["K"]["INDEX"].items():
+        check(receipt(read(bank/name/"index.json"))==stamp and
+              (catalog is None or catalog.get(name,{}).get("stamp")==stamp),"unknown archive")
+    return api,None
+
+
 def session_parents(folder,meta,root,catalog=None):
     k=meta["kind"]
     api=runpy.run_path(str(SRC/KINDS[k]))
@@ -1985,6 +2010,13 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k in ("history-split","k32-completion"):
+        api,parent=quality_sources(folder,meta,EVIDENCE)
+        if k=="history-split":
+            return api["replay"](folder,p,s,tokenizer,parent,meta["stopped"])
+        doc=api["K"]["replay"](folder,p,s,tokenizer,bank=EVIDENCE)
+        api["verified_view"](doc,p,s,meta["stopped"])
+        return doc
     if k in ("turn-window","matrix-plan","pointwise"):
         return performance_replay(folder,meta)
     if k in SESSIONS:
@@ -2338,6 +2370,12 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="k32-completion":
+        return runpy.run_path(str(SRC/KINDS[kind]))["verified_view"](
+            result,result["pin"],result["evidence"],not result["complete"])
+    if kind=="history-split":
+        return runpy.run_path(str(SRC/KINDS[kind]))["validate"](
+            result,result["plan_sha256"],result["evidence_sha256"],not result["complete"])
     if kind=="turn-window":
         return {k:v for k,v in result.items() if k not in ("attempts","pairs")}
     if kind in SESSIONS:

@@ -744,6 +744,50 @@ class Report(unittest.TestCase):
             with self.assertRaises(ValueError):
                 R["private_witness"]("sample",dict(doc,**{key:val}))
 
+    def test_stopped_split_keeps_failed_joint_ancestor(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectSplitPanel/test_check.py"))
+        t=f["Panel"]()
+        t.setUp()
+        self.addCleanup(t.doCleanups)
+        doc=t.f.finish(f["JOINT"])
+        b=R["B"]
+        m=dict(kind="history-split",pin=doc["plan_sha256"],evidence=doc["evidence_sha256"],stopped=True)
+        b["validate_meta"](m)
+        counts=b["derived"]("history-split",doc)
+        self.assertEqual(counts["fields"],6)
+        self.assertIn("Elm again",f["C"]["render"]("case",doc,R["link"],R["table"]))
+        doc["prior_joint_failure"]=False
+        self.assertRaises(ValueError,b["derived"],"history-split",doc)
+
+    def test_completed_k32_and_wrapper_costs(self):
+        b=R["B"]
+        sim=runpy.run_path(str(R["HERE"].parent/"ProjectK32Completion/test_study.py"))
+        c=sim["Study"]
+        c.setUpClass()
+        for complete in (False,True):
+            t=c()
+            self.addCleanup(t.doCleanups)
+            t.setUp()
+            if complete:
+                doc=t.write(16)
+            else:
+                sim["outer"](t.root,t.pin,0,1)
+                doc=sim["review"](t.root,t.pin,c.parent)[2]
+            kind="k32-completion"
+            m=dict(kind=kind,pin=t.pin,evidence=doc["evidence"],stopped=not complete)
+            b["validate_meta"](m)
+            api,_=b["quality_sources"](t.root,m,b["EVIDENCE"])
+            items=b["entries"](t.root,kind)
+            self.assertEqual(len(items),49 if complete else 2)
+            account=R["ACCOUNT"]["summarize"](kind,items,lambda k:b["parse"](items[k]))
+            self.assertEqual(len(account["undated_ns"]),16 if complete else 0)
+            score=b["derived"](kind,doc)
+            self.assertEqual(score["matched_ids"],644 if complete else 0)
+            html=api["render"]("case",doc,R["table"],R["link"])
+            self.assertIn("missed Elm twice" if complete else "outer before start",html)
+            with self.assertRaises(ValueError):
+                b["quality_sources"](t.root,m,b["EVIDENCE"],{})
+
     def test_no_selection_from_faster_incorrect_requests(self):
         panel=R["device_selection"]()
         self.assertIn("Keep the current policy",panel)

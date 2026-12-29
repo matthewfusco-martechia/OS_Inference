@@ -141,6 +141,10 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+HistorySplit/test_study.py
+SplitPanel/test_check.py
+K32Completion/test_study.py
+K32Completion/test_view.py
 Pointwise/test_probe.py
 AttentionSchedule/test_schedule.py
 DeviceDecision/test_decision.py

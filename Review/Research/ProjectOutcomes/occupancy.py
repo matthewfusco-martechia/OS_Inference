@@ -79,7 +79,7 @@ def summarize(kind,files,read):
             r=item["event"]["process"]
             need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad state interval")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
-        elif kind in ("natural-state","live-budget") and re.fullmatch(r"[0-9]{2}\.json",path):
+        elif kind in ("natural-state","k32-completion","live-budget") and re.fullmatch(r"[0-9]{2}\.json",path):
             entry=read(path)
             if kind=="live-budget":
                 entry=entry["event"]["observation"]
@@ -125,7 +125,7 @@ def summarize(kind,files,read):
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
     if kind=="receiver-drain":
         need(len(windows)==4 and not unattributed,"incomplete receiver process clocks")
-    limits={"backend-clocks":40,"natural-state":16,"live-budget":4}
+    limits={"backend-clocks":40,"natural-state":16,"k32-completion":16,"live-budget":4}
     need(len(unattributed)<=limits.get(kind,1) and not (unattributed and windows),"mixed process clocks")
     if kind in ("history-fragments","affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels"):
         need(len(unattributed)==1,"missing block time")
@@ -149,11 +149,11 @@ def combine(bank):
                   "History attention probes" if kind in ("history-fragments","paired-panels","staggered-attention","slab-schedule") else
                   "Matrix probes" if kind in ("matrix-plan","pointwise","affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
-                    "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget") else
+                    "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
                     "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","digit-choice",
-                    "current-row","fit-trial","order-robustness","generated-history","layer-history","older-keys")
+                    "current-row","fit-trial","order-robustness","generated-history","layer-history","history-split","older-keys")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))
