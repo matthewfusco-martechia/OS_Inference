@@ -213,3 +213,9 @@ The [cross-chunk calculation](../Review/Research/ProjectCrossChunkFFN/README.md)
 The [18-shape test](../Review/docs/prefill/project-cycle2/evidence/slabs-01/verified.json) retained all checked FP32 values and output words, then took 1.12% longer on the 32K operator work. Both orders were slower. Keep the ordinary reader.
 
 [Three new follow-ups](../Review/docs/prefill/project-cycle2/evidence/compile-02/verified.json) took 439.109, 168.595 and 174.406 ms. The two instrumented calls spent 265.018 and 1.201 ms on Metal setup. Incomplete GPU clocks leave their overlap unresolved. Preserve the original 424.071 ms miss. [Independent accounting](../Review/Research/ProjectLaunchAccounting/README.md) separates the parent intervals from measured child work in 28 processes. The residual includes launch, teardown and waiting for the process to exit. No fresh first-token gain or change to release settings.
+
+## A larger matrix operation lost in both orders
+
+The [M5 Pro matrix comparison](../Review/docs/prefill/project-cycle2/evidence/matrix-plan-01/verified.json) reproduced the selected arithmetic using checkpoint weights and synthetic activations. Projection time increased 49.97% at 8K and 46.86% at 32K. The 64-term collective lost every comparison. Keep the existing kernel. No fresh first-token result changed.
+
+The first [16K follow-up trial](../Review/docs/prefill/project-cycle2/evidence/turn-window-01/verified.json) stopped at process 13 of 15. Keep its 12 verified responses and exclude all timings. The [host study](../Review/Research/ProjectFollowUpSubmission/README.md) places a 263.782 ms setup difference before the earliest recorded submission. It leaves GPU overlap unresolved.

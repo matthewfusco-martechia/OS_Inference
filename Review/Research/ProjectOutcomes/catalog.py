@@ -63,6 +63,7 @@ KINDS = {
     "restore-fit":"ProjectRestoreFitCheck/study.py",
     "restore-service":"ProjectRestoreService/study.py",
     "restore-cap":"ProjectRestoreCapCheck/study.py",
+    "restore-probe":"ProjectRestoreChunkProbe/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "generation-interrupt":"ProjectGenerationInterrupt/study.py",
@@ -215,7 +216,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
               "activation inventory")
-    elif kind in ("restore-service","restore-cap"):
+    elif kind in ("restore-service","restore-cap","restore-probe"):
         base={"plan.json","started","00.started","terminal.json"}
         check(base<=names<=base|{f"0{i}.{suffix}" for i in range(10) for suffix in ("json","started")},
               "restore-service inventory")
@@ -315,7 +316,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint","private-drain") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","restore-probe","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -328,7 +329,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -2011,6 +2012,12 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k=="restore-probe":
+        review=runpy.run_path(str(SRC/KINDS[k]))
+        doc=review["replay"](folder,p,s,tokenizer)
+        display=runpy.run_path(str(SRC/"ProjectRestoreChunkProbe/panel.py"))
+        check(encode(display["display_replay"](folder,meta,EVIDENCE))==encode(doc),"probe mismatch")
+        return doc
     if k in ("history-split","k32-completion"):
         api,parent=quality_sources(folder,meta,EVIDENCE)
         if k=="history-split":
@@ -2389,7 +2396,7 @@ def derived(kind,result):
         return receiver_summary(result)
     if kind=="unrelated-repeat":
         return {k:v for k,v in result.items() if k not in ("runs","quality_per_triplet")}
-    if kind in ("restore-service","restore-cap"):
+    if kind in ("restore-service","restore-cap","restore-probe"):
         return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}
