@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+Changing only the [earlier prompt values](evidence/hsv-01/verified.json) preserved all 64 predictions and **8/8** positions on the 32K dictionary. Changing the keys had cost two positions. The [final prompt query](evidence/q-query-01/verified.json) changed attention in all 40 layers on the reordered logbook, but the answer still scored **6/8**. Only a prediction after the stop changed. [The comparison](../../../Research/ProjectOperandAttribution/README.md) covers two questions. The separate [diagnostic panel](../../../Research/ProjectPanelStop/README.md) lost memory observation coverage on process 25 and remains excluded.
+
 **Four fresh 8K requests matched every checked prediction and both active cache comparisons.** The [memory study](evidence/footprint-01/verified.json) preserved 64 IDs per request. Both dictionary answers scored 8/8 and both logbook answers 7/8. Peak sampled memory was 9.523 GiB with no swap-outs. The first 32K attempt stopped at the busy-device check before the first sample. Neither a 32K peak nor a safe launch bound follows from these four checks.
 
 The [two-writer comparison](../../../Research/ProjectPairedPilot/README.md) now checks the first unequal feedback tokens and the actual private array owners. The [next-step memory model](../../../Research/ProjectOverlapAdmission/README.md) puts a second 32K K32 pair at **2,567.5 MiB** with the modeled page allowance, 7.5 MiB over budget. Retaining one existing writer with proof of exclusive access could cut that to 2,448.75 MiB. The current host releases both writers. None of seven historical step intervals contained a memory sample, so keep the existing admission limits.
