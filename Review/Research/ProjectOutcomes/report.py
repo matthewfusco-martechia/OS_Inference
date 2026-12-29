@@ -570,15 +570,17 @@ def safety(bank):
             faults.append([link(name,LENGTH[s["n"]]),"Pass" if s["contract_verified"] else "Hold",
                            str(s["matched_agent_ids"]),str(s["matched_agent_states"]),
                            str(s["served_chats"]),str(s["cancelled_chats"]),str(s["failed_chats"]),
-                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB'])
+                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB',str(s["known_32k_a_errors"])])
     if faults:
         out.append('<h3>Can both agents finish when a private chat fails?</h3>'+
-                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample"],
-                         faults,"Three real-model requests per length. Two interrupted chats stop after four "
+                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample",
+                          "Known A errors"],
+                         faults,"Three independently launched processes per length. Two interrupted chats stop after four "
                          "deliveries. Neither may publish private state. A deliberate pause for the fault "
                          "disqualifies the timings.")+
-                   '<p>The incoming chat has its own outcome. Reproducing an incorrect 32K agent answer '
-                   'remains a task failure.</p>')
+                   '<p>Each process runs both agents and a private chat. The contract checks that A resumes '
+                   'and B can finish. Known A errors count repeated incorrect 32K responses. '
+                   'They still count as task failures, even when all reference IDs match.</p>')
     out.append(transition(bank))
     return section("safety","03  /  Cancellation and resume","Can the decoder give up its turn safely?","".join(out))
 
