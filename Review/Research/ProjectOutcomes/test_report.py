@@ -471,6 +471,20 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"different AC control"):
             R["resident_cost"](dict(mean_current_s=12))
 
+    def test_cross_cache_finding_requires_equivalent_prompts_and_both_losses(self):
+        review=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionCrossover/review.py"))["review"]
+        r=review()
+        section=R["cache_crossover"](r)
+        for term in ("47/48","46/48","14.24 GiB","lost Maple and Elm","exclude the logbook"):
+            self.assertIn(term,section)
+        self.assertIn(section,self.output)
+        for update in (dict(matched_g64_ids=511),dict(k32_bf16_same_through_stop=8),dict(timing_eligible=True)):
+            with self.assertRaises(ValueError):
+                R["cache_crossover"](dict(r,**update))
+        r["questions"][2]["bf16_lost"].pop()
+        with self.assertRaisesRegex(ValueError,"field exchange"):
+            R["cache_crossover"](r)
+
     def test_foreground_breakdown(self):
         suite=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectWarmReview/test_review.py"))
         panel=suite["LinkedPanel"]()

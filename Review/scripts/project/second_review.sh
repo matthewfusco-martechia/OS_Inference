@@ -143,6 +143,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectPrecisionJoin/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPrecisionCrossover/test_review.py
   matrices=()
   panels=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then

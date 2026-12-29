@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.
+
 The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
 
 The [warm comparisons](../../../Research/ProjectWarmCompletion/README.md) separate time to the first visible digit from time to a correct completed reply. A full comparison uses 100 matched idle and loaded pairs. Even a favorable latency ratio misses the target if chat reaches the wrong interruption point. The report counts deferred retries, native resumptions, individual tasks and groups with all three answers correct separately. Missing memory samples or a peak at or above 12 GiB hold the whole comparison. The underlying scores and elapsed time stay available.
