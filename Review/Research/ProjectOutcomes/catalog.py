@@ -45,6 +45,7 @@ KINDS = {
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
+    "shared-packed":"ProjectSharedPackedCheck/study.py",
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "live":"ProjectLiveCheck/contract.py",
@@ -81,7 +82,7 @@ BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","look
 QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
+ATTEMPTS = {"shared-packed":10, "receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
@@ -313,6 +314,39 @@ def transfer_check(doc,p,s,stopped,parent):
               r["retained"]==(35840+(512 if i==0 else 0))*46080 and
               0<r["sampled_peak_bytes"]<12*2**30 and not r["failures"],
               "transfer cancellation or state mismatch")
+
+
+def packed_parents(root,parent):
+    fast=parent["fast"]
+    old=fast["screen"]
+    base=prior(root,old["plan"],old["evidence"],("selective",))
+    check(Path(base[0])==root/"k32-02/data","wrong shared packed control")
+    flags=["--screen",*base]
+    for name,kind,record in (("fast","fast-k32",fast),("shared","shared-k32",parent["shared"]),
+                             ("receiver","receiver",parent)):
+        flags.extend(["--"+name,*prior(root,record["pin"],record["stamp"],(kind,))])
+    return flags
+
+
+def packed_service_check(doc,p,s,stopped,parent):
+    timing=runpy.run_path(str(SRC/"ProjectSharedPackedCheck/timing.py"))
+    expected={key:parent[key] for key in ("pin","stamp","fast","shared")}
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="sharedpacked" and
+          doc["n"]==32704 and doc["parent"]==expected and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["complete"] is doc["contract_verified"] is doc["receiver_a_verified"] is (not stopped) and
+          bool(doc["failures"]) is stopped and doc["verified"]==len(doc["runs"])<=10,
+          "wrong packed service scope")
+    rows=doc["runs"]
+    check([(r["case_index"],r["arm"]) for r in rows]==timing["ORDER"][:len(rows)] and
+          doc["comparison"]==timing["compare"](rows,not stopped),"wrong packed service timings")
+    if stopped:
+        check(doc["failures"][0]["index"] in range(10),"missing first packed failure")
+    else:
+        check(doc["controls_verified"] is True and len(rows)==10 and doc["pending"]==[] and
+              (doc["predictions"],doc["cancelled_prefix_ids"],doc["total_delivered_ids"])==(378,16,394) and
+              (doc["matched_predictions"],doc["cache_audits"],doc["matched_active_caches"])==(252,18,12),
+              "missing packed predictions or active states")
 
 
 def receiver_check(doc,p,s,stopped,parent):
@@ -677,6 +711,9 @@ def replay(folder,meta,tokenizer):
         parent=parse(read(folder/"plan.json"))["parent"]
         origin,_,_=prior(EVIDENCE,parent["pin"],parent["evidence"],("transition",))
         check(Path(origin)==EVIDENCE/"t-edge-32704-02/data","wrong transfer parent")
+    if k=="shared-packed":
+        parent=parse(read(folder/"plan.json"))["parent"]
+        flags.extend(packed_parents(EVIDENCE,parent))
     if k=="receiver":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--parent",*prior(EVIDENCE,parent["pin"],parent["stamp"],("shared-k32",))])
@@ -716,6 +753,8 @@ def replay(folder,meta,tokenizer):
         transfer_check(doc,p,s,meta["stopped"],parent)
     if k=="receiver":
         receiver_check(doc,p,s,meta["stopped"],parent)
+    if k=="shared-packed":
+        packed_service_check(doc,p,s,meta["stopped"],parent)
     if k=="yield":
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
