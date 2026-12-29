@@ -628,6 +628,30 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_matching_histories_keep_the_final_field_conditional(self):
+        name="history-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"matched-history")
+        check=s["history_check"]
+        self.assertTrue(check["matched_checked"])
+        self.assertFalse(check["changes_unassisted_score"])
+        self.assertEqual(check["continuation"],dict(compared=7,first_wrong=None,terminal_compared=True))
+        self.assertEqual(sum(x["prior_ids_required"] for x in r["rows"]),173)
+        def counts(rows):
+            return tuple(sum(x.get(key,0) for x in rows)
+                         for key in ("decisions","g64_correct","k32_correct"))
+        areas=check["partition"]
+        self.assertEqual({key:counts(list(table.values())) for key,table in areas.items()},
+                         dict(neither_changed=(12,8,12),only_g64_changed=(149,146,148),
+                              both_changed=(7,6,7)))
+        self.assertEqual([counts([table[role] for table in areas.values()]) for role in
+                          ("first_digit","later_digit","separator","terminal")],
+                         [(24,19,24),(120,117,120),(20,20,19),(4,4,4)])
+        fragment=R["known_prefix"](name,r,check)
+        for phrase in ("six greedy digits","no extra credit","173 checked predictions"):
+            self.assertIn(phrase,fragment)
+        self.assertIn(fragment,self.output)
+
     def test_two_unlaunched_precision_controls_stay_unscored(self):
         for name,kind,count in [("oldv-01","older-values",2),("g-history-01","generated-history",8)]:
             found,_,doc=self.bank[name]
