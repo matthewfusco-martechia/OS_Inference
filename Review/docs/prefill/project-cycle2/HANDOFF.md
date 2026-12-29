@@ -12,6 +12,14 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [source timing study](../../../Research/ProjectSpeedFrontier/README.md) treats ideal second-processor work as a planning estimate. Require an exact accumulator trace with all conversion costs before a [half-operand](../../../Research/ProjectHalfExact/README.md) pilot can advance. The whole-request targets stay at 4.128 s and 21.702 s on this M5 Pro. No microbenchmark can clear them.
+
+The [eight 32K comparisons](../../../Research/ProjectPrecisionCrossover/README.md) scored 28, 47 and 46 fields out of 48 for G64, K32 and BF16 respectively. Test [one-layer history](../../../Research/ProjectLayerHistory/README.md) on the earlier dictionary control before interpreting any order change. Check the exact second-window digest. A first preflight used the right positions but the wrong filler. It was rejected before inference. Preserve every preexisting miss and stop on the first new failure.
+
+For [warm private feedback](../../../Research/ProjectWarmParity/README.md), report where A actually paused. Its K32 first private digit is delivery 22. Require continuation after feedback, starting at delivery 23, before claiming that the K32 reader resumed from a private answer. A reset and the same prompt do not demonstrate isolation for a different private preload.
+
+The [host bridge](../../../Research/ProjectPrefixBridge/README.md) passed the G64 and K32 source checks with both settings. Its owner must use the exact registry watcher. Preserve all outstanding charges across cancellation. A [device probe](../../../Research/ProjectPrefixDevice/README.md) tests 512-row lifetimes. A full-pitch run with the bridge and finalizers together needs a clean receipt from both layouts first. The [32K memory pilot](../../../Research/ProjectChunkDrain/README.md) tests the later peak on alternating controls and requires all 64 predictions plus both active-state digests.
+
 The [prefix retirement witness](../../../Research/ProjectPrefixDrain/README.md) passed CPU ownership tests and source checks on both cache layouts, with the switches enabled and disabled. Keep the feature opt-in. Validate real MLX views and Metal buffers, then verify registry identity, cancellation races and the remaining memory charges before any live reuse of a reservation. A virtual unmap alone does not establish free device memory.
 
 The [reader admission adapter](../../../Research/ProjectLiveAdmission/README.md) now links to both cache planners in Swift CPU tests. Before using it on device, account for cold load, transient scratch, held and paused allocations, in-flight foreground work and retirement under one serialized owner. Logical detach alone cannot confirm physical release. The full reader passed four compiler checks and has no default allocation authority. Keep the installed reader and MLX fallback unchanged.

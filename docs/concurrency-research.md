@@ -219,3 +219,9 @@ In each of two CPU fixtures, 579 assertions passed per layout, including simulat
 The [registry](../Review/Research/ProjectPrefixRegistry/README.md) passes 553 CPU checks across both layouts. Cancellation, an active create, a stale generation or a missing witness cannot unlock a second allocation. The 32K G64 example needs 3,150 MiB before confirmed retirement and 1,800 MiB afterward. K32 would need 3,325 MiB and 1,900 MiB respectively. These are budget calculations on a scaled fixture.
 
 The [wrapper test](../Review/Research/ProjectPrefixDevice/README.md) compiles both MLX and Metal layouts and checks both release orders. Device execution is pending. Keep the full charge until the host and device evidence can be joined under the same identity. No running reader receives a reservation from this milestone.
+
+## Keep cancelled history charged until the original owner can confirm release
+
+The [native bridge](../Review/Research/ProjectPrefixBridge/README.md) binds a Swift reader to its actual registry watcher. Its scaled CPU fixture passed 1,090 assertions and released 15 test pages. Both settings typechecked for G64 and K32. The fixture substitutes the ledger and creation call. Physical release and live memory admission remain unverified.
+
+In four 32K processes the [late memory study](../Review/Research/ProjectChunkDrain/README.md) located 218–219 MiB of additional peak dirty memory late in prefill. Compare nine and 161 waits to zero, in both orders. Require matching predictions and active state, at least 64 MiB saved on each question, no increase in sampled process peak and at most 3% first-token cost. Keep the ordinary reader and fallback enabled. No new timing result is claimed.

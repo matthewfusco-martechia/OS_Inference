@@ -1,0 +1,51 @@
+// One fresh, pinned 32K reader. Clocks and diagnostics stay inside the charged turn.
+import Darwin
+import Foundation
+import MLX
+
+final class ChunkDrain {
+    private(set) var cadence = -1
+    private var points: [[Int]] = []
+    private var healthy = true
+
+    func arm(_ n: Int, tight: Bool) throws {
+        let env = ProcessInfo.processInfo.environment
+        guard cadence == -1, tight, n == 32704,
+              let text = env["OS_CHUNK_DRAIN"], ["0", "1", "2"].contains(text), let arm = Int(text)
+        else { throw EngineError("Missing registered chunk mode") }
+        cadence = arm
+        points.reserveCapacity(186)
+    }
+
+    // Run the same counter reads on all arms. This diagnostic never resets
+    // a peak, evicts a pool, changes a cache limit or modifies an input.
+    func point(_ chunk: Int, _ layers: Int, _ wait: Bool = false, _ body: () -> Void = {}) {
+        let start = DispatchTime.now().uptimeNanoseconds
+        if wait { body() }
+        let stop = DispatchTime.now().uptimeNanoseconds
+        let active = Memory.activeMemory, cached = Memory.cacheMemory, peak = Memory.peakMemory
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let rc = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard rc == KERN_SUCCESS, points.count < 186, info.ledger_phys_footprint_peak > 0,
+              info.resident_size_peak > 0 else { healthy = false; return }
+        let end = DispatchTime.now().uptimeNanoseconds
+        points.append([chunk, layers, wait ? 1 : 0, Int(start), Int(stop), Int(end),
+                       active, cached, peak, Int(info.phys_footprint), Int(info.ledger_phys_footprint_peak),
+                       Int(info.resident_size), Int(info.resident_size_peak)])
+    }
+
+    func receipt(_ origin: UInt64) throws -> [[Int]] {
+        guard healthy, points.count == 186, (0...2).contains(cadence)
+        else { throw EngineError("Incomplete chunk monitor") }
+        return points.map { item in
+            var r = item
+            for i in 3...5 { r[i] -= Int(origin) }
+            return r
+        }
+    }
+}
