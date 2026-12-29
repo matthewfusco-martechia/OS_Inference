@@ -1,6 +1,10 @@
 # Would reordering the compressed weights speed up a fresh read?
 
-**Hold the reader build.** The untested change is to store each tile of
+**Retire this layout.** The [M5 Pro comparison](../../docs/prefill/project-cycle2/evidence/locality-01/verified.json)
+matched all checked outputs but missed the speed gate at both lengths.
+The following analysis describes the original hypothesis.
+
+The proposed change stores each tile of
 4-bit codes next to its original scale and bias. This reduces the spread
 of addresses at one instant. The whole reduction still visits every byte
 and performs every multiply. Only a matched measurement can establish

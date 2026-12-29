@@ -552,6 +552,21 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"all fresh requests"):
             R["correct_latency"](incomplete)
 
+    def test_restore_distinguishes_reservations_from_samples(self):
+        from tempfile import TemporaryDirectory
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreFitCheck/test_study.py"))
+        with TemporaryDirectory() as tmp:
+            pin,doc=fixture["make"](Path(tmp).resolve()/"control",8192)
+            doc["budget_check"]=R["B"]["fit_check"](doc,pin,doc["evidence"],False)
+            html=R["warmed"]({"sample":("restore-fit",{},doc)})
+            for label in ("90 MiB of reserved capacity","384 predictions","Peak GiB","To visible","unproven"):
+                self.assertIn(label,html)
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",dict(doc,budget_check=None))
+            doc["processes"][4]["quality"]["exact"]=False
+            with self.assertRaises(ValueError):
+                R["restore_table"]("sample",doc)
+
     def test_admission_reports_overlapping_counters_without_authorizing_dispatch(self):
         probe=runpy.run_path(str(R["HERE"].parent/"ProjectAdmissionProbe/test_probe.py"))
         for n in (8192,32704):
@@ -588,6 +603,37 @@ class Report(unittest.TestCase):
             floor["authorized"]=True
             with self.assertRaisesRegex(ValueError,"accounting claim"):
                 R["admission_table"]("synthetic",obj)
+
+    def test_answer_suffixes_and_conditional_controls(self):
+        q=runpy.run_path(str(R["HERE"].parent/"ProjectLossIsolation/review.py"))["review"]()
+        self.assertIn("41 IDs",R["loss_table"](q))
+        with self.assertRaises(ValueError):
+            R["loss_table"](dict(q,changes_scores=True))
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectCrossHistory/test_study.py"))["CrossTests"]()
+        self.addCleanup(test.doCleanups)
+        test.setUp()
+        path,pin=test.save("overlap",choices={3:22,4:17,5:151645,6:220})
+        doc=test.r.replay(path,pin)
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,None)
+        info=dict(equal_proposals=49,stop=151645)
+        self.assertIn("Supplied order",R["cross_table"]("example",doc,info))
+        doc["contrasts"]["42"]["pattern"]="question"
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,info)
+
+    def test_terminal_wait_display_and_attempts(self):
+        sample=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
+        for n in (8192,32704):
+            obj=sample["REVIEW"](*sample["screen"](n))
+            s=dict(profile="screen",n=n,correct_stop=obj)
+            html=R["warm_stops"](s)
+            self.assertIn("Process/min",html)
+            self.assertEqual("no success" in html,n==32704)
+            self.assertIn("528.0 ms" if n==32704 else "456.9 ms",html)
+            obj["panels"][-1]["attempts"]-=1
+            with self.assertRaises(ValueError):
+                R["warm_stops"](s)
 
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]

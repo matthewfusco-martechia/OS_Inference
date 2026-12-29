@@ -29,6 +29,7 @@ KINDS = {
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
     "admission":"ProjectAdmissionProbe/study.py",
+    "restore-fit":"ProjectRestoreFitCheck/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "sender-device":"ProjectSenderDevice/device.py",
@@ -58,6 +59,7 @@ KINDS = {
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
+    "cross-history":"ProjectCrossHistory/study.py",
     "positions":"ProjectNativeRange/range_check.py",
     "panel":"ProjectSelective/panel_check.py",
     "intervention":"ProjectFirstDifference/first.py",
@@ -73,7 +75,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -133,6 +135,10 @@ def entries(folder,kind,importing=False):
                    for ext in ("started","json","failure.json")}
         check({"plan.json","00.started"}<=names<=allowed|{"plan.json"},
               "invalid "+kind+" inventory")
+    elif kind=="restore-fit":
+        base={"plan.json","started","terminal.json"}
+        check(base<=names<=base|{f"0{i}.{suffix}" for i in range(6) for suffix in ("json","started")},
+              "restore-fit inventory")
     elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
@@ -184,7 +190,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind=="restore-fit" or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -197,7 +203,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS)),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -443,6 +449,56 @@ def admission_check(doc):
           and s["all_correct"]==sum(r["exact"] for r in rows),"admission summary mismatch")
 
 
+def cross_check(doc,pin,stamp,stopped):
+    check(doc["plan_sha256"]==pin and doc["evidence_sha256"]==stamp and doc["documents"]==1 and
+          doc["conditional_only"] is True and doc["partial"] is stopped and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          doc["timing_eligible"] is doc["eligible_for_unseen"] is doc["release_qualified"] is False and
+          0<=len(doc["rows"])==doc["processes"]<=doc["attempts"]<=7,"invalid history scope")
+    if stopped:
+        check(not doc["contrasts"],"premature cross")
+        return
+    k=runpy.run_path(str(SRC/"ProjectCrossHistory/study.py"))
+    check(doc["attempts"]==doc["processes"]==7 and doc["prior"]==k["published"]()[0] and
+          [r["checked_proposals"] for r in doc["rows"]]==[49,43,49,8,8,8,8] and
+          all(r["matched_prior"] and not r["failures"] for r in doc["rows"]) and
+          k["contrasts"](doc["rows"])==doc["contrasts"],"different own-history evidence")
+
+
+def fit_check(doc,pin,stamp,stopped):
+    """Never infer resident or time savings from a matched KV reservation."""
+    n,terminal=doc["size"],doc["terminal"]
+    count=terminal["verified"]
+    check(n in (8192,32704) and doc["pin"]==pin==terminal["pin"] and doc["evidence"]==stamp and
+          doc["complete"] is (not stopped) and bool(terminal["reason"]) is stopped and
+          doc["status"]==("failed" if stopped else "complete") and
+          doc["release_qualified"] is False and doc["timing_eligible"] is False and
+          (doc["short"] is None)==(n==8192) and doc["verified_predictions"]==count*64 and
+          doc["verified_active_caches"]==count==len(doc["processes"])==len(doc["rows"]) and 0<=count<=6,
+          "invalid restore-fit scope")
+    check(doc["sampled_peak_bytes"]==max((r["sampled_peak_bytes"] for r in doc["processes"]),default=None)
+          and all(0<r["sampled_peak_bytes"]<12<<30 and r["quality"]["exact"] is True
+                  and r["quality"]["stopped"] is True for r in doc["processes"]),"restore-fit parity")
+    if stopped:
+        return None
+    check(count==6 and terminal["cleaned"] is True and set(doc["comparisons"])=={"edit_at","baseline"},
+          "incomplete restore-fit controls")
+    compare=runpy.run_path(str(SRC/"ProjectRestoreBudget/budget.py"))["compare"]
+    budget=compare(doc,pin,stamp)["cross_check"]
+    for case,i in (("edit_at",2),("baseline",4)):
+        a,b=doc["rows"][i:i+2]
+        pair=doc["comparisons"][case]
+        check(a["allocated_bytes"]-b["allocated_bytes"]==pair["allocated_bytes_saved"]==
+              budget[case]["charged_bytes_removed"] and
+              b["archive_read_bytes"]-a["archive_read_bytes"]==pair["extra_read_bytes"]==
+              budget[case]["extra_read_bytes"] and
+              a["restored_tokens"]==b["restored_tokens"]==pair["restored_rows"] and
+              b["fit_s"]==pair["fit_scan_in_restore_s"] and
+              pair["stock_exit_s"]==doc["processes"][i]["elapsed_s"] and
+              pair["fit_exit_s"]==doc["processes"][i+1]["elapsed_s"],"restore-fit comparison drift")
+    return budget
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -453,8 +509,13 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit",*ATTEMPTS):
         flags.append("--partial")
+    if k=="restore-fit":
+        plan=parse(read(folder/"plan.json"))
+        if plan["size"]==32704:
+            parent=plan["short"]
+            flags.extend(["--short",*prior(EVIDENCE,parent["pin"],parent["evidence"],("restore-fit",))])
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
@@ -509,6 +570,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="restore-fit":
+        doc["budget_check"]=fit_check(doc,p,s,meta["stopped"])
     if k=="locality":
         tile_check(doc,p,s)
     if k=="transfer-cancel":
@@ -607,6 +670,8 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="cross-history":
+            cross_check(doc,p,s,meta["stopped"])
         if k=="early-keys":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "early key anchor drift")
@@ -640,6 +705,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="restore-fit":
+        return {k:v for k,v in result.items() if k not in ("rows","processes")}
     if kind=="follow-up":
         return {k:v for k,v in result.items() if k!="observations"}
     if kind=="ac":

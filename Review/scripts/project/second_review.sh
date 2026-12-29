@@ -23,6 +23,7 @@ if [[ $# == 1 ]]; then
   short_rows=()
   controls=()
   early_parent=()
+  restore_parent=()
   affine=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -30,6 +31,11 @@ if [[ $# == 1 ]]; then
     swift=(--swift)
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
+    restore_parent=(--parent ../project-admission)
+    "$PYTHON" -I -B -S Research/ProjectRestoreFit/offline.py "${restore_parent[@]}"
+    "$PYTHON" -I -B -S Research/ProjectRestoreBudget/budget.py --engine Sources/OscillaEngine >/dev/null
+    "$PYTHON" -I -B -S Research/ProjectRestoreAdmission/check.py --readers ../project-admission ../project-warm-interactive |
+        cmp - Research/ProjectRestoreAdmission/results.json
     producer=(--parent "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
@@ -89,11 +95,16 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectOrderAttribution/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectLossIsolation/test_review.py
+  "$PYTHON" -I -B Research/ProjectCrossHistory/test_study.py --tokenizer "$TOKENIZER" ${stage[@]+"${stage[@]}"}
   "$PYTHON" -I -B -S Research/ProjectCorrectThroughput/test_review.py
   "$PYTHON" -I -B -S Research/ProjectMemoryEnvelope/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/test_audit.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionProbe/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectRestoreFit/test_stage.py "${restore_parent[@]}"
+  "$PYTHON" -I -B -S Research/ProjectRestoreFitCheck/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectRestoreBudget/test_budget.py
   "$PYTHON" -I -B -S Research/ProjectMemoryObservations/test_review.py
   "$PYTHON" -I -B -S Research/ProjectFreshArchitecture/test_panels.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
@@ -107,6 +118,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectWarmCompletion/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
   "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py

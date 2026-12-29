@@ -85,3 +85,9 @@ The [replay](../Review/Research/ProjectEarlyRetrievalCheck/README.md) requires t
 The earlier 32K logbook exposed two different seven-of-eight answers. One stopped early. Another repeated a field before giving the last code. The [conditional value comparison](../Review/Research/ProjectTailValues/README.md) holds the keys and prompt attention fixed, substitutes only 64 prompt values at decode, and requires fresh reference and shadow predictions. The official score stops at the first natural stop. Supplied histories cannot earn credit here.
 
 The CPU controls passed. Registration requires a prior three-process key test with an intact state comparison and a scored failure to recover Birch. A resource failure, successful key screen or altered witness prevents a comparison. No device result or broader quality gain is claimed.
+
+## What changes before the final two fields
+
+On one previously scored 32K logbook, [the first disagreements](../Review/Research/ProjectLossIsolation/README.md) appeared even with six correct answers and nine matching recent IDs before a wrong digit, or seven correct answers and 35 matching recent IDs before a premature stop. Both the question and older answers changed. In G64 the observed labels left too little room to finish all eight codes by index 23.
+
+The [conditional test](../Review/Research/ProjectCrossHistory/README.md) requires a separate matched-history review, three exact own-history controls and then four reciprocal probes. This milestone includes CPU replay and the guarded protocol only. Supplied prefixes earn zero answer credit. The strict answers, original scores and reserved inputs remain unchanged.
