@@ -1,0 +1,69 @@
+// Single-reader diagnostic. No arrays, owner or tokenizer retained by these counters.
+final class WarmHeap {
+    private let variant: String
+    private var points = [[UInt64]]()
+    private var start: UInt64 = 0, end: UInt64 = 0, reported: UInt64 = 0
+    private static let goal: UInt64 = 8 << 20
+
+    static func selection() throws -> String {
+        let args = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+        let schedule = ["watch","relief","relief","watch","relief","watch","watch","relief"]
+        guard args.count == 7, args[2] == "32704", args[3] == "interactive",
+              args[5] == "alone", args[6] == "0", env["OS_REQUIRE_POWER"] == "1",
+              env["OS_PROJECT_GENERATION_INTERRUPT"] == "old",
+              env["OS_PROJECT_WARM"] == "1", env["OS_PROJECT_WARM_RING"] == "one",
+              env["OS_PROJECT_COMBINED_ACK"] == "1",
+              let i = schedule.indices.first(where: { args[4] == "heap-32704-0\($0)" }),
+              env["OS_WARM_HEAP"] == schedule[i] else { throw LiveError.boundary }
+        return schedule[i]
+    }
+
+    init() throws {
+        variant = try Self.selection()
+        points.reserveCapacity(6)
+        try take(0)
+    }
+
+    func take(_ i: Int) throws {
+        guard i == points.count, i < 6 else { throw LiveError.boundary }
+        let t = now()
+        let sizes = osc_warm_heap_sizes()
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let capacity = Int(count)
+        let result = withUnsafeMutablePointer(to: &info) { vm in
+            vm.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS, info.phys_footprint > 0, info.resident_size > 0,
+              info.ledger_phys_footprint_peak >= info.phys_footprint,
+              info.resident_size_peak >= info.resident_size,
+              sizes.used > 0, sizes.blocks > 0, sizes.allocated >= sizes.used
+        else { throw LiveError.boundary }
+        let row: [UInt64] = [t, now(), sizes.blocks, sizes.used, sizes.allocated,
+            UInt64(info.internal), UInt64(info.compressed), UInt64(info.phys_footprint),
+            UInt64(info.resident_size), UInt64(info.ledger_phys_footprint_peak),
+            UInt64(info.resident_size_peak)]
+        points.append(row)
+    }
+
+    func intervention() throws {
+        guard start == 0 else { throw LiveError.boundary }
+        try Task.checkCancellation()
+        try take(2)
+        start = now()
+        if variant == "relief" { reported = osc_warm_heap_relieve(Self.goal) }
+        end = now()
+        try take(3)
+        try Task.checkCancellation()
+    }
+
+    func proof() throws -> Evidence {
+        guard points.count == 6, end >= start, start > 0 else { throw LiveError.boundary }
+        return ["variant":variant, "goal":variant == "relief" ? Self.goal : UInt64(0),
+                "reported":reported, "start_ns":start, "end_ns":end,
+                "points_ns":points.map { Array($0.prefix(2)) },
+                "counters":points.map { Array($0.dropFirst(2)) }]
+    }
+}
