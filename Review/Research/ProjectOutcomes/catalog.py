@@ -81,6 +81,7 @@ KINDS = {
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
+    "layer-history":"ProjectLayerHistory/study.py",
     "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
@@ -102,7 +103,7 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
-QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -207,6 +208,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="layer-history":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "one-layer inventory")
     elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -666,6 +671,68 @@ def choice_check(doc,p,s,stopped):
                   and d["expected_minus_alternative"]["raw"]==tokens[a]["score"]-tokens[b]["score"]
                   and tokens[d["emitted"]]["rank"]==1 and d["winner_minus_runner_up"]["raw"]>=0,
                   "choice score or conditioning")
+
+
+def layer_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["assisted"] is doc["supplied_history"] is doc["eligible_for_unseen"] is False and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["documents_planned"]==2 and doc["questions_planned"]==4 and
+          1<=len(rows)<=12 and doc["pending"]==list(range(len(rows),12)) and
+          (stopped or len(rows)==12) and len(doc["failures"])==int(stopped) and
+          doc["first_failure"]==(doc["failures"][0] if stopped else None),"layer scope")
+    if stopped:
+        a=doc["first_failure"]
+        check(a["index"]==len(rows)-1 and a["codes"]==rows[-1]["failures"] and
+              a["name"]==rows[-1]["name"] and a["mode"]==rows[-1]["mode"],"removed loss")
+    study=runpy.run_path(str(SRC/"ProjectLayerHistory/review.py"))
+    check(doc["k32_pin"]==study["O"]["OLD"] and doc["k32_evidence"]==study["O"]["EVIDENCE"] and
+          doc["parent_pin"]==study["E"]["PIN"] and doc["parent_evidence"]==study["E"]["EVIDENCE"],
+          "layer anchors")
+    for i,r in enumerate(rows):
+        name,mode=study["SCHEDULE"][i]
+        check(r["index"]==i and r["name"]==name and r["mode"]==mode and
+              bool(r["failures"]) is (stopped and i==len(rows)-1),"layer attempt")
+        if "token_ids" not in r:
+            check(r["failures"],"unrecorded output")
+            continue
+        z=r["state"]
+        check(len(r["token_ids"])==64 and r["arm"]=="k32" and
+              len(r["slots"])==8 and r["correct_positions"]==sum(t["official"] for t in r["slots"].values())
+              and z["prompt_rows"]==32704 and z["final_rows"]==32767 and z["ledger"]==study["budget"](mode)
+              and z["historical_attention_calls"]==(0 if mode=="reference" else 585)
+              and z["anchor_match"] is (r["token_ids"]==study["anchor"](name)),"layer score or route")
+        if r["failures"]:
+            continue
+        check(max(r["peak_bytes"],r["resident_bytes"],r["phys_footprint_peak_bytes"],
+                  z["mlx_peak_bytes"])<12<<30 and r["swapouts"]==0,"layer memory")
+        if mode!="bf16":
+            check(z["anchor_match"] and r["correct_positions"]==(8,6,7,8)[i//3],"anchor coverage")
+        if mode=="reference":
+            continue
+        ref=rows[i-i%3]
+        comp=r["comparison"]
+        check(not comp["state_holds"] and comp["same_64_ids"] is (r["token_ids"]==ref["token_ids"]),
+              "state check mismatch")
+        if mode=="rounded":
+            check(comp["same_64_ids"] and all(z[key+"_sha256"]==ref["state"][key+"_sha256"] and
+                  comp[key]["different_planes"]==0 for key in ("prefill","final")),"control drift")
+        else:
+            check(comp["first_seam_contrast"] and min(z["changed_key_words"],z["changed_value_words"])>0 and
+                  r["exact"] and r["correct_positions"]==8 and r["visible_ids"]==55 and
+                  r["stop"]==151645 and not r["quality"]["quality_holds"] and
+                  all(slot[k] for slot in r["slots"].values() for k in ("official","raw_slot","anywhere")),
+                  "incomplete layer recovery")
+    expected=[]
+    for i in range(0,len(rows),3):
+        q=rows[i:i+3]
+        expected.append(dict(name=q[0]["name"],indices=[r["index"] for r in q],
+            accepted=len(q)==3 and not q[-1]["failures"],
+            controls_match=len(q)>=2 and all(not r["failures"] for r in q[:2]),
+            quality=q[-1].get("quality")))
+    check(doc["triplets"]==expected,"lost control or quality evidence")
 
 
 def early_check(doc,p,s,stopped):
@@ -1318,7 +1385,11 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k in ("early-keys","choice-margin"):
+    if k=="layer-history":
+        plan=parse(read(folder/"plan.json"))
+        archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
+        check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
+    if k in ("early-keys","choice-margin","layer-history"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -1536,6 +1607,11 @@ def replay(folder,meta,tokenizer):
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if k=="cross-history":
             cross_check(doc,p,s,meta["stopped"])
+        if k=="layer-history":
+            check(all(plan[key]==doc[key] for key in
+                      ("parent_pin","parent_evidence","k32_pin","k32_evidence","stage")),
+                  "layer parent drift")
+            layer_check(doc,p,s,meta["stopped"])
         if k=="choice-margin":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "choice margin anchor drift")
@@ -1579,7 +1655,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

@@ -1,0 +1,125 @@
+// A disposable single turn. The stock model owns the singleton query and logits.
+private final class LayerHistory {
+    private static let scale = pow(Float(128), -0.5)
+@BLOCKS@
+
+    private var visits = [[Int]]()
+    private var seam = [String:String]()
+    private var appends = 0
+    private var retainedPeak = 0
+    private var maxQuery = 0
+
+    private func stamp(_ x: MLXArray) throws -> String {
+        let data = x.asData(access: .copy).data
+        guard x.dtype == .bfloat16, data.count == 2 * x.size,
+              data.withUnsafeBytes({ (words: UnsafeRawBufferPointer) in
+                  words.bindMemory(to: UInt16.self).allSatisfy { $0 & 0x7f80 != 0x7f80 }
+              }) else { throw ActiveKV.Failure.extent }
+        return ActiveKV.hex(SHA256.hash(data: data))
+    }
+
+    // Count bit changes on the actual input tensors. A prior row contributes
+    // once per later attention call, irrespective of the number of query heads.
+    private func changed(_ a: MLXArray, _ b: MLXArray) throws -> Int {
+        guard a.dtype == .bfloat16, b.dtype == .bfloat16, a.shape == b.shape
+        else { throw ActiveKV.Failure.layout }
+        return (a.view(dtype: .uint16) .!= b.view(dtype: .uint16)).asType(.int32).sum().item(Int.self)
+    }
+
+    private func pass(_ index: Int, _ hidden: inout [MLXArray], _ cache: ChunkKVCache,
+                      _ full: Bool) throws {
+        let block = blocks[index]
+        var keys = [MLXArray](), values = [MLXArray]()
+        for j in hidden.indices {
+            try Task.checkCancellation()
+            let h = hidden[j]
+            let next: MLXArray = try autoreleasepool {
+                let start = j * 2044, m = j == 15 ? 2043 : 2044
+                guard cache.offset == start, h.shape == [1,m,5120], h.dtype == .bfloat16
+                else { throw ActiveKV.Failure.layout }
+                func project(_ role: Role, _ x: MLXArray) -> MLXArray {
+                    block.products[role.rawValue](x)
+                }
+                let x = block.pre(h)
+                let key = project(.key,x).reshaped(1,m,8,128)
+                let k = rope(block.keyNorm(key).transposed(0,2,1,3), offset: start)
+                let v = project(.value,x).reshaped(1,m,8,128).transposed(0,2,1,3)
+                let (rk,rv) = cache.update(keys: k, values: v)
+                guard cache.offset == start + m else { throw ActiveKV.Failure.history }
+                appends += 1
+                // Layer 39 has no subsequent multi-row consumer.
+                if index == 39 { eval(cache.innerState()); return h }
+                let query = project(.query,x).reshaped(1,m,40,128)
+                let q = rope(block.queryNorm(query).transposed(0,2,1,3), offset: start)
+                maxQuery = max(maxQuery, q.dim(2))
+                keys.append(k)
+                values.append(v)
+                retainedPeak = max(retainedPeak, (start + m) * 4096)
+                let rawK = start == 0 ? k : concatenated(keys,axis: 2)
+                let rawV = start == 0 ? v : concatenated(values,axis: 2)
+                let sk = full ? rawK : rk, sv = full ? rawV : rv
+                guard sk.shape == [1,8,start+m,128], sv.shape == sk.shape,
+                      try changed(sk[.ellipsis,start..<(start+m),0...], k) == 0,
+                      try changed(sv[.ellipsis,start..<(start+m),0...], v) == 0
+                else { throw ActiveKV.Failure.history }
+                if start > 0 {
+                    let dk = try changed(sk,rk), dv = try changed(sv,rv)
+                    visits.append([index,start,dk,dv])
+                }
+                let y = MLXFast.scaledDotProductAttention(queries: q, keys: sk, values: sv,
+                                                         scale: Self.scale, mask: .causal)
+                // At the very first changed boundary upstream states must match.
+                if index == 0 && j == 1 {
+                    for (name,z) in [("raw_k",rawK),("raw_v",rawV),("rounded_k",rk),("rounded_v",rv),
+                                     ("selected_k",sk),("selected_v",sv),("query",q),("output",y)] {
+                        seam[name] = try stamp(z)
+                    }
+                }
+                let context = y.transposed(0,2,1,3).reshaped(1,m,5120)
+                let residual = h + project(.output,context)
+                let post = block.post(residual)
+                let active = compiledSiluProduct(project(.gate,post),project(.up,post))
+                let out = residual + project(.down,active)
+                // Do not keep lazy graphs, Q tensors or prior layers in the history.
+                eval([out,k,v] + cache.innerState())
+                return out
+            }
+            hidden[j] = next
+        }
+    }
+
+    func prepare(_ input: LMInput, _ cache: [BaseKVCache], _ full: Bool) throws -> LMInput.Text {
+        guard input.text.tokens.shape == [32704], input.text.mask == nil,
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              let layers = cache as? [ChunkKVCache], layers.count == 40,
+              layers.allSatisfy({ $0.offset == 0 }), visits.isEmpty, appends == 0
+        else { throw ActiveKV.Failure.layout }
+        let old = Memory.cacheLimit
+        Memory.cacheLimit = min(old,192*1024*1024)
+        defer { Memory.cacheLimit = old }
+        try withPreparedCache(cache, lengths: input.text.sequenceLengths) {
+            var hidden = (0..<16).map { j in
+                let span = (j*2044)..<min((j+1)*2044,32703)
+                return embedding(input.text[.newAxis,span].tokens)
+            }
+            eval(hidden)
+            for i in blocks.indices {
+                try autoreleasepool { try pass(i,&hidden,layers[i],full) }
+                guard layers[i].offset == 32703 else { throw ActiveKV.Failure.history }
+            }
+            eval(cache)
+        }
+        guard visits.count == 585, appends == 640, retainedPeak == 32703*4096,
+              maxQuery == 2044, seam.count == 8 else { throw ActiveKV.Failure.history }
+        return input.text[32703...]
+    }
+
+    static func receipt(_ reader: LayerHistory?, _ mode: String, _ prompt: String,
+                        _ boundary: Int) -> [String:Any] {
+        ["schema": 1, "mode": mode, "prompt_sha256": prompt,
+         "visits": reader?.visits ?? [], "seam": reader?.seam ?? [:],
+         "layer_appends": reader?.appends ?? 0, "largest_query": reader?.maxQuery ?? 0,
+         "max_source_bytes": reader?.retainedPeak ?? 0, "active_after_prepare": boundary,
+         "mlx_peak_bytes": Int(Memory.peakMemory)]
+    }
+}
