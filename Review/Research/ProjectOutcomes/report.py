@@ -64,6 +64,13 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if (kind=="combined" and full["profile"] in ("smoke","screen") and
+                full["complete"] and not registration["stopped"]):
+            throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
+            work=throughput(path/"data",meta["study"]["pin"],meta["study"]["evidence"])
+            if work["n"]!=full["n"] or work["profile"]!=full["profile"] or work["pin"]!=full["pin"]:
+                raise ValueError("wrong queue completion evidence")
+            summary=dict(summary,correct_work=work)
         if kind=="ac" and name=="ac-02":
             latency=runpy.run_path(str(HERE.parent/"ProjectCorrectLatency/latency.py"))["review"]()
             if latency["index_sha256"]!=registration["stamp"] or latency["plan"]!=full["plan"]:
@@ -252,6 +259,49 @@ def explain_mode(cell,details=False):
     return "".join(out)
 
 
+def correct_work(work):
+    rows=[]
+    if (work["p95_established"] or work["limit_bytes"]!=2560<<20 or
+            work["reserve_bytes"]!=2560*46080 or
+            work["phase_order_confounded"]!=(work["profile"]=="screen") or
+            len(work["panels"])!={"smoke":1,"screen":8}[work["profile"]]):
+        raise ValueError("queue evidence scope")
+    settings={"00":"Serial","10":"Share","01":"Priority","11":"Both"}
+    for arm,label in settings.items():
+        a=work["arms"][arm]
+        j,t=a["jobs"],a["all_three"]
+        queues=len(work["panels"])
+        if (a["indices"]!=[panel[arm] for panel in work["panels"].values()] or
+                j["attempted"]!=3*queues or t["attempted"]!=queues or
+                not 0<a["last_callback_ns"]<=a["service_ns"]<=a["process_ns"] or
+                any(v["correct"]+v["wrong"]+v["truncated"]!=v["attempted"] or
+                    v["primary_exact"]!=v["correct"]+v["capped_exact"] or
+                    v["correct_per_service_min"]!=60_000_000_000*v["correct"]/a["service_ns"] or
+                    v["correct_per_process_min"]!=60_000_000_000*v["correct"]/a["process_ns"]
+                    for v in (j,t))):
+            raise ValueError("incomplete queue outcomes or clock mismatch")
+        rows.append([label,f'{j["correct"]} / {j["attempted"]}',str(j["wrong"]),str(j["truncated"]),
+                     f'{t["correct"]} / {queues}',f'{j["correct_per_service_min"]:.2f}',
+                     f'{j["correct_per_process_min"]:.2f}',f'{j["failed_service_ns"]/1e9:.2f} s',
+                     str(a["deferrals"]),f'{a["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    note=('The screen reverses execution order between reading and generation. '
+          'That prevents us from isolating the effect of the arrival phase. '
+          if work["phase_order_confounded"] else
+          'One queue per setting. The rates describe these trials only. ')
+    if any(d["arrival_boundary"]=="terminal_boundary" for d in work["workload_design"].values()):
+        note+='After ID 20 at 32K, only the first agent’s stop remained. '
+    if work["n"]==32704:
+        note+='For deferred second agents, the first history was released before retry. '
+    return ('<h3>'+LENGTH[work["n"]]+' · Correct answers per minute</h3>'+
+            table(["Mode","Correct","Wrong","Capped","All three","Service / min","Process / min",
+                   "Failed calls","Deferrals","Sampled peak"],rows,
+                  "Same 2,560 MiB KV cap and 112.5 MiB chat reserve. A success requires an exact reply "
+                  "and an observed stop. All three means that every job in a queue succeeded.")+
+            '<p>Service runs through the last return. Process time also includes setup and exit. '
+            'Both rates charge time spent on misses. Failed call times exclude nested chat. '
+            'A deferred call counts once when delivered. '+note+'These trials cannot establish p95.</p>')
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
@@ -277,6 +327,9 @@ def queues(bank):
             rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
             title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
             out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and "correct_work" in s:
+            out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 
@@ -473,6 +526,34 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def tiles(name,r):
+    B["tile_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for length in ("8192","32704"):
+        data=r["lengths"][length]
+        primary=data["all_roles"]
+        audit=r["allocation_review"][length]
+        if audit["observations"]!=120 or audit["needs_review"]!=bool(audit["below_nominal"]):
+            raise ValueError("incomplete tile memory review")
+        verdict="Storage review" if data["resident_screen_pass"] else "Hold"
+        if audit["needs_review"]:
+            verdict="Review memory"
+        rows.append([LENGTH[int(length)],delta(primary["saved_pct"]),
+                     f'{primary["wins"]} / 6',delta(primary["ab_saved_pct"]),
+                     delta(primary["ba_saved_pct"]),wait(data["one_pass_ns"]/1e6),
+                     wait(data["cpu_inverse_ns"]/1e6),
+                     str(len(audit["below_nominal"]))+" / 120",verdict])
+    return ('<h3>Do adjacent compressed weights and scales help?</h3>'+
+            table(["Length","All projections","Wins","Original first","Tile first","Reorder","CPU verify","Small deltas","Next"],rows,
+                  "Seven synchronized projections at three layers, each with full and tail rows. "
+                  "Negative times mean less wait. The two conversion columns cover 39 layers and are outside the paired times.")+
+            '<p>All 84 FP32 products and 1,200 BF16 outputs passed. A second resident layout costs 6.75 GiB. '
+            'Small deltas count MLX growth readings below the size of the returned BF16 buffers. '
+            'A net allocation change can include releases, so review these readings separately. '
+            'These isolated operations cannot qualify a reader or establish a first-token gain. '+
+            link(name,"Inspect identity, conversion costs and memory checks")+'</p>')
+
+
 def resident_cost(times):
     study=checked(HERE.parent/"ProjectAttentionBudget/report.json",
                   "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27")
@@ -601,6 +682,9 @@ def fresh(bank):
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
     out.append(affine_backend(bank))
+    for name,(kind,_,r) in bank.items():
+        if kind=="locality":
+            out.append(tiles(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -1555,6 +1639,28 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def early_keys(name,r):
+    B["early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    cases={"sham":"Oak second","original":"Original","exchange":"Elm second"}
+    for t in r["triplets"]:
+        a,_,b=[r["cases"][i] for i in t["indices"]]
+        v=t["comparison"]
+        diff="Unchecked" if not v else ("None" if v["first_difference"] is None else str(v["first_difference"]))
+        rows.append([cases[t["name"]],f'{a["correct_positions"]} / 8',f'{b["correct_positions"]} / 8',
+                     diff,"Unchecked" if not v else ("Yes" if v["same_prefix_to_42"] else "No"),
+                     "Yes" if b["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders cleared this diagnostic." if r["complete"] else
+              "Stopped at launch "+str(r["failures"][0]["index"]+1)+" of nine. "+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Does preserving the last 64 prompt keys help?</h3>'+
+            (table(["Order","K32","BF16 tail","First change","Same before 42","Strict","Decision"],rows,
+                   "The question and decoder limits stay fixed. A different history before index 42 prevents "
+                   "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
+            '<p>'+decision+' One previously seen document. No timing or deployment credit. '+
+            link(name,"Inspect all attempts and pending work")+'</p>')
+
+
 def order_attribution(detail):
     rows=[]
     for key in ("g64","k32"):
@@ -1626,6 +1732,8 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+        if kind=="early-keys":
+            out.append(early_keys(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

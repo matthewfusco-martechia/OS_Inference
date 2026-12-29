@@ -34,7 +34,7 @@ On a pass there are 147 matched agent IDs, seven committed chat IDs, four cancel
 
 ## Collection under the exclusive device lock
 
-Use the original project-safe-transition revision 3e51caaa6cb02ba5a5416d4cb3b7f8c5c8bd5396, unchanged synthetic fixture directory, registered checkpoint and a new absolute SLOT from the probe. Expected transfer stage SHA-256 is 84f08e55a1175cd6f8c7388e45a81ac8713a774a24f9fbf0313c8fc8d19da492. The operator supplies the exclusive lock with OS_REQUIRE_POWER, OS_CORE_QUEUE and OS_LOCAL_M5_QUEUE set to 1. The child also receives the handoff, offline and acknowledgement flags. Set RUN and DATA to new paths in existing private directories. Retain PIN separately before the first trial.
+Use the original project-safe-transition revision 3e51caaa6cb02ba5a5416d4cb3b7f8c5c8bd5396, unchanged synthetic fixture directory, registered checkpoint and a new absolute SLOT from the probe. Expected transfer stage SHA-256 is 047ac5770a5027acd051e332838e5ca8db5dfdb18c24d7d6acf9a7e0eca3c957. The operator supplies the exclusive lock with OS_REQUIRE_POWER, OS_CORE_QUEUE and OS_LOCAL_M5_QUEUE set to 1. The child also receives the handoff, offline and acknowledgement flags. Set RUN and DATA to new paths in existing private directories. Retain PIN separately before the first trial.
 
 ~~~bash
 set -eu

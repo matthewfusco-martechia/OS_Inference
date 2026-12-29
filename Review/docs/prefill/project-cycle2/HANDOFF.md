@@ -8,6 +8,8 @@ Use the [approved roadmap and scorecard](ROADMAP.md). Work on hardware-adaptive 
 
 At each handoff list the tested device and build, active queue owner, unfinished registrations, first failure, latest validated branch and commit links, commands or evidence for replay, changes still local and the next gate. Keep correct-answer latency, work per minute, chat tails and energy separate from first-token improvements. Record missing competitor measurements and configuration differences explicitly.
 
+The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/README.md) covers the archived M5 Pro AC routes on four specific prepared inputs. It uses synthetic resource certificates. Keep live selection disabled. The [memory audit](../../../Research/ProjectAdmissionMetrics/README.md) identifies the missing admission data. Next, observe live accounting without changing the scheduler, then verify the real executed path and exact results. Keep fallback, cache capacity, software identity and both power sources separate.
+
 ## Where a milestone goes
 
 | Branch | Work |

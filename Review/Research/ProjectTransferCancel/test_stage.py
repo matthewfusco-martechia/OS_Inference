@@ -13,10 +13,10 @@ HERE = Path(__file__).resolve().parent
 K = runpy.run_path(str(HERE / "stage.py"))
 G = K["G"]
 BASE = None
-STAGE = "84f08e55a1175cd6f8c7388e45a81ac8713a774a24f9fbf0313c8fc8d19da492"
+STAGE = "047ac5770a5027acd051e332838e5ca8db5dfdb18c24d7d6acf9a7e0eca3c957"
 PINS = {
     "stage.py": "1ab9610d0a60842b3ab2d720d0e377eb28a80c7d7dfba2038aced3d67d82dbe3",
-    "Transfer.swift.in": "24e34d1b6656ff97b75ff95d25b669f8b0c866c38bfb185bb977400bfbd241e2",
+    "Transfer.swift.in": "b2100868992926fd71fd4cd95b3b9bc37a97b73e476ee6b3536982d490b1312d",
 }
 
 
@@ -26,6 +26,11 @@ def ordered(test, text, *steps):
 
 
 class Portable(unittest.TestCase):
+    def test_extension_inherits_the_private_type_access(self):
+        template=(HERE/"Transfer.swift.in").read_text()
+        self.assertIn("\nextension InteractiveRun {",template)
+        self.assertNotIn("fileprivate extension InteractiveRun",template)
+
     def test_source_pins_and_controls(self):
         for name, expected in PINS.items():
             self.assertEqual(sha256((HERE / name).read_bytes()).hexdigest(), expected)
@@ -75,7 +80,7 @@ class Overlay(unittest.TestCase):
         cls.inbox = cls.files[K["INBOX"]].decode()
         cls.host = cls.files[K["HOST"]].decode()
         cls.entry = cls.files[K["ENTRY"]].decode()
-        cls.trial = cls.host.split("fileprivate extension InteractiveRun {")[1]
+        cls.trial = cls.host.split("\nextension InteractiveRun {")[1]
 
     def test_inventory(self):
         self.assertEqual(sha256(K["encode"](self.manifest)).hexdigest(), STAGE)

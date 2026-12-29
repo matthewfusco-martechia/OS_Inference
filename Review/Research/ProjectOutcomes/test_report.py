@@ -435,6 +435,69 @@ class Report(unittest.TestCase):
         self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
         self.assertIn("672 IDs and 36 active states",long)
 
+    def test_tiled_projection_report_excludes_end_to_end_gains(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectPanelLocality/test_probe.py"))
+        p=test["p"]
+        doc=dict(p["summarize"](*test["sample"](test["synthetic"]())),
+                 registration="a"*64,evidence_sha256="b"*64)
+        memory=runpy.run_path(str(R["HERE"].parent/"ProjectPanelLocality/allocations.py"))["review"]
+        rows=test["synthetic"]()
+        doc["allocation_review"]=memory(test["sample"](rows)[0])
+        self.assertIn("Review memory",R["tiles"]("locality-synthetic",doc))
+        for row in rows[40:]:
+            for series in row["times"].values():
+                for x in series:
+                    x[2]=1<<29
+        sample=test["sample"](rows)
+        doc.update(p["summarize"](*sample),allocation_review=memory(sample[0]))
+        html=R["tiles"]("locality-synthetic",doc)
+        self.assertIn("84 FP32 products",html)
+        self.assertIn("1,200 BF16 outputs",html)
+        self.assertIn("6.75 GiB",html)
+        self.assertIn("Original first",html)
+        self.assertIn("Tile first",html)
+        self.assertIn("Storage review",html)
+        self.assertIn("cannot qualify",html)
+        with self.assertRaisesRegex(ValueError,"scope"):
+            R["tiles"]("locality-synthetic",dict(doc,reader_test_authorized=True))
+
+    def test_correct_work_preserves_denominators_and_failed_calls(self):
+        import copy
+        a=self.bank["c-smoke-8192-01"][1]["correct_work"]
+        b=self.bank["c-smoke-32704-01"][1]["correct_work"]
+        for data,expected in ((a,("8.63","12.19","10.06","7.45","1 / 1")),
+                              (b,("1.06","1.03","2.10","1.96","0 / 1","50.52 s"))):
+            html=R["correct_work"](data)
+            for text in expected:
+                self.assertIn(text,html)
+            self.assertIn(html,self.output)
+            self.assertIn("cannot establish p95",html)
+        altered=copy.deepcopy(b)
+        altered["arms"]["11"]["jobs"]["correct"]=3
+        with self.assertRaisesRegex(ValueError,"incomplete queue"):
+            R["correct_work"](altered)
+        with self.assertRaisesRegex(ValueError,"evidence scope"):
+            R["correct_work"](dict(a,p95_established=True))
+
+    def test_early_keys_keep_the_first_stop_and_exact_trajectory(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectEarlyRetrievalCheck/test_study.py"))
+        for full in (False,True):
+            sample=test["Records"]("test_complete_chain")
+            self.addCleanup(sample.doCleanups)
+            sample.setUp()
+            sample.through(9 if full else 2)
+            if not full:
+                sample.emit(2,test["V"]["anchors"]("sham"))
+            doc=sample.replay()
+            html=R["early_keys"]("synthetic",doc)
+            self.assertIn("Oak second",html)
+            self.assertIn("All three orders" if full else "Stopped at launch 3",html)
+            self.assertIn("No timing or deployment credit",html)
+            self.assertEqual("Elm second" in html,full)
+            doc["cases"][2]["comparison"]["first_difference"]=999
+            with self.assertRaisesRegex(ValueError,"divergence"):
+                R["early_keys"]("synthetic",doc)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]

@@ -52,6 +52,7 @@ KINDS = {
     "fast-k32":"ProjectFastK32Check/fast.py",
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
+    "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
@@ -62,14 +63,15 @@ KINDS = {
     "lookup":"ProjectPalette/probe.py",
     "overlap":"ProjectDualStream/probe.py",
     "producers":"ProjectProducers/probe.py",
+    "locality":"ProjectPanelLocality/probe.py",
     "word-decode":"ProjectWordDecode/probe.py",
     "affine":"ProjectMatrixNext/probe.py",
     "contiguous":"ProjectMatrixContiguous/probe.py",
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -146,6 +148,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="early-keys":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "early key inventory")
     elif kind=="list-order":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-5]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -312,6 +318,82 @@ def receiver_check(doc,p,s,stopped,parent):
               record["retained"]==36352*48640, "receiver direction or budget drift")
 
 
+def tile_check(doc,p,s):
+    check(doc["registration"]==p and doc["evidence_sha256"]==s and
+          doc["eligible_for_release"] is doc["reader_test_authorized"] is False and
+          doc["real_checkpoint"] is doc["synthetic_activations"] is doc["all_exact"] is True and
+          doc["fp32_products"]==84 and doc["checked_bf16_outputs"]==1200 and
+          doc["logical_inverse_bytes"]==2*7245987840 and doc["swapouts"]==0 and
+          doc["power"]=="AC Power" and set(doc["lengths"])=={"8192","32704"},
+          "invalid compressed tile scope")
+    for length,minimum in (("8192",372),("32704",499)):
+        r=doc["lengths"][length]
+        q=r["all_roles"]
+        a,b=q["twice_median_sum_ns"]
+        gate=(10000*(a-b)>=minimum*a and q["wins"]>=4 and q["full_wins"]>=2 and
+              min(q["ab_saved_pct"],q["ba_saved_pct"])>0 and q["no_extra_growth"])
+        check(r["minimum_bps"]==minimum and r["resident_screen_pass"] is gate and
+              r["second_copy_bytes"]==7245987840 and not r["duplicate_fits"] and
+              r["scenarios"]["resident"]["charged_ns"]==0 and
+              r["scenarios"]["resident"]["clears_3pct"] is gate and
+              r["scenarios"]["one_pass"]["charged_ns"]==r["one_pass_ns"] and
+              r["scenarios"]["one_verified_pass"]["charged_ns"]==r["one_pass_ns"]+r["cpu_inverse_ns"] and
+              r["scenarios"]["chunk_major"]["charged_ns"]==r["one_pass_ns"]*(4 if length=="8192" else 16),
+              "tile admission or charge drift")
+
+
+def early_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["timing_eligible"] is doc["release_qualified"] is doc["eligible_for_unseen"] is False and
+          doc["documents"]==1 and 1<=len(rows)<=9 and doc["pending"]==list(range(len(rows),9)) and
+          (stopped or len(rows)==9) and bool(doc["failures"]) is stopped and
+          doc["failures"]==[dict(index=i,codes=x["failures"]) for i,x in enumerate(rows) if x["failures"]],
+          "early key result scope")
+    questions=("sham","original","exchange")
+    modes=("reference","shadow","bf16")
+    seen=[]
+    for i,r in enumerate(rows):
+        case=questions[i//3]
+        check((r["index"],r["name"],r["mode"],r["arm"])==(i,case,modes[i%3],"k32") and
+              (not r["failures"] or i==len(rows)-1),"unexpected early key launch")
+        if "token_ids" not in r:
+            check(r["failures"],"missing trajectory")
+            continue
+        check(len(r["token_ids"])==64 and
+              r["correct_positions"]==sum(slot["official"] for slot in r["slots"].values()),
+              "early key trajectory or score")
+        if i%3==1 and not r["failures"]:
+            check(rows[i-1]["token_ids"]==r["token_ids"] and r["comparison"]["controls_match"] is True,
+                  "shadow disagrees")
+        if i%3!=2:
+            continue
+        a=rows[i-2]
+        comp=r.get("comparison")
+        if comp:
+            diff=[j for j,(before,after) in enumerate(zip(a["token_ids"],r["token_ids"],strict=True))
+                  if before!=after]
+            check(comp["differing_indices"]==diff and comp["first_difference"]==(diff[0] if diff else None)
+                  and comp["candidate_checked"] is comp["controls_match"] is True and
+                  all(comp[f"same_prefix_to_{k}"] is (a["token_ids"][:k]==r["token_ids"][:k]) for k in (42,48)),
+                  "early key divergence")
+        if not r["failures"]:
+            retained=all(not slot[key] or r["slots"][name][key] for name,slot in a["slots"].items()
+                         for key in ("official","raw_slot","anywhere"))
+            check(comp and not r["quality"]["quality_holds"] and retained and
+                  r["visible"] and r["stop"]==a["stop"] and r["stop"] is not None and
+                  r["shape"]=="plain" and not r["malformed_runs"] and r["numeric_runs"]>=a["numeric_runs"] and
+                  (not a["format_ok"] or r["format_ok"]) and (not a["exact"] or r["exact"]) and
+                  (case!="sham" or (r["slots"]["Birch"]["slot"]==7 and
+                   all(r["slots"]["Birch"][k] and not a["slots"]["Birch"][k] for k in ("official","raw_slot")))) and
+                  (r["exact"] if case=="exchange" else r["correct_positions"]>a["correct_positions"]),
+                  "unverified key improvement")
+        seen.append(dict(name=case,indices=[i-2,i-1,i],comparison=comp,
+                         quality=r.get("quality"),accepted=not r["failures"]))
+    check(doc["triplets"]==seen,"early key triplet status")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -328,6 +410,10 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
+    if k=="early-keys":
+        plan=parse(read(folder/"plan.json"))
+        archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
+        check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
     if k=="dictionary":
         plan = parse(read(folder/"plan.json"))
         fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
@@ -366,6 +452,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="locality":
+        tile_check(doc,p,s)
     if k=="transfer-cancel":
         transfer_check(doc,p,s,meta["stopped"],parent)
     if k=="receiver":
@@ -462,6 +550,10 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="early-keys":
+            check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
+                  "early key anchor drift")
+            early_check(doc,p,s,meta["stopped"])
         if k=="panel":
             panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
@@ -474,7 +566,7 @@ def replay(folder,meta,tokenizer):
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
@@ -548,6 +640,9 @@ def generate(folder,meta,tokenizer):
     pin = "records/plan.json" if meta["kind"] in (*BLOCKS,"ac") else "plan.json"
     check(receipt(records[pin])==meta["pin"],"input plan differs")
     obj = replay(folder,meta,tokenizer)
+    if meta["kind"]=="locality":
+        review=runpy.run_path(str(SRC/"ProjectPanelLocality/allocations.py"))["review"]
+        obj=dict(obj,allocation_review=review(records["records/samples.jsonl"]))
     if meta["kind"]=="warm":
         obj=link_warm(folder,meta,tokenizer,obj)
     current = entries(folder,meta["kind"])
