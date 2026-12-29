@@ -34,6 +34,44 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class RecallComparison(unittest.TestCase):
+    def setUp(self):
+        self.t=runpy.run_path(str(R["B"]["SRC"]/"ProjectRecallReadback/test_check.py"))
+        self.ctx=self.t["Tests"]()
+        self.addCleanup(self.ctx.doCleanups)
+        self.ctx.setUp()
+
+    def test_render_and_link(self):
+        c=self.ctx
+        c.through(12)
+        d,summary,_=c.verified()
+        b=R["B"]
+        self.assertEqual(summary,b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],False))
+        html=R["recall_view"]("fixture-01",d)
+        for s in ("All four","12 of 12","First change at 48","First change at 42","View replay",
+                  "Only the answer before the first stop","official then literal"):
+            self.assertIn(s,html)
+        self.assertEqual(37,len(b["entries"](c.root,"recall-groups")))
+        (c.root/"12.attempt.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            b["entries"](c.root,"recall-groups")
+
+    def test_skip_on_eos(self):
+        c=self.ctx
+        c.through(2)
+        ids=self.t["T"]["fixture"](c.s,2)["token_ids"]
+        ids[48]=151645
+        c.emit(2,ids)
+        d,summary,_=c.verified()
+        b=R["B"]
+        self.assertEqual(summary,b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],True))
+        html=R["recall_view"]("fixture-01",d)
+        self.assertIn("9 skipped",html)
+        self.assertIn("7/8",html)
+        with self.assertRaises(ValueError):
+            b["recall_check"](c.root,c.plan,d,c.pin,d["evidence_sha256"],False)
+
+
 class OlderKeysOffline(unittest.TestCase):
     """Synthetic result streams and command inspection only. No active trial inventory."""
     def setUp(self):
@@ -589,6 +627,40 @@ class Report(unittest.TestCase):
         cls.pin = sha256((ROOT/"catalog.json").read_bytes()).hexdigest()
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
+
+    def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
+        for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
+            name="rch-32704-"+number
+            kind,summary,doc=self.bank[name]
+            self.assertEqual(kind,"restore-probe")
+            self.assertEqual((doc["jobs"],doc["forced_ids"],doc["complete"]),([],0,False))
+            self.assertEqual(doc["terminal"]["reason"],"busy")
+            self.assertEqual(doc["terminal"]["failed_guard"]["gpu_busy_pct"],readings)
+            page=R["warmed"]({name:(kind,summary,doc)})
+            Parse().feed(page)
+            for phrase in ("No completed process",", ".join(f"{n}%" for n in readings),
+                           "No process peak was recorded","No paired conclusion"):
+                self.assertIn(phrase,page)
+            for phrase in ("Each checked row","0 sampled bytes","<table"):
+                self.assertNotIn(phrase,page)
+
+    def test_parity_checks_raw_signed_zero_and_withholds_dispatch(self):
+        v=runpy.run_path(str(R["HERE"].parent/"ProjectMatrixParity/test_trial.py"))
+        p=v["P"]
+        row=v["artificial"]("mapping",1)
+        doc=p["classify"]([row])
+        doc["observed_on_ac"]=True
+        html=R["matrix_parity"]("test",doc)
+        Parse().feed(html)
+        for s in ("Exact control failed","1 of 10","row 0, column 1","1 of 512","Keep the standard path"):
+            self.assertIn(s,html)
+        with self.assertRaises(ValueError):
+            R["matrix_parity"]("test",dict(doc,dispatch=True))
+        doc=p["classify"]([],dict(name="mapping",arm="sme",code=0,problem="timeout"))
+        doc["observed_on_ac"]=False
+        html=R["matrix_parity"]("test",doc)
+        for s in ("0 of 10","Power or swap","No arithmetic conclusion","timeout"):
+            self.assertIn(s,html)
 
     def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
         name="c-screen-32704-01"

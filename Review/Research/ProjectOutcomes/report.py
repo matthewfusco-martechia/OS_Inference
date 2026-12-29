@@ -86,7 +86,7 @@ def load(pin,base=ROOT):
                 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
                 or B["encode"](counts)!=B["encode"](summary)):
                 raise ValueError("different quality observations")
-        if kind in ("turn-window","matrix-plan","pointwise"):
+        if kind in ("turn-window","matrix-plan","pointwise","matrix-parity"):
             m=meta["study"]
             items=B["entries"](path/"data",kind)
             if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
@@ -236,6 +236,28 @@ def load(pin,base=ROOT):
                                                     "keys","choice_index","stage")) or B["derived"](kind,full)!=summary):
                 raise ValueError("Changed older key registration")
             B["older_check"](full,p,s,registration["stopped"])
+        if kind=="recall-groups":
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            plan=checked(path/"data"/"plan.json",m["pin"])
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or any(k not in catalog for k in ("order-01","k32-02","choice-01"))
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("Changed K16 comparison")
+            B["recall_check"](path/"data",plan,full,m["pin"],m["evidence"],m["stopped"])
+        if kind=="older-values":
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            plan=checked(path/"data"/"plan.json",m["pin"])
+            flags=B["older_values"](base/"evidence",plan,full,m)
+            parents=["choice-01","order-01",*[Path(flags[i]).parent.name for i in (1,5,9)]]
+            if (registration["registration"]!=m["pin"] or any(k not in catalog for k in parents) or
+                registration["measurements"]!=len(items) or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("Changed older value registration")
         if kind=="layer-history":
             B["layer_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -1236,6 +1258,37 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def matrix_parity(name,r):
+    answers={"interrupted":"Process stopped","oracle_failure":"Exact control failed",
+             "arithmetic_mismatch":"Accumulator mismatch","identical_fixture_words":"All fixture words matched"}
+    if (r["disposition"] not in answers or r["release"] or r["reader_eligible"] or
+        r["dispatch"] or r["timing_eligible"] or r["model_loaded"]):
+        raise ValueError("parity scope")
+    verdict=answers[r["disposition"]]
+    rows=r["checked"]
+    detail=[]
+    out=[f'<details><summary>M5 Pro · CPU SME and Metal · {verdict}</summary>',
+         f'<p>Compared {r["compared"]} of 10 synthetic cases. Checked {r["words_per_arm"]:,} FP32 words per arm after successive 16-term updates. The case order is fixed. Each case stops the series at the first failed check.</p>']
+    for row in rows:
+        note="Exact reference" if row["exact_control"] else "CPU against Metal"
+        failure=row["first"]
+        reason="Matched"
+        if failure is not None:
+            reason=(f'First differing K={failure["k"]} at row {failure["row"]}, column {failure["column"]}. '
+                    f'{failure["words_different"]} of 512 words differed at this update. '+
+                    ", ".join(f'{escape(t)} {escape(b)}' for t,b in failure["bits"].items()))
+        detail.append([escape(row["name"]),note,str(row["panels"]),str(row["failed_panels"]),reason])
+    if detail:
+        out.append(table(["Case","Check","Updates","Failed","FP32 words · zero-based coordinates"],detail))
+    problem=r["failure"]
+    if problem:
+        out.append(f'<p>The {escape(problem["arm"])} process stopped during {escape(problem["name"])} ({escape(problem["problem"])}, code {problem["code"]}). No arithmetic conclusion for that case.</p>')
+    if not r["observed_on_ac"]:
+        out.append("<p>Power or swap requirements failed.</p>")
+    out.append("<p>Keep the standard path. No checkpoint, throughput, first-token, accuracy or release result. "+link(name)+"</p></details>")
+    return "".join(out)
+
+
 def pointwise(name,r):
     if r["eligible_for_release"] or r["eligible_for_dispatch"] or not r["synthetic"]:
         raise ValueError("pointwise scope")
@@ -1595,6 +1648,8 @@ def fresh(bank):
             out.append(mixed_operands(name,r))
         if kind=="matrix-plan":
             out.append(matrix_plan(name,r))
+        if kind=="matrix-parity":
+            out.append(matrix_parity(name,r))
         if kind=="pointwise":
             out.append(pointwise(name,r))
         if kind=="turn-window":
@@ -3837,11 +3892,16 @@ def shared_retrieval(bank):
             'before the replies diverge. It cannot prove erasure of the cancelled state.'+note+'</p></details>')
 
 
-def older_keys(name,r):
+def recall_view(name,r):
+    return runpy.run_path(str(B["SRC"]/"ProjectRecallReadback/check.py"))["view"](name,r,link,table)
+
+
+def older_keys(name,r,values=False):
+    subject="values" if values else "keys"
     B["older_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
     rows=[]
     for a in r["cases"]:
-        mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 keys"}[a["mode"]]
+        mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 "+subject}[a["mode"]]
         issue=", ".join(escape(x.replace("_"," ")) for x in a["failures"])
         if "token_ids" not in a:
             rows.append([mode,"—","—","—","—",issue])
@@ -3853,10 +3913,10 @@ def older_keys(name,r):
         rows.append([mode,f'{a["correct_positions"]}/8',"None" if stop is None else str(stop),first,cut,
                      issue or ("Exact" if a["exact"] else "Reproduced miss")])
     result="Sham recovered" if r["complete"] else "Stopped at first failed check"
-    return ('<details><summary>32K · Older prompt keys · '+result+'</summary>'+
+    return ('<details><summary>32K · Older prompt '+subject+' · '+result+'</summary>'+
             table(["Path","Fields","Stop index","First change","Changed cut planes","Outcome"],rows,
                   "One seen question. Only IDs before the first stop score. Indices start at zero.")+
-            f'<p>{len(rows)} of 3 attempts. Each instrumented process maps 382.5 MiB of keys and '
+            f'<p>{len(rows)} of 3 attempts. Each instrumented process maps 382.5 MiB of {subject} and '
             '5.90625 MiB of witness data from prefill through verification. The mapping ends with the request. '
             'The 2,489.03125 MiB charge includes the chat reserve and workspace allowances. '
             'It cannot bound every process transient.</p>'
@@ -4078,6 +4138,10 @@ def quality(bank):
             out.append(history_precision(name,r))
         if kind=="older-keys":
             out.append(older_keys(name,r))
+        if kind=="older-values":
+            out.append(older_keys(name,r,True))
+        if kind=="recall-groups":
+            out.append(recall_view(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
         if kind=="history-split":

@@ -27,6 +27,8 @@ KINDS = {
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
     "older-keys":"ProjectOlderKeys/study.py",
+    "older-values":"ProjectOlderValues/study.py",
+    "recall-groups":"ProjectRecallTrial/study.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
     "generated-history":"ProjectGeneratedHistory/study.py",
     "unrelated-repeat":"ProjectUnrelatedRepeat/study.py",
@@ -52,6 +54,7 @@ KINDS = {
     "prefix-device":"ProjectPrefixDevice/probe.py",
     "fit-operand":"ProjectFitOperand/review.py",
     "matrix-plan":"ProjectDeviceMatrixPlan/view.py",
+    "matrix-parity":"ProjectMatrixParity/trial.py",
     "pointwise":"ProjectPointwise/run.py",
     "turn-window":"ProjectTurnCommitTrial/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
@@ -129,8 +132,8 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
-QUALITY = ("older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
-BLOCKS += ("matrix-plan","slab-schedule","pointwise")
+QUALITY = ("older-keys","older-values","recall-groups","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+BLOCKS += ("matrix-plan","slab-schedule","pointwise","matrix-parity")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -250,7 +253,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind=="older-keys":
+    elif kind in ("older-keys","older-values"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-2]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "older key inventory")
@@ -259,10 +262,10 @@ def entries(folder,kind,importing=False):
         allowed={"plan.json"} | {f"{i:02}.{suffix}.json" for i in range(n)
                                 for suffix in ("attempt","result","trace","failure")}
         check({"plan.json","00.attempt.json"}<=names<=allowed,"quality probe inventory")
-    elif kind=="layer-history":
+    elif kind in ("layer-history","recall-groups"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
-              "one-layer inventory")
+              "layer or precision inventory")
     elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -283,6 +286,9 @@ def entries(folder,kind,importing=False):
         check({"plan.json","started.json"}<=names<=
               {"plan.json","started.json","closed.json","failure.json"}|{f"{i:02}.json" for i in range(15)},
               "turn-window inventory")
+    elif kind=="matrix-parity":
+        fixed={"plan.json","started.json","terminal.json"}
+        check(fixed<=names<=fixed|{f"{i:02}.json" for i in range(10)},"parity inventory")
     elif kind=="pointwise":
         check(names=={"plan.json","clock.json","trials.jsonl"},"pointwise inventory")
     elif kind in ("staggered-attention","matrix-plan","slab-schedule"):
@@ -330,7 +336,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-parity","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1050,6 +1056,19 @@ def history_check(doc,p,s,stopped):
                   all(comp["changed_samples"][k]>0 for k in ("changed_k","changed_v")) and
                   all(max(x["sampled_bytes"],x["footprint_high_water"],x["mlx_prefill_peak"])<12<<30 for x in obs),
                   "unsupported generated history improvement")
+
+
+def recall_check(data,plan,doc,pin,stamp,stopped):
+    return runpy.run_path(str(SRC/"ProjectRecallReadback/check.py"))["planes"](
+        data,plan,doc,pin,stamp,stopped)
+
+
+def older_values(root,plan,doc=None,meta=None):
+    v=runpy.run_path(str(SRC/"ProjectOlderCheck/review.py"))
+    flags=v["resolve"](root,plan,prior,older_parents,older_check,parse)
+    if doc is not None:
+        v["validate"](plan,doc,meta["pin"],meta["evidence"],meta["stopped"],older_check)
+    return flags
 
 
 def older_parents(root,plan):
@@ -1906,9 +1925,19 @@ def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
 def performance_replay(folder,meta):
     validate_meta(meta)
     kind,p,s,stopped=(meta[k] for k in ("kind","pin","evidence","stopped"))
-    check(kind in ("matrix-plan","turn-window","pointwise"),"wrong performance study")
+    check(kind in ("matrix-parity","matrix-plan","turn-window","pointwise"),"wrong performance study")
     files=entries(folder,kind)
     v=runpy.run_path(str(SRC/KINDS[kind]))
+    if kind=="matrix-parity":
+        doc=v["replay"](folder/"records",p,s)
+        success=(doc["disposition"]=="identical_fixture_words" and doc["observed_on_ac"])
+        check(doc["pin"]==p and doc["evidence"]==s and success is (not stopped)
+              and len(files)==doc["compared"]+3 and doc["compared"]==len(doc["checked"])
+              and doc["reader_eligible"] is doc["model_loaded"] is doc["timing_eligible"] is
+              doc["dispatch"] is doc["release"] is False,"parity scope")
+        if success:
+            check(doc["words_per_arm"]==1433*512 and doc["compared"]==10,"parity completeness")
+        return doc
     if kind=="pointwise":
         doc=v["replay"](folder/"records",p,s)
         check(doc["registration"]==p and doc["synthetic"] is True and
@@ -2026,7 +2055,7 @@ def replay(folder,meta,tokenizer):
         doc=api["K"]["replay"](folder,p,s,tokenizer,bank=EVIDENCE)
         api["verified_view"](doc,p,s,meta["stopped"])
         return doc
-    if k in ("turn-window","matrix-plan","pointwise"):
+    if k in ("turn-window","matrix-plan","pointwise","matrix-parity"):
         return performance_replay(folder,meta)
     if k in SESSIONS:
         api,linked_parents=session_parents(folder,meta,EVIDENCE)
@@ -2072,11 +2101,11 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k in ("layer-history","order-robustness"):
+    if k in ("layer-history","order-robustness","recall-groups"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
-    if k in ("early-keys","choice-margin","layer-history","order-robustness"):
+    if k in ("early-keys","choice-margin","layer-history","order-robustness","recall-groups"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -2096,6 +2125,9 @@ def replay(folder,meta,tokenizer):
     if k=="older-keys":
         plan=parse(read(folder/"plan.json"))
         flags.extend(older_parents(EVIDENCE,plan))
+    if k=="older-values":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(older_values(EVIDENCE,plan))
     if k=="question-precision":
         plan=parse(read(folder/"plan.json"))
         flags.extend(question_parents(EVIDENCE,plan))
@@ -2309,6 +2341,9 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="recall-groups":
+            check(proc.returncode==int(meta["stopped"]),"recall trial exit status")
+            recall_check(folder,plan,doc,p,s,meta["stopped"])
         if k in ("digit-choice","current-row","fit-trial","order-robustness"):
             recovery_check(folder,k,doc,p,s,meta["stopped"])
         if k=="cross-history":
@@ -2342,6 +2377,9 @@ def replay(folder,meta,tokenizer):
                   ("order_pin","order_evidence","parent_pin","parent_evidence","keys","choice_index","stage")),
                   "older key dependency or status mismatch")
             older_check(doc,p,s,meta["stopped"])
+        if k=="older-values":
+            check(proc.returncode==int(meta["stopped"]),"older value status")
+            older_values(EVIDENCE,plan,doc,meta)
         if k=="question-precision":
             check(all(plan[key]==doc[key] for key in
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
@@ -2370,7 +2408,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","older-values","recall-groups","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

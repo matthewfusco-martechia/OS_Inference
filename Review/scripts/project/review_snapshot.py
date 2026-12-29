@@ -141,6 +141,18 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+OlderCheck/test_review.py
+RecallRepair/test_repair.py
+RecallTrial/test_study.py
+RecallReadback/test_check.py
+ColumnSplit/test_split.py
+MatrixParity/test_trial.py
+Heterogeneous/test_decision.py
+K16Cases/test_cases.py
+SMEParity/test_fixture.py
+RequestPath/test_path.py
+RestoreChatPitch/test_pitch.py
+BatchAdmission/test_step.py
 OlderValues/test_study.py
 StrictAttribution/test_review.py
 StrictAttribution/test_panel.py
@@ -246,6 +258,13 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("ColumnSplit/fixture.py","fixture.json"),
+        ("ColumnSplit/split.py","split.json"),
+        ("Heterogeneous/decision.py","report.json"),
+        ("K16Cases/cases.py","summary.json"),
+        ("RequestPath/path.py","report.json"),
+        ("RestoreChatPitch/ledger.py","report.json"),
+        ("BatchAdmission/audit.py","report.json"),
         ("StrictAttribution/review.py","report.json"),
         ("FollowUpSubmission/bound.py","report.json"),
         ("RestorePitch/pitch.py","report.json"),

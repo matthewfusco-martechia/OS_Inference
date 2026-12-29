@@ -1,0 +1,83 @@
+{
+  "32704": {
+    "ac_current_first_s": 45.09126231225,
+    "ac_remaining_to_30_s": 7.112407784,
+    "separate_reopen_fingerprint_delta_mean_s": 0.960512917,
+    "separate_reopen_strict": [
+      14,
+      20
+    ],
+    "tight_guard_ns": [
+      [
+        4,
+        5297928000,
+        3040389541
+      ],
+      [
+        5,
+        5246163416,
+        3229066416
+      ],
+      [
+        6,
+        5442550250,
+        3209601541
+      ],
+      [
+        7,
+        5397452625,
+        3220035250
+      ]
+    ],
+    "trace_command_gaps_s": 0.009685363,
+    "trace_held_token_s": 0.114762667,
+    "trace_uncovered_ns": 172102988,
+    "trace_uncovered_pct": 0.3827
+  },
+  "8192": {
+    "ac_current_first_s": 8.25459708325,
+    "ac_remaining_to_30_s": 1.030265619,
+    "separate_reopen_fingerprint_delta_mean_s": 0.970225021,
+    "separate_reopen_strict": [
+      20,
+      20
+    ],
+    "tight_guard_ns": [
+      [
+        0,
+        5300287500,
+        3105921208
+      ],
+      [
+        1,
+        5290597625,
+        3140610708
+      ],
+      [
+        2,
+        5261943833,
+        3070179583
+      ],
+      [
+        3,
+        5223534833,
+        3255974042
+      ]
+    ],
+    "trace_command_gaps_s": 0.009126625,
+    "trace_held_token_s": 0.056307959,
+    "trace_uncovered_ns": 117018375,
+    "trace_uncovered_pct": 1.3533
+  },
+  "k32_32704": {
+    "forced_native_strict": [
+      3,
+      4
+    ],
+    "observed_correct_stop_s": null
+  },
+  "launch": false,
+  "measured_fresh_saving_s": null,
+  "proposed_registration_sha256": "f877b9043fcd112914bf5f52ca1da6b575d5a49bd1b86f7e268d966e7122bcfb",
+  "release": false
+}
