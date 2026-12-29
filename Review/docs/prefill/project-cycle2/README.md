@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
+
+The [projection reuse review](../../../Research/ProjectFreshStrategy/README.md) caps a full-row shortcut within each chunk at about 0.25% and 0.22% of current wait on the two known dictionaries. The counts cannot establish whether four groups of rows share a shorter prefix of channels. Even universal eligibility for this proposed partial product would miss the 32K target. Do not queue a kernel from these counts.
+
 **Combining private GPU waits saved 0.12 ms at 32K.** In the [16-process comparison](evidence/s-screen-32704-01/verified.json), mean visible wait under load changed from 260.08 to 259.96 ms after the scheduled arrival. All 16 private chats were correct and all 32 active states matched. The G64 reader still missed A’s answer eight times. Sampled peaks, lifetime RSS and footprint all increased at idle and under load, including a 3.05 MiB increase in the busy peak sample. Keep separate waits. A four-block screen cannot establish p95 latency.
 
 The [private projection check](../../../Research/ProjectPrivateService/README.md) keeps the complete prompt and compares every final score against the full implementation. The [prompt polling check](../../../Research/ProjectPromptPolling/README.md) adds interruption points during the first chunk and charges the background delay. The [pre-commit priority review](../../../Research/ProjectChatPriority/README.md) keeps its original timing limits. Its earlier host trace suggests less opportunity than the fixed 2 ms target. The model run stays on hold.

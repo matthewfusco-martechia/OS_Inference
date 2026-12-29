@@ -1067,6 +1067,11 @@ def activation_check(doc,pin,evidence,stopped):
               "activation controls")
 
 
+# Outer supervision receipts live beside the scoring code, apart from
+# the immutable inner observer seal. Bind both before assigning credit.
+CLOCK_LEDGER = {}
+
+
 def backend_check(doc,pin,evidence,stopped):
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
           and doc["release"] is doc["eligible_for_claims"] is False and
@@ -1085,6 +1090,26 @@ def backend_check(doc,pin,evidence,stopped):
               sum(g["excluded"] for g in score["groups"].values())==8 and
               all(score["availability"]["8192/"+k]["three_way"] for k in ("forced","natural")),
               "incomplete backend comparison")
+    return score
+
+
+def supervised_clocks(doc,pin,evidence,stopped):
+    # Preserve the original scorecard byte for byte. This is a separate
+    # display-time veto that can never add a successful inner observation.
+    score=backend_check(doc,pin,evidence,stopped)
+    helper=runpy.run_path(str(SRC/"ProjectClockLimit/limit.py"))
+    ledger=dict(schema=1,pin=pin,entries=[])
+    seal=helper["digest"](ledger)
+    if (pin,evidence) in CLOCK_LEDGER:
+        seal=CLOCK_LEDGER[(pin,evidence)]
+        check(HEX.fullmatch(seal),"supervisor digest")
+        raw=read(SRC/"ProjectClockLimit"/(seal+".json"))
+        ledger=parse(raw)
+        check(raw==helper["encode"](ledger),"noncanonical supervisor receipt")
+    outer=helper["review"](doc,score,ledger,seal)
+    for group in outer["groups"].values():
+        group.pop("observation")
+    score["supervision"]=outer
     return score
 
 

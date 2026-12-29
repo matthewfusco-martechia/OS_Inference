@@ -1,0 +1,175 @@
+{
+  "actual_eligible_blocks": null,
+  "ambiguity": {
+    "2043": {
+      "distinct_prefixes": [
+        1,
+        2043
+      ],
+      "distinct_tags": 2043,
+      "early_upper": [
+        31,
+        0
+      ],
+      "possible_blocks": [
+        31,
+        0
+      ]
+    },
+    "2044": {
+      "distinct_prefixes": [
+        1,
+        2044
+      ],
+      "distinct_tags": 2044,
+      "early_upper": [
+        31,
+        0
+      ],
+      "possible_blocks": [
+        31,
+        0
+      ]
+    },
+    "2047": {
+      "distinct_prefixes": [
+        1,
+        2047
+      ],
+      "distinct_tags": 2047,
+      "early_upper": [
+        31,
+        0
+      ],
+      "possible_blocks": [
+        31,
+        0
+      ]
+    },
+    "2048": {
+      "distinct_prefixes": [
+        1,
+        2048
+      ],
+      "distinct_tags": 2048,
+      "early_upper": [
+        32,
+        0
+      ],
+      "possible_blocks": [
+        32,
+        0
+      ]
+    }
+  },
+  "decision": "No device job. Prefix multiplicities were not observed.",
+  "eligible": false,
+  "fork": [
+    {
+      "correct_bf16": "3b00",
+      "cut": 4480,
+      "early_store_bf16": "0000",
+      "fp32_agree": 64,
+      "k": 5120,
+      "k16_steps_per_output_column": [
+        20480,
+        7040
+      ],
+      "leader_fp32": "3f804000"
+    },
+    {
+      "correct_bf16": "3b00",
+      "cut": 15232,
+      "early_store_bf16": "0000",
+      "fp32_agree": 64,
+      "k": 17408,
+      "k16_steps_per_output_column": [
+        69632,
+        23936
+      ],
+      "leader_fp32": "3f804000"
+    }
+  ],
+  "lengths": {
+    "8192": {
+      "all_complete_blocks_ops_removed": 137031057408000,
+      "all_complete_blocks_saving_s": 4.389024250249053,
+      "complete_blocks": 19685,
+      "current_s": 8.25459708325,
+      "dictionary_correct_of_8": 8,
+      "full_row_upper_pct": 0.2513820839497329,
+      "goals": {
+        "30pct_original": {
+          "fraction_of_max_credit": 0.234736825312947,
+          "gap_s": 1.030265618725,
+          "minimum_blocks": 2080,
+          "overhead_5pct_count": 2781,
+          "prefix_fraction_if_every_block_eligible": 0.20539472214882865
+        },
+        "3pct_current": {
+          "fraction_of_max_credit": 0.05642208800360307,
+          "gap_s": 0.2476379124975,
+          "minimum_blocks": 490,
+          "overhead_5pct_count": 1169,
+          "prefix_fraction_if_every_block_eligible": 0.049369327003152684
+        },
+        "60pct_original": {
+          "fraction_of_max_credit": 0.9401651573731564,
+          "gap_s": 4.12640767495,
+          "minimum_blocks": 15867,
+          "overhead_5pct_count": null,
+          "prefix_fraction_if_every_block_eligible": 0.8226445127015118
+        }
+      },
+      "logical_bytes": {
+        "all_blocks_local_relay": 65985314816,
+        "one_prefix_pass": 18245092096,
+        "one_tag_pass": 20313680
+      },
+      "original_s": 10.32047352075,
+      "selected_s": 6.742553700999103,
+      "sites_excluding_first_qkv": 620
+    },
+    "32704": {
+      "all_complete_blocks_ops_removed": 535176413184000,
+      "all_complete_blocks_saving_s": 17.57705746778337,
+      "complete_blocks": 76880,
+      "current_s": 45.09126231225,
+      "dictionary_correct_of_8": 0,
+      "full_row_upper_pct": 0.21821044727344852,
+      "goals": {
+        "30pct_original": {
+          "fraction_of_max_credit": 0.40464155032696386,
+          "gap_s": 7.11240778395,
+          "minimum_blocks": 14246,
+          "overhead_5pct_count": 17161,
+          "prefix_fraction_if_every_block_eligible": 0.35406135653609333
+        },
+        "3pct_current": {
+          "fraction_of_max_credit": 0.07696042820858415,
+          "gap_s": 1.3527378693675,
+          "minimum_blocks": 2648,
+          "overhead_5pct_count": 5381,
+          "prefix_fraction_if_every_block_eligible": 0.06734037468251114
+        },
+        "60pct_original": {
+          "fraction_of_max_credit": 1.3306584317380385,
+          "gap_s": 23.38905972465,
+          "minimum_blocks": null,
+          "overhead_5pct_count": null,
+          "prefix_fraction_if_every_block_eligible": 1.164326127770784
+        }
+      },
+      "logical_bytes": {
+        "all_blocks_local_relay": 257706426368,
+        "one_prefix_pass": 72844493568,
+        "one_tag_pass": 81103440
+      },
+      "original_s": 54.255506469,
+      "selected_s": 27.648090394792888,
+      "sites_excluding_first_qkv": 2480
+    }
+  },
+  "scope": "Single synthetic dictionary per length. Arithmetic and transferred-time model only.",
+  "share_per_supported_block": 0.65625
+}
