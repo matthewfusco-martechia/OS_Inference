@@ -70,10 +70,18 @@ def load(pin,base=ROOT):
                                          registration["stopped"])
             if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
                 raise ValueError("backend score drift")
+        if kind in ("private-service","prompt-polling"):
+            B["private_check"](kind,full)
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed private service summary")
         if kind=="restore-service":
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("service result changed")
+        if kind in ("launch-footprint","tight-cache"):
+            B["fresh_memory_check"](kind,full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("fresh memory summary changed")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -375,6 +383,119 @@ def queues(bank):
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 
+def private_view(name,kind,s):
+    labels=["Sample","MLX","RSS","Footprint"]
+    metrics=("sampled_peak_bytes","peak_mlx_bytes","lifetime_rss_bytes","lifetime_footprint_bytes")
+    outcome="Review" if s["advance"] else "Hold"
+    if kind=="prompt-polling":
+        rows=[]
+        for pair in s["pairs"]:
+            saved=pair["saved"]
+            rows.append([str(pair["deadline_ms"]),"Yes" if pair["new_claim"] else "No",
+                         *[f'{saved[k]/1e6:+.2f}' for k in ("queue_ns","submit_ns","intended_ns","private_ns")]])
+        summary=table(["Target ms","Earlier pickup","Queue","Since submit","Since target","Service"],
+                      rows,"Milliseconds saved with four checks per layer. A negative value is a slower response.")
+        progress=s["progress_totals_ns_fine_four"]
+        detail=", ".join(label+f' {100*(progress[k][1]/progress[k][0]-1):+.2f}%'
+                        for label,k in (("A","first_ns"),("B","hit_ns"),("finish","finish_ns")))
+        deltas=[["Busy",*[f'{s["change_bytes"][k]:+,}' for k in metrics]]]
+        summary+=f'<p>{s["scheduled_wins"]} of 8 arrivals improved from the deadline. '
+        summary+=f'{s["new_opportunity_wins"]} used an extra check and won on both clocks. Background times changed by '
+        summary+=detail+'. The limit was 3% longer for each.</p>'
+        title="More chances to interrupt a prompt"
+    else:
+        rows=[]
+        deltas=[]
+        for mode,label in (("alone","Idle"),("deadline","Busy")):
+            x,y=[s["by_arm"][a][mode] for a in ("full","tail32")]
+            for arm,g in (("Full",x),("Last 32",y)):
+                v=g["means_ms"]
+                rows.append([label,arm,str(g["projected_rows"]),f'{g["nominal_logits_bytes"]/2**20:.2f}',
+                             wait(v["private"]),wait(v["submit"]),wait(v["intended"]),wait(g["mean_check_ms"])])
+            deltas.append([label,*[f'{y["max_bytes"][k]-x["max_bytes"][k]:+,}' for k in metrics]])
+        summary=table(["Load","Projection","Rows","Output MiB","Service","Since submit","Since target","Verification"],
+                      rows,"Four matched blocks. Output size is arithmetic. Service includes the final vector check.")
+        summary+='<p>All 151,936 BF16 words in the selected row were checked against a full projection before delivery. '
+        summary+=('Agent A still missed its 32K question. ' if s["known_agent_a_miss"] else '')
+        summary+='The two agents kept the full projection.</p>'
+        title="Project only the last 32 rows for private chat"
+    return ('<details><summary>'+LENGTH[s["n"]]+' · '+title+' · '+outcome+'</summary>'+summary+
+            table(["Load",*labels],deltas,
+                  "Change in observed maxima in bytes. One byte more holds the candidate. Counters overlap.")+
+            f'<p>{s["all_correct"]} of {s["matched_active_states"]} answers correct. '
+            f'{s["matched_active_states"]} states matched. {s["peak_gib"]:.2f} GiB peak sample. '
+            'These screens cannot qualify p95 latency or a release. '+link(name)+'</p></details>')
+
+
+def launch_budget():
+    checks=runpy.run_path(str(HERE.parent/"ProjectColdAdmission/replay.py"))["review"]()
+    profiles=checks["profiles"]
+    if (checks["authorized"] or checks["live_qualified"] or checks["disposition"]!="NotBounded"
+        or checks["selected"] is not None or len(profiles)!=4 or sum(r["timed_jobs"] for r in profiles)!=16
+        or sum(r["samples"] for r in profiles)!=401):
+        raise ValueError("cold admission scope")
+    rows=[]
+    for r in profiles:
+        rows.append([LENGTH[r["n"]],"Original" if r["build"]=="ref" else "Current",
+                     f'{r["allocated_bytes"]/2**20:,.1f}',f'{r["kv_required_bytes"]/2**20:,.1f}',
+                     f'{r["process_comparison_floor"]/2**30:.3f}',
+                     f'{r["process_margin_at_most"]/2**20:+,.1f}',
+                     f'{r["example_host_margin_12gib_with_1gib_other"]/2**20:+,.1f}',
+                     str(r["correct_answers"])+" / "+str(r["timed_jobs"])])
+    return ('<details><summary>How much room is left for a new chat?</summary>'+
+            table(["Length","Path","Cache MiB","With chat MiB","Observed GiB","Process room ≤ MiB",
+                   "Example room MiB","Correct"],rows,
+                  "16 fresh processes, 401 samples. Process room uses the strict 12 GiB cutoff. The example "
+                  "shares 12 GiB across a whole host and includes 1 GiB of other use plus 112.5 MiB for chat.")+
+            '<p>The current 32K path fits the cache budget. In the example, its observed memory alone leaves '
+            'too little room for both commitments. Positive margins can shrink because opening the model and '
+            'temporary buffers may peak between samples. No route earns automatic admission from this check. '
+            'The example is a planning scenario. '+link("ac-02")+'</p></details>')
+
+
+def fresh_memory(name,kind,r):
+    total=B["fresh_memory_check"](kind,r,r["pin"],r["evidence"],not r["complete"])
+    cause=r["failure"]
+    status=("Stopped at request "+str(total["verified"]+1)+". "+
+            escape(cause.get("phase") or ", ".join(cause["issues"])).replace("_"," ")+". " if cause else "")
+    note=(status+f'{total["verified"]} of 8 verified streams, {total["predictions"]} matching predictions and '
+          f'{total["pairs"]} checked pairs. Original answer errors remain in the field counts. '
+          'These checks grant no timing or dispatch credit. '+link(name))
+    rows=[]
+    if kind=="tight-cache":
+        for i,p in enumerate(r["pairs"]):
+            doc,_,n,_=p["archive"].split("-")
+            delta=p["tight_minus_stock_observed"]
+            rows.append([LENGTH[int(n)],doc.title(),"Tight" if p["first_tight"] else "Stock",
+                         f'{p["stock_with_chat"]/2**20:,.1f}',f'{p["tight_with_chat"]/2**20:,.1f}',
+                         *[f'{delta[k]/2**20:+,.2f}' for k in ("sampled_peak_bytes","lifetime_rss",
+                                                           "reported_footprint_peak")],
+                         str(r["rows"][2*i]["correct_positions"])+" / 8"])
+        measured=(table(["Length","Document","First","Stock MiB","Tight MiB","Sample Δ","RSS Δ",
+                         "Footprint Δ","Fields"],rows,
+                        "Capacity includes the chat reserve. Deltas are tight minus stock in MiB. Negative is lower.")
+                  if rows else "")
+        return ('<details><summary>Can a single request reserve 45 MiB less?</summary>'+measured+
+                '<p>Dropping 1,024 unused rows saves 45 MiB of logical capacity for a single 64-ID response. '
+                'Actual process usage is measured separately. A follow-up with 512 more prompt IDs could trigger '
+                'a copy and leave 22.5 MiB more capacity allocated than stock.</p><p>'+note+'</p></details>')
+    for row in r["rows"]:
+        doc,arm,n,_=row["job"].split("-")
+        m=row["memory"]
+        rows.append([LENGTH[int(n)],doc.title(),arm.title(),
+                     f'{m["peak_process_observation_bytes"]/2**30:.3f}',
+                     f'{m["sampled_peak"]/2**30:.3f}',f'{m["wait4_peak_rss"]/2**30:.3f}',
+                     f'{m["max_mlx_high_or_active_bytes"]/2**30:.3f}',f'{m["max_metal_counter_bytes"]/2**30:.3f}',
+                     str(row["correct_positions"])+" / 8"])
+    measured=(table(["Length","Document","Path","Process","Sample","Peak RSS","MLX","Metal","Fields"],
+                   rows,"Memory in GiB. Process is the maximum of its observations. The counters overlap.")
+              if rows else "")
+    return ('<details><summary>Which memory peaks can we observe during a fresh launch?</summary>'+measured+
+            '<p>Fourteen checkpoints span model opening, prompt processing, generation and cleanup. '
+            'Overlapping counters and mapped files prevent a guaranteed bound on temporary memory. '
+            'Adding their maxima would count some memory more than once.</p><p>'+note+'</p></details>')
+
+
 def allocations():
     inspect=runpy.run_path(str(HERE.parent/"ProjectAdmissionReview/review.py"))["review"]
     rows=[]
@@ -391,7 +512,7 @@ def allocations():
                          f'{refused["required_mib"]:,.1f}' if refused else "—",
                          str(entry["chat_samples"])])
     third=reviewed["third_agent_plan_only"]
-    return ('<details><summary>Which agents kept their histories?</summary>'+
+    return (launch_budget()+'<details><summary>Which agents kept their histories?</summary>'+
             table(["Length","Policy","Retained","Active MiB","Capacity MiB","Reserved peak MiB",
                    "Refused MiB","Chat samples"],rows,
                   "Pilot with private chat at 250 ms. Active counts shared rows once. Capacity includes "
@@ -604,6 +725,44 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def mixed_operands(name,r):
+    B["operands_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for n in ("8192","32704"):
+        x=r["lengths"][n]
+        m=x["all_roles"]
+        rows.append([LENGTH[int(n)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',
+                     delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
+                     "Review" if x["screen_pass"] else "Hold"])
+    return ('<details><summary>Can one larger matrix call replace two smaller calls?</summary>'+
+            table(["Length","Original","Larger call","Time change","Wins","Original first","Larger first","Result"],
+                  rows,"Seven projections with real weights and synthetic activations. Each order is scored separately.")+
+            '<p>The new path presents the weight tile directly from threadgroup memory. The ordered partial sums '
+            'matched on 16,384 synthetic FP32 words, then on 84 FP32 and 1,200 BF16 output checks. '
+            'Fewer calls in source need not imply fewer GPU instructions. A full request is required to measure '
+            'the first token. '+link(name)+'</p></details>')
+
+
+def paired_panels(name,r):
+    B["panel_attention_check"](r,r["registration"],r["evidence_sha256"])
+    head='<details><summary>Can two query panels share attention reads?</summary>'
+    if not r["exact"] or not r["mlx_active_below_cap"]:
+        return (head+'<p>Hold. A numerical or allocation check failed. Timing credit is withheld. '+
+                link(name)+'</p></details>')
+    rows=[]
+    for label,x in (("All pairs",r["long_totals"]),("Original first",r["long_by_order"]["resident_first"]),
+                    ("Paired first",r["long_by_order"]["paired_first"])):
+        rows.append([label,wait(x["resident_x2_ns"]/2e6),wait(x["paired_x2_ns"]/2e6),delta(x["saved_pct"])])
+    next_step=("Eligible for a fresh-read test." if r["advance_to_first_reads"] else "Hold the paired schedule.")
+    return (head+table(["32K shapes","Original","Paired","Time change"],rows,
+                       "Sum of medians across 15 shapes including conversion. The three 8K shapes check fallback.")+
+            '<p>'+next_step+' The candidate uses one key or value fragment for two panels of queries. It reduces '
+            'logical reads but keeps more values in registers. The test compared 188,426,240 attention words per pass. '
+            'It measures synthetic operations. Physical memory traffic, register occupancy and time to first token '
+            'remain unmeasured. '+link(name)+'</p></details>')
+
+
 def rolling(name,r):
     B["rolling_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -786,6 +945,10 @@ def fresh(bank):
             out.append(tiles(name,r))
         if kind=="rolling":
             out.append(rolling(name,r))
+        if kind=="mixed-operands":
+            out.append(mixed_operands(name,r))
+        if kind=="paired-panels":
+            out.append(paired_panels(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
         if kind=="timed-state":
@@ -870,24 +1033,31 @@ def packed_project(name,r):
             'matched. Sixteen cancelled IDs get no answer credit. No formal speed or release credit. '+link(name)+'</p>')
 
 
-def receiver_check(name,r):
+def receiver_check(name,r,late=False):
     if (r["timing_eligible"] or r["release_qualified"] or
         not r["complete"]==r["contract_verified"]==r["receiver_a_verified"]):
         raise ValueError("invalid receiver claim")
-    title='<h3>What if agent B reads the project first?</h3>'
+    title=('<h3>Does cancellation preserve private state after the answers diverge?</h3>'
+           if late else '<h3>What if agent B reads the project first?</h3>')
     if not r["complete"]:
         stop=r["failures"][0]
         return (title+f'<p>Hold at process {stop["index"]+1}. '+escape(stop["reason"])+'. '
                 'Both directions must pass. '+link(name)+'</p>')
-    if (r["matched_predictions"],r["matched_active_caches"],r["total_delivered_ids"])!=(126,6,197):
+    if (r["matched_predictions"],r["matched_active_caches"],r["total_delivered_ids"])!=(126,6,235 if late else 197):
         raise ValueError("incomplete receiver controls")
+    if late:
+        B["receiver_check"](r,r["pin"],r["stamp"],False,{**r["parent"],"proof":r["ordinal_proof"]},late=True)
     rows=[]
     for run in r["runs"][3:]:
         rows.append([escape(run["producer"][-1].upper()),escape(run["receiver"][-1].upper()),
                      f'{run["prefix_rows"]:,}',str(run["completed_ids"]),str(run["cancelled_prefix_ids"]),
                      f'{run["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    detail=("Callback 22 was the first private digit that differed. The next callback depended on that digit. "
+            "The receiver then cancelled and retried. This demonstrates logical separation. Neither the "
+            "cancelled cache contents nor physical erasure were observed." if late else
+            "The second agent cancelled after four callbacks and retried. Chat stayed private.")
     return (title+table(["Read first","Reused","Public rows","Completed IDs","Cancelled IDs","Peak sample"],
-                        rows,"The second agent cancelled after four callbacks and retried. Chat stayed private.")
+                        rows,detail)
             +'<p>All six loaded answers and caches matched three independent K32 controls on this seen '
              '32K project. The test covers logical isolation and both read orders. '+link(name)+'</p>')
 
@@ -993,6 +1163,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(receiver_check(name,r,True) for name,(kind,_,r) in bank.items() if kind=="late-receiver")
     out.extend(packed_project(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-packed")
     out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
@@ -1466,11 +1637,17 @@ def warmed(bank):
         if kind=="restore-fit":
             out.append(restore_table(name,r))
             continue
+        if kind in ("launch-footprint","tight-cache"):
+            out.append(fresh_memory(name,kind,r))
+            continue
         if kind=="admission":
             out.append(admission_table(name,r))
             continue
         if kind=="postnorm":
             out.append(interruption_windows(name,s))
+            continue
+        if kind in ("private-service","prompt-polling"):
+            out.append(private_view(name,kind,s))
             continue
         if kind=="yield":
             rows=[]
@@ -2165,6 +2342,32 @@ def question_precision(name,r):
             'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
 
 
+def choices(name,r):
+    B["choice_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    rows=[]
+    for pair in r["pairs"]:
+        for decision in pair["decisions"]:
+            digits=decision["index"]==42
+            delta=decision["expected_minus_alternative"]
+            winners={17:"2",22:"7",220:"Space",151645:"Stop",151643:"Stop"}
+            rows.append([escape(pair["name"].title()),str(decision["index"]),
+                         "Correct" if decision["prefix"]=="correct" else "Already wrong",
+                         "2 vs 7" if digits else "Space vs stop",
+                         winners[decision["emitted"]],f'{delta["raw"]:+.5g}',
+                         str(delta["bf16_steps"]),str(pair["correct_positions"])+" / 8"])
+    visible=table(["Order","Index","Earlier output","Expected vs rival","Chosen","Score gap",
+                   "BF16 steps","Fields"],rows,
+                  "Expected score minus rival. Positive favors the expected choice. Indices start at zero. "
+                  "Repeated field counts apply to the whole reply.") if rows else ""
+    stop=("Stopped at run "+str(r["failures"][0]["index"]+1)+". " if r["failures"] else "")
+    return ('<h3>How close was the model to choosing the right next token?</h3>'+visible+
+            '<p>'+stop+'One known document, three question orders. The first comparison checks a digit '
+            'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
+            'is wrong, the later decision has a different context. Scores describe the choice and cannot '
+            'establish what caused it. Each verified pair retains the original predictions and active caches. '
+            'No timing credit. '+link(name)+'</p>')
+
+
 def early_keys(name,r,values=False):
     B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -2250,6 +2453,36 @@ def answer_service_rows(review):
             '<p>No complete K32 shared condition has qualified for this comparison.</p>')
 
 
+def matched_shared(old,new,audit):
+    if len(old["runs"])!=14 or len(new["runs"])!=14 or any(
+            (a["command"][:1]+a["command"][2:])!=(b["command"][:1]+b["command"][2:])
+            for a,b in zip(old["runs"],new["runs"])):
+        raise ValueError("shared workload mismatch")
+    standard=audit["g64"]["c-smoke-32704-01"]
+    changed=audit["k32_service"]["sharedk32"]["arms"]["stock"]
+    rows=[]
+    for name,study,result in (("G64",old,standard),("K32",new,changed)):
+        natural=result["natural"]
+        controls=[result["natural/"+t+"/alone"] for t in ("agent_a","agent_b","chat_short")]
+        all_turns=natural["turns"]
+        correct=natural["correct_stop"]
+        loaded=all_turns-sum(z["turns"] for z in controls)
+        success=correct-sum(z["correct_stop"] for z in controls)
+        hits=[(sum(n["correct_stop"] for k,n in result.items() if k.startswith("natural/"+task+"/")),
+               sum(n["turns"] for k,n in result.items() if k.startswith("natural/"+task+"/")))
+              for task in ("agent_a","agent_b","chat_short")]
+        if all_turns!=21 or loaded!=18 or sum(x for x,_ in hits)!=correct or any(n!=7 for _,n in hits):
+            raise ValueError("shared turn scope")
+        rows.append([name,*[f'{x} / {n}' for x,n in hits],f'{success} / {loaded}',f'{correct} / {all_turns}',
+                     f'{max(r["retained"] for r in study["runs"])/2**20:,.2f}',
+                     f'{study["summary"]["max_admission"]/2**20:,.2f}'])
+    return (table(["Keys","A","B","Chat","Loaded only","All natural","Retained MiB","With reserve MiB"],
+                  rows,"Same 14 commands per profile. The first three answer columns include the idle controls. "
+                  "Only natural replies through stop count. Peak cache capacity is separate from process memory.")+
+            '<p>All seven extra successes repeat one question. A reads first in both profiles. The private '
+            'chat always starts separately. The forced controls and wider G64 history are shown separately.</p>')
+
+
 def answer_service(bank):
     reader=runpy.run_path(str(HERE.parent/"ProjectSharedAnswers/review.py"))
     links={}
@@ -2263,6 +2496,10 @@ def answer_service(bank):
                 raise ValueError("unsafe shared answer evidence")
             links[key]=(ROOT/"evidence"/name/"data",r["pin"],r["stamp"])
     audit=reader["review"](**links)
+    paired=""
+    if "shared" in links:
+        name=links["shared"][0].parent.name
+        paired=matched_shared(bank["c-smoke-32704-01"][2],bank[name][2],audit)
     rows=[]
     for name,label in (("agent_a","Agent A"),("agent_b","Agent B"),("chat_short","Private chat")):
         row=[label]
@@ -2272,7 +2509,7 @@ def answer_service(bank):
         natural=audit["g64_by_task"]["natural"][name]
         row.extend(str(natural[k]) for k in ("prefix_hits","empty_last_slots","absent_final_codes"))
         rows.append(row)
-    return ('<details><summary>32K · did the last code disappear?</summary>'+
+    return ('<details><summary>32K · did the last code disappear?</summary>'+paired+
             table(["G64","Natural","Forced","Prefix hits","Last slot empty","Last code absent"],rows,
                   "Correct answers through stop on three repeated requests. The last three columns cover natural "
                   "replies only. These counts include controls, shared service and interruptions.")+
@@ -2418,6 +2655,8 @@ def quality(bank):
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
                 out.append(loss_table(s["loss_check"]))
+        if kind=="choice-margin":
+            out.append(choices(name,r))
         if kind=="early-keys":
             out.append(early_keys(name,r))
         if kind=="tail-values":

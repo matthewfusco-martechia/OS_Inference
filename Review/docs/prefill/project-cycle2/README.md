@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Combining private GPU waits saved 0.12 ms at 32K.** In the [16-process comparison](evidence/s-screen-32704-01/verified.json), mean visible wait under load changed from 260.08 to 259.96 ms after the scheduled arrival. All 16 private chats were correct and all 32 active states matched. The G64 reader still missed A’s answer eight times. Sampled peaks, lifetime RSS and footprint all increased at idle and under load, including a 3.05 MiB increase in the busy peak sample. Keep separate waits. A four-block screen cannot establish p95 latency.
+
+The [private projection check](../../../Research/ProjectPrivateService/README.md) keeps the complete prompt and compares every final score against the full implementation. The [prompt polling check](../../../Research/ProjectPromptPolling/README.md) adds interruption points during the first chunk and charges the background delay. The [pre-commit priority review](../../../Research/ProjectChatPriority/README.md) keeps its original timing limits. Its earlier host trace suggests less opportunity than the fixed 2 ms target. The model run stays on hold.
+
 **Can a user interrupt two agents repeatedly?** The [four-window test](../../../Research/ProjectSustainedChat/README.md) grants a fresh private chat on each interruption, retires only its own state and challenges the next turn with an expired sender. One cancellation and recovery process must pass before the idle and loaded comparisons. Four paired windows can identify stale state or a missed interruption. The 100-pair tests still own the tail-latency decision.
 
 **Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
@@ -59,6 +63,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**Test the larger matrix call and the cost of keeping two panels live.** The [matrix experiment](../../../Research/ProjectMixedOperands/README.md) keeps the order of 16-term additions while replacing two operations with one larger call in the shader source. A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. Neither experiment changes the active engine.
 
 The [rolling activation schedule](evidence/rolling-01/verified.json) passed 84 FP32 and 1,200 BF16 comparisons. The isolated seven-projection time rose from 174.72 to 191.01 ms for the 8K shapes and from 695.23 to 757.57 ms for the 32K shapes. It lost all six shapes at each length, with the same maximum net allocation growth. Keep the original load order. See the [source and rejection criteria](../../../Research/ProjectPromptOverlap/README.md). No whole-request clock changes.
 
@@ -135,6 +141,8 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**How much fits after protecting chat?** The [admission review](../../../Research/ProjectColdAdmission/README.md) replayed 401 samples from 16 fresh processes. In an illustrative 12 GiB host budget with 1 GiB of outside commitments and 112.5 MiB reserved for chat, the current 32K path exceeded available space by 61.4 MiB. The original path had at most 195.2 MiB of headroom. These samples do not bound temporary memory. The [launch study](../../../Research/ProjectLaunchFootprint/README.md) checks 14 stages separately. The [one-shot cache study](../../../Research/ProjectTightCache/README.md) tests reserving 45 MiB less on each new document. This arithmetic cannot establish a physical saving. A longer conversation can force a copy.
 
 **Separate sender delay from an actual interruption.** The [8K clock analysis](../../../Research/ProjectInterruptionBudget/README.md) shows that both later tickets arrived after the last check and both paths delivered prediction 17. Of the apparent 53.43 ms gain in one pair, 44.14 ms came from chat service after admission. A new isolated reader checks after layers 20 and 40. Require an observed interruption during the target command and shorter waits to drain from both the deadline and actual submission. Keep the original policy in regular use.
 
@@ -225,6 +233,16 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
+
+**What happened at the first wrong choice?** The [decision observer](../../../Research/ProjectChoiceMargin/README.md) compares the expected digit against the competing digit at index 42, then checks space against stop at index 48 in three known orders. Preserve the difference between stopping after seven correct fields and stopping after a prior error. Match 64 predictions and all active cache planes before interpreting a pair.
+
+**Follow the first differing private digit.** The [later cancellation check](../../../Research/ProjectLateReceiver/README.md) depends on verified prefix receipt in both directions. The first four IDs coincide. Delivery 22 separates the two answers and delivery 23 depends on that digit. Recovering cleanly after this boundary tests logical isolation. Physical data erasure is outside this experiment.
+
+**A recovered its answer as the first agent on the shared project.** The [32K K32 check](evidence/sharedk32-32704-01/verified.json) completed 14 processes. The [independent answer review](../../../Research/ProjectSharedAnswers/README.md) finds 7/7 correct natural completions through stop for A, 7/7 for B and 7/7 for chat. The earlier G64 evidence had 0/22 for A. Nine fixed-length turns were scored separately. These are repeated questions on one known project. A never received B’s history here. Reversing that direction and checking the separate order-sensitive list remain necessary.
+
+All 762 predictions and 24 active cache comparisons from loaded requests matched their K32 controls. One cancelled stream delivered four IDs before cancellation. Two admissions were deferred. Every retry was correct. The peak process sample was 11.44 GiB with no swap-outs. Responses delayed by deferral remain in the record. The study gives no timing credit or automatic route approval.
 
 **Keep a model’s own reply distinct from a supplied prefix.** The [generated-history test](../../../Research/ProjectGeneratedHistory/README.md) is conditional on three replayed negative tests of higher precision on the prompt. The diagnostic keeps up to 63 prior generated rows in BF16. It charges a 9.84 MiB payload plus 10 MiB of measurement buffers and checks the original prompt state. Each order requires eight exact fields and an observed stop at prediction 55. Any loss ends the test. These rules apply to a previously seen logbook.
 

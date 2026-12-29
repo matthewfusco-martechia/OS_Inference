@@ -105,6 +105,14 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedReceiverCheck/test_study.py --tokenizer "$TOKENIZER"
+  receivers=()
+  choices=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    receivers=(--combined ../project-combined)
+    choices=(--parent ../project-quality2/.build/project/select-k32)
+  fi
+  "$PYTHON" -I -B Research/ProjectLateReceiver/test_study.py --tokenizer "$TOKENIZER" ${receivers[@]+"${receivers[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectChoiceMargin/test_study.py ${choices[@]+"${choices[@]}"}
   "$PYTHON" -I -B Research/ProjectSharedPackedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
@@ -127,7 +135,32 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
+  matrices=()
+  panels=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    matrices=(--parent "$PB")
+    panels=(--parent "$PB/sourcem5attnl")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectMixedOperands/test_probe.py ${matrices[@]+"${matrices[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPairedPanels/test_panels.py ${panels[@]+"${panels[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
+  priority=()
+  head_options=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    priority=(--base ../project-before-commit --native --swift)
+    head_options=(--base ../project-private-service --xcode "$PWD/../qwen-prefill/Apps/BaselineBench/.build/xcode" --swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectChatPriority/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectChatPriority/test_stage.py ${priority[@]+"${priority[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPrivateService/test.py ${head_options[@]+"${head_options[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPromptPolling/test_polling.py
+  "$PYTHON" -I -B -S Research/ProjectLaunchFootprint/test_footprint.py ${timed_state[@]+"${timed_state[@]}"}
+  tight=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    tight=(--sources "$PB" --engine Sources/OscillaEngine --cache ../qwen-prefill/.build/checkouts/mlx-swift-lm/Libraries/MLXLMCommon/KVCache.swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectTightCache/test_tight.py ${tight[@]+"${tight[@]}"}
   "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
