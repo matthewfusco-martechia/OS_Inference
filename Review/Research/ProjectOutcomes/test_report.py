@@ -2704,6 +2704,63 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["fitted_outcomes"](dict(r,cases=r["cases"][:-1]))
 
+    def test_8k_screen_keeps_interrupted_schedule_out_of_both_rates(self):
+        name="c-screen-8192-02"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["matches"],dict(predictions=2016,active_caches=96))
+        self.assertEqual((r["verified"],r["summary"]["tasks"],r["summary"]["exact"]),(42,96,96))
+        self.assertEqual([k for k,c in s["cells"].items() if not c["completion_guard"]],
+                         ["agent_b.chat_long.decode-8"])
+        self.assertTrue(all(c["priority_reduces_wait"] for c in s["cells"].values()))
+        self.assertFalse(s["p95_established"] or s["eligibility_for_matched_arrivals"])
+        for arm in s["correct_work"]["arms"].values():
+            self.assertEqual(arm["jobs"]["correct"],24)
+        html=R["queue_screen"](name,s,r)
+        for x in ("33.44% increase","20.895 s","15.659 s","Hold the matched-arrival test.","6,144"):
+            self.assertIn(x,html)
+        self.assertIn(html,self.output)
+        self.assertNotIn("c-screen-8192-01",self.bank)
+
+    def test_two_tentative_writers_count_only_delivered_extensions(self):
+        name="duo-8192-02"
+        kind,_,r=self.bank[name]
+        self.assertEqual(kind,"paired-pilot")
+        view=runpy.run_path(str(R["B"]["SRC"]/"ProjectPairedPilot/panel.py"))
+        s=view["summarize"](r)
+        self.assertEqual(s["verdict"],"verified_parity")
+        self.assertEqual((s["control_ids"],s["tentative_ids"],s["delivered_extra_ids"]),(440,452,12))
+        self.assertEqual((s["verified"],s["drained_commands"],s["step_sampling_coverage"]),(10,10,10))
+        self.assertFalse(s["service_eligible"] or r["timing_eligible"] or r["answer_quality_scored"])
+        self.assertEqual([x["received_mask"] for x in r["runs"]],[3,3,3,3,0,0,2,2,1,1])
+        html=view["render"](name,r,R["link"],R["table"])
+        self.assertIn("Both orders and all local faults matched",html)
+        self.assertIn(html,self.output)
+
+    def test_k32_paired_diagnostic_retains_all_cells_and_one_wrong_number(self):
+        kind,s,r=self.bank["diag-k32-02"]
+        self.assertEqual(kind,"panel")
+        self.assertEqual((r["complete"],r["processes"],r["failures"],r["phase"]),(True,32,[],"diagnostic"))
+        self.assertTrue(r["paired_quality_preserved"])
+        self.assertFalse(r["release_qualified"])
+        detail=s["by_name"]
+        self.assertEqual(detail["receipts"]["g64"]["evidence"],self.bank["panel-01"][2]["evidence_sha256"])
+        self.assertEqual(detail["receipts"]["k32"]["evidence"],r["evidence_sha256"])
+        docs=detail["documents"]
+        self.assertEqual([len(d["matched"]) for d in docs],[4]*4)
+        self.assertEqual([(d["document"],k,c["phase"]) for d in docs for k,c in d["matched"].items() if c["delta"]],
+                         [(0,"E0","first_id"),(0,"E1","first_id"),(3,"E1","first_id")])
+        self.assertEqual([(d["document"],k,c["kind"],c["first_digit_error"]) for d in docs
+                          for k,c in d["k32"]["cells"].items() if not c["exact"]],[(1,"E0","wrong_six_digits",0)])
+        self.assertEqual(sum(c["phase"]=="after_stop" for d in docs for c in d["matched"].values()),12)
+        self.assertEqual([s["totals"][k]["exact"] for k in ("g64","k32")],[12,15])
+        tt=s["matched_latency"]["32704"]["ttft_s"]
+        self.assertEqual((tt["pairs"],tt["wins"]),(16,5))
+        self.assertGreater(tt["candidate_over_control"],1)
+        view=R["by_name"](detail)
+        self.assertIn("K32</th><td>3 / 4</td><td>4 / 4</td><td>4 / 4</td><td>4 / 4",view)
+        self.assertIn(view,self.output)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
