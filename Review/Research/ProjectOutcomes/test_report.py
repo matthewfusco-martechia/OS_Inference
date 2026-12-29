@@ -622,6 +622,34 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["cross_table"]("example",doc,info)
 
+    def test_restore_service_scope_and_failure(self):
+        import tempfile
+        from unittest.mock import patch
+        from copy import deepcopy
+        mock=runpy.run_path(str(R["HERE"].parent/"ProjectRestoreService/test_service.py"))
+        with tempfile.TemporaryDirectory() as d,patch.dict(mock["C"],compound=mock["synthetic"]):
+            f=Path(d).resolve()
+            def fit(n,prior=None):
+                folder=f/f"fit{n}"
+                pin,v=mock["t"]["make"](folder,n,prior)
+                return folder,pin,v["evidence"]
+            short=fit(8192)
+            parents=mock["s"]["prerequisite"](short,fit(32704,short),mock["ctx"])
+            p,a=mock["panel"](f/"small",8192,parents)
+            _,b=mock["panel"](f/"large",32704,parents,(f/"small",p,a["evidence"]))
+            self.assertIn("2,112",R["service_table"]("small",a))
+            for word in ("3,060.0","2,430.0","3,172.5","2,048","fresh-a","no chat score","replacement for A"):
+                self.assertIn(word,R["warmed"]({"long":("restore-service",{},b)}))
+            self.assertEqual(len(R["B"]["entries"](f/"large","restore-service")),23)
+            bad=deepcopy(b)
+            bad["jobs"][9]["deferred"]=[]
+            with self.assertRaises(ValueError):
+                R["service_table"]("bad",bad)
+            with self.assertRaises(ValueError):
+                R["service_table"]("bad",dict(b,agent_quality_failures=[]))
+            b.update(complete=False,terminal=dict(b["terminal"],reason="postflight"))
+            self.assertIn("No admission claim",R["service_table"]("stopped",b))
+
     def test_activation_is_an_upper_bound_and_preserves_failures(self):
         import tempfile
         probe=runpy.run_path(str(R["HERE"].parent/"ProjectActivationCheck/test_study.py"))

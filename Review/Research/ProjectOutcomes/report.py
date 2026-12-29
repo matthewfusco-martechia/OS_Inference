@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="restore-service":
+            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("service result changed")
         if kind=="activation-counts":
             B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -1101,6 +1105,31 @@ def peak_table(s):
             '</details>')
 
 
+def service_table(name,doc):
+    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"])
+    jobs=doc["jobs"]
+    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes</summary>'
+    if not doc["complete"]:
+        return head+f'<p>Stopped after {len(jobs)} of 10 processes during '+escape(doc["terminal"]["reason"])+\
+               '. No admission claim. '+link(name)+'</p></details>'
+    rows=[]
+    for i,j in enumerate(jobs[6:]):
+        rows.append(["Edited" if i>=2 else "Unchanged","Fitted" if i%2 else "Stock",
+                     "Deferred" if "b" in j["deferred"] else "Served",
+                     f'{j["max_accepted_bytes"]/2**20:,.1f}',
+                     ", ".join(f'{v/2**20:,.1f}' for v in j["deferred_bytes"]) or "—",
+                     f'{j["sampled_peak_bytes"]/2**30:.3f}'])
+    caveat=('The edited stock route deferred B. The fitted route served B and then refused a replacement for A.'
+            if doc["size"]==32704 else 'Both routes served every request at this length.')
+    failures=", ".join(doc["agent_quality_failures"]) or "none"
+    return (head+table(["Project","Mapping","B","Largest accepted MiB","Refused MiB","Sample GiB"],rows,
+            "The 2,560 MiB cache ceiling includes a private chat reserve. Peak samples cover the process.")+
+            '<p>'+caveat+f' The {doc["forced_ids"]:,} forced predictions include controls and a synthetic private '
+            'fragment. Agent failures in fresh controls were '+escape(failures)+'. Served agents matched their '
+            'own controls. The fragment tests allocation and interruption only. There is no chat score or '
+            'speed claim. '+link(name)+'</p></details>')
+
+
 def restore_table(name,doc):
     count=doc["verified_active_caches"]
     stopped=not doc["complete"]
@@ -1129,7 +1158,7 @@ def restore_table(name,doc):
            f'{doc["verified_predictions"]} predictions and {count} active states matched the fresh controls. '
            'All six answers, including the fresh edit and the initial save, were correct. '
            'One fixed-order run per condition under a 6 GiB KV limit. A physical reduction, a faster first read '
-           'and concurrent admission at 2.5 GiB remain unproven. '+link(name)+'</p></details>')
+           'and concurrent admission at 2.5 GiB remain unproven by this single-reader check. '+link(name)+'</p></details>')
 
 
 def admission_table(name,doc):
@@ -1205,6 +1234,9 @@ def warm_stops(s):
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="restore-service":
+            out.append(service_table(name,r))
+            continue
         if kind=="restore-fit":
             out.append(restore_table(name,r))
             continue
