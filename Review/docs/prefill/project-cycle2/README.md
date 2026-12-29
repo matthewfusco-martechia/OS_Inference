@@ -44,7 +44,7 @@ The [second isolated comparison](evidence/shuffle-01/verified.json) used a SIMD 
 
 On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less in total and the last ID arrived 180.19 ms later. The merge runs only after the first ID. All 12 timed launches sampled 23–92% GPU use before launch. Those snapshots cannot identify the cause of the variation. Both long prompts reached their first stop on ID five. The forced continuation does not measure natural replies. No active cache comparison or new MLX run was performed. Keep the standard path.
 
-The [short attention test](../../../Research/ProjectShortLogits/README.md) asks whether a follow-up with 26 new queries can skip two empty SIMD groups. It preserves the compiled kernel, positions and active lanes. Only a saving of at least 5 ms and 10% across 40 dispatches with repeat wins and exact output could justify a separate conversation test. Fresh long documents use different dispatches.
+The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
 
@@ -64,6 +64,8 @@ The [32K attention budget](../../../Research/ProjectAttentionBudget/README.md) s
 The [row-maximum study](../../../Research/ProjectMaxima/README.md) found a signed-zero case where regrouping the attention maxima can change bits. Guarding the operation preserves the arithmetic on finite normal maxima. Under an optimistic model the maximum calculation would have to consume at least 20.34% of resident attention time to reach the 10% operator threshold. The existing trace does not isolate that cost. Leave this change off the device queue.
 
 The [Apple affine matrix test](evidence/affine-01/verified.json) stopped on its first shape. The Metal control passed five numerical checks. Preparing transposed views for the candidate failed before multiplication, leaving seven shapes untouched. Drop this layout. The [experiment notes](../../../Research/ProjectMatrixNext/README.md) distinguish this setup failure from arithmetic support and timing.
+
+A [second layout check](../../../Research/ProjectMatrixContiguous/README.md) physically reorders the same packed coefficients into contiguous arrays. It must reproduce all four input digests and both packed control digests before testing candidate arithmetic. Each extra matrix costs 47.8125 MiB. A duplicate of the feed-forward weights across 39 layers would cost 5.46 GiB, which rules out keeping both copies under the memory target.
 
 The [8K packed path](evidence/p-packed-8192-01/verified.json) saved 2.54% in six pairs and lost 2.56% when it ran first. It won four of six, short of the consistency requirement. These are comparisons within the project reader. They cannot be added to earlier first-read gains.
 
