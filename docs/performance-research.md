@@ -266,3 +266,20 @@ K32 still missed a field in the archive logbook. KV allocation grew by 82.5 MiB.
 ### The second 16K follow-up ended during sampling
 
 [Process two](../Review/docs/prefill/project-cycle2/evidence/turn-window-02/verified.json) recorded 29 memory samples and no exit status. Only one of 15 requests passed. Keep this separate from the [earlier stop](../Review/docs/prefill/project-cycle2/evidence/turn-window-01/verified.json) at process 13. Both starts used identical plan bytes and separate evidence chains. Neither attempt supports timing or a dependent first-turn experiment.
+
+## The same request now has a first-token clock and a final cache check
+
+**Do both readers end with the same working memory?** The [second fresh-request audit](../Review/docs/prefill/project-cycle2/evidence/state-02/verified.json) checked eight independent processes. All 512 predictions matched the earlier streams. The original and current readers also produced matching prompt and final active-cache digests on each of four documents. Both retained the same errors. They got 15 of 16 fields at 8K and 4 of 16 at 32K. Each reader had one exact answer at 8K and none at 32K. The [first attempt](../Review/docs/prefill/project-cycle2/evidence/state-01/verified.json) remains separate. The audit makes no change to the speed baseline.
+
+| Prepared input | Original mean to first prediction | Current mean | Highest sampled process | Active bytes per request |
+| --- | ---: | ---: | ---: | ---: |
+| 8,192 | 9.108 s | 8.068 s | 9.523 GiB | 380,390,400 |
+| 32,704 | 49.955 s | 44.974 s | 10.936 GiB | 1,509,903,360 |
+
+Each mean uses two different known documents, one per launch order. These observations measure a forced 64-prediction stream on the M5 Pro under AC power. They include no reuse. The cache audit ran **after** the reader drained. Each state contains the prompt and the first 63 feedback IDs. Only dictionary prompts also have a historical prompt-state reference. There were zero swap-outs and one possible exit poll at the final process.
+
+All eight supervised launches exited successfully. The four exact pairs clear the prerequisite for a separate [natural-completion test](../Review/Research/ProjectNaturalState/README.md). Keep the ordinary fallback and the frozen AC-02 comparison. No direct timing, quality or release credit.
+
+### Matching outputs still cost more memory
+
+The [second launch footprint comparison](../Review/docs/prefill/project-cycle2/evidence/footprint-02/verified.json) reproduced all eight prompt digests, eight final active-cache digests and 512 decisions from the timed runs in independent processes. On the 32K dictionary the sampled process peak rose from 10.700 to 10.941 GiB (+246.98 MiB). On the logbook it rose from 10.700 to 10.933 GiB (+238.97 MiB). The 8K increases were 30.44 and 39.11 MiB. The 32K KV allocation held at 1,485 MiB for both readers. At preparation, MLX reported 256 additional active bytes and 201.94 MiB more cache. Its overall peak rose by 147.59 MiB. These counters overlap and their peaks can occur at different times. Adding them would overstate memory. The first lifetime high appeared at preparation in all eight runs. No swaps or missed polls were observed. These samples do not establish a hard allocation bound.

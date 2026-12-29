@@ -628,6 +628,30 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_matching_histories_keep_the_final_field_conditional(self):
+        name="history-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"matched-history")
+        check=s["history_check"]
+        self.assertTrue(check["matched_checked"])
+        self.assertFalse(check["changes_unassisted_score"])
+        self.assertEqual(check["continuation"],dict(compared=7,first_wrong=None,terminal_compared=True))
+        self.assertEqual(sum(x["prior_ids_required"] for x in r["rows"]),173)
+        def counts(rows):
+            return tuple(sum(x.get(key,0) for x in rows)
+                         for key in ("decisions","g64_correct","k32_correct"))
+        areas=check["partition"]
+        self.assertEqual({key:counts(list(table.values())) for key,table in areas.items()},
+                         dict(neither_changed=(12,8,12),only_g64_changed=(149,146,148),
+                              both_changed=(7,6,7)))
+        self.assertEqual([counts([table[role] for table in areas.values()]) for role in
+                          ("first_digit","later_digit","separator","terminal")],
+                         [(24,19,24),(120,117,120),(20,20,19),(4,4,4)])
+        fragment=R["known_prefix"](name,r,check)
+        for phrase in ("six greedy digits","no extra credit","173 checked predictions"):
+            self.assertIn(phrase,fragment)
+        self.assertIn(fragment,self.output)
+
     def test_two_unlaunched_precision_controls_stay_unscored(self):
         for name,kind,count in [("oldv-01","older-values",2),("g-history-01","generated-history",8)]:
             found,_,doc=self.bank[name]
@@ -1026,6 +1050,71 @@ class Report(unittest.TestCase):
                       "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
             self.assertIn(value,html)
 
+    def test_32k_prompt_interruptions_reproduce_the_same_wrong_agent(self):
+        import json
+        name="w-prompt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","prompt",32704,200))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,8))
+        self.assertEqual((s["matched_active_states"],s["correct_chats"],s["missed_target_arrivals"]),(400,200,0))
+        self.assertAlmostEqual(s["peak_gib"],10.56213591248)
+        for key,loaded in (("from_intended_arrival",294.660375),("from_submit",284.654875)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],235.877041)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(min(v["ratio"],*v["delete_ten_range"]),1.10)
+        joint=s["continuity"]["joint"]
+        self.assertEqual((joint["post_chat_progress"],joint["timely_progress"],
+                          joint["timely_progress_correct"]),(100,32,0))
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,200,0)])
+        signatures=set()
+        for study in (name,"w-generation-32704-01"):
+            loaded=0
+            for i,row in enumerate(self.bank[study][2]["runs"]):
+                if row["mode"]=="alone":
+                    continue
+                loaded+=1
+                self.assertEqual(row["task_exact"],dict(agent_a=False,agent_b=True,chat=True))
+                entry=json.loads((ROOT/"evidence"/study/"data"/f"{i:02}.json").read_bytes())["events"][0]
+                signatures.add(tuple((entry[k]["prompt_sha256"],tuple(entry[k]["ids"]),entry[k]["cache_sha256"])
+                                     for k in ("agent_a","agent_b","chat")))
+            self.assertEqual(loaded,100)
+        self.assertEqual(len(signatures),1)
+        page=R["warmed"]({name:(kind,s,r)})
+        Parse().feed(page)
+        for term in ("while reading","First visible text missed target","1.249×","200/300",
+                     "continued progress in 0.","2.04 correct jobs per minute"):
+            self.assertIn(term,page)
+
+    def test_8k_generation_under_load_is_correct_but_misses_both_chat_limits(self):
+        name="w-generation-8192-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","generation",8192,200))
+        self.assertEqual((s["matched_active_states"],s["exact_loaded_all"],s["total_loaded_all"]),(400,300,300))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,61))
+        self.assertLess(s["peak_gib"],12)
+        self.assertEqual((s["resumed"],s["correct_chats"],s["missed_target_arrivals"]),(100,200,0))
+        for key,loaded in (("from_intended_arrival",217.016250),("from_submit",217.004416)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],181.814917)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(v["ratio"],1.10)
+            self.assertGreater(min(v["delete_ten_range"]),1.10)
+        self.assertEqual(s["continuity"]["joint"]["post_chat_progress"],100)
+        self.assertEqual(s["continuity"]["joint"]["timely_progress_correct"],1)
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,300,0)])
+        page=R["warmed"]({name:(kind,s,r)})
+        Parse().feed(page)
+        for term in ("during generation","First visible text missed target","1.194×","300/300",
+                     "continued progress in 1.","12.34 correct jobs per minute"):
+            self.assertIn(term,page)
+
     def test_second_window_does_not_fill_the_first_attempt(self):
         name="turn-window-02"
         _,_,row=self.bank[name]
@@ -1217,7 +1306,11 @@ class Report(unittest.TestCase):
                     self.assertEqual(html.count("<tr>"),5)
                     doc["pairs"][0]["saved_capacity_bytes"]+=1
                 else:
-                    self.assertEqual(html.count("<tr>"),9)
+                    self.assertEqual(html.count("<tr>"),14)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]+=1
+                    with self.assertRaisesRegex(ValueError,"wrong footprint delta"):
+                        R["fresh_memory"]("sample",kind,doc)
+                    doc["matched_pairs"][1]["current_minus_original_bytes"]["sampled_peak"]-=1
                     doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
                 with self.assertRaises(ValueError):
                     R["fresh_memory"]("sample",kind,doc)
@@ -2411,6 +2504,64 @@ class Report(unittest.TestCase):
         for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
+
+    def test_new_state_pairs_bind_each_timed_request_without_a_speed_claim(self):
+        name="state-02"
+        kind,_,report=self.bank[name]
+        self.assertEqual(kind,"timed-state")
+        self.assertTrue(report["complete"])
+        self.assertFalse(report["failure"] or report["adaptive_authority"] or
+                         report["timing_eligible"] or report["release_qualified"])
+        self.assertEqual((report["verified"],len(report["rows"])),(8,8))
+        self.assertEqual(report["pin"],"3004ca66de3514d1d34f9be50850a25aaaad3a42e72d1fdb13ad8be7d22094e5")
+        self.assertEqual(report["evidence"],"34f71fe5dbf3621809b1292e67818aa15420c9b4ff462ba9996030541875f5cc")
+        self.assertNotEqual(report["evidence"],self.bank["state-01"][2]["evidence"])
+        rows=report["rows"]
+        self.assertEqual([x["correct_positions"] for x in rows],[8,8,7,7,0,0,4,4])
+        self.assertEqual([x["exact_answer"] for x in rows],[True]*2+[False]*6)
+        self.assertEqual([x["first_ns"] for x in rows],
+                         [9106964042,8069449542,8065724875,9108068667,
+                          44370270083,49288475125,50622227750,45577091208])
+        for i,x in enumerate(rows):
+            self.assertEqual(x["matched_ids"],64)
+            self.assertFalse(x["issues"])
+            self.assertEqual(x["active_bytes"],40*8*144*((8192 if i<4 else 32704)+63))
+            for k in ("active_sha256","prompt_after_sha256","active_bytes","allocated_bytes"):
+                self.assertEqual(x[k],rows[i^1][k])
+            p=x["process"]
+            self.assertLess(p["sampled_peak_bytes"],12<<30)
+            self.assertEqual((p["missed_polls"],p["possible_exit_polls"],p["swapouts"]),
+                             (int(i==7),int(i==7),0))
+        self.assertEqual(len({x["active_sha256"] for x in rows}),4)
+        page=R["timed_state"](name,report)
+        self.assertIn("512 predictions in verified streams and 4 complete cache pairs",page)
+        self.assertIn("cannot establish a speedup",page)
+        self.assertIn(page,self.output)
+
+    def test_process_high_water_and_timed_state_agree_without_adding_counters(self):
+        kind,_,r=self.bank["footprint-02"]
+        self.assertEqual((kind,r["disposition"],r["complete"]),("launch-footprint","NotBounded",True))
+        self.assertEqual(r["pin"],"ef91a21d4ffceb57c410133f95b9486189d251db5b10c9ac8d667439ce00f890")
+        self.assertEqual(r["evidence"],"333f1e00f29ef12679b334c1576e2fd287e15c73f8b9ce8a5c10b98305f1861a")
+        self.assertIsNone(r["linked_timed_state"])
+        self.assertFalse(r["adaptive_authority"] or r["timing_eligible"] or r["release_qualified"])
+        src=R["HERE"].parent/"ProjectLaunchFootprint/study.py"
+        f=runpy.run_path(str(src))
+        ts=self.bank["state-02"][2]
+        pair=f["link"](ROOT/"evidence/footprint-02/data",r["pin"],r["evidence"],
+                       ROOT/"evidence/state-02/data",ts["pin"],ts["evidence"])["linked_timed_state"]
+        self.assertEqual(pair,dict(pin=ts["pin"],evidence=ts["evidence"],matched_jobs=8,
+                                   matched_ids=512,matched_active_digests=8,matched_prompt_digests=8))
+        self.assertEqual([t["current_minus_original_bytes"]["peak_process_observation_bytes"]
+                          for t in r["matched_pairs"]],[31916440,41009392,258981912,250577064])
+        for x in r["rows"]:
+            self.assertEqual(x["memory"]["final_task_peak_first_seen"]["footprint_peak"],"prepared")
+            self.assertEqual((x["process"]["missed_polls"],x["process"]["swapouts"]),(0,0))
+            self.assertLess(x["memory"]["peak_process_observation_bytes"],12<<30)
+        page=R["fresh_memory"]("footprint-02",kind,r)
+        for phrase in ("+246.98","+238.97","+147.59","+201.94","1,485.0","Do not add"):
+            self.assertIn(phrase,page)
+        self.assertIn(page,self.output)
 
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
