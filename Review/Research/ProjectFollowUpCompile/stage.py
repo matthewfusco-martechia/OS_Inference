@@ -145,15 +145,49 @@ def put(folder, files):
         F.exclusive(path, raw)
 
 
+SWIFTBUILD = Path("out/Intermediates.noindex/mlx-swift.build/Release/Cmlx-t.build/Objects-normal/arm64")
+
+
+def regular(p):
+    return p.is_file() and not p.is_symlink() and p.resolve() == p and p.stat().st_size > 0
+
+
+def swift_objects(slot, root):
+    # Check the compiler's complete arm64 link list. Never follow a path read from it.
+    manifest = root / "Cmlx.LinkFileList"
+    files = sorted(root.glob("*.o"))
+    check(regular(manifest) and 100 <= len(files) < 1000 and
+          all(regular(p) and re.fullmatch(r"[-A-Za-z0-9_+.]+\.o",p.name) for p in files)
+          and set(root.rglob("*.o")) == set(files), "Swift Build object inventory")
+    lines = manifest.read_text().splitlines()
+    check(len(lines) == len(files) and set(lines) == set(map(str,files)), "Swift Build link inventory")
+    dependencies = [p.with_suffix(".d") for p in files]
+    check(all(map(regular, dependencies)), "missing object dependencies")
+    # Cmlx includes three independent device.cpp units with hashed object names.
+    # Require the exact instrumented translation unit in a single dependency list.
+    metal = str(slot / "package" / DEVICE).replace(" ", "\\ ")
+    sources = [p for p in dependencies
+               if any(line.strip().removesuffix(" \\") == metal for line in p.read_text().splitlines())]
+    check(len(sources)==1 and re.fullmatch(r"device-[0-9a-f]{32}\.d",sources[0].name),
+          "missing or duplicated Metal device object")
+    return files
+
+
 def objects(slot):
     build = slot / "build"
-    roots = [p for p in build.glob("*/release/Cmlx.build") if p.is_dir() and not p.is_symlink()]
-    check(len(roots) == 1, "expected one Release Cmlx target")
-    files = sorted(roots[0].rglob("*.o"))
-    check(len(files) >= 100 and all(p.is_file() and not p.is_symlink() for p in files)
-          and sum(p.as_posix().endswith("/metal/device.cpp.o") for p in files) == 1,
-          "Release object set")
-    return files, sha(compact({p.relative_to(roots[0]).as_posix(): digest(p) for p in files}))
+    roots = [p for p in [*build.glob("*/release/Cmlx.build"), build / SWIFTBUILD]
+             if p.exists() or p.is_symlink()]
+    check(len(roots) == 1 and roots[0].is_dir() and roots[0].resolve()==roots[0],
+          "expected one Release Cmlx target")
+    root = roots[0]
+    if root == build / SWIFTBUILD:
+        files = swift_objects(slot, root)
+    else:
+        files = sorted(root.rglob("*.o"))
+        check(100 <= len(files) < 1000 and all(map(regular,files)) and
+              sum(p.as_posix().endswith("/metal/device.cpp.o") for p in files) == 1,
+              "Release object set")
+    return files, sha(compact({p.relative_to(root).as_posix(): digest(p) for p in files}))
 
 
 def build(slot, host):

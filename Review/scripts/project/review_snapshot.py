@@ -124,6 +124,8 @@ RestoreFit/test_stage.py
 RestoreFitCheck/test_study.py
 RestoreService/test_service.py
 RouteEvidence/test_generate.py
+RouteBudget/test_budget.py
+RouteBudget/test_host.py
 SharedAnswers/test_review.py
 SharedAttribution/test_review.py
 SharedKeys/test_ledger.py
@@ -137,6 +139,9 @@ SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
 StableScreen/test_release.py
 StableScreen/test_step.py
+CombinedSafety/test_guard.py
+UnrelatedRepeat/test_study.py
+ReceiverDrain/test_drain.py
 SustainedChat/test_study.py
 TailValues/test_study.py
 TightCache/test_tight.py
@@ -171,6 +176,7 @@ def manifest(engine,tokenizer):
         ("AdaptiveLaunch/replay.py","results.json"),
         ("FreshStrategy/prefix.py","report.json"),
         ("SpeedFrontier/frontier.py","report.json"),
+        ("RouteBudget/counterexample.py","result.json"),
         ("GateWork/gate.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):
@@ -181,6 +187,7 @@ def manifest(engine,tokenizer):
     for name in ("ReopenCost/review.py","RouteEvidence/generate.py"):
         yield name,("--check",),None,False,False
     for source in ("MemoryEnvelope/check.py","AdmissionMetrics/check.py","AdaptiveDispatch/check.py",
+                   "CreatorRollback/check.py",
                    "RestoreBudget/budget.py","LiveAdmission/check.py","PrefixDrain/check.py",
                    "WidthInventory/check_native.py","PrefixRegistry/check.py","PrefixBridge/check.py"):
         yield source,(),None,False,False

@@ -65,6 +65,30 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="unrelated-repeat":
+            m=meta["study"]
+            B["validate_meta"](m)
+            p,s=m["pin"],m["evidence"]
+            parent=catalog.get("c-screen-32704-01",{})
+            replay=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))["replay"]
+            records=B["entries"](path/"data",kind)
+            if (registration["registration"]!=p or registration["measurements"]!=len(records)
+                or parent.get("kind")!="combined" or parent.get("stopped") is not False
+                or parent.get("stamp")!=full["parent"]["index"] or parent.get("registration")!=full["parent"]["pin"]
+                or {k:B["receipt"](v) for k,v in records.items()}!=meta["files"]
+                or B["encode"](replay(path/"data",p,s))!=B["encode"](full)
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("unrelated repeat or original screen changed")
+            B["unrelated_check"](full,p,s,m["stopped"])
+        if kind=="receiver-drain":
+            replayed=B["receiver_replay"](path/"data",meta["study"],base/"evidence",catalog)
+            items=B["entries"](path/"data",kind)
+            encode=B["encode"]
+            if (registration["registration"]!=meta["study"]["pin"] or registration["stopped"] is not False
+                    or registration["measurements"]!=len(items) or
+                    {k:B["receipt"](v) for k,v in items.items()}!=meta["files"] or
+                    encode(replayed)!=encode(full) or encode(B["derived"](kind,full))!=encode(summary)):
+                raise ValueError("changed receiver evidence")
         if kind=="staggered-attention":
             m=meta["study"]
             B["validate_meta"](m)
@@ -235,6 +259,10 @@ def load(pin,base=ROOT):
                     raise ValueError("Changed follow-up clocks")
                 return list(map(json.loads,raw.splitlines()))
             return checked(path/"data"/key,meta["files"][key])
+        if kind=="receiver-drain":
+            records=[read_clock(f"0{i}.json") for i in range(4)]
+            starts=[r["events"][0]["receiver_drain"]["before"]["active_bytes"] for r in records]
+            summary=dict(summary,initial_active=starts,counters=receiver_counters(full,records))
         account=ACCOUNT["summarize"](kind,meta["files"],read_clock)
         if kind=="sustained-chat":
             visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
@@ -482,6 +510,162 @@ def queue_screen(name,s,r):
             +link(name)+'</p></div>')
 
 
+def unrelated_repeat(name,r):
+    gap_pages,total_pages=B["unrelated_check"](r,r["pin"],r["stamp"],r["failure"] is not None)
+    c=r["original"]["comparison"]
+    out=['<div class="panel"><h3>32K · Unrelated agent, short chat at 250 ms</h3>',
+         f'<p><strong>The original {100*(c["finish_ratio"]-1):.2f}% increase still fails the 10% limit.</strong> '
+         f'The original pair ran {c["between_ns"]/1e9:,.1f} s apart. System swap-outs increased by '
+         f'{gap_pages:,} pages in that gap and {total_pages:,} pages across all gaps in the 42-process screen. '
+         'These counters cover the whole host.</p>']
+    rows=[]
+    for x in r["runs"]:
+        t=x["tasks_ns"]
+        a,b,h=[t[k] for k in ("agent_a","unrelated","chat_short")]
+        gap=x["pressure"]["gap_ns"]
+        rows.append([f'{x["index"]:02d} · '+("Priority" if x["arm"]=="11" else "FIFO"),
+                     "—" if gap is None else f'{gap/1e9:.1f} s',
+                     wait(h["response_text"]/1e6),f'{a["response_id"]/1e9:.2f} / {a["stop"]/1e9:.2f}',
+                     f'{b["response_id"]/1e9:.2f} / {b["stop"]/1e9:.2f}',f'{b["service_to_first"]/1e9:.2f} s',
+                     f'{x["finish_ns"]/1e9:.3f} s',f'{x["sampled_peak_bytes"]/2**30:.3f} GiB',
+                     f'{x["peak_swapped_or_compressed_bytes"]/2**20:.2f} MiB'])
+    if rows:
+        out.append(table(["Run","Gap","Chat text","A first / stop","Other first / stop","Other to first",
+                          "Last ID","Peak sample","Compressed or swapped"],rows,
+                         "Agent times in seconds from common arrival. Other to first starts at the admitted retry. "
+                         "Chat wait starts at its scripted arrival. The last column is the highest process sample."))
+    if r["failure"]:
+        f=r["failure"]
+        out.append(f'<p>Stopped at slot {f["index"]:02d} ({escape(f["reason"])}). No paired result.</p>')
+    elif r["comparison"] is not None:
+        comparisons=[]
+        for q in r["comparison"]["pairs"]:
+            order="FIFO first" if q["order"][0]=="10" else "Priority first"
+            decision="Within 10%" if q["within_10pct"] else "Over 10%"
+            comparisons.append([order,f'{q["between_ns"]/1e9:.1f} s',f'{q["chat_text_delta_ns"]/1e9:+.3f} s',
+                f'{q["delta_components_ns"]["u_start_to_first"]/1e9:+.3f} s',f'{q["delta_ns"]/1e9:+.3f} s',
+                f'{100*(q["finish_ratio"]-1):+.2f}%',decision])
+        out.append(table(["Order","Gap","Chat wait","Other to first","Last ID","Change","Check"],comparisons,
+                         "Priority minus FIFO. These differences do not identify the cause of variation."))
+    if r["interprocess_swapouts_pages"]:
+        out.append(f'<p>Comparison withheld. System swap-outs increased by '
+                   f'{r["interprocess_swapouts_pages"]:,} pages between repeat launches.</p>')
+    scores=(f'{r["correct_stops"]}/{r["tasks"]} correct stops. Every verified process had zero swap-outs. '
+            if rows else "No verified responses or process durations. ")
+    out.append(f'<p>{len(rows)}/4 processes verified. '+scores+
+               'The workload repeats three questions. A’s known wrong answer remains the reference. '
+               'The second agent cannot share across projects and must defer until the owner releases A. '
+               'No p95 or release credit. '+link(name)+'</p></div>')
+    return "".join(out)
+
+
+def receiver_counters(doc,records):
+    """Account for each sampled maximum without changing the sealed decision."""
+    windows=("private_chunk","b_window","process")
+    points=[]
+    for run,record in zip(doc["runs"],records,strict=True):
+        a,b,_=record["events"]
+        mark=a["receiver_drain"]
+        windows_ns=((a["clock_ns"]+mark["after"]["end_ns"],a["clock_ns"]+mark["evaluated"]["begin_ns"]),
+                    (b["start_ns"],b["end_ns"]),(0,record["ack_ns"]+1000))
+        samples=[(round(x["seconds"]*1e9),x["rows"]["TOTAL"],x["rows"]["mapped file"])
+                 for x in record["trace"]["samples"]]
+        point={}
+        for key,(start,end) in zip(windows,windows_ns,strict=True):
+            section=[p for p in samples if start<=p[0]<=end]
+            def components(sample):
+                t,total,mapped=sample
+                resident=total["resident_bytes"]
+                excess=max(0,mapped["wired_bytes"]-mapped["resident_bytes"])
+                extra=max(0,total["wired_bytes"]-resident-excess)
+                return dict(peak=resident+excess+extra,resident=resident,dirty=total["dirty_bytes"],
+                            mapped_wired=mapped["wired_bytes"],excess=excess,extra=extra,at=t)
+            high=max(map(components,section),key=lambda p:(p["peak"],p["at"]))
+            if run[key]!=dict(samples=len(section),peak_bytes=high["peak"],peak_ns=high["at"]):
+                raise ValueError("receiver sample window drift")
+            point[key]=dict(high,max_resident=max(p[1]["resident_bytes"] for p in section),
+                            max_dirty=max(p[1]["dirty_bytes"] for p in section))
+        points.append(point)
+    out=[]
+    for pair in doc["pairs"]:
+        i,j=pair["base"],pair["clear"]
+        for key in windows:
+            x,y=points[i][key],points[j][key]
+            d={k:x[k]-y[k] for k in x if k!="at"}
+            if d["peak"]!=pair["saved_bytes"][key] or d["peak"]!=d["resident"]+d["excess"]+d["extra"]:
+                raise ValueError("receiver peak decomposition")
+            out.append(dict(base=i,clear=j,window=key,change=d,
+                            mapped_only=d["peak"]==d["excess"]>0 and d["extra"]==d["resident"]==
+                                        d["dirty"]==d["max_resident"]==d["max_dirty"]==0))
+    return out
+
+
+def receiver_explanation(comparisons):
+    labels={"private_chunk":"B private chunk","b_window":"B call","process":"Whole process"}
+    rows=[]
+    warnings=[]
+    for p in comparisons:
+        label=f'{p["base"]} vs {p["clear"]} · '+labels[p["window"]]
+        rows.append([label]+[f'{p["change"][k]/2**20:+,.2f}' for k in
+                    ("peak","resident","excess","extra","mapped_wired","dirty","max_resident","max_dirty")])
+        if p["mapped_only"]:
+            warnings.append(label)
+    warn=('<p><strong>Only the mapped excess changed the estimate</strong> for '+
+          ", ".join(warnings)+'. Sampled resident and dirty maxima were unchanged.</p>') if warnings else ""
+    return (table(["Pair and window","Peak","Resident","Mapped excess","Wired floor","Mapped wired",
+                   "Dirty","Max resident","Max dirty"],rows,
+                  "Control minus clear in MiB. Positive values indicate lower samples with clearing.")+
+            '<p>At each estimated peak, count resident bytes plus any mapped wired bytes above mapped '
+            'resident bytes. The wired floor adds only enough to reach total wired bytes. These three '
+            'changes sum to the peak change before rounding. Mapped wired and dirty are separate '
+            'counters at that sample. The last two columns compare independent maxima over the window. '
+            'The samples may fall at different points in the work.</p>'+warn)
+
+
+def receiver_panel(name,r,bank):
+    parent="c-screen-32704-01"
+    if (parent not in bank or bank[parent][0]!="combined" or
+            B["receipt"](B["encode"](bank[parent][2]))!="871bb19b3b3f4c5674782e830db4f48969cc2818eeb14525c9afcaaa35966c4b"):
+        raise ValueError("wrong 32K receiver parent")
+    summary=B["receiver_summary"](r)
+    decision="Both orders met the memory and time checks" if summary["mechanism_passed"] else "Hold"
+    rows=[]
+    active=bank[name][1]["initial_active"]
+    def mib(n):
+        return f"{n/2**20:,.2f}"
+    for item in r["runs"]:
+        arm="Clear" if item["arm"]=="clear" else "Control"
+        rows.append([str(item["index"])+" · "+arm,mib(active[item["index"]]),mib(item["before_cached_bytes"]),
+                     mib(item["freed_bytes"]),
+                     *[mib(item[w]["peak_bytes"]) for w in ("private_chunk","b_window","process")],
+                     f'{item["b_ttft_ns"]/1e9:.3f}',f'{item["b_call_ns"]/1e9:.3f}',f'{item["elapsed_ns"]/1e9:.3f}'])
+    verdicts=[]
+    for pair in r["pairs"]:
+        bad=[k for k,v in pair["gates"].items() if not v]
+        verdicts.append(f'Control {pair["base"]} vs clear {pair["clear"]} · '+
+                        (("missed "+", ".join(bad)) if bad else "passed"))
+    def gap(values):
+        return max(abs(values[a]-values[b]) for a,b in ((0,1),(3,2)))
+    pool_gap=gap([row["before_cached_bytes"] for row in r["runs"]])
+    return ('<details><summary>32K · Clear cached buffers before agent B · '+decision+'</summary>'
+            '<p>Four new processes repeated case 24 with a shared prefix and long private chat during A. '
+            'B began after chat. The trial cleared the MLX buffer pool before allocating B’s private tail.</p>'+
+            table(["Run","Active before","Pool before","Pool drop","Private chunk","B peak","Process peak",
+                   "B first ID","B call","Process time"],
+                  rows,"MLX sizes and sampled peaks in MiB. B times start at its call. Process seconds include load, "
+                  "audits and exit.")+
+            '<p>'+' · '.join(verdicts)+'. Each order needs at least 512 MiB less cached memory and '
+            '512 MiB lower B and process samples, stable active bytes, no peak counter increases '
+            'and at most 3% additional time on each clock. The private chunk is descriptive. '
+            f'The largest starting gaps within pairs were {mib(gap(active))} MiB active and '
+            f'{mib(pool_gap)} MiB cached. Samples can miss spikes. Cache release alone cannot establish '
+            'a physical saving.</p>'+receiver_explanation(bank[name][1]["counters"])+
+            f'<p>System swap-outs between processes {sum(r["interprocess_swapouts"])}. '
+            'All 224 predictions and 12 active states matched. A repeated the wrong answer four times. '
+            'B and chat were correct. Quality still blocks release. '+link(parent,"Original screen")+
+            ' · '+link(name,"Receiver receipts")+'</p></details>')
+
+
 def queue_title(key):
     b,t,at = key.split(".")
     rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
@@ -496,6 +680,8 @@ def queues(bank):
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and r["profile"]=="screen" and r["complete"] and "correct_work" in s:
             out.append(queue_screen(name,s,r))
+        if kind=="unrelated-repeat":
+            out.append(unrelated_repeat(name,r))
     for name,(kind,s,r) in bank.items():
         if kind!="combined" or r["profile"]!="smoke":
             continue
@@ -522,6 +708,9 @@ def queues(bank):
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and "correct_work" in s:
             out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
+    for name,(kind,_,r) in bank.items():
+        if kind=="receiver-drain":
+            out.append(receiver_panel(name,r,bank))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
 
 

@@ -187,3 +187,11 @@ The [mapping observer](../Review/Research/ProjectBoundedRoute/README.md) retains
 The [isolated M5 Pro trial](../Review/docs/prefill/project-cycle2/evidence/pairedattn-01/verified.json) matched every checked output. The sum of 15 long-shape medians including conversion rose from 402.83 to 1,143.07 ms, an increase of 183.76%. Both run orders lost and the paired schedule won zero of 120 long pairs. Retire it. The trial does not measure spills, physical traffic or first-token speed.
 
 The [command review](../Review/Research/ProjectGateWork/README.md) projects only 1.39% and 2.01% savings by matching the fastest observed feed-forward command for each layer, operation and width. A hypothetical 4% cut in both feed-forward and exclusive attention time would produce an estimated 3.14% and 3.33%. These are planning assumptions. The [staggered attention test](../Review/Research/ProjectStaggeredAttention/README.md) requires unchanged checked results, at least 10% lower combined time, both run orders faster and no extra observed allocation growth before a separate whole-reader test.
+
+## Charge the model separately and retire staggered softmax
+
+The [16-ticket native replay](../Review/Research/ProjectRouteBudget/README.md) found that shifting one model page into scratch on both arms preserved the declared total and fooled every original comparison. A checkpoint-specific 8,307,916,800-byte floor now rejects that split in both the selector and the audit, including one-byte shortfalls. The revised policy passed 503 CPU checks. Live selection stays disabled until the host can prove the remaining bounds.
+
+The [M5 Pro operator test](../Review/docs/prefill/project-cycle2/evidence/stag-01/verified.json) compared two four-group schedules across 18 shapes. The 15 long G64 shapes took 404.017 ms in total for the original and 404.029 ms for staggered softmax, including conversion. Exact output and unchanged peak growth passed. The two orders disagree in sign and neither saved 10%. Stop before any reader timing.
+
+The first [follow-up latency build](../Review/Research/ProjectFollowUpCompile/README.md) stopped before registration. The verifier now checks the 195 Release objects and distinguishes the Metal source among three matching basenames. There was no request timing in the failed slot.

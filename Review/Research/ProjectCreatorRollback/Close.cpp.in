@@ -1,0 +1,45 @@
+// Sole additional shape: an empty reader's cancelled, unpublished A CREATE
+// retained precisely one private chat. Only the authenticated bridge can
+// present this Notice, on the synchronous Gate::settle stack.
+Window Registry::closeCancelled(const SettlementSource::Notice& notice,CreatorCancellation) noexcept {
+    if (!frame || frame->registry!=this || frame->notice!=&notice) return {};
+    Lock lock(mutex_);
+    const auto& t=notice.change;
+    if (phase_!=Phase::Tracking || &notice.source!=&source_ ||
+        !same(root_.current,notice.identity) || &t!=&gate_.pending() ||
+        t.ledger!=issued_ || !solo(initial_) || !empty(initial_.chat) ||
+        !solo(t.before) || !empty(t.before.chat) || !solo(t.after)) return {};
+
+    const auto k=live_.key;
+    const auto row=uint64_t(root_.layout.bytesPerRow);
+    const auto& a=t.outer;
+    const auto& c=t.child;
+    const auto& job=a.grant.approved;
+    const auto& child=c.grant.approved;
+    const auto& held=t.after.chat;
+    if (!live_.witness || !k.serial || k.serial==UINT64_MAX ||
+        t.serial!=c.serial || c.serial!=k.serial+1 || a.serial!=k.serial ||
+        a.active || !a.grant.authorized || !c.grant.authorized ||
+        !same(job.id,root_.current) || !same(child.id,root_.current) ||
+        job.ledger!=issued_ || child.ledger!=issued_ || job.request==child.request ||
+        job.slot!=0 || job.owner!=root_.owners[0] || job.work!=OSC_KV_CREATE ||
+        job.tokens!=32704 || job.limit!=64 || job.sharedRows!=30660 ||
+        job.publicRevision!=revision_ || a.assets.prefix!=k.prefix ||
+        k.bytes!=30720*row || a.kv!=extra_ || extra_!=33280*row ||
+        child.slot!=2 || child.owner!=root_.owners[2] || child.work!=OSC_KV_CHAT ||
+        child.tokens!=160 || child.limit!=64 || child.publicRevision || child.sharedRows ||
+        c.assets.prefix || c.assets.tail<=high_ || c.assets.flight<=high_ ||
+        c.assets.tail==c.assets.flight || c.active<160 || c.active>=224 ||
+        c.kv!=512*row || !same(held,{c.assets.tail,c.kv,c.active,512,0}) ||
+        t.pendingBytes!=extra_) return {};
+
+    // The chat is still attached, so its allocation is outside pending_.
+    // The original key authenticates the older map. Progress and payment
+    // are tied to the newer transition, never to the creator serial alone.
+    high_=std::max(c.assets.flight,c.assets.tail);
+    pending_=extra_;
+    attached_=held.bytes;
+    window_={k,t.ledger,t.serial};
+    phase_=Phase::Waiting;
+    return window_;
+}

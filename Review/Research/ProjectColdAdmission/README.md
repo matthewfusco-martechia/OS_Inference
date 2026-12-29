@@ -57,5 +57,5 @@ Keep the correctness gate open. Each arm had only two of four exact answers at 8
 
 * AC-02 plan SHA-256 is 4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440.
 * ColdSlots.h SHA-256 is cac151ce4ba601db5d086241978693413cb6160e944b61d191b6c675847508db.
-* ProjectAdaptiveLaunch/launch.py SHA-256 is d640bb43ffccbe69e3dd19fd9c1a5aa7610e919ebd8fbe015186c19d758ad61c.
+* ProjectAdaptiveLaunch/launch.py SHA-256 is efb6d19a49b7ee547f6b21a89e39219a2656c02d5441d4dd1684f0e456a738e1.
 * The optional ProjectTimedState/study.py SHA-256 is b94b2be873e89fd4c0e855db27679e0aaff5bc75be67b0ce9d2d56606f2ab584.

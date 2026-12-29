@@ -84,6 +84,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectCreatorRollback/stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectReceiverDrain/test_drain.py --combined ../project-combined
     layer_source=(--source ../qwen-prefill)
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
@@ -202,6 +204,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
+  "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py
   fi
@@ -211,6 +216,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_budget.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/counterexample.py | cmp - Research/ProjectRouteBudget/result.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
   "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py

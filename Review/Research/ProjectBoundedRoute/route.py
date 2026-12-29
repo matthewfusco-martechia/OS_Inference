@@ -16,7 +16,7 @@ ADAPTER = "Research/ProjectAdaptiveLaunch/launch.py"
 FOOTPRINT = "Research/ProjectLaunchFootprint/study.py"
 AC = "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440"
 PINS = {
-    ADAPTER:"d640bb43ffccbe69e3dd19fd9c1a5aa7610e919ebd8fbe015186c19d758ad61c",
+    ADAPTER:"efb6d19a49b7ee547f6b21a89e39219a2656c02d5441d4dd1684f0e456a738e1",
     FOOTPRINT:"60bc7c0cb8c04547aa8cfeffe58c0143c19317d05be9417374b32d7aabec1066",
     ENGINE+"Engine.cpp":"855a36323653e9f8be6705763ac4dae2a32e29d4886b0b7c92782ce19b2b0d5d",
     ENGINE+"Checkpoint.mm":"3280fce6bbbe88e6f92497e2ff22f773d4c86981d94319d6f720aeb16c9c12cc",
