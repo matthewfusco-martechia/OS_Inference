@@ -106,6 +106,7 @@ OrderGuard/test_guard.py
 Outcomes/test_catalog.py
 Outcomes/test_follow.py
 Outcomes/test_occupancy.py
+Outcomes/test_interrupted.py
 Outcomes/test_report.py
 PackedDecision/test_decision.py
 PairedPanels/test_panels.py

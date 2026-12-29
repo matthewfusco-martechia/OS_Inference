@@ -245,3 +245,9 @@ Retire this implementation. The [whole-chunk check](../Research/WholeChunkOverla
 On [32,704 new input IDs](../Review/docs/prefill/project-cycle2/evidence/k32-completion-01/verified.json), the first reference process matched all 28 predictions through its natural stop and scored 4/4. The native attempt was refused as busy. Fourteen other slots are unspent in the stopped study. The [correct-answer review](../Research/FreshRequestCost/README.md) withholds the comparison. Keep this failed registration separate and require a new complete paired run before claiming a time to correct answer.
 
 The [short attention experiment](../Research/ShortAttentionGate/README.md) has seven passing offline tests and 22 pinned objects. Its compilation, physical parity and performance remain unverified.
+
+## A fresh 32K memory control stopped before the first comparison
+
+Could waiting at chunk boundaries reduce the process peak by at least 64 MiB without adding more than 3% to first-token latency? The [new dictionary control](../Review/docs/prefill/project-cycle2/evidence/chunk-02/verified.json) stopped at the swap guard after 17 samples. Its 11,268,392,040-byte observed peak cannot establish a memory bound. No candidate ran. The interruption does not identify which process changed swap activity.
+
+Keep the original policy. The three [earlier memory pairs](../Review/docs/prefill/project-cycle2/evidence/chunk-01/verified.json) remain descriptive. Do not combine them with this attempt. A new decision needs all eight processes, matching outputs and state, both orders, and independent task scores.
