@@ -1053,6 +1053,33 @@ class Report(unittest.TestCase):
         self.assertIn("105.0 s",gap)
         self.assertIn("<td>1</td>",gap)
 
+    def test_interrupt_probe_never_claims_a_tail(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectGenerationInterrupt/test_study.py"))
+        rows,p=f["panel"]()
+        study=f["I"]
+        def render():
+            s=study.outcome(rows,p)
+            return R["warmed"]({"probe":("generation-interrupt",s,dict(summary=s,runs=rows))})
+        html=render()
+        for term in ("4 of four","Advance to further tests","16/16 chats","wrong answer 8/8",
+                     "neither p95 nor cancellation","Layer 8 and before submission"):
+            self.assertIn(term,html)
+        rows[1]["sampled_peak_bytes"]+=1
+        self.assertIn("Hold",render())
+        rows[1]["missed_polls"]=1
+        self.assertIn("held on resource checks",render())
+        rows[1]["missed_polls"]=0
+        for key,change in (("task_exact",{"agent_a":True,"agent_b":True,"chat":True}),
+                           ("published_slots",-1),("discarded_after_layers",40),("cut_encode_ns",None)):
+            old=rows[3][key]
+            rows[3][key]=change
+            with self.assertRaisesRegex(ValueError,"witness"):
+                render()
+            rows[3][key]=old
+        s=study.outcome(rows,p)
+        with self.assertRaisesRegex(ValueError,"result"):
+            R["interruption_panel"]("test",dict(s,advance=True),dict(summary=s,runs=rows))
+
     def test_private_check_report(self):
         fixture=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectPathCheck/test_veto.py"))
         for n in (8192,32704):

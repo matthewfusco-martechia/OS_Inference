@@ -4,6 +4,8 @@ These trials ran locally on a shared M5 Pro. One heavy OS Inference job at a tim
 
 ## Attempts excluded from results
 
+In the [32K receiver trial](excluded/recvdrain-32704-01/plan.json), the original control exceeded the strict 12 GiB limit by 7,965,168 bytes during the second agent’s private prompt. The [rejection check](../../../Research/ProjectReceiverDrain/refusal.py) authenticates the full 42-process parent, reproduces the original refusal and verifies 78 fresh samples. One was above the ceiling. The control originally returned a combined error for missing or repeated samples or a memory violation. The independently reconstructed peak isolates the cause. Keep the captured control outside all timings. The three remaining launches, including both cache-clearing attempts, were never started.
+
 | Attempt | Why it stopped | Action |
 | --- | --- | --- |
 | `ac-01` | The first audit recorded 26% GPU activity before the measurement and lacked the full readiness history. | Keep the audit outside the timed panel. Require consecutive preflight observations through the first passing check and start a new registration at `ac-02`. |
@@ -33,6 +35,8 @@ The optional stock kernel sweep launched on AC before sleep and resumed on batte
 The swap counter covers the whole Mac. It cannot identify which process caused an eviction. The zero-swap rule applies independently to each launch. Storage cleanup removed inactive local research compiler caches and verified temporary copies extracted for archive testing. Models, release products, applications, original archives and measurements remain intact.
 
 ### Registration hashes
+
+* `recvdrain-32704-01` — `f4b96c37b39694300baa30f4b2147c395a8af80dd429b403e6abad170211cad5`
 
 * `v-screen-8192-01` — `feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5`
 

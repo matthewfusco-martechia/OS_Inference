@@ -65,6 +65,7 @@ KINDS = {
     "restore-cap":"ProjectRestoreCapCheck/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
+    "generation-interrupt":"ProjectGenerationInterrupt/study.py",
     "sender-device":"ProjectSenderDevice/device.py",
     "boundaries":"ProjectPathCheck/boundaries.py",
     "handoff":"ProjectPathCheck/handoff.py",
@@ -134,7 +135,7 @@ ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver"
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 SEALED += ("warm-keys","late-warm","receiver-drain","sustained-long")
-SEALED += ("long-handoff",)
+SEALED += ("long-handoff","generation-interrupt")
 SESSIONS = ("live-budget","long-handoff")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
