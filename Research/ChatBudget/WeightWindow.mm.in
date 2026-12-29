@@ -1,0 +1,103 @@
+// Injected only in the owner's isolated warm diagnostic. The producer, agent
+// poller, command contents and shader bindings are never consulted or changed.
+struct WeightWindow {
+    enum class Life { unused, armed, recording, finished, failed, taken };
+    Life life = Life::unused;
+    std::array<uint64_t, 24> v{};
+    id pending = nil; // strong, no private planes or readers in this set
+    static uint64_t now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
+    static uint64_t duration(double a, double b) {
+        return a > 0 && b > a && b-a < 60 ? uint64_t(std::llround(1e9*(b-a))) : 0;
+    }
+    void drop() {
+#ifdef OS_PROJECT_CHAT_RESIDENCY
+        if (pending) {
+            if (@available(macOS 15.0, *)) {
+                id<MTLResidencySet> set = pending;
+                [set endResidency];
+                ++v[23];
+            }
+            pending = nil;
+        }
+#endif
+    }
+    ~WeightWindow() { drop(); }
+    void fail() { drop(); life = Life::failed; }
+    bool control(id<MTLDevice> device, const std::vector<Buffer>& files,
+                 uint32_t action, uint64_t *output, size_t count) {
+        if (action == 4) { fail(); return true; }
+        if (!output || count != v.size()) return false;
+        if (action == 3) {
+            if (life==Life::taken || life==Life::unused) return false;
+            if (life != Life::finished || pending) { fail(); v[19]=0; } // retain misses with invalid certificate
+            for (size_t i=0; i<count; ++i) output[i]=v[i];
+            life=Life::taken;
+            return true;
+        }
+        if ((action != 1 && action != 2) || life != Life::unused ||
+            files.size()!=2 || !files[0] || !files[1] || files[0]==files[1] ||
+            files[0].device != device || files[1].device != device) return false;
+        life=Life::failed; // no retry, including a refused resource request
+        v[0]=action; v[1]=files[0].length; v[2]=files[1].length;
+        v[3]=now();
+        if (!v[1] || !v[2] || v[1] > UINT64_MAX - v[2]) return false;
+        if (action==2) {
+#ifdef OS_PROJECT_CHAT_RESIDENCY
+            if (@available(macOS 15.0, *)) {
+                MTLResidencySetDescriptor *info = [MTLResidencySetDescriptor new];
+                info.initialCapacity=2;
+                NSError *problem=nil;
+                id<MTLResidencySet> set=[device newResidencySetWithDescriptor:info error:&problem];
+                if (!set || problem) return false;
+                for (Buffer file : files) [set addAllocation:file];
+                [set commit];
+                v[4]=set.allocationCount;
+                v[5]=set.allocatedSize;
+                if (v[4]!=2 || !v[5]) return false;
+                [set requestResidency];
+                pending=set;
+                ++v[22];
+            } else return false;
+#else
+            return false;
+#endif
+        }
+        v[6]=now();
+        life=Life::armed;
+        return true;
+    }
+    void starting(bool valid) {
+        if (life!=Life::armed) return;
+        if (!valid) { fail(); return; }
+        life=Life::recording;
+        v[7]=now();
+    }
+    void started() { if (life==Life::recording) v[8]=now(); }
+    void commit(uint32_t pos, uint32_t step, bool after) {
+        if (life!=Life::recording) return;
+        if (pos!=160+step || step!=v[20] || step>=63) { fail(); return; }
+        if (step<2) v[9+step*2+unsigned(after)]=now();
+        if (after) ++v[20];
+    }
+    void waiting(uint32_t step) {
+        if (life==Life::recording && step==0) v[13]=now();
+    }
+    void waited(uint32_t step, Command cmd) {
+        if (life!=Life::recording) return;
+        if (step!=v[21] || step>=v[20]) { fail(); return; }
+        ++v[21];
+        if (step==0) {
+            v[14]=now();
+            v[15]=duration(cmd.kernelStartTime, cmd.kernelEndTime);
+            v[16]=duration(cmd.GPUStartTime, cmd.GPUEndTime);
+        }
+    }
+    void finished(bool ok) {
+        if (life!=Life::recording) return;
+        v[17]=now();
+        drop(); // only after the ordinary drain, even on a bad command
+        v[18]=now();
+        life=ok ? Life::finished : Life::failed;
+        v[19]=1;
+    }
+};
