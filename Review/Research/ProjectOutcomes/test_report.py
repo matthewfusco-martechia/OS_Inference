@@ -753,6 +753,37 @@ class Report(unittest.TestCase):
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
 
+    def test_public_key_matches_stop_but_private_key_only_does_not_stop(self):
+        name="regions-32704-01"
+        kind,_,doc=self.bank[name]
+        self.assertEqual(kind,"key-regions")
+        self.assertEqual((doc["verified"],doc["pending"],doc["complete"]),(7,[7],False))
+        self.assertTrue(doc["controls_verified"])
+        self.assertEqual([doc["totals"][k]["stopped_exact"] for k in ("GG","KK","KG","GK")],[1,2,2,0])
+        self.assertTrue(all(v["recovered_without_loss"] is None for v in doc["mixed"].values()))
+        for a,b in zip(doc["runs"][2:4],doc["runs"][4:6]):
+            d=b["versus"]["KK"]
+            self.assertEqual((b["quality"]["stop_index"],d["first_through_stop"],d["first_id"]),(27,None,32))
+            self.assertEqual(a["evidence"]["public"]["canonical"],b["evidence"]["public"]["canonical"])
+            self.assertNotEqual(a["evidence"]["stop"]["canonical"],b["evidence"]["stop"]["canonical"])
+        last=doc["runs"][-1]
+        self.assertEqual(last["versus"]["GG"]["losses"],["malformed","stop"])
+        self.assertEqual((last["quality"]["malformed_runs"],last["quality"]["counts"]["correct"]),(1,4))
+        panel=R["key_regions"](name,doc)
+        self.assertIn(panel,self.output)
+        self.assertIn("No recovery decision",panel)
+        self.assertIn("the model never stopped",panel)
+        self.assertIn("Δ KK all 64",panel)
+        self.assertEqual(panel.count("<tr>"),8)
+        for fields in [dict(pending=[]),dict(failures=doc["failures"][:1])]:
+            with self.assertRaises(ValueError):
+                R["key_regions"](name,dict(doc,**fields))
+        rows=list(doc["runs"])
+        row=rows[4]
+        rows[4]=dict(row,versus=dict(row["versus"],KK=dict(row["versus"]["KK"],first_id=27)))
+        with self.assertRaises(ValueError):
+            R["key_regions"](name,dict(doc,runs=rows))
+
     def test_key_region_claim_requires_all_controls_and_no_new_losses(self):
         suite=runpy.run_path(str(R["HERE"].parent/"ProjectKeyRegions/test_regions.py"))["Replays"]
         suite.setUpClass()
