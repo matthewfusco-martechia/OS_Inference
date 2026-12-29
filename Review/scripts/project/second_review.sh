@@ -132,6 +132,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
