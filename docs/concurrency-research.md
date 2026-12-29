@@ -175,3 +175,9 @@ The [16-process comparison](../Review/docs/prefill/project-cycle2/evidence/s-scr
 The [eight runs](../Review/docs/prefill/project-cycle2/evidence/tight-01/verified.json) saved 45 MiB of reserved cache per single request. Sampled peaks fell in four pairs by 37.22 to 74.70 MiB. All 256 paired predictions and the four active histories matched. The first 8K lifetime RSS peak rose 3.06 MiB. Both arms kept the same 15/16 and 4/16 field totals. These are known inputs with one pair per document. No first-token claim.
 
 The [fallback check](../Review/Research/ProjectReservationTransition/README.md) covers the full allocation including protected chat. A 32K one-shot result with a 512-ID follow-up could need 3,060 MiB to preserve the original cache during a copy. Use stock for likely continuations. Keep smaller reservations in research.
+
+## Retain or replace the private chat safely
+
+In the [8K replacement cancellation](../Review/docs/prefill/project-cycle2/evidence/retain-cancel-chat-8192-01/verified.json) the original chat survived while both agents completed. When [A cancelled](../Review/docs/prefill/project-cycle2/evidence/retain-cancel-agent-8192-01/verified.json), the new chat committed and only its 22.5 MiB remained. The runs matched 315 IDs and 30 slot checks combined. Neither run measures sustained p95.
+
+The [CPU turnover test](../Review/Research/ProjectLayerTurnover/README.md) verified 80 layer transitions using scaled payloads. A lingering alias blocks growth. Aborting after the first release requires recomputation. A projected 1,656 MiB at 32K assumes proven device release. Keep full overlap charged until that condition is measured.
