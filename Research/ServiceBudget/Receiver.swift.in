@@ -1,0 +1,43 @@
+    // Dedicated single-reader process, one serial MLX lane and no other
+    // cache-limit setter. These marks never claim or authorize a request.
+    private var receiverMarks = [[String: Int]]()
+    private var producerJoinedBeforeB = false
+
+    private func markBudget(_ phase: Int) {
+        receiverMarks.append(["phase": phase, "at_ns": Int(now()), "limit": Memory.cacheLimit,
+                              "active": Memory.activeMemory, "cached": Memory.cacheMemory,
+                              "peak": Memory.peakMemory])
+    }
+
+    private func receiver(_ early: InteractiveReply?, _ prior: Disposition?) throws {
+        // take(wait:false) already acquired the finished sender. resolve()
+        // requires the actual receipt. Require its nested result on A too.
+        producerJoinedBeforeB = early != nil
+        guard let early, case .some(.served(let ticket)) = prior,
+              early.separate, inbox.identify(early.receipt) === ticket,
+              let pass = passes[0], passes[2] === pass, pass.inbox === inbox,
+              pass.dynamicTrace?.resumeTime != nil,
+              let owner = pass.results[0], owner.sharedTokens == 30660,
+              let chat = pass.results[2], chat.reused == 0, chat.prefixUsed == 0,
+              ticket.slot == 2, ticket.shareable == 0, ticket.prompt.count == 160
+        else {
+            // Preserve original B, including eligibility for a real late arrival.
+            try agent(1)
+            return
+        }
+        let original = Memory.cacheLimit
+        guard original >= 0 else { throw LiveError.boundary }
+        let limit = serviceVariant == "bounded" ? min(original, 192 << 20) : original
+        markBudget(0)
+        do {
+            defer { if limit != original { Memory.cacheLimit = original } }
+            if limit != original { Memory.cacheLimit = limit }
+            guard Memory.cacheLimit == limit else { throw LiveError.boundary }
+            markBudget(1)
+            try agent(1)
+            guard Memory.cacheLimit == limit else { throw LiveError.boundary }
+            markBudget(40)
+        }
+        guard Memory.cacheLimit == original else { throw LiveError.boundary }
+        markBudget(41)
+    }
