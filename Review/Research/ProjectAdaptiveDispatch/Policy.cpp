@@ -39,7 +39,12 @@ Limits budget(OscMetricCall live, const Variant& v) {
     const uint64_t extra = v.allocatedKV - e.kv.tail_bytes;
     if (extra > UINT64_MAX - e.required || extra > UINT64_MAX - e.kv.required_bytes)
         return {OSC_METRIC_INVALID};
-    return {o.status, extra, e.kv.required_bytes + extra, e.required + extra};
+    // This helper is only called for a zero-history RUN. Subtract the
+    // protected allowances from the safe total. A process observation cannot
+    // be covered by scratch for unrelated work or by the future chat reserve.
+    const auto total = e.required + extra;
+    const auto process = total - live.input.chat_reserve_bytes - o.memory.otherReserved;
+    return {o.status, extra, e.kv.required_bytes + extra, total, process};
 }
 
 bool eligible(const evidence::Profile& p) {
@@ -104,7 +109,7 @@ Decision advise(const Request& r) noexcept {
     // A prior sample can veto a rehearsal. It never establishes an upper bound.
     if (p.originalPeakBytes > r.live.ceiling || p.peakBytes > r.live.ceiling)
         return {Disposition::Defer, Cause::SampleLimit, left, right};
-    if (p.originalPeakBytes > left.total || p.peakBytes > right.total)
+    if (p.originalPeakBytes > left.process || p.peakBytes > right.process)
         return {Disposition::Denied, Cause::InsufficientBound, left, right};
     return {Disposition::Compare, Cause::PairedReplay, left, right, match};
 }

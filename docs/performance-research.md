@@ -87,3 +87,5 @@ A [static layout analysis](../Review/Research/ProjectFreshArchitecture/README.md
 ## Can a faster measured route safely be compared again?
 
 The [native decision and execution check](../Review/Research/ProjectAdaptiveDispatch/README.md) reconstructed both first-ID totals at 8K and 32K across 16 archived requests. The CPU harness exercised 432 checks, including both memory limits at equality and one byte below, the 45 MiB extra allocation, stale reservations and mismatched dispatch receipts. The grants and workspace allowances were synthetic. No hardware was timed by the replay. The only positive result permits offline comparison. Keep the existing runtime, quality rules and MLX fallback.
+
+Independent review found a counterexample where the total held enough room only by counting a future chat's reserved capacity. The [corrected process comparison](../Review/Research/ProjectAdaptiveDispatch/README.md) now uses model, fixed live bytes, proposed scratch and the actual allocated cache. All 451 standalone checks passed, including each route at its observed sample and one byte below. Both quotas retain the protected foreground capacity.
