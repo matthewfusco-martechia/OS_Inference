@@ -201,3 +201,9 @@ The [reader adapter](../Review/Research/ProjectLiveAdmission/README.md) checks t
 The CPU test ran 285 checks. Two Swift clients linked the same guard to separate G64 and K32 public planners. Their shared 32K workload required 1,710 and 1,805 MiB respectively. At 1,800 MiB only G64 fit. Both deferred at one byte below their own boundary. The full Swift reader type-checked with both layouts and both switch positions.
 
 The test owner supplies simulated capacity. No model ran in this study. Device-level scratch guarantees and physical retirement are still open. Neither the live reader nor the fallback changed.
+
+## Keep interruptions and answer quality separate
+
+The [completion review](../Review/Research/ProjectWarmCompletion/README.md) now preserves counts and charged durations on a complete resource failure. A peak of 12 GiB or higher, or an unobserved memory poll, withholds the comparison's timing and rates. Both existing depth screens kept their original scores. A simulated 200-process panel confirmed that a single limit sample holds both arms, even if the loaded and idle observations otherwise match.
+
+The report checks the first visible digit before invoking the completion review. The 100-pair panels separate missed interruptions, deferred retry, native resumption, individual task accuracy and groups in which all three replies were correct. The first-visible target requires both p95 ratios at or below 1.10 and zero missed service points. The synthetic panels provide no speed or quality evidence.
