@@ -20,6 +20,7 @@ KINDS = {
     "activation-counts":"ProjectActivationCheck/study.py",
     "launch-footprint":"ProjectLaunchFootprint/study.py",
     "tight-cache":"ProjectTightCache/study.py",
+    "chunk-drain":"ProjectChunkDrain/study.py",
     "natural-state":"ProjectNaturalState/study.py",
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
@@ -81,6 +82,7 @@ KINDS = {
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
+    "layer-history":"ProjectLayerHistory/study.py",
     "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
@@ -102,7 +104,7 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
-QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -168,7 +170,7 @@ def entries(folder,kind,importing=False):
         fixed={"plan.json","seal.json","00.started"}
         check(fixed<=names<=fixed|{f"{i:02}.{ext}" for i in range(48) for ext in ("started","json")},
               "backend clock inventory")
-    elif kind in ("timed-state","launch-footprint","tight-cache"):
+    elif kind in ("timed-state","launch-footprint","tight-cache","chunk-drain"):
         check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
               "timed state inventory")
@@ -207,6 +209,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="layer-history":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "one-layer inventory")
     elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -241,7 +247,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -254,7 +260,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -668,6 +674,68 @@ def choice_check(doc,p,s,stopped):
                   "choice score or conditioning")
 
 
+def layer_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["assisted"] is doc["supplied_history"] is doc["eligible_for_unseen"] is False and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["documents_planned"]==2 and doc["questions_planned"]==4 and
+          1<=len(rows)<=12 and doc["pending"]==list(range(len(rows),12)) and
+          (stopped or len(rows)==12) and len(doc["failures"])==int(stopped) and
+          doc["first_failure"]==(doc["failures"][0] if stopped else None),"layer scope")
+    if stopped:
+        a=doc["first_failure"]
+        check(a["index"]==len(rows)-1 and a["codes"]==rows[-1]["failures"] and
+              a["name"]==rows[-1]["name"] and a["mode"]==rows[-1]["mode"],"removed loss")
+    study=runpy.run_path(str(SRC/"ProjectLayerHistory/review.py"))
+    check(doc["k32_pin"]==study["O"]["OLD"] and doc["k32_evidence"]==study["O"]["EVIDENCE"] and
+          doc["parent_pin"]==study["E"]["PIN"] and doc["parent_evidence"]==study["E"]["EVIDENCE"],
+          "layer anchors")
+    for i,r in enumerate(rows):
+        name,mode=study["SCHEDULE"][i]
+        check(r["index"]==i and r["name"]==name and r["mode"]==mode and
+              bool(r["failures"]) is (stopped and i==len(rows)-1),"layer attempt")
+        if "token_ids" not in r:
+            check(r["failures"],"unrecorded output")
+            continue
+        z=r["state"]
+        check(len(r["token_ids"])==64 and r["arm"]=="k32" and
+              len(r["slots"])==8 and r["correct_positions"]==sum(t["official"] for t in r["slots"].values())
+              and z["prompt_rows"]==32704 and z["final_rows"]==32767 and z["ledger"]==study["budget"](mode)
+              and z["historical_attention_calls"]==(0 if mode=="reference" else 585)
+              and z["anchor_match"] is (r["token_ids"]==study["anchor"](name)),"layer score or route")
+        if r["failures"]:
+            continue
+        check(max(r["peak_bytes"],r["resident_bytes"],r["phys_footprint_peak_bytes"],
+                  z["mlx_peak_bytes"])<12<<30 and r["swapouts"]==0,"layer memory")
+        if mode!="bf16":
+            check(z["anchor_match"] and r["correct_positions"]==(8,6,7,8)[i//3],"anchor coverage")
+        if mode=="reference":
+            continue
+        ref=rows[i-i%3]
+        comp=r["comparison"]
+        check(not comp["state_holds"] and comp["same_64_ids"] is (r["token_ids"]==ref["token_ids"]),
+              "state check mismatch")
+        if mode=="rounded":
+            check(comp["same_64_ids"] and all(z[key+"_sha256"]==ref["state"][key+"_sha256"] and
+                  comp[key]["different_planes"]==0 for key in ("prefill","final")),"control drift")
+        else:
+            check(comp["first_seam_contrast"] and min(z["changed_key_words"],z["changed_value_words"])>0 and
+                  r["exact"] and r["correct_positions"]==8 and r["visible_ids"]==55 and
+                  r["stop"]==151645 and not r["quality"]["quality_holds"] and
+                  all(slot[k] for slot in r["slots"].values() for k in ("official","raw_slot","anywhere")),
+                  "incomplete layer recovery")
+    expected=[]
+    for i in range(0,len(rows),3):
+        q=rows[i:i+3]
+        expected.append(dict(name=q[0]["name"],indices=[r["index"] for r in q],
+            accepted=len(q)==3 and not q[-1]["failures"],
+            controls_match=len(q)>=2 and all(not r["failures"] for r in q[:2]),
+            quality=q[-1].get("quality")))
+    check(doc["triplets"]==expected,"lost control or quality evidence")
+
+
 def early_check(doc,p,s,stopped):
     rows=doc["cases"]
     check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
@@ -1018,7 +1086,7 @@ def natural_check(doc,p,s,stopped):
     check(doc["groups"]==helper["summary"](rows),"natural cost or stopped outcome")
 
 
-def state_check(doc,pin,evidence,stopped,*,tight=False):
+def state_check(doc,pin,evidence,stopped,*,tight=False,chunks=False):
     rows=doc["rows"]
     count=doc["verified"]
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
@@ -1033,7 +1101,7 @@ def state_check(doc,pin,evidence,stopped,*,tight=False):
         else:
             check("phase" in doc["failure"],"missing terminal step")
     for i,r in enumerate(rows):
-        n=8192 if i<4 else 32704
+        n=8192 if i<4 and not chunks else 32704
         docname="dictionary" if i%4<2 else "logbook"
         arm="original" if not tight and i in (0,3,5,6) else "current"
         route="ref" if arm=="original" else "m5extended" if n==8192 else "m5attnl"
@@ -1041,20 +1109,55 @@ def state_check(doc,pin,evidence,stopped,*,tight=False):
         assigned=(448266240 if n==8192 else 1557135360)
         if tight and r["tight_decision"]==1:
             assigned-=45<<20
-        check(r["index"]==i and r["job"]==f"{docname}-{arm}-{n}-{1+i//4}" and r["route"]==route and
+        repeat=2 if chunks else 1+i//4
+        check(r["index"]==i and r["job"]==f"{docname}-{arm}-{n}-{repeat}" and r["route"]==route and
               r["active_bytes"]==(n+63)*46080 and r["allocated_bytes"]==assigned
               and 0<r["first_ns"]<=r["visible_ns"]<=r["last_ns"] and r["audit_ns"]>0
               and proc["power"]=="AC Power" and proc["swapouts"]==0 and 0<proc["sampled_peak_bytes"]<12<<30
               and r["max_poll_gap_s"]<=1.5 and all(HEX.fullmatch(r[k]) for k in ("prompt_after_sha256","active_sha256")),
               "timed state geometry or clocks")
         if i<count:
-            check(not r["issues"] and r["matched_ids"]==64 and r["correct_positions"]==(8,7,0,4)[i//2],
+            scores=(0,4,0,4) if chunks else (8,7,0,4)
+            check(not r["issues"] and r["matched_ids"]==64 and r["correct_positions"]==scores[i//2],
                   "timed prediction drift")
             if i%2:
                 check(all(rows[i-1][k]==r[k] for k in ("prompt_after_sha256","active_sha256","exact_answer")),
                       "timed cache or answer drift")
     return dict(predictions=count*64,pairs=count//2,verified=count,
                 peak=max((r["process"]["sampled_peak_bytes"] for r in rows),default=None))
+
+
+def chunk_check(doc,pin,evidence,stopped):
+    count=state_check(doc,pin,evidence,stopped,tight=True,chunks=True)["verified"]
+    check(doc["allocation_bound_bytes"] is None and doc["persistent_use"] is False,
+          "late wait cannot grant memory")
+    helper=runpy.run_path(str(SRC/KINDS["chunk-drain"]))
+    refs=helper["history"]()
+    rows=doc["rows"]
+    expected=[0,1,1,0,2,0,0,2]
+    for i,r in enumerate(rows):
+        arm=expected[i]
+        c=r["chunks"]
+        check(r["cadence"]==arm and r["waits"]==(0,9,161)[arm] and len(c)==16 and
+              r["wait_ns"]==sum(v["wait_ns"] for v in c) and
+              [v["chunk"] for v in c]==list(range(1,17)) and 0<=r["wait_ns"]<r["first_ns"] and
+              c[-1]["end_ns"]<r["first_ns"] and r["sampled_peak_bytes"]==r["process"]["sampled_peak_bytes"],
+              "late wait schedule")
+        if i>=count:
+            continue
+        ref=refs[r["job"]][1]
+        check(r["tight_request"]==r["tight_decision"]==1 and r["pitch"]==32768 and
+              r["aligned_planes"]==240 and r["projected_kv_bytes"]==1627914240 and
+              max(r[k] for k in helper["HIGH"])<12<<30 and
+              all(r[k]==ref[k] for k in ("prompt_after_sha256","active_sha256","exact_answer")),
+              "late wait baseline")
+    check(len(doc["pairs"])==count//2,"late wait pair coverage")
+    for i in range(count//2):
+        a,b=sorted(rows[2*i:2*i+2],key=lambda r:r["cadence"])
+        check(encode(doc["pairs"][i])==encode(helper["compare"](a,b)),"late wait delta")
+    passed=[n for n in (1,2) if not stopped and
+            all(not p["holds"] for p in doc["pairs"] if p["cadence"]==n)]
+    check(doc["first_passing_cadence"]==next(iter(passed),None),"late wait early adoption")
 
 
 def fresh_memory_check(kind,doc,pin,evidence,stopped):
@@ -1302,7 +1405,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="natural-state":
         parent=parse(read(folder/"plan.json"))["timed"]
@@ -1318,7 +1421,11 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k in ("early-keys","choice-margin"):
+    if k=="layer-history":
+        plan=parse(read(folder/"plan.json"))
+        archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
+        check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
+    if k in ("early-keys","choice-margin","layer-history"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -1377,7 +1484,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1390,6 +1497,11 @@ def replay(folder,meta,tokenizer):
         follow_compile_check(doc,p,s)
     if k=="prefix-device":
         prefix_device_check(doc,p,s)
+    if k=="chunk-drain":
+        plan=parse(read(folder/"plan.json"))
+        path,_,_=prior(EVIDENCE,plan["parent_plan"],plan["parent_evidence"],("tight-cache",))
+        check(Path(path)==EVIDENCE/"tight-01/data","tight anchor")
+        chunk_check(doc,p,s,meta["stopped"])
     if k=="half-exact":
         half_check(doc,p,s)
     if k=="backend-clocks":
@@ -1536,6 +1648,11 @@ def replay(folder,meta,tokenizer):
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if k=="cross-history":
             cross_check(doc,p,s,meta["stopped"])
+        if k=="layer-history":
+            check(all(plan[key]==doc[key] for key in
+                      ("parent_pin","parent_evidence","k32_pin","k32_evidence","stage")),
+                  "layer parent drift")
+            layer_check(doc,p,s,meta["stopped"])
         if k=="choice-margin":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "choice margin anchor drift")
@@ -1579,7 +1696,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

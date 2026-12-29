@@ -175,3 +175,9 @@ The [Metal setup diagnostic](../Review/Research/ProjectFollowUpCompile/README.md
 The [command analysis](../Review/Research/ProjectSpeedFrontier/README.md) replays the original GPU intervals. Useful matrix rates cluster near 30 TOP/s. In a deliberately optimistic scenario, reducing fresh latency by 60% would require roughly 37 and 38 additional useful TOP/s alongside that path. These estimates assume disjoint work and are sensitive to resource contention.
 
 The [half operand experiment](../Review/Research/ProjectHalfExact/README.md) checks both FP32 and BF16 words at every 16-product step. It rejects even an accumulator difference hidden by rounding. Only an exact path can earn a comparison that includes conversion overhead. Source and fixture checks passed. The device screen remains pending and the original arithmetic stays enabled.
+
+## Keep the current matrix helper
+
+In [half-01](../Review/docs/prefill/project-cycle2/evidence/half-01/verified.json), the model-free M5 Pro trial reproduced 84,213,760 FP32 accumulator values and their BF16 casts in 30 synthetic cases. With preconverted operands, both methods sustained about 32 useful TOP/s. With distinct loads, validation and conversion included, the candidate lost all 32 paired comparisons. Its weighted rates were 6.35 versus 13.79 TOP/s at 8K and 5.66 versus 13.21 at 32K. Both failed the 40 TOP/s threshold. Retire this path before model testing. The independent scan confirmed the raw hashes, trial order and arithmetic.
+
+The [mapping observer](../Review/Research/ProjectBoundedRoute/README.md) retains the original checkpoint verification descriptors and rejects substitutions. It covers 16 timed slots in the offline comparison. Without bounded launch overhead, dispatch remains disabled. Measured first-token latencies still come from AC-02.

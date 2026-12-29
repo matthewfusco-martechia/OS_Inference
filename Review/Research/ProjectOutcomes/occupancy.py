@@ -41,7 +41,7 @@ def summarize(kind,files,read):
             r=read(path)["process"]
             need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad count interval")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
-        elif kind in ("timed-state","launch-footprint","tight-cache") and re.fullmatch(r"0[0-7]\.json",path):
+        elif kind in ("timed-state","launch-footprint","tight-cache","chunk-drain") and re.fullmatch(r"0[0-7]\.json",path):
             item=read(path)
             if "failure" in item:
                 need("event" not in item,"process on failed launch")
@@ -107,10 +107,10 @@ def combine(bank):
                   "History attention probes" if kind in ("history-fragments","paired-panels") else
                   "Matrix probes" if kind in ("affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
-                    "timed-state","launch-footprint","tight-cache","natural-state") else
+                    "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
-                    "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history")
+                    "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history","layer-history")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

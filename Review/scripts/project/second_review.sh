@@ -25,6 +25,7 @@ if [[ $# == 1 ]]; then
   short_rows=()
   controls=()
   early_parent=()
+  layer_source=()
   restore_parent=()
   affine=()
   prefix_sources=()
@@ -79,6 +80,9 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
+    layer_source=(--source ../qwen-prefill)
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
@@ -177,10 +181,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPromptPolling/test_polling.py
   "$PYTHON" -I -B -S Research/ProjectLaunchFootprint/test_footprint.py ${timed_state[@]+"${timed_state[@]}"}
   tight=()
+  chunk_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     tight=(--sources "$PB" --engine Sources/OscillaEngine --cache ../qwen-prefill/.build/checkouts/mlx-swift-lm/Libraries/MLXLMCommon/KVCache.swift)
+    chunk_sources=(--sources "$PB")
   fi
   "$PYTHON" -I -B -S Research/ProjectTightCache/test_tight.py ${tight[@]+"${tight[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectChunkDrain/test_chunk.py ${chunk_sources[@]+"${chunk_sources[@]}"}
   "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -191,12 +198,18 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py
+  fi
   "$PYTHON" -I -B -S Research/ProjectPrefixDevice/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectWarmParity/test_review.py
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py
+  "$PYTHON" -I -B -S Research/ProjectBoundedRoute/route.py | cmp - Research/ProjectBoundedRoute/report.json
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
@@ -269,6 +282,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectLayerHistory/test_study.py --tokenizer "$TOKENIZER" ${layer_source[@]+"${layer_source[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
