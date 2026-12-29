@@ -628,6 +628,30 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_matching_histories_keep_the_final_field_conditional(self):
+        name="history-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"matched-history")
+        check=s["history_check"]
+        self.assertTrue(check["matched_checked"])
+        self.assertFalse(check["changes_unassisted_score"])
+        self.assertEqual(check["continuation"],dict(compared=7,first_wrong=None,terminal_compared=True))
+        self.assertEqual(sum(x["prior_ids_required"] for x in r["rows"]),173)
+        def counts(rows):
+            return tuple(sum(x.get(key,0) for x in rows)
+                         for key in ("decisions","g64_correct","k32_correct"))
+        areas=check["partition"]
+        self.assertEqual({key:counts(list(table.values())) for key,table in areas.items()},
+                         dict(neither_changed=(12,8,12),only_g64_changed=(149,146,148),
+                              both_changed=(7,6,7)))
+        self.assertEqual([counts([table[role] for table in areas.values()]) for role in
+                          ("first_digit","later_digit","separator","terminal")],
+                         [(24,19,24),(120,117,120),(20,20,19),(4,4,4)])
+        fragment=R["known_prefix"](name,r,check)
+        for phrase in ("six greedy digits","no extra credit","173 checked predictions"):
+            self.assertIn(phrase,fragment)
+        self.assertIn(fragment,self.output)
+
     def test_two_unlaunched_precision_controls_stay_unscored(self):
         for name,kind,count in [("oldv-01","older-values",2),("g-history-01","generated-history",8)]:
             found,_,doc=self.bank[name]
@@ -1025,6 +1049,45 @@ class Report(unittest.TestCase):
         for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
                       "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
             self.assertIn(value,html)
+
+    def test_32k_prompt_interruptions_reproduce_the_same_wrong_agent(self):
+        import json
+        name="w-prompt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","prompt",32704,200))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,8))
+        self.assertEqual((s["matched_active_states"],s["correct_chats"],s["missed_target_arrivals"]),(400,200,0))
+        self.assertAlmostEqual(s["peak_gib"],10.56213591248)
+        for key,loaded in (("from_intended_arrival",294.660375),("from_submit",284.654875)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],235.877041)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(min(v["ratio"],*v["delete_ten_range"]),1.10)
+        joint=s["continuity"]["joint"]
+        self.assertEqual((joint["post_chat_progress"],joint["timely_progress"],
+                          joint["timely_progress_correct"]),(100,32,0))
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,200,0)])
+        signatures=set()
+        for study in (name,"w-generation-32704-01"):
+            loaded=0
+            for i,row in enumerate(self.bank[study][2]["runs"]):
+                if row["mode"]=="alone":
+                    continue
+                loaded+=1
+                self.assertEqual(row["task_exact"],dict(agent_a=False,agent_b=True,chat=True))
+                entry=json.loads((ROOT/"evidence"/study/"data"/f"{i:02}.json").read_bytes())["events"][0]
+                signatures.add(tuple((entry[k]["prompt_sha256"],tuple(entry[k]["ids"]),entry[k]["cache_sha256"])
+                                     for k in ("agent_a","agent_b","chat")))
+            self.assertEqual(loaded,100)
+        self.assertEqual(len(signatures),1)
+        page=R["warmed"]({name:(kind,s,r)})
+        Parse().feed(page)
+        for term in ("while reading","First visible text missed target","1.249×","200/300",
+                     "continued progress in 0.","2.04 correct jobs per minute"):
+            self.assertIn(term,page)
 
     def test_8k_generation_under_load_is_correct_but_misses_both_chat_limits(self):
         name="w-generation-8192-01"

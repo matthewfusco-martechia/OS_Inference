@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**One wrong background answer repeated at 32K.** [One hundred matched pairs](evidence/w-prompt-32704-01/verified.json) compared idle chat with chat arriving while an agent read a document. Chat and agent B were always correct. Agent A missed the same answer 100 times. All three prompts, prediction streams and cache digests were identical across the loaded conditions here and [during generation](evidence/w-generation-32704-01/verified.json). This is one repeated workload. The scheduled p95 rose from 235.88 to 294.66 ms against a 259.46 ms limit. The p95 from submission reached 284.65 ms. Neither clock passed.
+
+**The last 32K field depends on continuing past a stop.** In [four selected replies](evidence/history-01/verified.json) the two readers reproduced all 173 earlier choices checked through each reader’s first error or through its final stop. With the correct preceding text supplied, K32 predicted 144/144 digits, 19/20 spaces and 4/4 stops. G64 predicted 136/144 digits, all spaces and all four stops. K32 wanted to end the archive logbook after the seventh field. Once the space was supplied, the [assisted run](evidence/schema-01/verified.json) agreed with all six next digits and the stop. The original reply still gets **7/8**. This diagnostic used known cases that had previously improved.
+
 **All 300 tasks succeeded under load at 8K. Chat still missed the latency target.** Across [100 idle and loaded pairs](evidence/w-generation-8192-01/verified.json), p95 time to first visible text rose from 181.81 to 217.02 ms during generation. The limit was 200.00 ms. Background work resumed after every chat.
 
 **Smaller key groups recovered three exact replies on eight known 32K requests.** [Same native schedule](evidence/widths-01/verified.json) with 4-bit keys and values. Moving from 64 to 32 key channels per group raised the field score from 28 to 47 out of 48. The first-token mean fell 0.47 s overall but rose 0.59 s in the four pairs that ran G64 first. Retain the standard setting.

@@ -56,6 +56,18 @@ def anchors(root=ROOT):
         filename = f"{i:02}.result.json"
         digest = index["files"][filename]
         ids = pinned(root / "data" / filename, digest)["token_ids"]
+        # The schema intervention registered the original stdout digest.
+        # Its redacted export is independently bound to the same attempt.
+        prev = index["files"][f"{i - 1:02}.trace.json"]
+        attempt, trace = (pinned(root / "data" / entry, index["files"][entry])
+                          for entry in (f"{i:02}.attempt.json", f"{i:02}.trace.json"))
+        require(attempt == dict(index=i, plan=PLAN, previous=prev), "wrong attempt")
+        require(trace["index"] == i and trace["previous_sha256"] == prev and
+                trace["command"] == job["command"] and trace["checkpoint_sha256"] == plan["checkpoint"]
+                and trace["binary_sha256"] == plan["registered_cli"][str(group)], "wrong trace")
+        raw_digest = trace["result_sha256"]
+        require(type(raw_digest) is str and len(raw_digest) == 64 and
+                all(ch in "0123456789abcdef" for ch in raw_digest), "bad result identity")
         require(source["name"] == name and stamp(ids) == score["predictions_sha256"], "original stream")
         wrong = next((j for j, t in enumerate(target) if ids[j] != t), None)
         if wrong is None and ids[len(target)] not in STOP:
@@ -63,6 +75,7 @@ def anchors(root=ROOT):
         # The first wrong choice still has an unmodified preceding history.
         required = 1 + (len(target) if wrong is None else wrong)
         result[name, arm] = dict(index=i, target=target, required=required, ids=ids, digest=digest,
+                                 raw_digest=raw_digest,
                                  prompt=job["prompt_file_sha256"], correct=score["correct_positions"])
     return result, dict(plan=PLAN, evidence=EVIDENCE, rows_bound=18, executables=plan["registered_cli"])
 
@@ -128,7 +141,7 @@ def continuation(a, proposed, ids):
 
 def cross_check(a, proposed, schema, ids):
     shadow, on = schema["rows"][4:6]
-    prior = dict(index=12, prior_ids=stamp(a["ids"]), result=a["digest"])
+    prior = dict(index=12, prior_ids=stamp(a["ids"]), result=a["raw_digest"])
     for i, row in enumerate((shadow, on), 4):
         mode = "shadow" if i == 4 else "on"
         event = row["event"]

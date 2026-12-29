@@ -1,6 +1,8 @@
 """Ground the tests in the published anchors. All follow-up choices below are synthetic."""
 from pathlib import Path
 import runpy
+import shutil
+import tempfile
 import unittest
 
 r = runpy.run_path(str(Path(__file__).with_name("review.py")))
@@ -29,7 +31,7 @@ class HistoryReview(unittest.TestCase):
             on = idx == 5
             self.schema["rows"][idx].update(index=idx, case="archive_logbook", group="k32",
                 mode="on" if on else "shadow", input_sha256=a["prompt"],
-                prior=dict(index=12, prior_ids=identity, result=a["digest"]),
+                prior=dict(index=12, prior_ids=identity, result=a["raw_digest"]),
                 event=dict(raw_id=151645, selected_id=220 if on else 151645, eligible=True, replaced=on),
                 unassisted=dict(ids_sha256=identity, correct=7),
                 observed=dict(ids_sha256=r["stamp"](self.on) if on else identity, exact=on))
@@ -51,6 +53,22 @@ class HistoryReview(unittest.TestCase):
         outcome = self.audit()
         self.assertFalse(outcome["changes_unassisted_score"])
         self.assertEqual(outcome["continuation"], dict(compared=7, first_wrong=None, terminal_compared=True))
+
+    def test_schema_cannot_substitute_a_redacted_identity(self):
+        self.assertNotEqual(self.anchor["digest"], self.anchor["raw_digest"])
+        for digest in (self.anchor["digest"], "0" * 64):
+            self.schema["rows"][5]["prior"]["result"] = digest
+            with self.assertRaisesRegex(ValueError, "wrong schema registration"):
+                self.audit()
+
+    def test_changed_attempt_trace_and_export_each_refused(self):
+        for suffix in ("attempt", "trace", "result"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as tmp:
+                path = shutil.copytree(r["ROOT"], Path(tmp) / "copy")
+                p = path / "data" / f"12.{suffix}.json"
+                p.write_bytes(p.read_bytes() + b" ")
+                with self.assertRaisesRegex(ValueError, "changed 12"):
+                    r["anchors"](path)
 
     def test_after_stop_drift_not_caught_by_unassisted_anchor(self):
         self.choices[50] = 15 if self.on[50] != 15 else 16
