@@ -140,7 +140,15 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
+**Do finer keys matter in the shared document or the private question?** The [regional comparison](../../../Research/ProjectKeyRegions/README.md) holds values at G64, reproduces both original answers using uniform G64 and K32 keys, then changes only the first 30,660 rows or only the remaining question and feedback. Require the original stopped and full states before any mixed comparison. All four variants use the larger physical layout. Timing and savings remain untested.
+
+The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six fields correct in every K32 order and two in every G64 order. The K32 original reply equals the requested list minus Elm. In the sham order it equals the list minus Birch, leaving Elm one slot early. Both original position losses stand. All three G64 replies scored 4/8, with different correct fields. This is one known document.
+
 ## Memory and cancellation
+
+**Check the first visible digit at the callback.** All 80 jobs across the published 8K and 32K warm screens passed the [independent visibility guard](../../../Research/ProjectVisibleCallback/README.md). In each case text became available from the first callback through the next prediction. Three synthetic delays accepted by the original replay failed this tighter comparison. Both screens remain descriptive. Only a verified, matched 100-pair tail can establish p95. Visibility at the engine boundary excludes display time.
+
+The [8K memory observation](evidence/admission-8192-02/verified.json) matched 133 delivered IDs and seven active states across three processes. All seven jobs were correct. The sampled peak reached 9.50 GiB with no missed polls. The non-KV bound is still unknown. A measured peak can veto an allowance, but it cannot guarantee that the next request will fit.
 
 **The previous chat survived cancellation.** [Cancel the replacement](evidence/retain-cancel-chat-8192-01/verified.json) after four predictions and the old chat survives while both agents complete. [Cancel A](evidence/retain-cancel-agent-8192-01/verified.json) before prediction nine and the replacement chat commits. Only its 22.5 MiB remains, with no new mapping to B. These two single-process 8K checks matched 180 and 135 predictions with 15 slot checks each. They exercise ownership at two boundaries. They cannot establish tail latency or fairness under sustained load.
 

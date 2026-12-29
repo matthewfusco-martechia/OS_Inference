@@ -181,3 +181,9 @@ The [fallback check](../Review/Research/ProjectReservationTransition/README.md) 
 In the [8K replacement cancellation](../Review/docs/prefill/project-cycle2/evidence/retain-cancel-chat-8192-01/verified.json) the original chat survived while both agents completed. When [A cancelled](../Review/docs/prefill/project-cycle2/evidence/retain-cancel-agent-8192-01/verified.json), the new chat committed and only its 22.5 MiB remained. The runs matched 315 IDs and 30 slot checks combined. Neither run measures sustained p95.
 
 The [CPU turnover test](../Review/Research/ProjectLayerTurnover/README.md) verified 80 layer transitions using scaled payloads. A lingering alias blocks growth. Aborting after the first release requires recomputation. A projected 1,656 MiB at 32K assumes proven device release. Keep full overlap charged until that condition is measured.
+
+## Check the first visible digit and retain every attempt
+
+The [8K memory trial](../Review/docs/prefill/project-cycle2/evidence/admission-8192-02/verified.json) delivered 133 matching IDs, seven matching active states and seven correct outcomes. The sampled peak was 9.50 GiB. Non-KV costs are unbounded. Keep admission in observation mode.
+
+The [independent timing check](../Review/Research/ProjectVisibleCallback/README.md) confirmed the first visible digit in all 80 jobs in two earlier screens, including incorrect answers. An in-memory delay that still satisfied the old check is now rejected. Keep the original verdict available and suppress any latency claim if the stricter test fails. Only 100 paired arrivals per condition can establish p95.
