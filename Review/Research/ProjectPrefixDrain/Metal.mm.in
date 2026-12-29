@@ -1,0 +1,12 @@
+// Only public prefix planes use this completion witness.
+                void *raw = const_cast<void *>(plane.data);
+                require(plane.bytes <= device.maxBufferLength && uintptr_t(raw) % getpagesize() == 0 &&
+                        plane.bytes % getpagesize() == 0, "Buffer must be page aligned and fit the GPU");
+                const auto token = osc::drain::metal(project->observed, i, raw, plane.bytes);
+                Buffer view = [device newBufferWithBytesNoCopy:raw length:plane.bytes
+                    options:MTLResourceStorageModeShared deallocator:^(void *address, NSUInteger length) {
+                        osc::drain::returned(token.get(), address, length);
+                    }];
+                osc_prefix_wrapped(token.get(), view != nil);
+                require(view != nil, "Metal refused zero-copy memory");
+                projectCache.push_back(view);
