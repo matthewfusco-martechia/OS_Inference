@@ -12,6 +12,8 @@ These trials ran locally on a shared M5 Pro. One heavy OS Inference job at a tim
 
 The [8K background release](excluded/bg-8192-01/plan.json) began on 28 December. The collector stopped on the system-wide swap guard before acknowledgment. Its start marker and plan are preserved. Neither proves how far generation advanced. There is no event stream or usable host trace and no claim about the source of the swap. No predictions, slot checks or timings enter the scored results. Require a fresh process with the original inputs and additional stability checks before launch.
 
+The [8K precommit screen](excluded/v-screen-8192-01/plan.json) requires all eight matched pairs to run in one bounded slot. The first two direct controls delivered both correct answers with 14 matching predictions, two matching active states and zero missed polls or swaps. The slot closed on the resource check before launching the third process. The guard does not identify which resource prevented that start. No busy arrival ran. Exclude this attempt and keep its two records together. A new trial must start from the first control.
+
 The 32K handoff comparison at `t-edge-32704-01` also stopped at launch index 8 on a swap-out change. Its first eight results replayed with 448 matching delivered IDs and 24 active-state comparisons. They remain an incomplete study. The registration was `3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae`.
 
 The fourth process of `reverse-k32-01` has an attempt receipt and no trace or result. The device subsequently slept and resumed on battery. The failure record alone cannot establish its cause. A separate replay of the completed prefix verified all 192 predictions against the initial screen. Its only completed pair was 8K, where the K32 wait was 12.62 seconds and the G64 wait was 9.86 seconds. Neither that pair nor the remaining single 32K observation enters the scored results. Any restart must use a new registration directory and the entire original sequence.
@@ -31,6 +33,8 @@ The optional stock kernel sweep launched on AC before sleep and resumed on batte
 The swap counter covers the whole Mac. It cannot identify which process caused an eviction. The zero-swap rule applies independently to each launch. Storage cleanup removed inactive local research compiler caches and verified temporary copies extracted for archive testing. Models, release products, applications, original archives and measurements remain intact.
 
 ### Registration hashes
+
+* `v-screen-8192-01` — `feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5`
 
 * `p-packed-32704-01` — `1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da`
 

@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "v-screen-8192-01":("veto",2,"feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5"),
     "p-packed-32704-01":("packed",10,"1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da"),
     "bg-8192-01":("background",0,"bc3d68f06a979e64224ff79e3c5dcfc8337b16a82b061231686f82522178253e"),
     "c-screen-8192-01":("combined",35,"d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559"),
@@ -39,6 +40,11 @@ def inventory(folder,kind,n,pin,source=False):
         for i in range(n):
             names.update(f"{i:02}.{s}.json" for s in ("attempt","trace","result"))
         names.add(f"{n:02}.attempt.json")
+    elif kind=="veto":
+        # The resource guard stopped before the next process could be started.
+        names.update(f"{i:02}.{suffix}" for i in range(n) for suffix in ("json","started"))
+        if source:
+            skip.update(f"{i:02}.stderr" for i in range(n))
     elif kind!="setup":
         names.update(f"{i:02}.json" for i in range(n))
         names.update(f"{i:02}.started" for i in range(n+1))
@@ -150,6 +156,10 @@ def replay(folder,kind,n,pin,files,tokenizer):
     s=result["summary"]
     check(s["processes"]==n and not s["complete"] and not s["release_qualified"],
           "unexpected complete or qualified status")
+    if kind=="veto":
+        check(n==2 and not s["advance"] and s["standalone"]==2 and s["loaded"]==0 and
+              s["delivered_ids"]==14 and s["matched_active_states"]==2 and s["correct_chats"]==2,
+              "precommit preflight record changed")
     return dict(predictions=s["delivered_ids"],states=s["matched_active_states"])
 
 
