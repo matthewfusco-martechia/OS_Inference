@@ -141,6 +141,8 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+ReceiverDrain/test_refusal.py
+GenerationInterrupt/test_study.py
 RestoreOverlap/test_overlap.py
 HistorySplit/test_study.py
 SplitPanel/test_check.py
@@ -206,6 +208,9 @@ def manifest(engine,tokenizer):
     tail=DOCS/"evidence/w-generation-32704-01/data"
     yield "WarmQueueAudit/test_audit.py",("--tail",tail),None,False,True
     yield "WarmQueueAudit/audit.py",(tail,),"report.json",False,False
+    restored=DOCS/"evidence/rc-32704-01/data"
+    yield "RestorePeak/test_check.py",(restored,),None,False,True
+    yield "RestorePeak/check.py",(restored,),"report.json",False,False
     for name in ("test_retirement.py","check.py"):
         yield "RetiringHistories/"+name,("--engine",engine/"Sources/OscillaEngine"),None,False,name.startswith("test")
     yield "CompatibleOrder/test_verify.py",("--engine",engine),None,False,True

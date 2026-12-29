@@ -1,6 +1,7 @@
 """Compare host high-water marks around matched warm requests. Keep absolute gates intact."""
 
 ARMS = {"veto": ("old", "recheck"), "service": ("conventional", "coalesced"),
+        "generation-interrupt": ("old", "cut"),
         "yield": ("full", "quarters"), "postnorm": ("full", "postnorm")}
 
 
