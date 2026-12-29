@@ -31,6 +31,8 @@ if [[ $# == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     "$PYTHON" -I -B -S Research/ProjectChatHandoff/offline.py --base ../project-sender-fault
     swift=(--swift)
+    "$PYTHON" -I -B -S Research/ProjectBackendClocks/test_wire.py --source .
+    "$PYTHON" -I -B -S Research/ProjectBackendClocks/check_types.py --source . --pbench "$PB"
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
     restore_parent=(--parent ../project-admission)
@@ -142,6 +144,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py

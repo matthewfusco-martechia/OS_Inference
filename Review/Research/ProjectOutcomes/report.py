@@ -2073,8 +2073,67 @@ def order_attribution(detail):
             link("schema-01","Inspect the separate assisted result")+'</p>')
 
 
+def answer_service_rows(review):
+    if review["timing_eligible"] or review["release_qualified"]:
+        raise ValueError("unsupported scorecard claim")
+    rows=[]
+    for label,group in (("Shared","sharedk32"),("Reversed","receiver"),("Fused trial","sharedpacked")):
+        entry=review["k32_service"][group]
+        if entry is None:
+            continue
+        for arm,log in sorted(entry["arms"].items()):
+            row=[label+" · "+arm]
+            for policy in ("natural","forced"):
+                count=log.get(policy)
+                if count and count["correct_stop"]!=count["turns"]:
+                    raise ValueError("lost completed K32 answer")
+                row.append(f'{count["correct_stop"]} / {count["turns"]}' if count else "—")
+            row.extend(str(log["aborted"].get(k,0)) for k in ("cancelled_ids","deferred","retries"))
+            rows.append(row)
+    return (table(["K32 path","Natural","Forced","Cancelled IDs","Deferrals","Retries"],rows,
+                  "Correct through stop. Count retries once and exclude cancelled prefixes from answer credit. "
+                  "Forced predictions after the first stop earn no credit.") if rows else
+            '<p>No complete K32 shared condition has qualified for this comparison.</p>')
+
+
+def answer_service(bank):
+    reader=runpy.run_path(str(HERE.parent/"ProjectSharedAnswers/review.py"))
+    links={}
+    for kind,key in (("shared-k32","shared"),("receiver","receiver"),("shared-packed","packed")):
+        ok=[(name,r) for name,(k,_,r) in bank.items() if k==kind and r["complete"]]
+        if len(ok)>1:
+            raise ValueError("ambiguous shared answer control")
+        if ok:
+            name,r=ok[0]
+            if not B["NAME"].fullmatch(name) or r["failures"] or not r["contract_verified"]:
+                raise ValueError("unsafe shared answer evidence")
+            links[key]=(ROOT/"evidence"/name/"data",r["pin"],r["stamp"])
+    audit=reader["review"](**links)
+    rows=[]
+    for name,label in (("agent_a","Agent A"),("agent_b","Agent B"),("chat_short","Private chat")):
+        row=[label]
+        for policy in ("natural","forced"):
+            c=audit["g64_by_task"][policy][name]
+            row.append(f'{c["correct_stop"]} / {c["turns"]}')
+        natural=audit["g64_by_task"]["natural"][name]
+        row.extend(str(natural[k]) for k in ("prefix_hits","empty_last_slots","absent_final_codes"))
+        rows.append(row)
+    return ('<details><summary>32K · did the last code disappear?</summary>'+
+            table(["G64","Natural","Forced","Prefix hits","Last slot empty","Last code absent"],rows,
+                  "Correct answers through stop on three repeated requests. The last three columns cover natural "
+                  "replies only. These counts include controls, shared service and interruptions.")+
+            '<p>Agent A mistyped the first code, omitted the middle one and gave the last two one position early. '
+            'Both standalone K32 agent answers were correct, with first tokens 0.453 s and 0.693 s later. '
+            'K32 ran first in both pairs. The separate logbook test still has two misses across three question orders.</p>'+
+            answer_service_rows(audit)+'<p>See the '+link("k32-02","precision controls")+', '+
+            link("c-smoke-32704-01","sharing controls")+', '+link("w-screen-32704-01","warm trials")+
+            ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
+    if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
+        out.append(answer_service(bank))
     out.append('<details><summary>Question-only intervention · retired</summary>'
                '<p>The first dictionary miss persisted and the ninth request changed a previously wrong '
                'Elm response into another wrong response. The next launch stopped during a resource check. '

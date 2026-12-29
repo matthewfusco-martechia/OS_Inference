@@ -103,3 +103,9 @@ Controls must reproduce their original outputs and active state. The candidate m
 We checked all 32 attempts on eight previously seen inputs, including the forced suffix after a stop. The [independent replay](../Review/Research/ProjectBackendQuality/README.md) retains both published scorers and records exact replies before a stop. Original OS delivered the first ID fastest in all eight cases. It answered two correctly. llama.cpp answered four and MLX-LM answered zero. Both extra wins were logbooks. Dropping these two cases reverses the correct answers per forced engine-minute comparison between OS and llama.cpp at each length.
 
 These single attempts used different cache and weight configurations. The 32K MLX-LM samples exceeded 12 GiB on every attempt. Keep the failures in the [scorecard](../Review/docs/prefill/project-cycle2/backend-scorecard.json). Neither natural completion time nor energy was observed. No release ranking or change to the independent fresh 60% target follows.
+
+## Repeated 32K queries and backend host clocks
+
+The [independent service review](../Review/Research/ProjectSharedAnswers/README.md) keeps natural answers separate from forced predictions. Agent A failed 22 of 22 completions on the same G64 question. Its first code was wrong and its second was missing. Both later codes moved forward one slot. B passed 22 of 22 and chat passed 24 of 24. The K32 solo controls resolved both agent questions, at an extra 0.453 s and 0.693 s to first token in two fixed-order observations. Shared K32 verification and the separate order-sensitive retrieval task remain open.
+
+The [clock adapters](../Review/Research/ProjectBackendClocks/README.md) distinguish a first ID, visible text, a correct stopped answer and device drain. The source check covered Swift, Python and C++ and the offline tests covered fragmented records and unsuccessful answers. No new backend timing or promotion is claimed.

@@ -1,0 +1,53 @@
+
+// Inserted after llama.cpp model, context and input setup. Only the new
+// isolated executable can emit records. Keep the original step() and argmax.
+    if (std::getenv("OS_BACKEND_CLOCKS") || std::getenv("OS_BACKEND_EVENT_FD")) {
+        auto env = [](const char *s) { auto p = std::getenv(s); return std::string(p ? p : ""); };
+        const std::string mode = env("OS_BACKEND_CLOCKS");
+        const int fd = number(env("OS_BACKEND_EVENT_FD"), 1 << 20);
+        require(fd > 2 && (mode == "forced" || mode == "natural") &&
+                env("OS_CORE_QUEUE") == "1" && env("OS_LOCAL_M5_QUEUE") == "1" &&
+                !warmup && count == 64 && kv == "q4_0" && ubatch == 2048 &&
+                (n == 8192 || n == 32704), "Clock options");
+        unsigned char bytes[CC_SHA256_DIGEST_LENGTH];
+        const auto data = json(prompt).dump();
+        CC_SHA256(data.data(), static_cast<CC_LONG>(data.size()), bytes);
+        std::string hash;
+        for (unsigned char b : bytes) {
+            hash += "0123456789abcdef"[b >> 4];
+            hash += "0123456789abcdef"[b & 15];
+        }
+        const std::map<std::string,int> allowed = {@INPUTS@};
+        require(allowed.count(hash) && allowed.at(hash) == n, "Clock input");
+        auto send_line = [fd](const std::string& line) {
+            require(::write(fd, line.data(), line.size()) == static_cast<ssize_t>(line.size()), "Clock output");
+        };
+        send_line("R llama "+mode+" "+std::to_string(n)+" "+hash+"\n");
+        char go = 0;
+        require(::read(fd,&go,1) == 1 && go == 'G', "No clock permission");
+        int done = 0;
+        bool stopped = false;
+        llama_token token = 0;
+        const auto origin = Clock::now();
+        auto ns = [&]() {
+            return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-origin).count();
+        };
+        while (done < count) {
+            token = done ? step(ctx,batch.get(),vocab,&token,1,n+done-1)
+                         : step(ctx,batch.get(),vocab,prompt.data(),n,0);
+            const auto elapsed = ns();
+            send_line("I "+std::to_string(done)+" "+std::to_string(token)+" "+std::to_string(elapsed)+"\n");
+            ++done;
+            const bool stop_id = token == 151643 || token == 151645;
+            if (!stopped) require(stop_id == llama_vocab_is_eog(v,token), "End marker disagrees");
+            stopped = stopped || stop_id;
+            if (stop_id && mode == "natural") break;
+        }
+        llama_synchronize(ctx);
+        const auto returned = ns();
+        require(llama_memory_seq_pos_min(mem,0) == 0 && llama_memory_seq_pos_max(mem,0) == n+done-2,
+                "Cache cursor drift");
+        send_line("D "+std::to_string(done)+" "+std::to_string(returned)+" "+std::to_string(n+done-1)+"\n");
+        ::close(fd);
+        return {{"clock_complete",true}};
+    }
