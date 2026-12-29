@@ -237,6 +237,93 @@ class Portable(unittest.TestCase):
                     H["verify_inputs"]("baseline",link,model)
 
 
+class CheckpointAlias(unittest.TestCase):
+    def setUp(self):
+        temp=TemporaryDirectory(dir=HERE)
+        self.addCleanup(temp.cleanup)
+        self.box=Path(temp.name)
+        self.home=self.box/"home"
+        self.model=self.home/H["MODEL"]
+        self.fixture=self.home/"fixture"
+        self.aliases=self.home/"data"
+        for i,role in enumerate(H["FRAME"]):
+            if i==0:
+                write(self.model/role,role.encode())
+            else:
+                target=self.aliases/role
+                write(target,role.encode())
+                (self.model/role).symlink_to(os.path.relpath(target,self.model))
+        self.fixture.write_bytes(b"fake prompt")
+        (self.model/"README.md").write_bytes(b"unread")
+        self.inputs={k:sha(k.encode()) for k in H["FRAME"]}
+
+    def verify(self):
+        with patch("pwd.getpwuid") as uid,patch.dict(os.environ,{"HOME":str(self.home)}), \
+             patch.dict(H["INPUTS"],self.inputs),patch.dict(H["PROMPTS"],{"baseline":sha(self.fixture.read_bytes())}):
+            uid.return_value.pw_dir=str(self.home)
+            return H["verify_inputs"]("baseline",self.fixture,self.model)
+
+    def rebind(self,target):
+        a=self.model/"tokenizer.json"
+        a.unlink()
+        a.symlink_to(target)
+
+    def test_alias_lease(self):
+        a=self.verify()
+        self.assertEqual(a,self.verify())
+        self.assertEqual(len(a["inventory"]),64)
+        self.assertNotIn(os.fsencode(self.box),encode(a))
+        self.assertEqual(len(a["files"]),11)
+        self.assertNotIn("README.md",a["files"])
+
+    def test_same_bytes_new_target_changes_receipt(self):
+        prior=self.verify()
+        target=self.home/"second"
+        target.write_bytes(b"tokenizer.json")
+        self.rebind(target)
+        now=self.verify()
+        self.assertEqual(prior["files"],now["files"])
+        self.assertNotEqual(prior["inventory"],now["inventory"])
+
+    def test_external_target_refused_even_with_registered_bytes(self):
+        outside=self.box/"target"
+        outside.write_bytes(b"tokenizer.json")
+        self.rebind(outside)
+        with self.assertRaisesRegex(ValueError,"external target"):
+            self.verify()
+
+    def test_wrong_alias_content(self):
+        (self.aliases/"tokenizer.json").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError,"drift"):
+            self.verify()
+
+    def test_duplicate_inode_or_unsafe_target(self):
+        target=self.aliases/"tokenizer.json"
+        target.chmod(0o666)
+        with self.assertRaisesRegex(ValueError,"unsafe"):
+            self.verify()
+        self.rebind(self.model/H["FRAME"][0])
+        with self.assertRaisesRegex(ValueError,"duplicate"):
+            self.verify()
+
+    def test_switch_during_hash(self):
+        def swapped(paths):
+            hashes=original(paths)
+            second=self.home/"second"
+            second.write_bytes(b"tokenizer.json")
+            self.rebind(second)
+            return hashes
+        original=H["inspect_files"]
+        with patch.dict(H["verify_inputs"].__globals__,{"inspect_files":swapped}):
+            with self.assertRaisesRegex(ValueError,"alias changed"):
+                self.verify()
+
+    def test_reject_new_checkpoint_material(self):
+        (self.model/"extra.safetensors").write_bytes(b"not registered")
+        with self.assertRaisesRegex(ValueError,"inventory"):
+            self.verify()
+
+
 class Wire(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
