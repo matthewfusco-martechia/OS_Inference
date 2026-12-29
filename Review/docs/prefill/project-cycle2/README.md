@@ -6,6 +6,14 @@
 
 ## User-visible results
 
+**A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.
+
+The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
+
+The [warm comparisons](../../../Research/ProjectWarmCompletion/README.md) separate time to the first visible digit from time to a correct completed reply. A full comparison uses 100 matched idle and loaded pairs. Even a favorable latency ratio misses the target if chat reaches the wrong interruption point. The report counts deferred retries, native resumptions, individual tasks and groups with all three answers correct separately. Missing memory samples or a peak at or above 12 GiB hold the whole comparison. The underlying scores and elapsed time stay available.
+
+The [opening comparison](index.html) shows the four matched runs per length. Expand each length to check the document, which reader went first, both first-token clocks, requested fields and strict outcome. Both readers answered one of two 8K documents and neither 32K document correctly. The 32K logbook reached its output limit. Every speedup includes those failed answers.
+
 The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.
 
 The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
@@ -153,6 +161,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six fields correct in every K32 order and two in every G64 order. The K32 original reply equals the requested list minus Elm. In the sham order it equals the list minus Birch, leaving Elm one slot early. Both original position losses stand. All three G64 replies scored 4/8, with different correct fields. This is one known document.
 
 ## Memory and cancellation
+
+**The new [host admission guard](../../../Research/ProjectLiveAdmission/README.md) defers B when the cache is just too large.** In the linked Swift and C++ CPU checks, the same shared 32K workload needs 1,710 MiB on G64 and 1,805 MiB on K32, including the reserve. A budget of 1,800 MiB admits only the first layout. Both defer when short by one byte. A revoked grant or unconfirmed release cannot free a reservation. The full Swift reader type-checked in both layouts with the guard on and off. The authority in the CPU test uses simulated bounds. Hardware selection stays disabled.
 
 The [K32 warm screen](../../../Research/ProjectWarmKeys/README.md) requires a verified reverse transfer and a separate cancellation and retry on the same binary. It repeats the 16-process G64 schedule after a private warmup. The 40 service answers, matched active histories, missed interruptions and 12 GiB memory limit are separate checks. This sample can identify a failure but cannot establish a p95 wait.
 

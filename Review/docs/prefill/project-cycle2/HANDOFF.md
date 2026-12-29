@@ -12,6 +12,12 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [prefix retirement witness](../../../Research/ProjectPrefixDrain/README.md) passed CPU ownership tests and source checks on both cache layouts, with the switches enabled and disabled. Keep the feature opt-in. Validate real MLX views and Metal buffers, then verify registry identity, cancellation races and the remaining memory charges before any live reuse of a reservation. A virtual unmap alone does not establish free device memory.
+
+The [reader admission adapter](../../../Research/ProjectLiveAdmission/README.md) now links to both cache planners in Swift CPU tests. Before using it on device, account for cold load, transient scratch, held and paused allocations, in-flight foreground work and retirement under one serialized owner. Logical detach alone cannot confirm physical release. The full reader passed four compiler checks and has no default allocation authority. Keep the installed reader and MLX fallback unchanged.
+
+The [K32 control check](../../../Research/ProjectPrecisionJoin/README.md) requires matching prompt and final active state for each comparable question after the independent primary replays. The [three seen orders](evidence/choice-01/verified.json) still score 6/8, 7/8 and 8/8. The uninstrumented order study supplied IDs only. Keep confirmation inputs closed.
+
 The M5 Pro AC queue is owned by the experiment coordinator. Preserve all occupied registrations and their first failures. Restore or add work only after checking the local attempt markers. Keep one heavy process active. The Release research builds and the Qwen3-14B fixture are isolated from app packaging.
 
 * Review [the matched 32K answers](../../../Research/ProjectSharedAnswers/README.md) before interpreting timing. The K32 result covers a single repeated project with A reading first. Require the reverse direction before [cancellation after a distinguishing digit](../../../Research/ProjectLateReceiver/README.md). Keep order-sensitive questions and forced streams separate.

@@ -432,6 +432,23 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["background_check"]("bad",dict(s,allocation_by_turn=[]))
 
+    def test_first_token_and_correctness_share_exactly_the_same_reads(self):
+        from copy import deepcopy
+        current={"ac-02":self.bank["ac-02"]}
+        view=R["fresh_summary"]
+        markup=view(current)
+        for term in ("20.02%","16.89%","4.128 s","21.702 s","1 of 2 documents",
+                     "0 of 2 documents","4 of 16 fields","30% checkpoint"):
+            self.assertIn(term,markup)
+        self.assertEqual(markup.count("See all four paired reads"),2)
+        self.assertEqual(markup.count("Truncated"),2)
+        for changes in (dict(tokens_sha256="a"*64),dict(reused=1),dict(swapout_pages=1),
+                        dict(outcome="correct"),dict(ttft_s=0.1),dict(fields_correct=8)):
+            c=deepcopy(current)
+            c["ac-02"][1]["correct_latency"]["lengths"]["32704"]["current"]["records"][0].update(changes)
+            with self.assertRaisesRegex(ValueError,"fresh summary"):
+                view(c)
+
     def test_fresh_controls(self):
         html=R["fresh"](self.bank)
         for term in ("2.111–2.140×","6.436–7.283×","4 of 4 pairs","1,024 timed predictions",
@@ -453,6 +470,20 @@ class Report(unittest.TestCase):
             self.assertIn(value,self.output)
         with self.assertRaisesRegex(ValueError,"different AC control"):
             R["resident_cost"](dict(mean_current_s=12))
+
+    def test_cross_cache_finding_requires_equivalent_prompts_and_both_losses(self):
+        review=runpy.run_path(str(R["HERE"].parent/"ProjectPrecisionCrossover/review.py"))["review"]
+        r=review()
+        section=R["cache_crossover"](r)
+        for term in ("47/48","46/48","14.24 GiB","lost Maple and Elm","exclude the logbook"):
+            self.assertIn(term,section)
+        self.assertIn(section,self.output)
+        for update in (dict(matched_g64_ids=511),dict(k32_bf16_same_through_stop=8),dict(timing_eligible=True)):
+            with self.assertRaises(ValueError):
+                R["cache_crossover"](dict(r,**update))
+        r["questions"][2]["bf16_lost"].pop()
+        with self.assertRaisesRegex(ValueError,"field exchange"):
+            R["cache_crossover"](r)
 
     def test_foreground_breakdown(self):
         suite=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectWarmReview/test_review.py"))
@@ -1150,6 +1181,47 @@ class Report(unittest.TestCase):
             self.assertIn("Original gate passed. Timing withheld",text)
             self.assertNotIn("Busy p95",text)
         self.assertFalse(R["first_digit_guard"]("sample",None)[0])
+
+    def test_complete_arrivals_keep_both_failure_modes(self):
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
+        p,r,_=fixture["simulated_tail"]()
+        html=R["warm_arrivals"](r["summary"],r)
+        self.assertIn("correct in 0/100 groups",html)
+        self.assertIn("resumed 100 times",html)
+        seen=[v for v in r["runs"] if v["mode"]!="alone"]
+        seen[0].update(route="agent_b",on_time_service=False)
+        seen[1].update(route="before_b",disposition="deferred",native_resumed=False,on_time_service=False)
+        s=fixture["Warm"].outcome(r["runs"],p)
+        html=R["warm_arrivals"](s,r)
+        for text in ("2/100 chats missed","A served 98","B served 1","1 required","resumed 99"):
+            self.assertIn(text,html)
+        for fault in (dict(resumed=100),dict(missed_target_arrivals=1),dict(target_met=True),
+                      dict(dispositions={"served":100}),dict(exact_loaded_all=300)):
+            with self.assertRaises(ValueError):
+                R["warm_arrivals"](dict(s,**fault),r)
+
+    def test_resource_hold_preserves_counts_before_visible_gate(self):
+        fixture=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
+        p,r,rows=fixture["screen"](32704)
+        record=rows[0]["trace"]
+        record["missed"].append(record["samples"].pop(0)["seconds"])
+        r["runs"][0].update(samples=len(record["samples"]),missed_polls=1,other_missed_polls=1)
+        r["summary"]=fixture["Warm"].outcome(r["runs"],p)
+        s=dict(r["summary"],correct_stop=fixture["REVIEW"](p,r,rows))
+        visible=runpy.run_path(str(R["HERE"].parent/"ProjectVisibleCallback/review.py"))["review"]
+        s["callback_guard"]=visible(p,r,rows)
+        html=R["warmed"]({"sample":("warm",s,r)})
+        for text in ("40/40","resource hold","28/40 individual","1 missed memory"):
+            self.assertIn(text,html)
+        for text in ("Process/min","Busy p95","ms on average"):
+            self.assertNotIn(text,html)
+        with self.assertRaisesRegex(ValueError,"require resource"):
+            R["warm_stops"](s)
+        with self.assertRaisesRegex(ValueError,"resource hold"):
+            R["warm_resources"]("sample",dict(s,eligible=True))
+        s["correct_stop"]["panels"][0]["service_per_minute"]=1
+        with self.assertRaisesRegex(ValueError,"credited held rate"):
+            R["warm_resources"]("sample",s)
 
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
