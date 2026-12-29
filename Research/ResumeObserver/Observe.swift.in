@@ -1,0 +1,165 @@
+// This experiment ends at the quote, even if all charges fit. No resumed writer.
+private enum ProbePoint: Int { case restore, a, chat, resume }
+private enum ProbeStop: Error {
+    case unarmed, unexpected, cancelled, stale, custody, deficitKV, deficitTotal
+    case invalid, quoted, denied, failed
+}
+
+// The live key is read separately from the immutable bound. No borrowed
+// charge pointers, model or tensor objects enter a sample.
+private struct ResumeTerms {
+    let liveKey, sealedKey: OscMetricKey
+    let sealedInput: OscProjectBudgetInput
+    let ceiling, sealedCeiling, issued, expires, scratchFloor: UInt64
+    let charges: [OscMetricCharge]
+    let zero: UInt32
+}
+
+// No conformer in this inventory. The future trusted host binds this single
+// reader's archive, one A and one ticket, and supplies disjoint outstanding
+// reservations under its actual serial ledger. Never use a sample as a bound.
+private protocol ResumeSource: EditedLease {
+    func takeJournal() throws -> ResumeJournal
+    func newTerms(_ phase: ProbePoint, after: UInt64, unpublished: Bool) throws -> ResumeTerms
+    func recheck(_ key: OscMetricKey) throws
+}
+
+private struct ResumeSample {
+    let point: ProbePoint
+    let live: OscMetricCall
+    let terms: ResumeTerms
+    let footprint, high, due: UInt64
+    let prefixBytes: Int
+    let pausedA, heldChat: [UInt64]
+    let result: OscMetricResult
+}
+
+private final class ResumeJournal {
+    var claimed = false
+    var restored = false
+    var samples = [ResumeSample]()
+    var observed = [OscProjectBudget]()
+    var delivered = 0
+    var completion: UInt64 = 0
+    var ticketCommitted = false
+    var childCancelled = false
+    var aCommitted = false
+    var callbackCount = 0
+    var terminal: ProbeStop?
+    var ended: UInt64 = 0
+
+    func stop(_ error: Error) {
+        guard terminal == nil else { return }
+        if error is CancellationError { terminal = .cancelled }
+        else if case ProjectAccessError.revoked = error { terminal = .stale }
+        else { terminal = (error as? ProbeStop) ?? .failed }
+        ended = DispatchTime.now().uptimeNanoseconds
+    }
+
+    // All IDs are host-owned ledger IDs. No per-plane byte discount and
+    // no transfer of the future foreground reservation to the active child.
+    func compare(_ row: ResumeSample) throws {
+        guard terminal == nil, observed.count == row.point.rawValue + 1,
+              samples.count == row.point.rawValue else { throw ProbeStop.unexpected }
+        let prior = samples.last
+        samples.append(row)   // retain even a rejected numeric comparison
+        let live = row.live, key = live.key, terms = row.terms, q = live.input
+        let before = max(prior?.live.nowNs ?? 0, completion)
+        guard terms.issued > before, terms.issued <= live.nowNs, live.nowNs < terms.expires,
+              key.ledger > (prior?.live.key.ledger ?? 0), row.result.status == OSC_METRIC_CONFIRMED,
+              row.result.run == 0, terms.scratchFloor > 0,
+              row.high >= (prior?.high ?? 0), row.high >= row.footprint, row.footprint > 0,
+              row.high <= terms.ceiling, terms.ceiling < (UInt64(12) << 30),
+              q.chat_reserve_bytes == editedBank(2560), row.due == row.result.required
+        else { throw ProbeStop.invalid }
+        if let prior {
+            let old = prior.live.key
+            guard key.device == old.device, key.reader == old.reader, key.profile == old.profile,
+                  key.lease == old.lease, key.generation == old.generation, key.route == old.route,
+                  terms.ceiling == prior.terms.ceiling, terms.scratchFloor == prior.terms.scratchFloor
+            else { throw ProbeStop.stale }
+        }
+        // Bit positions are pinned to the composed AdmissionMetrics.h.
+        let model: UInt32 = 1, fixed: UInt32 = 2, other: UInt32 = 4, paused: UInt32 = 8
+        let foreground: UInt32 = 16, route: UInt32 = 32, prefix: UInt32 = 64
+        let held: UInt32 = 128, flight: UInt32 = 256, outstanding: UInt32 = 512
+        let future: UInt32 = 1024, incoming: UInt32 = 2048
+        func one(_ r: ResumeSample, _ kind: UInt32) throws -> OscMetricCharge {
+            let found = r.terms.charges.filter { $0.kind == kind }
+            guard found.count == 1 else { throw ProbeStop.invalid }
+            return found[0]
+        }
+        func carry(_ old: OscMetricCharge, as kind: UInt32, exact: Bool = true) throws {
+            guard terms.charges.contains(where: {
+                $0.kind == kind && $0.id == old.id && (exact ? $0.bytes == old.bytes : $0.bytes >= old.bytes)
+            }) else { throw ProbeStop.custody }
+        }
+        let promise = try one(row,future), protected = try one(row,foreground)
+        let candidate = try one(row,incoming)
+        guard protected.bytes >= terms.scratchFloor, promise.bytes == q.chat_reserve_bytes,
+              candidate.bytes == live.observed.extra_bytes else { throw ProbeStop.invalid }
+        if let prior {
+            for charge in prior.terms.charges {
+                switch charge.kind {
+                case model, foreground, future: try carry(charge, as: charge.kind)
+                case fixed, other, outstanding: try carry(charge, as: charge.kind, exact: false)
+                default: break
+                }
+            }
+        }
+        if row.point == .a {
+            for c in samples[0].terms.charges where c.kind == route {
+                try carry(c, as: other, exact: false)
+            }
+        }
+        if row.point == .resume {
+            let a = samples[1], child = samples[2]
+            guard delivered == 1, completion > child.live.nowNs, key.request == a.live.key.request,
+                  q.edited_pitch == a.live.input.edited_pitch, q.in_flight_bytes == 0,
+                  row.pausedA == child.pausedA, row.pausedA.count == 240,
+                  ticketCommitted != childCancelled, !aCommitted,
+                  ticketCommitted ? (callbackCount == 256 && row.heldChat.count == 240) : row.heldChat.isEmpty
+            else { throw ProbeStop.unexpected }
+            try carry(one(a,incoming), as: incoming)
+            // A cancelled, unpublished ticket stays charged as outstanding KV.
+            let ticket = try one(child,incoming)
+            try carry(ticket, as: ticketCommitted ? held : outstanding)
+            guard q.held_private_bytes == (ticketCommitted ? ticket.bytes : 0) else {
+                throw ProbeStop.custody
+            }
+            // No retirement witness. Keep both sets of scratch under their
+            // existing canonical IDs. Resume ROUTE is incremental only.
+            for c in child.terms.charges where c.kind == paused || c.kind == route {
+                try carry(c, as: other, exact: false)
+            }
+        } else {
+            guard samples.dropLast().allSatisfy({ $0.live.key.request != key.request }),
+                  !ticketCommitted, !aCommitted, delivered == 0, q.held_private_bytes == 0,
+                  row.heldChat.isEmpty else { throw ProbeStop.unexpected }
+            if row.point == .chat {
+                guard row.pausedA.count == 240, q.in_flight_bytes == samples[1].live.observed.extra_bytes
+                else { throw ProbeStop.custody }
+                try carry(one(samples[1],incoming), as: flight)
+                for c in samples[1].terms.charges where c.kind == route {
+                    try carry(c, as: paused, exact: false)
+                }
+            } else if !row.pausedA.isEmpty || q.in_flight_bytes != 0 { throw ProbeStop.invalid }
+        }
+        if row.point != .restore {
+            try carry(one(samples[0],incoming), as: prefix)
+            guard row.prefixBytes == 760 << 20 else { throw ProbeStop.custody }
+        } else if row.prefixBytes != 0 { throw ProbeStop.custody }
+
+        // Compare pre-debit footprint without consuming the protected amounts,
+        // incoming allocation or incremental scratch. The resumed A exists.
+        var available = row.due
+        for x in [promise.bytes, protected.bytes, row.result.addedScratch,
+                  row.point == .resume ? 0 : candidate.bytes] {
+            guard x <= available else { throw ProbeStop.invalid }
+            available -= x
+        }
+        guard row.footprint <= available else { throw ProbeStop.invalid }
+        guard live.accepted == 1 else { throw ProbeStop.deficitKV }
+        guard row.due <= terms.ceiling else { throw ProbeStop.deficitTotal }
+    }
+}
