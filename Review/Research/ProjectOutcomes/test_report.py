@@ -797,6 +797,23 @@ class Report(unittest.TestCase):
                      "3 memory checks regressed","Hold",name):
             self.assertIn(word,panel)
 
+    def test_own_history_preserves_negative_and_payload(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectGeneratedHistory/test_study.py"))
+        for passed in (True,False):
+            sim=f["Test"]()
+            self.addCleanup(sim.doCleanups)
+            sim.setUp()
+            c=sim.start()
+            for i in range(9 if passed else 3):
+                c.emit(i,None if passed else f["V"]["anchors"]("sham"))
+            r=c.study.seal(c.root,c.pin,sim.root/"sealed")
+            txt=R["history_precision"]("history",r)
+            self.assertIn("All three orders" if passed else "Stopped at request 3 of nine",txt)
+            self.assertEqual(len(R["B"]["entries"](sim.root/"sealed","generated-history")),28 if passed else 10)
+            r["triplets"][0]["observations"][1]["witness_bytes"]-=1
+            with self.assertRaisesRegex(ValueError,"accounting"):
+                R["history_precision"]("history",r)
+
     def test_panel_links_exact_control_and_clips_unsafe_results(self):
         base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])
         trial = dict(base,qualification={"diagnostic":dict(plan="a",evidence="b")},complete=False,

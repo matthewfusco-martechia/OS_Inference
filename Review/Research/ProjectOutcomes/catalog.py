@@ -18,6 +18,7 @@ KINDS = {
     "ac":"ProjectAC/controls.py",
     "activation-counts":"ProjectActivationCheck/study.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
+    "generated-history":"ProjectGeneratedHistory/study.py",
     "combined":"ProjectCombinedCheck/study.py",
     "interactive":"ProjectLiveCheck/interactive.py",
     "projections":"ProjectPathCheck/packed.py",
@@ -81,7 +82,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
@@ -171,7 +172,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind in ("early-keys","tail-values","question-precision"):
+    elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
@@ -519,6 +520,51 @@ def question_check(doc,p,s,stopped):
                   "unsubstantiated final query")
 
 
+def history_parents(root,plan):
+    check(plan["study"]=="generated-history" and plan["source_tokens"]=="own_previous_only" and
+          plan["supplied_history"] is False and plan["first_eligible_prediction"]==2 and
+          plan["sidecar_bytes"]==10321920 and plan["witness_bytes"]==10485760 and
+          plan["required_exact"] is True and plan["required_stop_index"]==55 and
+          plan["required_control_prefix"]=={"sham":42,"original":48,"exchange":56},
+          "changed history registration")
+    args=[]
+    for key,kind in (("keys","early-keys"),("values","tail-values"),("question","question-precision")):
+        item=plan[key]
+        check("birch_not_recovered" in item["holds"],"require a scored negative")
+        parent=prior(root,item["pin"],item["evidence"],(kind,),allow_stopped=True)
+        check(parse(read(Path(parent[0]).parent/"index.json"))["study"]["stopped"] is True,
+              "generated history requires three negative parents")
+        args.extend(["--"+key,*parent])
+    return args
+
+
+def history_check(doc,p,s,stopped):
+    plain=[{k:v for k,v in t.items() if k!="observations"} for t in doc["triplets"]]
+    early_check(dict(doc,triplets=plain),p,s,stopped)
+    check(doc["independently_qualified"] is doc["assisted"] is doc["supplied_history"] is False
+          and all("birch_not_recovered" in doc[k]["holds"] for k in ("keys","values","question"))
+          and (doc["parent_pin"],doc["parent_evidence"])==(doc["question"]["pin"],doc["question"]["evidence"]),
+          "wrong history parents or scope")
+    for t in doc["triplets"]:
+        a,b,c=rows=[doc["cases"][i] for i in t["indices"]]
+        obs=[dict(mode=r["mode"],first_difference=r["first_difference_from_order"],
+                  stop_callback_ns=r["state"]["stop_callback_ns"],forced_callback_ns=r["state"]["last_callback_ns"],
+                  sampled_bytes=r["peak_bytes"],footprint_high_water=r["phys_footprint_peak_bytes"],
+                  mlx_prefill_peak=r["state"]["mlx_prefill_peak_bytes"],payload_bytes=r["state"]["sidecar_bytes"],
+                  witness_bytes=r["state"]["witness_bytes"]) for r in rows]
+        check(t["observations"]==obs and [x["payload_bytes"] for x in obs]==[0,10321920,10321920]
+              and [x["witness_bytes"] for x in obs]==[0,10485760,10485760],"history accounting mismatch")
+        if t["accepted"]:
+            comp=t["comparison"]
+            end={"sham":42,"original":48,"exchange":56}[t["name"]]
+            check(c["exact"] and c["correct_positions"]==8 and c["state"]["stop_index"]==55 and
+                  a["token_ids"][:end]==c["token_ids"][:end] and
+                  all(r["state"]["prefill_sha256"]==comp["prefill_sha256"] for r in rows) and
+                  all(comp["changed_samples"][k]>0 for k in ("changed_k","changed_v")) and
+                  all(max(x["sampled_bytes"],x["footprint_high_water"],x["mlx_prefill_peak"])<12<<30 for x in obs),
+                  "unsupported generated history improvement")
+
+
 def question_parents(root,plan):
     check(plan["history"]==[32640,32703] and plan["query_row"]==32703 and
           plan["required_exact"] is plan["required_attention_change"] is True,
@@ -726,6 +772,11 @@ def replay(folder,meta,tokenizer):
         order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
         check(Path(order[0])==EVIDENCE/"order-01/data","different value order control")
         flags.extend(["--keys",*parent])
+    if k=="generated-history":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(history_parents(EVIDENCE,plan))
+        order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
+        check(Path(order[0])==EVIDENCE/"order-01/data","wrong history order parent")
     if k=="question-precision":
         plan=parse(read(folder/"plan.json"))
         flags.extend(question_parents(EVIDENCE,plan))
@@ -896,6 +947,11 @@ def replay(folder,meta,tokenizer):
                   plan["keys"]["key_ids"]==doc["key_sham_ids_sha256"] and
                   plan["keys"]["holds"]==doc["key_sham_holds"],"value comparison anchor drift")
             value_check(doc,p,s,meta["stopped"])
+        if k=="generated-history":
+            check(all(plan[key]==doc[key] for key in
+                      ("order_pin","order_evidence","parent_pin","parent_evidence","keys","values","question")),
+                  "history dependency mismatch")
+            history_check(doc,p,s,meta["stopped"])
         if k=="question-precision":
             check(all(plan[key]==doc[key] for key in
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
@@ -916,7 +972,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

@@ -218,6 +218,8 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+**Keep a model’s own reply distinct from a supplied prefix.** The [generated-history test](../../../Research/ProjectGeneratedHistory/README.md) is conditional on three replayed negative tests of higher precision on the prompt. The diagnostic keeps up to 63 prior generated rows in BF16. It charges a 9.84 MiB payload plus 10 MiB of measurement buffers and checks the original prompt state. Each order requires eight exact fields and an observed stop at prediction 55. Any loss ends the test. These rules apply to a previously seen logbook.
+
 **An empty last slot can hide an earlier omission.** The [independent service review](../../../Research/ProjectSharedAnswers/README.md) checked the same two 32K questions and one private chat. Under natural stopping, agent A was correct 0/22 times, B 22/22 and chat 24/24 on the original paths. A mistyped the first code and omitted the middle code. The private code was present a position early. Smaller key groups corrected A in a standalone comparison. The first token arrived 0.453 s later for A and 0.693 s later for B. K32 ran first in both pairs. Score shared service and the separate order-sensitive logbook only against their own controls.
 
 The [backend event adapters](../../../Research/ProjectBackendClocks/README.md) separate input readiness, host delivery, first decoded text, stop, drain and process exit. The optional Mac check validates the staged Swift types and the C++ and Python syntax. Replay includes failures and timeouts. The harness has no measured cross-backend completion or energy result yet.

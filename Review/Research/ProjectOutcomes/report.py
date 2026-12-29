@@ -2042,6 +2042,26 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def history_precision(name,r):
+    B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        a,_,c=[r["cases"][i] for i in t["indices"]]
+        diff=c["first_difference_through_stop"]
+        stop=c["state"]["stop_index"]
+        rows.append([escape(t["name"].title()),f'{a["correct_positions"]} / 8',f'{c["correct_positions"]} / 8',
+                     "None" if diff is None else str(diff),"No stop" if stop is None else str(stop),
+                     "Yes" if c["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders passed." if r["complete"] else
+              f'Stopped at request {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Does precision on the model’s own reply change retrieval?</h3>'+
+            (table(["Order","Control","BF16 history","First difference","Stop","Strict","Check"],rows,
+                   "Zero-based predictions up to the first stop. No supplied answers.") if rows else "")+
+            '<p>'+decision+' The registered window adds 9.84 MiB of history and 10 MiB of diagnostic data. '
+            'One seen logbook. No latency or release credit. '+link(name)+'</p>')
+
+
 def question_precision(name,r):
     B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -2232,6 +2252,8 @@ def quality(bank):
             out.append(early_keys(name,r,values=True))
         if kind=="question-precision":
             out.append(question_precision(name,r))
+        if kind=="generated-history":
+            out.append(history_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
