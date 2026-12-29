@@ -14,6 +14,10 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Use the [field comparison](../../../Research/ProjectFieldStability/README.md) to keep the first differing digit at zero-based index 43 separate from the later stop at 48. The original logbook and second dictionary together show at least one strict failure for each of the four fully measured profiles. Add the project baseline when considering the two partial profiles. Keep K32/V64 as a comparator. Require exact results on the controls before scoring any intervention.
+
+Run the [older-key contrast](../../../Research/ProjectOlderKeys/README.md) on the already scored reordered question only if the earlier key and value interventions independently reproduce both controls and miss Birch. An unfinished study earns no comparison. The [coefficient fit](../../../Research/ProjectRecoveryCriteria/README.md) needs a separately registered [synthetic operand check](../../../Research/ProjectFitOperand/README.md) before any reader experiment. Keep reserved inputs sealed, including after a positive arithmetic result.
+
 The [route budget replay](../../../Research/ProjectRouteBudget/README.md) reproduced the one-page transfer defect on 16 tickets and confirmed both revised decisions and audits. Keep the resource evidence hypothetical. The floor applies only to the registered AC-02 checkpoint and mapping geometry. Preserve the standard engine, independent memory checks and MLX fallback.
 
 The first [follow-up compilation probe](../../../Research/ProjectFollowUpCompile/README.md) stopped before registration because Swift Build changed the object layout. No timing or hardware result belongs to slot 01. Require an exact Release object list and its Metal source identity in a fresh slot before measuring.

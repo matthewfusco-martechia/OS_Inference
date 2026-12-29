@@ -298,6 +298,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectLayerHistory/test_study.py --tokenizer "$TOKENIZER" ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectOlderKeys/test_study.py ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/test_criteria.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/review.py | cmp - Research/ProjectFieldStability/report.json
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/criteria.py | cmp - Research/ProjectRecoveryCriteria/report.json
+  "$PYTHON" -I -B -S Research/ProjectFitOperand/test_fit_operand.py
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}

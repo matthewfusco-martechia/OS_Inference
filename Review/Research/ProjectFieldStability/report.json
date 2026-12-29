@@ -1,0 +1,376 @@
+{
+  "additional_orders_same_document": 2,
+  "complete_seen_no_loss_improvements_vs_g64": [
+    "K32"
+  ],
+  "core_prompts": 8,
+  "distinct_prompt_profile_cells": 43,
+  "eligible_for_unseen": false,
+  "evidence_sha256": {
+    "choice-01": "d6eeb95f8ec23882cb9644e435bee8bcc05e802b78a4a162b0ddd4a97a0f4a94",
+    "early-02": "2f23f534e24469eb08e74d2f1c540d29dd69acbec2c4df2b7835e503b907d5dc",
+    "groups_report": "33b6047a9efb96d4a1f2225f56a019363f799b53070821c28c13e8ad425fbf2e",
+    "k32-02": "94a76b8a8bdac96859684776123919b6c6cae624873c6fbfca2f17c38f1f606b",
+    "order-01": "e0c4ebd07bb8ded88097359e6430660466ff230ea436911601c9b43b7e3a0c6c",
+    "precision": "c42d28bb515c3b24995ce5cf095d31ae28544217207849998173121ad1c612d3",
+    "range-01": "b22cd537670b5e551b0b3b1adfb50aa31609ffcf037b46c111b93760a284126c",
+    "v32-01": "92f7f3b6ac0a24ba7f437ab480dbb6205ec972d595b1a3a97e510f023b2d46c5"
+  },
+  "four_way_key_value_overlap": {
+    "baseline": {
+      "first_change_on_value_narrowing": {
+        "key32": 0,
+        "key64": 0
+      },
+      "profiles": {
+        "G32": {
+          "fields": 4,
+          "initial": "non_digit",
+          "stop_index": null,
+          "strict_stopped": false
+        },
+        "G64": {
+          "fields": 4,
+          "initial": "digit",
+          "stop_index": 27,
+          "strict_stopped": true
+        },
+        "K32": {
+          "fields": 4,
+          "initial": "digit",
+          "stop_index": 27,
+          "strict_stopped": true
+        },
+        "V32": {
+          "fields": 4,
+          "initial": "non_digit",
+          "stop_index": 29,
+          "strict_stopped": false
+        }
+      },
+      "same_initial_by_value_width": true
+    }
+  },
+  "k32_to_g32": {
+    "agent_a": {
+      "first_difference_through_stop": null,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": false
+    },
+    "agent_b": {
+      "first_difference_through_stop": 0,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": true
+    },
+    "archive_dictionary": {
+      "first_difference_through_stop": null,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": false
+    },
+    "archive_logbook": {
+      "first_difference_through_stop": 43,
+      "k32_to_g32_gained": [
+        "Elm"
+      ],
+      "k32_to_g32_lost": [
+        "Birch"
+      ],
+      "strict_stopped_lost": false
+    },
+    "baseline": {
+      "first_difference_through_stop": 0,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": true
+    },
+    "chat": {
+      "first_difference_through_stop": null,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": false
+    },
+    "held_out_dictionary": {
+      "first_difference_through_stop": null,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": false
+    },
+    "held_out_logbook": {
+      "first_difference_through_stop": null,
+      "k32_to_g32_gained": [],
+      "k32_to_g32_lost": [],
+      "strict_stopped_lost": false
+    }
+  },
+  "linked_diagnostics": {
+    "choice_k32_observed_indices": {
+      "exchange": [
+        42,
+        48
+      ],
+      "original": [
+        42,
+        48
+      ],
+      "sham": [
+        42,
+        48
+      ]
+    },
+    "early_keys_sham_hold": [
+      "birch_not_recovered",
+      "no_positional_gain"
+    ],
+    "new_prompts": 0,
+    "repeated_k32_observer_streams": 6,
+    "sham_triplet_streams": 3
+  },
+  "minimum_strict_failure_sets_all_observed": [
+    [
+      "archive_logbook",
+      "held_out_dictionary",
+      "baseline"
+    ]
+  ],
+  "minimum_strict_failure_sets_complete_core": [
+    [
+      "archive_logbook",
+      "held_out_dictionary"
+    ]
+  ],
+  "observed_32k_streams": 68,
+  "order_control": {
+    "G64": {
+      "always_correct": [
+        "Pine",
+        "Oak"
+      ],
+      "right_by_order": {
+        "archive_logbook": 4,
+        "exchange": 4,
+        "sham": 4
+      }
+    },
+    "K32": {
+      "always_correct": [
+        "Hazel",
+        "Cedar",
+        "Maple",
+        "Pine",
+        "Oak",
+        "Alder"
+      ],
+      "right_by_order": {
+        "archive_logbook": 7,
+        "exchange": 8,
+        "sham": 6
+      }
+    }
+  },
+  "original_logbook": {
+    "BF16": {
+      "eighth_source": "Elm",
+      "fields": 8,
+      "first_difference_from_k32": 48,
+      "raw_slots": 8,
+      "seventh_repeats_prior": false,
+      "seventh_source": "Birch",
+      "stop_index": 55
+    },
+    "G32": {
+      "eighth_source": "Elm",
+      "fields": 7,
+      "first_difference_from_k32": 43,
+      "raw_slots": 7,
+      "seventh_repeats_prior": true,
+      "seventh_source": "Cedar",
+      "stop_index": 55
+    },
+    "G64": {
+      "eighth_source": null,
+      "fields": 4,
+      "first_difference_from_k32": 0,
+      "raw_slots": 4,
+      "seventh_repeats_prior": false,
+      "seventh_source": null,
+      "stop_index": null
+    },
+    "K32": {
+      "eighth_source": null,
+      "fields": 7,
+      "first_difference_from_k32": null,
+      "raw_slots": 7,
+      "seventh_repeats_prior": false,
+      "seventh_source": "Birch",
+      "stop_index": 48
+    },
+    "unscaled": {
+      "eighth_source": "Elm",
+      "fields": 3,
+      "first_difference_from_k32": 23,
+      "raw_slots": 7,
+      "seventh_repeats_prior": false,
+      "seventh_source": "Birch",
+      "stop_index": 56
+    }
+  },
+  "policies": {
+    "BF16": {
+      "core_answers": 8,
+      "core_fields": 48,
+      "core_right": 46,
+      "core_strict_stopped": 7,
+      "lost_position": {
+        "held_out_dictionary": [
+          "Maple",
+          "Elm"
+        ]
+      },
+      "lost_presence": {},
+      "lost_raw": {
+        "held_out_dictionary": [
+          "Maple",
+          "Elm"
+        ]
+      },
+      "lost_stop": [],
+      "lost_strict": [
+        "held_out_dictionary"
+      ],
+      "missing": [
+        "exchange",
+        "sham"
+      ],
+      "strict_stopped_failures": [
+        "held_out_dictionary"
+      ]
+    },
+    "G32": {
+      "core_answers": 8,
+      "core_fields": 48,
+      "core_right": 47,
+      "core_strict_stopped": 5,
+      "lost_position": {},
+      "lost_presence": {},
+      "lost_raw": {},
+      "lost_stop": [
+        "baseline",
+        "agent_b"
+      ],
+      "lost_strict": [
+        "baseline",
+        "agent_b"
+      ],
+      "missing": [
+        "exchange",
+        "sham"
+      ],
+      "strict_stopped_failures": [
+        "archive_logbook",
+        "baseline",
+        "agent_b"
+      ]
+    },
+    "G64": {
+      "core_answers": 8,
+      "core_fields": 48,
+      "core_right": 28,
+      "core_strict_stopped": 4,
+      "lost_position": {},
+      "lost_presence": {},
+      "lost_raw": {},
+      "lost_stop": [],
+      "lost_strict": [],
+      "missing": [],
+      "strict_stopped_failures": [
+        "archive_dictionary",
+        "archive_logbook",
+        "agent_a",
+        "chat",
+        "exchange",
+        "sham"
+      ]
+    },
+    "K32": {
+      "core_answers": 8,
+      "core_fields": 48,
+      "core_right": 47,
+      "core_strict_stopped": 7,
+      "lost_position": {},
+      "lost_presence": {},
+      "lost_raw": {},
+      "lost_stop": [],
+      "lost_strict": [],
+      "missing": [],
+      "strict_stopped_failures": [
+        "archive_logbook",
+        "sham"
+      ]
+    },
+    "V32": {
+      "core_answers": 1,
+      "core_fields": 4,
+      "core_right": 4,
+      "core_strict_stopped": 0,
+      "lost_position": {},
+      "lost_presence": {},
+      "lost_raw": {},
+      "lost_stop": [],
+      "lost_strict": [
+        "baseline"
+      ],
+      "missing": [
+        "archive_dictionary",
+        "archive_logbook",
+        "held_out_dictionary",
+        "held_out_logbook",
+        "agent_a",
+        "agent_b",
+        "chat",
+        "exchange",
+        "sham"
+      ],
+      "strict_stopped_failures": [
+        "baseline"
+      ]
+    },
+    "unscaled": {
+      "core_answers": 6,
+      "core_fields": 40,
+      "core_right": 35,
+      "core_strict_stopped": 5,
+      "lost_position": {
+        "archive_logbook": [
+          "Pine",
+          "Oak"
+        ]
+      },
+      "lost_presence": {
+        "archive_logbook": [
+          "Pine"
+        ]
+      },
+      "lost_raw": {
+        "archive_logbook": [
+          "Pine"
+        ]
+      },
+      "lost_stop": [],
+      "lost_strict": [],
+      "missing": [
+        "agent_a",
+        "chat",
+        "exchange",
+        "sham"
+      ],
+      "strict_stopped_failures": [
+        "archive_logbook"
+      ]
+    }
+  },
+  "release_qualified": false,
+  "timing_eligible": false
+}

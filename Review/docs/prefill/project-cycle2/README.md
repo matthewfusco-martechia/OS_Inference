@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Two caches recovered 47 of 48 fields and answered different numbers of questions correctly.** On eight previously scored 32K requests, K32/V64 gave seven exact replies and K32/V32 gave five. Both use four bits per value. The numbers in their names describe group sizes. The [cross-check of 68 streams](../../../Research/ProjectFieldStability/README.md) found 43 distinct combinations of input and reader settings. Replayed controls and reordered questions do not add independent documents.
+
+K32/V32 produced Elm at the end of the original logbook, after repeating Cedar in place of Birch. It also added text to two other replies. K32/V64 remains the research comparator. Keep strict answer checks alongside the [synthetic coefficient study](../../../Research/ProjectRecoveryCriteria/README.md). Even when the fit reduced aggregate squared error, each accepted group made at least one tested query worse. An [operand probe](../../../Research/ProjectFitOperand/README.md) checks the arithmetic before any model trial.
+
 **Staggering attention did not shorten the work.** The [15 long G64 operator comparisons](evidence/stag-01/verified.json) totaled 404.017 ms for the resident schedule and 404.029 ms for the alternative, including conversion. The order of testing changed the direction of the tiny difference. All checked words matched and observed peak allocation growth stayed level. Neither order reached the 10% threshold for a whole-request trial.
 
 **The selector now checks the model allowance separately.** [CPU replay](../../../Research/ProjectRouteBudget/README.md) showed that moving a single 16 KiB page to scratch fooled the original selector in all 16 archived trials. The corrected comparison rule refuses every shortfall and preserves the decision at the exact 8,307,916,800-byte mapping floor. It remains disabled for live use. Other mappings and transient storage require their own proofs.
