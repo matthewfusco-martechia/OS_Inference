@@ -61,6 +61,17 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_service_missing_code_and_empty_slot_differ(self):
+        panel=R["answer_service"]({})
+        for part in ("0 / 22","22 / 22","24 / 24","0 / 3","3 / 3","22</td><td>0",
+                     "0.453 s","0.693 s","No complete K32 shared condition"):
+            self.assertIn(part,panel)
+        self.assertIn("did the last code disappear?",self.output)
+        with self.assertRaisesRegex(ValueError,"unsafe"):
+            R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
+        with self.assertRaisesRegex(ValueError,"ambiguous"):
+            R["answer_service"]({k:("receiver",{},dict(complete=True)) for k in ("one","two")})
+
     def test_stand_in_commands_have_no_live_authority(self):
         panel=R["launch_rehearsal"]()
         self.assertIn(panel,self.output)
