@@ -22,11 +22,15 @@ The prompt-only study `query-01` stopped at launch index 9 under the timeout, sw
 
 The 8K shared-history and interruption screen `c-screen-8192-01` stopped during launch 36 of 42. The collector reported a system swap-out change. The marker establishes that the process was attempted. There is no result for that launch. [Replay of the completed prefix](../../../Research/ProjectCombinedStop/README.md) verifies 10 solo controls and 25 loaded sessions with 85 correct replies in total. Loaded sessions matched 1,575 delivered IDs and 75 active cache states against the controls. System swap-outs increased between some earlier launches, even though they remained unchanged within each of those processes. No timings from this interrupted schedule count toward eligibility. A new screen must begin with its own first control.
 
+The 32K packed projection comparison stopped on launch 11. The wall clock advanced 446.71 s while the monotonic interval advanced 93.68 s, crossing a sleep window. The [first ten launches](excluded/p-packed-32704-01/plan.json) matched 462 predictions and 26 states, with 18 of 26 tasks correct. The incomplete trial contributes no speed result. The new registration starts at launch one with the identical plan. Unverified output and stderr stay private.
+
 The optional stock kernel sweep launched on AC before sleep and resumed on battery. We stopped that process to release the GPU after 52 successful test cases. They carry no timing or acceptance credit. A new [91-test run](stock/data/suite.json) on AC completed with no failures or skips on 28 December. The guard confirmed power 161 times. The seven earlier strict steps completed separately.
 
 The swap counter covers the whole Mac. It cannot identify which process caused an eviction. The zero-swap rule applies independently to each launch. Storage cleanup removed inactive local research compiler caches and verified temporary copies extracted for archive testing. Models, release products, applications, original archives and measurements remain intact.
 
 ### Registration hashes
+
+* `p-packed-32704-01` — `1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da`
 
 * `c-screen-8192-01` — `d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559`
 * `query-01` — `4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216`
