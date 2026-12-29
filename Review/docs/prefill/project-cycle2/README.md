@@ -154,6 +154,8 @@ The [cross-order check](../../../Research/ProjectOrderGuard/README.md) finds six
 
 ## Memory and cancellation
 
+**The new [host admission guard](../../../Research/ProjectLiveAdmission/README.md) defers B when the cache is just too large.** In the linked Swift and C++ CPU checks, the same shared 32K workload needs 1,710 MiB on G64 and 1,805 MiB on K32, including the reserve. A budget of 1,800 MiB admits only the first layout. Both defer when short by one byte. A revoked grant or unconfirmed release cannot free a reservation. The full Swift reader type-checked in both layouts with the guard on and off. The authority in the CPU test uses simulated bounds. Hardware selection stays disabled.
+
 The [K32 warm screen](../../../Research/ProjectWarmKeys/README.md) requires a verified reverse transfer and a separate cancellation and retry on the same binary. It repeats the 16-process G64 schedule after a private warmup. The 40 service answers, matched active histories, missed interruptions and 12 GiB memory limit are separate checks. This sample can identify a failure but cannot establish a p95 wait.
 
 The [warm answer review](../../../Research/ProjectWarmAnswers/README.md) counts three distinct 32K project requests. G64 answered B and private chat correctly. A got none of four fields in the right position. It shifted the final code one place early. The overall score was 5/9 positions and 28/40 correct test turns, excluding 16 preloads. Fresh K32 results are a separate control. Compare active histories within each format and retain the private chat prompt precision caveat.
@@ -261,6 +263,8 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+The [cross-build comparison](../../../Research/ProjectPrecisionJoin/README.md) checks the normal K32 snapshots in each precision trial against the instrumented reader for that question. Match scores, all 64 predictions and the active cache after prefill and 63 appends. A failed candidate can still provide valid controls. The original order study had no cache snapshots.
 
 **Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
 

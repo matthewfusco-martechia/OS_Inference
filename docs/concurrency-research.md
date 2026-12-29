@@ -193,3 +193,11 @@ The [independent timing check](../Review/Research/ProjectVisibleCallback/README.
 The [K32 warm screen](../Review/Research/ProjectWarmKeys/README.md) requires the completed reverse receiver and a separate cancellation, retry and revocation test. Recheck the same binary, held cache, private reset and active states before measuring service. Count missed service windows even when the model answered correctly.
 
 The 16-process schedule repeats three requests after a private preload. It can check 40 service answers and 784 output IDs. Exclude all 112 preload IDs. The CPU tests exercised the collector format, independent scorer and missed-window display. A hardware result is still required. The 100-pair p95 and release decisions remain separate.
+
+## Swift admission checks at the cache boundary
+
+The [reader adapter](../Review/Research/ProjectLiveAdmission/README.md) checks the native cache plan before the request consumes its grant. During suspension, the child spends the existing foreground reserve. Detached storage stays charged until the owner acknowledges retirement. Missing authority leaves the experiment unavailable.
+
+The CPU test ran 285 checks. Two Swift clients linked the same guard to separate G64 and K32 public planners. Their shared 32K workload required 1,710 and 1,805 MiB respectively. At 1,800 MiB only G64 fit. Both deferred at one byte below their own boundary. The full Swift reader type-checked with both layouts and both switch positions.
+
+The test owner supplies simulated capacity. No model ran in this study. Device-level scratch guarantees and physical retirement are still open. Neither the live reader nor the fallback changed.
