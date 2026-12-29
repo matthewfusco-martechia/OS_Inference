@@ -65,6 +65,17 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind in B["SESSIONS"]:
+            m=meta["study"]
+            B["validate_meta"](m)
+            api,_=B["session_parents"](path/"data",m,base/"evidence",catalog)
+            records=B["entries"](path/"data",kind)
+            counts=api["validate"](kind,full,m["pin"],m["evidence"],m["stopped"])
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(records)
+                or meta["files"]!=full["session"]["files"] or
+                {k:B["receipt"](v) for k,v in records.items()}!=meta["files"]
+                or B["encode"](counts)!=B["encode"](summary)):
+                raise ValueError("different live decision or sustained handoff")
         if kind in ("digit-choice","current-row","fit-trial","order-robustness"):
             m=meta["study"]
             B["validate_meta"](m)
@@ -163,6 +174,15 @@ def load(pin,base=ROOT):
             B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed setup clocks")
+        if kind=="private-drain":
+            m=meta["study"]
+            files=B["entries"](path/"data",kind)
+            proof=B["private_replay"](path/"data",m,base/"evidence",catalog)
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=3 or
+                {k:B["receipt"](v) for k,v in files.items()}!=meta["files"] or
+                B["encode"](proof)!=B["encode"](full) or
+                B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("private witness changed")
         if kind=="prefix-joint":
             p,s=meta["study"]["pin"],meta["study"]["evidence"]
             parent=checked(path/"data"/"plan.json",p)["parent"]
@@ -303,6 +323,21 @@ def load(pin,base=ROOT):
             starts=[r["events"][0]["receiver_drain"]["before"]["active_bytes"] for r in records]
             summary=dict(summary,initial_active=starts,counters=receiver_counters(full,records))
         account=ACCOUNT["summarize"](kind,meta["files"],read_clock)
+        if kind=="sustained-long":
+            root=path/"data"
+            m=meta["study"]
+            B["validate_meta"](m)
+            B["sustained_long_check"](full)
+            ref=read_clock("plan.json")["short"]
+            parent=B["prior"](base/"evidence",ref["pin"],ref["stamp"],("sustained-chat",))
+            title=Path(parent[0]).parent.name
+            if (catalog.get(title,{}).get("kind")!="sustained-chat" or
+                checked(Path(parent[0]).parent/"index.json",catalog[title]["stamp"])["study"]["stopped"] or
+                m["pin"]!=registration["registration"] or full["pin"]!=m["pin"] or
+                B["receipt"](B["read"](root/"registry.json"))!=m["evidence"] or
+                B["encode"](summary)!=B["encode"](full["summary"]) or
+                {k:B["receipt"](v) for k,v in B["entries"](root,kind).items()}!=meta["files"]):
+                raise ValueError("changed sustained controls")
         if kind=="sustained-chat":
             visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
             records=[read_clock(f"{i:02}.json") for i in range(len(full["runs"]))]
@@ -2145,6 +2180,27 @@ def interruption_windows(name,s):
             'The test is too small for a tail percentile. '+link(name)+'</p></details>')
 
 
+def repeated_long(name,r):
+    B["sustained_long_check"](r)
+    s=r["summary"]
+    rows=[]
+    for label,d in zip(("Cancellation","Idle","Loaded"),r["runs"],strict=True):
+        rows.append([label,f'{d["correct"]}/{d["attempted"]}',str(len(d["wrong_agent_indices"])),
+                     str(d["cancelled"]),str(d["nonterminal_resumes"]),f'{d["service_ns"]/1e9:.2f} s',
+                     f'{d["sampled_peak_bytes"]/2**30:.3f}'])
+    title='<h3>Private interruptions on the same 32K reader</h3>'
+    detail=table(["Process","Correct","Wrong agent replies","Cancelled","Resumes before stop","Service","Peak GiB"],
+                 rows,"Four windows per process. Wrong replies and cancelled work remain in the denominator.")
+    if s["protocol_screen"]:
+        ok=sum(w["within_ten_percent"] for w in s["descriptive_windows"])
+        detail+=f'<p>Scheduling passed. Chat met the descriptive 10% limit in {ok} of four loaded windows. '
+        detail+=f'The loaded reader completed {s["loaded_correct_tasks_per_minute"]:.2f} correct tasks per service minute. '
+        detail+='Agent A repeated the known error twice in each busy process. Only six of eight loaded tasks were correct.</p>'
+    else:
+        detail+='<p>The scheduling or memory check failed. No timing credit.</p>'
+    return title+detail+'<p>The quality gate remains closed. Four comparisons cannot establish p95. '+link(name)+'</p>'
+
+
 def repeated_chat(name,r):
     B["sustained_check"](r)
     s=r["summary"]
@@ -2297,6 +2353,16 @@ def warm_key_panel(name,r):
             'There are too few arrivals for p95. '+link(name)+'</p></details>')
 
 
+def private_witness(name,r):
+    B["private_check_result"](r)
+    return ('<details><summary>Private history after cancellation</summary>'
+            '<p>Four synthetic detach checks passed across G64 and K32 in both release orders. '
+            'Two deliberate changes to private data blocked acknowledgment. '
+            'A clean detach kept 512 rows charged. A failed check kept all 33,792 rows charged. '
+            'MLX and Metal each returned 1,440 callbacks. These observations establish no '
+            'allocator release or new memory grant. No model was loaded. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -2304,6 +2370,9 @@ def warmed(bank):
             out.append(warm_answers(s["warm_answers"]))
         if "private_feedback" in s:
             out.append(private_feedback(s["private_feedback"]))
+        if kind=="private-drain":
+            out.append(private_witness(name,r))
+            continue
         if kind=="prefix-joint":
             pp,pe=r["parent_pin"],r["parent_evidence"]
             matches=[(key,result) for key,(k,_,result) in bank.items() if k=="prefix-device" and
@@ -2354,6 +2423,13 @@ def warmed(bank):
                 continue
         if kind=="sustained-chat":
             out.append(repeated_chat(name,r))
+            continue
+        if kind=="sustained-long":
+            out.append(repeated_long(name,r))
+            continue
+        if kind in B["SESSIONS"]:
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["view"](kind,name,r,link,table))
             continue
         if kind=="width-inventory":
             out.append(width_inventory(name,r))

@@ -667,6 +667,54 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             R["order_guard"](report)
 
+    def test_sustained_long_never_awards_a_wrong_agent_reply(self):
+        sim=runpy.run_path(str(R["HERE"].parent/"ProjectSustainedLong/test_study.py"))
+        rows=[sim["measured"](i) for i in range(3)]
+        doc=dict(runs=rows,summary=sim["Policy"].outcome(rows,sim["PLAN"]))
+        html=R["repeated_long"]("example",doc)
+        for text in ("6/8","Scheduling passed","quality gate remains closed"):
+            self.assertIn(text,html)
+        rows[2]["correct"]=8
+        with self.assertRaises(ValueError):
+            R["repeated_long"]("example",doc)
+
+    def test_session_budget_accounts_for_observed_processes_only(self):
+        env=runpy.run_path(str(R["HERE"].parent/"ProjectSessionPanels/test_check.py"))
+        case=env["Budget"]
+        self.addCleanup(case.doClassCleanups)
+        case.setUpClass()
+        t=case()
+        self.addCleanup(t.doCleanups)
+        b=R["B"]
+        k="live-budget"
+        for mode,n in (({},4),({"cut":True},1),({"wrapper":True},0)):
+            triple=t.fixture(**mode)
+            doc=t.raw(triple,bool(mode))
+            root,pin,evidence=triple
+            b["validate_meta"](dict(kind=k,pin=pin,evidence=evidence,stopped=bool(mode)))
+            items=b["entries"](root,k)
+            data=R["ACCOUNT"]["summarize"](k,items,lambda key:b["parse"](items[key]))
+            self.assertEqual((len(data["undated_ns"]),data["windows"]),(n,[]))
+            counts=b["derived"](k,doc)
+            self.assertEqual(counts["verified"],n)
+            self.assertEqual(counts["labels"].count("rejected"),int(bool(mode)))
+            self.assertEqual(counts["untested"],4-n-int(bool(mode)))
+            self.assertIn("No fallback",R["warmed"]({"example":(k,counts,doc)}))
+        with self.assertRaises(ValueError):
+            b["validate_meta"](dict(kind="long-handoff",pin=pin,evidence=evidence,stopped=True))
+
+    def test_private_callbacks_never_grant_free_bytes(self):
+        t=runpy.run_path(str(R["HERE"].parent/"ProjectPrivateDrain/test_probe.py"))["Probe"]()
+        self.addCleanup(t.doCleanups)
+        t.setUp()
+        doc=t.replay()
+        html=R["private_witness"]("sample",doc)
+        self.assertIn("33,792 rows charged",html)
+        for key,val in (("grant_bytes",1),("mutation_vetoes",0),("live_authority",True),
+                        ("allocator_release_proven",True),("device_pin",doc["joint_pin"])):
+            with self.assertRaises(ValueError):
+                R["private_witness"]("sample",dict(doc,**{key:val}))
+
     def test_first_different_digit_remains_separate_from_assisted_continuation(self):
         s=R["stop_comparison"]()
         self.assertIn("3.375 logit units",s)

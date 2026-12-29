@@ -141,6 +141,10 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+LongHandoff/test_study.py
+SessionPanels/test_check.py
+SustainedLong/test_study.py
+LiveBudget/test_budget.py
 OrderRobustness/test_study.py
 OrderRobustness/test_check.py
 DigitChoice/test_study.py

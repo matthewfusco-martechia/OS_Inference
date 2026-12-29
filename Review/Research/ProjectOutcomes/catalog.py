@@ -22,6 +22,8 @@ KINDS = {
     "tight-cache":"ProjectTightCache/study.py",
     "chunk-drain":"ProjectChunkDrain/study.py",
     "natural-state":"ProjectNaturalState/study.py",
+    "live-budget":"ProjectSessionPanels/check.py",
+    "long-handoff":"ProjectSessionPanels/check.py",
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
     "older-keys":"ProjectOlderKeys/study.py",
@@ -49,6 +51,7 @@ KINDS = {
     "prefix-device":"ProjectPrefixDevice/probe.py",
     "fit-operand":"ProjectFitOperand/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
+    "private-drain":"ProjectPrivateDrain/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "late-warm":"ProjectLateWarm/study.py",
@@ -79,6 +82,7 @@ KINDS = {
     "private-service":"ProjectPrivateService/study.py",
     "prompt-polling":"ProjectPromptPolling/study.py",
     "sustained-chat":"ProjectSustainedChat/study.py",
+    "sustained-long":"ProjectSustainedLong/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -122,7 +126,9 @@ HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
-SEALED += ("warm-keys","late-warm","receiver-drain")
+SEALED += ("warm-keys","late-warm","receiver-drain","sustained-long")
+SEALED += ("long-handoff",)
+SESSIONS = ("live-budget","long-handoff")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -189,6 +195,8 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
               "timed state inventory")
+    elif kind in SESSIONS:
+        runpy.run_path(str(SRC/KINDS[kind]))["inventory"](kind,names)
     elif kind=="natural-state":
         check({"plan.json"}<=names<={"plan.json"}|{f"{i:02}.{ext}" for i in range(16)
               for ext in ("started","json","outer")} and bool(names & {"00.started","00.outer"}),
@@ -220,7 +228,7 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
-    elif kind in ("prefix-device","prefix-joint"):
+    elif kind in ("prefix-device","prefix-joint","private-drain"):
         check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
     elif kind=="fit-operand":
         check(names=={"plan.json","attempt.json","result.json"},"fit arithmetic inventory")
@@ -285,9 +293,9 @@ def entries(folder,kind,importing=False):
                 check(data.endswith(b"\n"),"incomplete public sample")
             for line in data.splitlines():
                 parse(line)
-        elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint") and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint","private-drain") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -300,7 +308,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1310,6 +1318,31 @@ def service_check(doc,pin,evidence,stopped,capped=False):
               doc["forced_ids"]=={8192:2112,32704:2048}[n],"incomplete restore service")
 
 
+def sustained_long_check(doc):
+    rows=doc["runs"]
+    s=doc["summary"]
+    v=runpy.run_path(str(SRC/"ProjectSustainedLong/study.py"))
+    control=dict(n=32704,profile="screen",
+                 scores={k:dict(exact=k!="agent_a") for k in v["ROLES"]})
+    check(len(rows)==3 and encode(s)==encode(v["SustainedLong"].outcome(rows,control))
+          and s["complete"] and s["prior_32k_a_miss"] and s["matched_windows"] is None
+          and s["functional_screen"] is s["paired_p95_established"] is s["release_qualified"] is False,
+          "32K protocol or scoring drift")
+    for i,row in enumerate(rows):
+        idle=i==1
+        check(len(row["windows"])==4 and row["wrong_agent_indices"]==([] if idle else [0,2])
+              and row["completed_agents"]==(0 if idle else 4) and row["attempted"]==(4 if idle else 8)
+              and row["correct"]==row["completed_chats"]+(0 if idle else 2)
+              and row["committed"]==row["completed_chats"]+row["completed_agents"],
+              "32K changed answers")
+    if s["protocol_screen"]:
+        check([r["callbacks"] for r in rows]==[123,28,126] and s["correct"]==15 and
+              (s["incorrect"],s["cancelled"],s["attempted"])==(4,1,20) and
+              s["final_kv_bytes"]==1575<<20 and len(s["descriptive_windows"])==4 and
+              s["loaded_correct_tasks_per_minute"]==360_000_000_000/rows[2]["service_ns"],
+              "32K attempt denominator drift")
+
+
 def sustained_check(doc):
     rows=doc["runs"]
     s=doc["summary"]
@@ -1786,6 +1819,47 @@ def prefix_parent(bank,link,catalog=None):
     return directory,pin,evidence
 
 
+def private_check_result(doc):
+    peaks=doc["max_observed_bytes"]
+    check(set(peaks)=={"task_resident_peak","task_footprint_peak","metal_max_observed","wait4_peak_rss"}
+          and all(type(n) is int and 0<n<4<<30 for n in peaks.values()) and
+          peaks["metal_max_observed"]>=15<<20,"private memory observations")
+    receipts=("pin","evidence_sha256","device_pin","device_evidence","joint_pin","joint_evidence")
+    parent={k:doc[k] for k in receipts}
+    check(all(type(s) is str and HEX.fullmatch(s) for s in parent.values()) and
+          len(set(parent.values()))==len(parent),"invalid private witness receipts")
+    expected=dict(parent,attempts=6,retained_detaches=4,mutation_vetoes=2,public_unmaps=6,
+                  private_mlx_callbacks=1440,private_metal_callbacks=1440,data_owners_expired=1440,
+                  max_observed_bytes=peaks,grant_bytes=0,live_authority=False,release_qualified=False,
+                  model=False,allocator_release_proven=False,timing_eligible=False,verified=True,
+                  outstanding_rows={"retain":512,"mutate":33792})
+    check(encode(doc)==encode(expected),"private ownership or authority drift")
+
+
+def private_replay(folder,meta,bank,catalog=None):
+    validate_meta(meta)
+    check(meta["kind"]=="private-drain" and not meta["stopped"],"private witness incomplete")
+    if catalog is None:
+        catalog=parse(read(bank.parent/"catalog.json"))["studies"]
+    items=entries(folder,meta["kind"])
+    plan=parse(items["plan.json"])
+    dev,dp,de=prefix_parent(bank,plan["device"],catalog)
+    joint=plan["joint"]
+    raw,jp,je=prior(bank,joint["pin"],joint["evidence"],("prefix-joint",))
+    package=Path(raw).parent
+    entry=catalog.get(package.name,{})
+    check(entry.get("kind")=="prefix-joint" and entry.get("registration")==jp and
+          entry.get("measurements")==3 and entry.get("stopped") is False and
+          encode(verify(package,entry["stamp"],None))==encode(entry),"wrong joint witness")
+    p,s=meta["pin"],meta["evidence"]
+    replay=runpy.run_path(str(SRC/KINDS["private-drain"]))["replay"]
+    doc=replay(folder,p,s,Path(dev),dp,de,Path(raw),jp,je)
+    check((doc["pin"],doc["evidence_sha256"],doc["device_pin"],doc["device_evidence"],
+           doc["joint_pin"],doc["joint_evidence"])==(p,s,dp,de,jp,je),"private parent drift")
+    private_check_result(doc)
+    return doc
+
+
 def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
     peaks=doc["max_observed_bytes"]
     check(set(peaks)=={"task_resident_peak","task_footprint_peak","metal_max_observed","wait4_peak_rss"}
@@ -1833,11 +1907,33 @@ def recovery_check(folder,kind,doc,pin,evidence,stopped):
     return runpy.run_path(str(SRC/"ProjectRecoveryPanels/check.py"))["validate"](kind,doc,pin,evidence,stopped)
 
 
+def session_parents(folder,meta,root,catalog=None):
+    k=meta["kind"]
+    api=runpy.run_path(str(SRC/KINDS[k]))
+    plan=parse(read(folder/"plan.json"))
+    parents={}
+    for role,(kind,p,e) in api["requirements"](k,plan).items():
+        location=prior(root,p,e,(kind,))
+        if catalog is not None:
+            parent=Path(location[0]).parent
+            entry=catalog.get(parent.name,{})
+            check(entry.get("kind")==kind and entry.get("stopped") is False and
+                  entry.get("registration")==p and entry.get("stamp")==receipt(read(parent/"index.json")),
+                  "unregistered session parent")
+        parents[role]=location
+    return api,parents
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k in SESSIONS:
+        api,linked_parents=session_parents(folder,meta,EVIDENCE)
+        return api["replay"](k,folder,p,s,linked_parents,tokenizer,meta["stopped"])
     if k=="fit-operand":
         return fit_operand_replay(folder,meta)
+    if k=="private-drain":
+        return private_replay(folder,meta,EVIDENCE)
     if k=="receiver-drain":
         return receiver_replay(folder,meta,EVIDENCE,tokenizer=tokenizer)
     flags = ["--pin",p]
@@ -1852,6 +1948,9 @@ def replay(folder,meta,tokenizer):
         flags += ["--evidence",s]
     if meta["stopped"] and k not in ("unrelated-repeat","dictionary","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
+    if k=="sustained-long":
+        ref=parse(read(folder/"plan.json"))["short"]
+        flags.extend(["--parent",*prior(EVIDENCE,ref["pin"],ref["stamp"],("sustained-chat",))])
     if k=="prefix-joint":
         origin,device_pin,device_evidence=prefix_parent(EVIDENCE,parse(read(folder/"plan.json"))["parent"])
         flags+=["--parent",origin,"--parent-pin",device_pin,"--parent-evidence",device_evidence]
@@ -2009,6 +2108,8 @@ def replay(folder,meta,tokenizer):
         inventory_check(doc,p,s,meta["stopped"],parent)
     if k=="sustained-chat":
         sustained_check(doc)
+    if k=="sustained-long":
+        sustained_long_check(doc)
     if k in ("private-service","prompt-polling"):
         private_check(k,doc)
     if k in ("yield","postnorm"):
@@ -2177,6 +2278,10 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind in SESSIONS:
+        panel=result["session"]
+        return runpy.run_path(str(SRC/KINDS[kind]))["validate"](
+            kind,result,result["pin"],panel["evidence"],panel["stopped"])
     if kind=="fit-operand":
         return {k:v for k,v in result.items() if k not in ("stage","binary","pin","evidence")}
     if kind=="receiver-drain":
