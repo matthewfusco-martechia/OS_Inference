@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Extra BF16 precision broke a correct 32K answer.** The [first three processes](evidence/lh-01/verified.json) compared the normal reader, a control that repeated the rounding, and an experiment that kept an earlier prompt chunk’s keys and values in BF16 during processing. The two controls matched all 64 predictions and both active cache snapshots. The experiment missed the first digit, repeated Elm, displaced Maple and lost Birch. It scored 6/8 in position and 7/8 by presence. All three outputs followed the required format and stopped at index 55. The whole-answer check failed on content. The remaining nine requests were left unused.
+
 **Three faster readers still need live verification.** The [per-device review](../../../Research/ProjectDeviceDecision/README.md) checks a specific model, request, reader and cache layout. All three faster alternatives reproduced at least one incorrect or unfinished answer. None measured active state on the timed request itself. Each therefore retains the existing launch policy. The K32 command reserves 47.5 MiB more than a project reader with a different row capacity. Using the project figure would undercount the required memory.
 
 **Skipping identical feed-forward work across chunks would have limited impact.** [An offline calculation](../../../Research/ProjectCrossChunkFFN/README.md) estimates at most 1.40% at 8K and 1.81% at 32K from a fixed 64 MiB table, even with a perfect hit on every retained tile and free checking. Existing traces cannot establish any eligible cross-chunk hit. Defer the device trial.

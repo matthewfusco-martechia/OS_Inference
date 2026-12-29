@@ -262,6 +262,16 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  hs_source=()
+  completion_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    hs_source=(--source ../qwen-prefill)
+    completion_source=(--source ../project-fast-k32/.build/project/fast-k32-01)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectHistorySplit/test_study.py ${hs_source[@]+"${hs_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectSplitPanel/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_study.py ${completion_source[@]+"${completion_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_view.py
   point_source=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     point_source=(--source "$PB/sourcem5attnl")

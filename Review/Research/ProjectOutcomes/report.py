@@ -65,6 +65,17 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind in ("history-split","k32-completion"):
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            api,_=B["quality_sources"](path/"data",m,base/"evidence",catalog)
+            check_fn=api["validate" if kind=="history-split" else "verified_view"]
+            counts=check_fn(full,m["pin"],m["evidence"],m["stopped"])
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](counts)!=B["encode"](summary)):
+                raise ValueError("different quality observations")
         if kind in ("turn-window","matrix-plan","pointwise"):
             m=meta["study"]
             items=B["entries"](path/"data",kind)
@@ -351,6 +362,19 @@ def load(pin,base=ROOT):
             records=[read_clock(f"{i:02}.json") for i in range(len(full["runs"]))]
             summary=dict(summary,callback_guard=visible(read_clock("plan.json"),full,records))
         bank[name]=(kind,dict(summary,occupancy=account),full)
+    splits={}
+    for name,(kind,s,r) in bank.items():
+        if kind!="history-split":
+            continue
+        group=splits.setdefault(tuple(sorted(r["pair_pins"].items())),{})
+        if r["side"] in group:
+            raise ValueError("repeated precision contrast")
+        group[r["side"]]=(name,r)
+    for group in splits.values():
+        api=runpy.run_path(str(B["SRC"]/B["KINDS"]["history-split"]))
+        joined=api["join"](**group)
+        key=group.get("value") or group["key"]
+        bank[key[0]][1]["joined"]=joined
     diagnostic={name:(s,r) for name,(kind,s,r) in bank.items() if kind=="panel" and r["phase"]=="diagnostic"}
     if diagnostic:
         checker=runpy.run_path(str(HERE.parent/"ProjectPanelReview/review.py"))["analyze"]
@@ -1558,6 +1582,9 @@ def fresh(bank):
             out.append(census(name,r))
         if kind=="natural-state":
             out.append(natural_state(name,r))
+        if kind=="k32-completion":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,table,link))
         if kind=="timed-state":
             out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
@@ -3740,7 +3767,8 @@ def layer_history(name,r):
         label={"held_out_dictionary":"Second dictionary","sham":"Sham","exchange":"Exchange",
                "original":"Original"}[a["name"]]
         mode={"reference":"Stock","rounded":"Rounded control","bf16":"BF16 history"}[a["mode"]]
-        note=", ".join(escape(t.replace("_"," ")) for t in a["failures"])
+        note=", ".join("whole-answer check failed" if t=="incomplete_or_changed_format"
+                       else escape(t.replace("_"," ")) for t in a["failures"])
         if "token_ids" not in a:
             rows.append([label,mode,"—","—","—",note])
             continue
@@ -3750,12 +3778,12 @@ def layer_history(name,r):
         rows.append([label,mode,str(a["correct_positions"])+"/8","Yes" if a["exact"] and a["stop"] else "No",
                      change,note or ("Pass" if cmp else "Scored")])
     outcome="All four questions passed" if r["complete"] else "Stopped at the first failed check"
-    return ('<details><summary>32K · one layer of unrounded history · '+outcome+'</summary>'+
+    return ('<details><summary>32K · unrounded history one layer at a time · '+outcome+'</summary>'+
             table(["Question","Path","Fields","Exact + stop","Changed prompt planes","Check"],rows,
                   "Each control must match all 64 predictions and all active planes at both boundaries. "
                   "The BF16 variant may change internal state. Its answer must retain every field and "
                   "finish in the requested order.")+
-            f'<p>{len(rows)} of 12 planned processes. This unassisted test uses two previously scored documents. '
+            f'<p>{len(rows)} of 12 planned processes. The unassisted schedule covers two previously scored documents. '
             'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
 
 
@@ -3944,6 +3972,14 @@ def quality(bank):
             out.append(older_keys(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
+        if kind=="history-split":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,link,table))
+            if "joined" in s:
+                message=("Both sides received independent checks on the same dictionary."
+                         if s["joined"]["paired_observations"] else
+                         "At least one comparison remains incomplete. Preserve individual failures.")
+                out.append('<p>'+message+' This single question cannot establish a general cause.</p>')
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
