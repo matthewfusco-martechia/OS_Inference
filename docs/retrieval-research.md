@@ -129,3 +129,9 @@ Confirmation remains closed. The initial 8K first-ID and forced completion clock
 The [matched control](../Review/docs/prefill/project-cycle2/evidence/c-smoke-32704-01/verified.json) scored 14/21 natural completions through stop on the same project commands as the [K32 run](../Review/docs/prefill/project-cycle2/evidence/sharedk32-32704-01/verified.json) at 21/21. Removing the solo controls leaves 12/18 and 18/18. The gain is seven repetitions of one answer with 88.75 MiB of additional peak retained capacity. All service gains remain separate from the order-sensitive list.
 
 The [decision observer](../Review/Research/ProjectChoiceMargin/README.md) preserves the prompt, greedy IDs and active state when inspecting two BF16 decisions on that list. The [late cancellation test](../Review/Research/ProjectLateReceiver/README.md) requires both prefix directions before moving cancellation past the first distinguishing digit. These are prepared experiments. No new completion, erasure or latency claim follows from their CPU fixtures.
+
+## Retention across three orders on one 32K document
+
+The [independent answer check](../Review/Research/ProjectOrderGuard/README.md) confirms six K32 fields and two G64 fields correct in all three orders. K32 scored 7/8, 8/8 and 6/8. Its first list omitted Elm. Omitting Birch reproduces the sham output and shifts Elm one place early. Both slot errors count. G64 produced 4/8 in all three orders while changing which fields were right. Keep both order effects inconclusive.
+
+The [regional diagnostic](../Review/Research/ProjectKeyRegions/README.md) separately tests public and private key precision on two shared-project inputs. Every stopped and full control must match before any mixed setting. Synthetic swapped stop witnesses and repeated choice payloads now fail. Device evidence is pending. No new prompt, latency or release claim.

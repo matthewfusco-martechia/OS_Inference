@@ -232,6 +232,9 @@ def load(pin,base=ROOT):
         bank["order-01"][1]["order_attribution"]=order_review["review"](base/"evidence")
         isolate=runpy.run_path(str(HERE.parent/"ProjectLossIsolation/review.py"))
         bank["order-01"][1]["loss_check"]=isolate["review"](base/"evidence")
+        if "panel-01" in catalog:
+            guard=runpy.run_path(str(HERE.parent/"ProjectOrderGuard/guard.py"))
+            bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -2342,6 +2345,35 @@ def question_precision(name,r):
             'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
 
 
+def key_regions(name,r):
+    B["regions_check"](r,r["pin"],r["stamp"],bool(r["failures"]))
+    rows=[]
+    for row in r["runs"]:
+        q=row["quality"]
+        pairs=[row["versus"][m] for m in ("GG","KK")]
+        rows.append([row["mode"],row["case"][-1].upper(),
+                     *(str(q["counts"][k]) for k in ("correct","shifted","missing")),
+                     str(q["stop_index"]) if q["stop_index"] is not None else "Absent",
+                     *("Match" if x["first_through_stop"] is None else str(x["first_through_stop"]) for x in pairs),
+                     "Hold" if row["failures"] else "Exact" if q["exact_and_stopped"] else "Miss"])
+    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Answer"],rows,
+               "Four fields per answer. Stop and first differences through stop are zero-based indices.") if rows else ""
+    if r["complete"]:
+        wins=[m for m,v in r["mixed"].items() if v["recovered_without_loss"]]
+        result=("Both mixed settings reproduced both KK answers." if len(wins)==2 else
+                "Only "+wins[0]+" reproduced both KK answers without a loss." if wins else
+                "Neither mixed setting reproduced both KK answers without a loss.")
+    else:
+        result="Stopped at request "+str(1+r["failures"][0]["index"])+". No recovery decision."
+    return ('<h3>Which part of the 32K project needs finer keys?</h3><p>'+result+
+            ' The first letter covers 30,660 public tokens. The second covers the private prompt and '
+            'generated history. G uses groups of 64 and K uses groups of 32. Values always use groups of 64. '
+            'All four modes use the larger physical cache.</p>'+grid+
+            '<p>Two known questions on one project, each forced to 64 predictions. Only the prefix through the '
+            'first stop counts. Public changes can also alter later representations. '
+            'No independent timing, memory saving or release claim. '+link(name)+'</p>')
+
+
 def choices(name,r):
     B["choice_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
     rows=[]
@@ -2365,7 +2397,8 @@ def choices(name,r):
             'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
             'is wrong, the later decision has a different context. Scores describe the choice and cannot '
             'establish what caused it. Each verified pair retains the original predictions and active caches. '
-            'No timing credit. '+link(name)+'</p>')
+            'The pinned observer records selected values and a digest. The exported summary cannot '
+            'reconstruct the whole logit vector. No timing credit. '+link(name)+'</p>')
 
 
 def early_keys(name,r,values=False):
@@ -2395,6 +2428,35 @@ def early_keys(name,r,values=False):
                    "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
             '<p>'+decision+' One previously seen document. No timing or deployment credit. '+
             link(name,"Inspect all attempts and pending work")+'</p>')
+
+
+def order_guard(d):
+    both=d["ordered"]
+    g=both["profiles"]["g64"]
+    k=both["profiles"]["k32"]
+    labels=[("original","Original"),("exchange","Exchange"),("sham","Sham")]
+    if (both["documents"]!=1 or both["questions"]!=3 or both["order_effect"]!="inconclusive" or
+            d["release_qualified"] or d["changes_scores"]):
+        raise ValueError("order coverage or authority")
+    output=[]
+    for profile,arm in (("G64",g),("K32",k)):
+        records=arm["rows"]
+        same=sorted(set.intersection(*(set(records[key]["correct"]) for key,_ in labels)))
+        if (same!=arm["all_three"] or any(records[key]["slots"]!=len(records[key]["correct"]) for key,_ in labels)
+                or [records[j]["slots"] for j,_ in labels]!=([4,4,4] if profile=="G64" else [7,8,6])):
+            raise ValueError("wrong cross-order positions")
+        output.append([profile,*(str(records[j]["slots"])+" / 8" for j,_ in labels),
+                       ", ".join(map(escape,same))])
+    if (g["all_three"]!=["Oak","Pine"] or [k["rows"][j]["single_deletion"] for j,_ in labels]!=["Elm",None,"Birch"]
+            or [g["rows"][j]["sixth"]["start"] for j,_ in labels]!=[59,59,58]):
+        raise ValueError("unexpected omission pattern")
+    return ('<h3>Which fields survived every order?</h3>'+
+            table(["Profile",*(title for _,title in labels),"Correct in all three"],output,
+                  "The same eight fields on one document. Each score uses the original requested positions.")+
+            '<p>G64 kept the same total while the fields it got right changed. Starting the sixth code '
+            'one token earlier left space for all six digits in the sham order. K32 omitted Elm in the '
+            'original list. In the sham order removing Birch alone reproduces the output, which puts '
+            'Elm one place early. Both wrong slots still count. The order effects remain inconclusive.</p>')
 
 
 def order_attribution(detail):
@@ -2654,7 +2716,11 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+                if "ordered_guard" in s:
+                    out.append(order_guard(s["ordered_guard"]))
                 out.append(loss_table(s["loss_check"]))
+        if kind=="key-regions":
+            out.append(key_regions(name,r))
         if kind=="choice-margin":
             out.append(choices(name,r))
         if kind=="early-keys":
