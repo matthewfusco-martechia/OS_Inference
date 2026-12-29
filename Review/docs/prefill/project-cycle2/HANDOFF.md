@@ -4,6 +4,8 @@ Use [OS_Inference](https://github.com/matthewfusco-martechia/OS_Inference) for r
 
 ## What to resume
 
+The [32K combined screen](evidence/c-screen-32704-01/verified.json) failed one of eight completion checks. Preserve launches 15 and 16. Recheck the unrelated short request at 250 ms in both switch orders, paying for chat, the deferred second call and release. Independently recheck the 5.67 MiB sample margin on launch 24. Record active and cached bytes before the second reader and its first ordinary evaluation, plus lifetime memory. Stop on a changed ID, state, ownership, missed poll, swap-out or budget failure. Keep the original missed answer on A and withhold matched arrivals until the failure is resolved.
+
 Use the [approved roadmap and scorecard](ROADMAP.md). Work on hardware-adaptive selection and memory admission together next. Keep the three parallel efforts focused on first reads, concurrency and retrieval quality. Check 8,192 and 32,704 fresh IDs separately at zero reuse against same-device, same-power controls. Preserve the 60% target, every original score, fallback checks, the isolation and cancellation gates, and the protected confirmation set.
 
 At each handoff list the tested device and build, active queue owner, unfinished registrations, first failure, latest validated branch and commit links, commands or evidence for replay, changes still local and the next gate. Keep correct-answer latency, work per minute, chat tails and energy separate from first-token improvements. Record missing competitor measurements and configuration differences explicitly.

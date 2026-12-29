@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Keep the combined scheduler on hold.** The [42-process 32K screen](evidence/c-screen-32704-01/verified.json) found that when two agents could share 30,660 public IDs, the average time to the last output fell from 107.08 to 61.10 seconds across four scenarios (42.93%). With unrelated histories it rose from 105.83 to 112.29 seconds (6.10%). In the unrelated short-chat case at 250 ms, adding priority to sharing alone took 139.547 seconds versus 118.419, above the 10% limit. Each setting ran once per scenario. Run order and the long gap between launches limit attribution. This screen does not qualify a p95 wait or measure fresh-read speed.
+
+All 1,792 loaded predictions and 96 active states matched controls. Agent A repeated its wrong answer in all 32 queues. The second agent and chat both passed 32 of 32. No queue got all three right. The largest of 4,540 samples left only 5.67 MiB below 12 GiB. No polls were missed or system swap-outs observed within launches, but system counts rose between launches. Memory between samples remains unknown. See [the comparison and completion limits](index.html#queue).
+
 Two pending checks examine interruption. The [ownership check](../../../Research/ProjectPrefixJoint/README.md) follows one cancelled 30,660-row public history through the last MLX and Metal users, a single unmap and a separate accounting step. The [private-answer check](../../../Research/ProjectLateWarm/README.md) requires the model to continue a private answer after resuming. Returning only a stop token cannot earn credit. Both checks need their own prerequisites before a device test.
 
 The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.

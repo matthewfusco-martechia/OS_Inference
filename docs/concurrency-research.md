@@ -231,3 +231,9 @@ In four 32K processes the [late memory study](../Review/Research/ProjectChunkDra
 The [joint mapping test](../Review/Research/ProjectPrefixJoint/README.md) follows one unpublished allocation from validated registration to destruction, conditional on a successful two-layout device control. The [late interruption test](../Review/Research/ProjectLateWarm/README.md) requests private chat after the 23rd delivered ID, when the earlier warm screen may have missed that depth. It requires a real callback followed by a genuine resume. An early stop is recorded separately. These are test protocols. Neither changes the engine.
 
 The [snapshot runner](../Review/scripts/project/review_snapshot.py) now runs the public offline checks in one command and lists omitted source-dependent checks. It cannot replace the hardware trials.
+
+## Two agents on compatible and unrelated 32K histories
+
+The [42-process screen](../Review/docs/prefill/project-cycle2/evidence/c-screen-32704-01/verified.json) covered four scenarios per project type on an M5 Pro. Mean time to the last output with sharing and chat priority fell 107.08 to 61.10 seconds for compatible projects using 30,660 authorized public IDs. For unrelated projects it rose 105.83 to 112.29 seconds. The [breakdown](../Review/docs/prefill/project-cycle2/evidence/c-screen-32704-01/summary.json) shows both the serial comparison and the independent completion limit for adding priority to sharing. One unrelated case exceeded that limit at 139.547 versus 118.419 seconds (+17.84%). Each setting ran once per scenario and the order varied by phase.
+
+All 1,792 loaded predictions and 96 active states matched. Agent A repeated its solo miss in all 32 queues, giving 64 of 96 correct responses and zero fully correct queues. Peak sampling left only 5.67 MiB below 12 GiB. Hold matched arrivals and preserve the fallback. Repeat the failed comparison in both orders and test the second reader’s temporary memory separately.
