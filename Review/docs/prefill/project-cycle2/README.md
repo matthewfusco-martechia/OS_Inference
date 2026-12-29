@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Four 8K interruptions passed the sustained service screen.** In the [three-process test](evidence/sustained-8192-01/verified.json), all four first callbacks under load were within 10% of their own idle controls. They took 177.84–179.10 ms. Eight correct tasks in 25.12 s give 19.11 correct tasks per minute for this repeated workload. One cancelled chat in a separate process left no committed state. Both agents completed and later chat recovered. Peak sampled memory was 9.72 GiB. These four windows cannot establish p95 or performance on new tasks.
+
+For longer tests, [count each window](../../../Research/ProjectWarmContinuity/README.md) that kept chat responsive, continued background generation and finished all three answers correctly. Keep this count separate from the p95 thresholds. The [bounded-cache comparison](../../../Research/ProjectRestoreCapCheck/README.md) will isolate the earlier memory failure with an independent 12 GiB process guard.
+
 **The 32K restore with chat exceeded the 12 GiB limit.** The [seventh process](evidence/rs-32704-01/verified.json) reached 12,942,002,624 bytes, 54.46 MiB over. This was the original allocation on an unchanged document. Six earlier controls verified 576 predictions. Original A and both edited agents failed their answer checks. No loaded configuration completed. The smaller edited mapping remains untested under this pressure. The stop record cannot identify which allocation caused the peak.
 
 **Interrupting generation after ten-layer blocks reduced 32K chat waits by 18.49 ms.** In the [four loaded pairs](evidence/y-screen-32704-01/verified.json), mean arrival to first visible chat text fell from 267.87 to 249.39 ms. All four pairs passed. Background completion rose from 57.45 to 57.62 s. All 16 chat answers were correct across loaded and idle runs. Background A repeated its known error in all eight loaded cases. All 504 delivered IDs and 32 active states matched. Peak sampled memory was 10.91 GiB. The [8K screen](evidence/y-screen-8192-01/verified.json) passed only two pairs. Both samples are too small to establish p95.
