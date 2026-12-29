@@ -37,6 +37,7 @@ KINDS = {
     "query":"ProjectQueryRecovery/recovery.py",
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
+    "distinct-chat":"ProjectDistinctChatCheck/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -116,7 +117,11 @@ def entries(folder,kind,importing=False):
     if source!=folder and not importing:
         check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
     names = {x.name for x in source.iterdir()}
-    if kind in HOSTS:
+    if kind=="distinct-chat":
+        check({"plan.json","00.started"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[0-5][.](started|json|failure[.]json)",s) for s in names),
+              "distinct private-chat inventory")
+    elif kind in HOSTS:
         check(names==HOST_FILES or importing and names==HOST_FILES|{"private.stderr"},"host file inventory")
         names = HOST_FILES
     elif kind in SEALED:
@@ -163,7 +168,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json"):
+        elif name.endswith(".json") or (kind=="distinct-chat" and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -176,7 +181,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in QUALITY),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -229,11 +234,11 @@ def replay(folder,meta,tokenizer):
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in (*HOSTS,"shuffle-run"):
+    elif k in (*HOSTS,"shuffle-run","distinct-chat"):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k!="dictionary":
+    if meta["stopped"] and k not in ("dictionary","distinct-chat"):
         flags.append("--partial")
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
@@ -246,6 +251,14 @@ def replay(folder,meta,tokenizer):
         check(Path(fast)==EVIDENCE/"fast-k32-01/data" and Path(first)==EVIDENCE/"k32-02/data" and
               parse(read(Path(fast).parent/"index.json"))["study"]["stopped"] is True,
               "different dictionary audit parents")
+    if k=="distinct-chat":
+        plan=parse(read(folder/"plan.json"))
+        parent=plan["parent"]
+        flags.extend(["--control",*prior(EVIDENCE,parent["pin"],parent["stamp"],("background",))])
+        check([r["profile"] for r in plan["priors"]]==["layer","decode","cancel-chat","cancel-agent"],
+              "missing or reordered parent")
+        for record in plan["priors"]:
+            flags.extend(["--prior",*prior(EVIDENCE,record["pin"],record["stamp"],("retained",))])
     if k=="retained":
         parent=parse(read(folder/"plan.json"))["parent"]
         flags.extend(["--control",*prior(EVIDENCE,parent["pin"],parent["stamp"],("background",))])
@@ -262,6 +275,16 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="distinct-chat":
+        check(doc["pin"]==p and doc["stamp"]==s and doc["timing_eligible"] is doc["release_qualified"] is False
+              and doc["contract_verified"] is doc["complete"] is (not meta["stopped"])
+              and bool(doc["failures"]) is meta["stopped"],"invalid distinct-chat status")
+        if doc["complete"]:
+            check(doc["controls_verified"] is True and doc["matched_ids"]==467 and not doc["pending"] and
+                  [x["matched_ids"] for x in doc["cases"]]==[7,7,126,126,123,78] and
+                  [x["final_private"] for x in doc["cases"]]==["chat_t0","chat_t1","chat_t1","chat_t1","chat_t0","chat_t1"] and
+                  all(x["nested_peak_bytes"]==448266240 for x in doc["cases"][2:]),
+                  "wrong private replacement outcome")
     if k=="retained":
         counts={"layer":183,"decode":183,"cancel-chat":180,"cancel-agent":135}
         check(doc["pin"]==p and doc["stamp"]==s and doc["release_qualified"] is False and

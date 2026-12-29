@@ -103,6 +103,25 @@ class Report(unittest.TestCase):
         self.assertIn("resident trials",self.output)
         self.assertEqual(R["sensitivity"](None),"")
 
+    def test_distinct_history_never_turns_a_failed_control_into_success(self):
+        result=dict(timing_eligible=False,release_qualified=False,complete=False,failures=[
+                    dict(profile="fresh-t1",reasons=["control denied"])])
+        html=R["distinct_check"]("test",result)
+        self.assertIn("Hold after fresh-t1",html)
+        self.assertNotIn("predictions matched",html)
+        with self.assertRaises(ValueError):
+            R["distinct_check"]("test",dict(result,release_qualified=True))
+        result.update(complete=True,failures=[],matched_ids=467,cases=[
+             dict(profile=k,matched_ids=m,cancelled=int(i>=4),final_private="chat_t0" if i in (0,4) else "chat_t1",
+                  process=dict(sampled_peak_bytes=10*2**30))
+             for i,(k,m) in enumerate(zip(("fresh-t0","fresh-t1","layer","decode","cancel-chat","cancel-agent"),
+                                           (7,7,126,126,123,78),strict=True))])
+        html=R["distinct_check"]("test",result)
+        for word in ("467 predictions","427.5 MiB","134 active rows",
+                     "Cancelled chat</th><td>123</td><td>1</td><td>First",
+                     "Cancelled agent</th><td>78</td><td>1</td><td>Second"):
+            self.assertIn(word,html)
+
     def test_sender_status(self):
         s=dict(n=8192,contract_verified=True,matched_agent_ids=168,matched_agent_states=6,served_chats=1,known_32k_a_errors=0,
                cancelled_chats=1,failed_chats=1,sampled_peak_bytes=10*2**30)
