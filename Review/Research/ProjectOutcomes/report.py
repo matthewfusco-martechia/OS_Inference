@@ -1,5 +1,6 @@
 """Build the local engineering report from a digest-checked, fully replayed catalog."""
 from argparse import ArgumentParser
+from collections import Counter
 from hashlib import sha256
 from html import escape
 import json
@@ -166,10 +167,11 @@ def load(pin,base=ROOT):
                     markers.append(item["marker"])
             if kind=="warm":
                 plan=checked(path/"data"/"plan.json",meta["files"]["plan.json"])
-                complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
-                summary=dict(summary,correct_stop=complete(plan,full,arrivals))
                 visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
                 summary["callback_guard"]=visible(plan,full,arrivals)
+                if summary["callback_guard"]["visibility_valid"]:
+                    complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
+                    summary["correct_stop"]=complete(plan,full,arrivals)
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -1511,8 +1513,64 @@ def admission_table(name,doc):
             +extra+'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
 
 
+def warm_resources(name,s):
+    review=s["correct_stop"]
+    hold=review["resource_hold"]
+    if review["resources_ok"] is True and hold is None:
+        return ""
+    if (review["resources_ok"] is not False or not hold or
+        s["eligible"] is not False or s.get("target_met",False) is not False or
+        s["peak_gib"]!=hold["sampled_peak_bytes"]/2**30 or s["missed_polls"]!=hold["missed_polls"] or
+        bool(hold["over_limit_indices"])!=(s["peak_gib"]>=12) or
+        bool(hold["missed_poll_indices"])!=bool(s["missed_polls"]) or
+        not (hold["over_limit_indices"] or hold["missed_polls"])):
+        raise ValueError("inconsistent resource hold")
+    attempts=sum(item["attempts"] for item in review["panels"])
+    correct=sum(item["correct"] for item in review["panels"])
+    if any(item[k] is not None for item in review["panels"]
+           for k in ("service_per_minute","process_per_minute")):
+        raise ValueError("credited held rate")
+    title={"screen":"depth screen","prompt":"reading","generation":"generation"}[s["profile"]]
+    return ('<p><strong>'+LENGTH[s["n"]]+' · '+title+' · resource hold.</strong> '
+            f'{correct}/{attempts} individual tasks correct. '
+            f'{len(hold["over_limit_indices"])} processes sampled at or above 12 GiB. '
+            f'Peak sample {s["peak_gib"]:.4f} GiB. '
+            f'{s["missed_polls"]} missed memory samples across {len(hold["missed_poll_indices"])} processes. '
+            'The report withholds timing and rates. '+link(name)+'</p>')
+
+
+def warm_arrivals(s,r):
+    """Keep answer failures, routing failures and slow first digits distinct."""
+    rows=[v for v in r["runs"] if v["mode"]!="alone"]
+    loaded=len(rows)
+    routes=Counter(v["route"] for v in rows)
+    dispositions=Counter(v["disposition"] for v in rows)
+    missed=sum(not v["on_time_service"] for v in rows)
+    resumed=sum(v["native_resumed"] for v in rows)
+    correct=sum(v["exact"]==v["jobs"]==3 for v in rows)
+    if (loaded!=100 or s["loaded"]!=loaded or s["standalone"]!=loaded or
+        s["paired_p95_established"] is not True or s["missed_target_arrivals"]!=missed or
+        s["resumed"]!=resumed or s["routes"]!=dict(routes) or s["dispositions"]!=dict(dispositions) or
+        any(v["jobs"]!=3 or v["route"] not in ("agent_a","agent_b","before_b","after_b") or
+            v["disposition"]!=("served" if v["route"] in ("agent_a","agent_b") else "deferred")
+            for v in rows) or s["total_loaded_all"]!=3*loaded or
+        s["exact_loaded_all"]!=sum(v["exact"] for v in rows)):
+        raise ValueError("changed loaded arrival counts")
+    ratio=max(s[k]["ratio"] for k in ("from_intended_arrival","from_submit"))
+    expected=s["observations_complete"] and missed==0 and ratio<=1.10
+    if s["target_met"] is not expected:
+        raise ValueError("changed first-visible decision")
+    return (f'<p>{missed}/{loaded} chats missed the intended interruption point. '
+            f'Agent A served {routes["agent_a"]}, B served {routes["agent_b"]} and '
+            f'{dispositions["deferred"]} required a deferred retry. '
+            f'Native generation resumed {resumed} times. '
+            f'All three jobs were correct in {correct}/{loaded} groups.</p>')
+
+
 def warm_stops(s):
     review=s["correct_stop"]
+    if review["resources_ok"] is not True or review["resource_hold"] is not None:
+        raise ValueError("completion rates require resource clearance")
     if (review["n"]!=s["n"] or review["profile"]!=s["profile"] or review["release_qualified"] is not False
         or review["kv_bytes"]!=2560<<20 or review["process_limit_exclusive"]!=12<<30):
         raise ValueError("changed completion scope")
@@ -1745,6 +1803,11 @@ def warmed(bank):
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))
             out.append(explanation)
+            if kind=="warm" and "correct_stop" in s:
+                hold=warm_resources(name,s)
+                if hold:
+                    out.append(hold)
+                    continue
             if not usable:
                 continue
         if kind=="sustained-chat":
@@ -1853,10 +1916,11 @@ def warmed(bank):
                                   wait(v["user_ms"]),wait(1e3*v["last_s"])])
             choice = ("one pending prediction" if s["use_one_for_generation"] else "two pending predictions"
                      ) if s["advance_generation"] else "hold for review"
-            out.append('<details><summary>'+length+' · warm queue depth · '+choice+'</summary>'+
+            out.append('<details><summary>'+length+' · warm queue depth · '+choice+' during generation</summary>'+
                     table(["Chat","Depth","Runs","Queue","Service","Scheduled","Last"],modes,
                           "Mean waits with matching private preload and reset. Scheduled wait includes "
-                          "late submission. Last measures all work after admission.")+
+                          "late submission. Last runs from service start to the final token and excludes "
+                          "later callbacks and return.")+
                     f'<p>One pending token saved {s["mean_wait_saved_ms"]:.1f} ms on average during generation. '
                     f'It won {s["user_wins"]} of four arrivals. '
                     f'Peak process RSS reached {s["lifetime_peak_rss_gib"]:.2f} GiB, including startup. '
@@ -1870,16 +1934,16 @@ def warmed(bank):
             rows.append([label,wait(v["reference"]["p95_ms"]),wait(v["agents"]["p95_ms"]),
                        f'{v["ratio"]:.3f}×',f'{v["alone_first"]["ratio"]:.3f}×',
                        f'{v["agents_first"]["ratio"]:.3f}×',f'{lo:.3f}–{hi:.3f}×'])
-        outcome = "Passed" if s["target_met"] else "Outside target"
+        outcome = "First visible text passed" if s["target_met"] else "First visible text missed target"
         out.append('<div class="panel"><h3>'+length+' · '+title+' · '+outcome+'</h3>'+
                    table(["Clock","Idle p95","Busy p95","Ratio","Idle first","Busy first","Omit 10"],rows,
                          "100 matched pairs. Each ratio compares busy with idle. The limit is 1.10× for both "
                          "clocks. Omit 10 drops one consecutive block of ten pairs at a time.")+
                    f'<p>Foreground answers correct under load {s["exact_loaded_chat"]}/{s["loaded"]}. '
-                   f'All jobs correct under load {s["exact_loaded_all"]}/{s["total_loaded_all"]}. '
+                   f'Individual jobs correct under load {s["exact_loaded_all"]}/{s["total_loaded_all"]}. '
                    f'The slowest background completion took {s["latest_background_s"]:.2f} s. '
                    f'The workload produced {s["correct_per_minute"]:.2f} correct jobs per minute. '
-                   f'{link(name)}</p>'+warm_breakdown(r)+'</div>')
+                   f'{link(name)}</p>'+warm_arrivals(s,r)+(warm_breakdown(r) if kind=="warm" else "")+'</div>')
     return ('<h3>Matched warm arrivals</h3><p>Each process runs a private warmup, clears the history and '
             'starts a new session. These comparisons exclude startup. A short direct turn can finish '
             'between process samples. The launch record also includes lifetime memory counters.</p>'+
