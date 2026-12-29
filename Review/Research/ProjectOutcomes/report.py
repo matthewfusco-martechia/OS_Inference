@@ -97,6 +97,10 @@ def load(pin,base=ROOT):
             B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed setup clocks")
+        if kind=="prefix-device":
+            B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed mapping proof")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -1804,6 +1808,16 @@ def warmed(bank):
     for name,(kind,s,r) in bank.items():
         if "warm_answers" in s:
             out.append(warm_answers(s["warm_answers"]))
+        if kind=="prefix-device":
+            B["prefix_device_check"](r,r["pin"],r["evidence_sha256"])
+            out.append('<details><summary>Shared memory · 4 mappings released exactly once</summary>'
+                       '<p>Two processes checked G64 and K32 with 512 synthetic rows. Across both release '
+                       'orders, MLX and Metal each checked 92.5 MiB and delivered 960 finalizers. '
+                       'Every mapping survived until the last reference left. All four stale generations '
+                       'and all four duplicate claims were rejected.</p><p>No model was loaded. '
+                       'The test grants zero live bytes and measures neither chat speed nor peak memory. '
+                       +link(name,"Inspect the lifetime receipts")+'</p></details>')
+            continue
         if kind=="warm-keys":
             out.append(warm_key_panel(name,r))
             continue

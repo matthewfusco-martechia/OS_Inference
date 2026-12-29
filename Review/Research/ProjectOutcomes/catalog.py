@@ -41,6 +41,7 @@ KINDS = {
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "follow-compile":"ProjectFollowUpCompile/follow.py",
+    "prefix-device":"ProjectPrefixDevice/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
@@ -197,6 +198,8 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
+    elif kind=="prefix-device":
+        check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="control8k":
@@ -235,7 +238,7 @@ def entries(folder,kind,importing=False):
         if name.endswith(".jsonl"):
             for line in data.splitlines():
                 parse(line)
-        elif kind in ("follow-up","follow-compile") and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
         elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
@@ -1239,6 +1242,14 @@ def follow_compile_check(doc,p,s):
           doc["threshold_crossed"] is expected,"changed diagnostic threshold")
 
 
+def prefix_device_check(doc,p,s):
+    want=dict(pin=p,evidence_sha256=s,verified=True,layouts=["g64","k32"],orders=2,
+              successful_unmaps=4,mlx_finalizers=960,metal_finalizers=960,wrong_generation_refusals=4,
+              duplicate_take_refusals=4,checked_bytes_per_api=96993280,no_unclaimed=True,grant_bytes=0,
+              live_authority=False,timing_eligible=False,release_qualified=False,model=False)
+    check(encode(doc)==encode(want),"incorrect physical mapping witness")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -1327,7 +1338,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","follow-compile","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1338,6 +1349,8 @@ def replay(folder,meta,tokenizer):
     doc = parse(proc.stdout)
     if k=="follow-compile":
         follow_compile_check(doc,p,s)
+    if k=="prefix-device":
+        prefix_device_check(doc,p,s)
     if k=="backend-clocks":
         check(proc.returncode==int(meta["stopped"]),"backend observer return code")
         doc["scorecard"]=backend_check(doc,p,s,meta["stopped"])
