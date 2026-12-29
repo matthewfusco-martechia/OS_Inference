@@ -1,0 +1,25 @@
+oscilla::PairOutcome oscilla::pairedReplacement(OscModel *m, const PairInput& request,
+                                                 std::shared_ptr<PairGuard> owner) noexcept {
+    if (!owner) return {PairEnd::Disabled};
+    if (!m || !m->gpu || !m->projectPrepared || !m->yarnSet ||
+        !m->prefix.empty() || m->projectDecoding) return {PairEnd::Denied};
+    // Calls are confined to the existing serial actor. This bit rejects reentry,
+    // it is not a lock permitting concurrent native model access.
+    struct Reset {
+        OscModel *m;
+        ~Reset() { m->projectDecoding = false; }
+    } reset{m};
+    m->projectDecoding = true;
+    try {
+        const PairInput q = request;   // immutable descriptor snapshot, borrowed data pinned below
+        {
+            std::lock_guard<std::mutex> lock(owner->boundary());
+            if (!owner->consume(q, pairScratch, pairKVFloor)) return {PairEnd::Denied};
+        }
+        const ProjectKV prefix = checkPairPrefix(m, q);
+        return m->gpu->encodeReplacement(q, prefix, *owner);
+    } catch (...) {
+        // Burned tickets and uncertain writes stay charged. No in-place retry.
+        return {PairEnd::Quarantined};
+    }
+}

@@ -22,6 +22,7 @@ PIN = re.compile(r"[a-f0-9]{64}")
 # Only checked, offline entry points. Do not glob test files. A study may expose
 # both a device collector and an offline replay from the same directory.
 TOKEN_TESTS = """
+PairedPilot/test_study.py
 ActivationCheck/test_study.py
 BackgroundCheck/test_study.py
 ClockBuild/test_catalog.py
@@ -141,6 +142,20 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+PairedHost/test_host.py
+PairedCustody/test_custody.py
+PairedPilot/test_verify.py
+PairedPilot/test_panel.py
+OlderCheck/test_review.py
+RecallRepair/test_repair.py
+RecallTrial/test_study.py
+RecallReadback/test_check.py
+ColumnSplit/test_split.py
+MatrixParity/test_trial.py
+Heterogeneous/test_decision.py
+K16Cases/test_cases.py
+SMEParity/test_fixture.py
+RequestPath/test_path.py
 RestoreChatPitch/test_pitch.py
 BatchAdmission/test_step.py
 OlderValues/test_study.py
@@ -223,6 +238,8 @@ def manifest(engine,tokenizer):
         extra=(DOCS/"excluded/c-screen-8192-01",) if name=="CombinedStop/test_review.py" else ()
         yield name,(*extra,"--tokenizer",tokenizer),None,True,True
     yield "InboxRetirement/test_check.py",(engine,),None,False,True
+    yield "PairedDecode/test_pair.py",("--root",ROOT),None,False,True
+    yield "OverlapAdmission/test_overlap.py",("--root",ROOT),None,False,True
     tail=DOCS/"evidence/w-generation-32704-01/data"
     yield "WarmQueueAudit/test_audit.py",("--tail",tail),None,False,True
     yield "WarmQueueAudit/audit.py",(tail,),"report.json",False,False
@@ -248,6 +265,11 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("ColumnSplit/fixture.py","fixture.json"),
+        ("ColumnSplit/split.py","split.json"),
+        ("Heterogeneous/decision.py","report.json"),
+        ("K16Cases/cases.py","summary.json"),
+        ("RequestPath/path.py","report.json"),
         ("RestoreChatPitch/ledger.py","report.json"),
         ("BatchAdmission/audit.py","report.json"),
         ("StrictAttribution/review.py","report.json"),

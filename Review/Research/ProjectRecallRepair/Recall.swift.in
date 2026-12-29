@@ -1,0 +1,152 @@
+// Single-turn diagnostic. The selector is fixed before loading the checkpoint.
+enum RecallLayout {
+    static let mode = ProcessInfo.processInfo.environment["OS_RECALL_KEYS"] ?? ""
+    static let modes = ["stock", "shadow", "split"]
+    static let width = mode == "stock" ? 32 : 16
+    static let profile = width == 32 ? "k32" : "k16"
+
+    // The supported affine primitive still sees 32 lanes per group. Only the
+    // temporary input contains duplicates. Keep two UInt32 words per 16 lanes.
+    static func fields(_ x: MLXArray) -> (MLXArray, MLXArray, MLXArray) {
+        let n = x.dim(2)
+        precondition(x.shape == [1,8,n,128] && x.dtype == .bfloat16 && (1...2044).contains(n))
+        let source: MLXArray
+        if mode == "split" {
+            let pairs = x.reshaped(1,8,n,8,16)
+            source = concatenated([pairs,pairs],axis:4).reshaped(1,8,n,256)
+        } else {
+            source = x
+        }
+        let part = quantized(source,groupSize:32,bits:4)
+        guard let bias = part.biases else { preconditionFailure("Missing K fields") }
+        func coefficients(_ a: MLXArray) -> MLXArray {
+            if mode != "shadow" { return a }
+            let v = a.reshaped(1,8,n,4,1)
+            return concatenated([v,v],axis:4).reshaped(1,8,n,8)
+        }
+        let codes: MLXArray
+        if mode == "split" {
+            let words = part.wq.reshaped(1,8,n,8,4)
+            codes = words[.ellipsis,0..<2].reshaped(1,8,n,16)
+        } else {
+            codes = part.wq
+        }
+        return (codes,coefficients(part.scales),coefficients(bias))
+    }
+
+    static func unpack(_ k: (MLXArray,MLXArray,MLXArray?), _ end: Int) -> MLXArray {
+        precondition(width == 16 && k.0.shape == [1,8,end,16] &&
+                     k.1.shape == [1,8,end,8] && k.2?.shape == [1,8,end,8])
+        let halves = k.0.reshaped(1,8,end,8,2)
+        let wide = concatenated([halves,halves],axis:4).reshaped(1,8,end,32)
+        let dense = dequantized(wide,scales:k.1,biases:k.2,groupSize:32,bits:4,dtype:.bfloat16)
+        let groups = dense.reshaped(1,8,end,8,32)
+        return groups[.ellipsis,0..<16].reshaped(1,8,end,128)
+    }
+}
+
+private final class RecallProof {
+    let pages: OscBuffer
+    var steps = [Int](repeating:0,count:40)
+    var taps = [Int:Data]()
+    typealias Reader = (Int) throws -> Data
+
+    init() throws {
+        guard let tag = RecallLayout.modes.firstIndex(of:RecallLayout.mode)
+        else { throw ActiveKV.Failure.history }
+        let p = UnsafeMutableRawPointer.allocate(byteCount:65536,alignment:16384)
+        memset(p,255,65536)
+        p.storeBytes(of:UInt32(tag),as:UInt32.self)
+        pages = OscBuffer(data:p,bytes:65536)
+    }
+    deinit { pages.data?.deallocate() }
+
+    func visit(_ layer:Int, _ start:Int, _ n:Int) {
+        let step = steps[layer]
+        precondition(step < 17 && start == (step == 16 ? 32703 : 2044*step))
+        precondition(n == (step == 16 ? 1 : min(2044,32703-start)))
+        steps[layer] += 1
+    }
+
+    // Compact only the shadow's duplicated metadata, one plane at a time.
+    // Include only active rows in the duplicate check and logical hashes.
+    func canonical(_ i:Int, _ read:Reader) throws -> Data {
+        let plane = try read(i)
+        if i%6 != 1 && i%6 != 2 { return plane }
+        guard plane.count == 8*33792*16 else { throw ActiveKV.Failure.extent }
+        var collapsed = Data(count:8*33792*8)
+        try plane.withUnsafeBytes { (raw:UnsafeRawBufferPointer) in
+            try collapsed.withUnsafeMutableBytes { (out:UnsafeMutableRawBufferPointer) in
+                let src = raw.bindMemory(to:UInt16.self), dst = out.bindMemory(to:UInt16.self)
+                for h in 0..<8 {
+                    let base = h*33792*4
+                    for q in base..<(base+32767*4) {
+                        guard src[2*q] == src[2*q+1] else { throw ActiveKV.Failure.history }
+                        dst[q] = src[2*q]
+                    }
+                }
+            }
+        }
+        return collapsed
+    }
+
+    func proof(_ prompt:String, _ read:Reader) throws -> [String:Any] {
+        guard let p = pages.data, steps.allSatisfy({$0 == 17}), taps.count == 40
+        else { throw ActiveKV.Failure.history }
+        func word(_ j:Int) -> Int { Int(p.load(fromByteOffset:j*4,as:UInt32.self)) }
+        guard RecallLayout.modes.indices.contains(word(0)), RecallLayout.modes[word(0)] == RecallLayout.mode,
+              (1..<16384).allSatisfy({ j in
+                  (j >= 16 && j < 1024 && j%16 < 11) || (4096..<14336).contains(j)
+                  || word(j) == Int(UInt32.max)
+              })
+        else { throw ActiveKV.Failure.history }
+
+        // Reconstruct the actual layer inputs to the historical unpack, once
+        // for the first row and once for the first just-appended decoder row.
+        let width = RecallLayout.width
+        var oneRound = true, splitRound = true
+        for l in 0..<40 {
+            let w = try read(6*l), s = try read(6*l+1), b = try read(6*l+2)
+            guard let a = taps[l], a.count == 256 else { throw ActiveKV.Failure.history }
+            for r in 0..<2 {
+                let t = r == 0 ? 0 : 32704
+                for j in 0..<128 {
+                    let q = Float((w[t*64+j/2] >> (4*(j%2))) & 15)
+                    let k = 2*((t*128+j)/width)
+                    func number(_ d:Data) -> Float {
+                        Float(bitPattern:UInt32(d[k])<<16 | UInt32(d[k+1])<<24)
+                    }
+                    let product = q*number(s), add = number(b), result = product+add
+                    guard result.isFinite && word(4096+256*l+128*r+j) == Int(result.bitPattern)
+                    else { throw ActiveKV.Failure.history }
+                    if r == 0 {
+                        func rounded(_ f:Float) -> UInt16 {
+                            let u = f.bitPattern
+                            return UInt16((u &+ 0x7fff &+ ((u >> 16) & 1)) >> 16)
+                        }
+                        let x = UInt16(a[2*j]) | UInt16(a[2*j+1])<<8
+                        oneRound = oneRound && rounded(result) == x
+                        let interim = Float(bitPattern:UInt32(rounded(product))<<16)
+                        splitRound = splitRound && rounded(interim+add) == x
+                    }
+                }
+            }
+        }
+        guard oneRound != splitRound, let first = taps[0] else { throw ActiveKV.Failure.history }
+        var canonicalRecord: Any = NSNull()
+        if RecallLayout.mode == "shadow" {
+            let stock = try ActiveKV(profile:"k32",promptSHA:prompt,n:32704,pitch:33792)
+            let pre = try stock.snapshot(rows:32704) { i in try self.canonical(i,read) }
+            canonicalRecord = try stock.finish(before:pre) { i in try self.canonical(i,read) }
+        }
+        let records = (0..<63).map { step in (0..<11).map { word((step+1)*16+$0) } }
+        func tap(_ r:Int) -> String {
+            ActiveKV.hex(SHA256.hash(data:Data(bytes:p.advanced(by:16384+512*r),count:512)))
+        }
+        return ["schema":1, "mode":RecallLayout.mode, "prompt_sha256":prompt, "bytes":pages.bytes,
+                "commands":records, "steps":steps, "mlx_prefill_peak_bytes":Int(Memory.peakMemory),
+                "prompt_samples":5120, "native_samples":10240, "canonical_k32":canonicalRecord,
+                "prefill_order":oneRound ? "one" : "split", "head0_prefill":ActiveKV.hex(SHA256.hash(data:first)),
+                "head0_native":tap(0), "head0_appended":tap(1)]
+    }
+}

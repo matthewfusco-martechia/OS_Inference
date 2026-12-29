@@ -1,0 +1,50 @@
+oscilla::ProjectKV oscilla::checkPairPrefix(const OscModel *model, const PairInput& q) {
+    const auto *p = q.prefix;
+    require(validProfile(model) && getpagesize() == 16384 && q.serial && q.epoch &&
+            q.ledger && q.prefixGeneration && !q.scope.empty() &&
+            q.scope.find('\0') == std::string::npos && p && p->owner == model && p->sealed &&
+            p->width == 2048 && p->capacity == 6144 && p->complete() == 6144 &&
+            p->bytes == 6144 * layers * layerBytes, "Invalid paired prefix");
+    const auto c = osc_config(model);
+    const auto& a = q.writer[0];
+    const auto& b = q.writer[1];
+    require(!c.tied && c.vocab == 151936 && c.context >= 8192 + 64 &&
+            a.grant != b.grant && a.attempt != b.attempt && a.prompt != b.prompt &&
+            a.emitted == b.emitted, "Invalid paired profile");
+    for (size_t i = 0; i < p->views.size(); ++i) {
+        const auto& v = p->views[i];
+        require(v.data && v.bytes == 6144 * heads * rowBytes(i) &&
+                uintptr_t(v.data) % 16384 == 0, "Public extent");
+    }
+    for (unsigned slot = 0; slot < 2; ++slot) {
+        const auto& w = q.writer[slot];
+        require(w.slot == slot && w.grant && w.attempt && w.authorized == 6144 &&
+                w.emitted >= 1 && w.emitted < 64 &&
+                w.activePrivate == 2048 + w.emitted - 1 && w.seed < c.vocab &&
+                w.seed != 151643 && w.seed != 151645 && w.prompt &&
+                p->match(q.scope.c_str(), w.prompt->data(), w.prompt->size(), w.authorized, 2048) == 6144 &&
+                std::all_of(w.prompt->begin(), w.prompt->end(),
+                            [c](uint32_t t) { return t < c.vocab; }), "Invalid paired cursor");
+        for (size_t i = 0; i < w.planes.size(); ++i) {
+            const auto& v = w.planes[i];
+            const uintptr_t start = uintptr_t(v.data);
+            require(w.owners[i] && start && start % 16384 == 0 && start <= UINTPTR_MAX-v.bytes &&
+                    v.bytes == 2560 * heads * rowBytes(i) && !p->overlaps(v.data, v.bytes),
+                    "Invalid private extent");
+            // The host also proves disjoint underlying allocations, including
+            // all old, retiring, foreground and model state. Distinct virtual
+            // ranges alone cannot prove that there is no second mapping.
+            for (size_t k = 0; k < slot * w.planes.size() + i; ++k) {
+                const auto& peer = q.writer[k / w.planes.size()];
+                const size_t index = k % w.planes.size();
+                const auto& u = peer.planes[index];
+                const uintptr_t other = uintptr_t(u.data);
+                require(w.owners[i] != peer.owners[index] &&
+                        (start + v.bytes <= other || other + u.bytes <= start),
+                        "Aliased paired writers");
+            }
+        }
+    }
+    require(*a.prompt != *b.prompt, "Identical prompts outside paired pilot");
+    return {p->views.data(), p->capacity, 6144};
+}

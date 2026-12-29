@@ -1,0 +1,239 @@
+#include "Backend.hpp"
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <sys/mman.h>
+#include <unistd.h>
+
+namespace {
+using namespace oscilla;
+constexpr uint64_t row = 46080, bank = 2560*row;
+constexpr unsigned before = 2069, pitch = 2560;
+constexpr uint32_t seeds[] = {23,17}, predictions[] = {18,22};
+constexpr size_t stride(unsigned i) { return i%3 == 0 ? 64 : 4; }
+std::atomic_flag issued = ATOMIC_FLAG_INIT;
+
+bool funded(const OscProjectPrefix *p) {
+    if (!p || getpagesize() != 16384 || osc_project_capacity(p) != 6144 ||
+        osc_project_bytes(p) != 6144*row) return false;
+    OscProjectBudgetInput r{};
+    r.ceiling_bytes = 2560ULL << 20;
+    r.chat_reserve_bytes = bank;
+    r.held_prefix_bytes = osc_project_bytes(p);
+    r.held_private_bytes = 2*bank;
+    r.in_flight_bytes = 3*bank; // both independently evaluated replacements + first private copy
+    r.page_bytes = 16384;
+    r.prompt_tokens = 8192;
+    r.output_limit = 64;
+    r.shared_rows = 6144;
+    r.work = OSC_KV_RUN;
+    OscProjectBudget b{};
+    return osc_project_budget(&r,&b) && b.required_bytes == 1108869120 &&
+           b.extra_bytes == bank && b.required_bytes == pairKVFloor + 2*bank;
+}
+
+// One synthetic process, one reader, one map, one attempt. There is no per-request
+// authority API or background thread. The negative controls occur at exact edges.
+struct Controller final : PairGuard {
+    OscModel *model{};
+    PairInput request{};
+    std::array<std::array<uint32_t,8192>,2> ids{};
+    uint32_t pending[2] = {UINT32_MAX,UINT32_MAX};
+    OscHostReceipt receipt{};
+    void *actor{};
+    OscHostValid valid{};
+    OscHostReceive receive{};
+    std::mutex lock;
+    std::shared_ptr<PairWatch> track = std::make_shared<PairWatch>();
+    unsigned fault = 0, prompts = 0, copied = 0, compared = 0;
+    bool serial = false, spent = false, executed = false, checked = false;
+    bool current() const noexcept { return valid(actor); }
+    std::mutex& boundary() noexcept override { return lock; }
+    bool separate() const noexcept override { return serial; }
+    std::shared_ptr<PairWatch> views() noexcept override { return track; }
+
+    bool same(const PairInput& q) const noexcept {
+        if (q.prefix != request.prefix || q.scope != request.scope || q.reverse != request.reverse ||
+            q.epoch != 1 || q.serial != 1 || q.prefixGeneration != 1 || q.ledger != 1) return false;
+        for (unsigned s=0;s<2;++s) {
+            const auto& w=q.writer[s];
+            if (w.slot!=s || w.grant!=s+1 || w.attempt!=s+3 || w.seed!=seeds[s] ||
+                w.emitted!=22 || w.authorized!=6144 || w.activePrivate!=before ||
+                w.prompt!=&ids[s]) return false;
+            for (unsigned i=0;i<240;++i) {
+                const auto& v=track->expected[240+s*240+i];
+                if (w.owners[i]!=1+s*240+i || !v.data || w.planes[i].data!=v.data ||
+                    w.planes[i].bytes!=v.bytes) return false;
+            }
+        }
+        return true;
+    }
+    bool consume(const PairInput& q, uint64_t scratch, uint64_t floor) noexcept override {
+        if (spent) return false;
+        spent=true;
+        return executed && prompts==2 && copied==480 && scratch==23101440 &&
+               floor==872939520 && same(q) && current() && funded(q.prefix);
+    }
+    bool maySubmit(const PairInput& q) noexcept override {
+        if (!spent || !same(q) || !current() || !funded(q.prefix) || !track->intact()) return false;
+        if (fault==1) {
+            receipt.denied=1;
+            receipt.discarded=1;
+            return false;
+        }
+        return !receipt.denied;
+    }
+    void willCommit() noexcept override {
+        (receipt.submitted++ ? receipt.secondCommit : receipt.firstCommit) =
+            clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    }
+    void submitted() noexcept override {
+        if (fault==2) receipt.denied |= 1; // after actual commit, before wait
+    }
+    void completed() noexcept override {
+        (receipt.drained++ ? receipt.secondDrain : receipt.firstDrain) =
+            clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    }
+    bool stageIfCurrent(const PairInput& q, unsigned s, uint32_t t) noexcept override {
+        if (s>1 || !current() || !same(q) || !receipt.drained ||
+            receipt.submitted!=receipt.drained || pending[s]!=UINT32_MAX ||
+            (receipt.denied & (1u<<s)) || t!=predictions[s]) return false;
+        pending[s]=t;
+        receipt.staged |= 1u<<s;
+        return true;
+    }
+    bool accept() noexcept {
+        if (fault==1) return current() && receipt.discarded && !receipt.submitted && !receipt.staged;
+        for (unsigned s=0;s<2;++s) {
+            std::lock_guard<std::mutex> guard(lock);
+            if (!current()) return false;
+            const auto t=pending[s];
+            pending[s]=UINT32_MAX; // one attempt including receiver refusal
+            if (receipt.denied & (1u<<s)) continue;
+            if (t!=predictions[s] || !receive(actor,s,t)) return false;
+            receipt.accepted |= 1u<<s;
+            if (fault==3 && s==0) receipt.denied |= 2; // revoke B after A callback
+        }
+        return current();
+    }
+    uint32_t close() noexcept {
+        uint32_t released=0;
+        for (auto& w : request.writer) {
+            for (auto& v : w.planes) {
+                if (v.data && munmap(v.data,v.bytes)==0) ++released;
+                v={};
+            }
+        }
+        return released;
+    }
+};
+} // namespace
+
+struct OscPairedHost {
+    std::shared_ptr<Controller> c = std::make_shared<Controller>();
+};
+OscPairedHost *osc_pair_open(OscModel *model, const OscProjectPrefix *p, const char *scope,
+                             bool serial, bool reverse, uint32_t fault, void *actor,
+                             OscHostValid valid, OscHostReceive receive) {
+    if (issued.test_and_set() || !model || !scope || !*scope || !actor || !valid || !receive ||
+        !valid(actor) || (serial && fault) || fault>3 || !funded(p)) return nullptr;
+    try {
+        auto holder=std::make_unique<OscPairedHost>();
+        auto& c=*holder->c;
+        c.model=model; c.serial=serial; c.fault=fault;
+        c.actor=actor; c.valid=valid; c.receive=receive;
+        auto& q=c.request;
+        q.prefix=p; q.scope=scope; q.reverse=reverse;
+        q.serial=q.epoch=q.ledger=q.prefixGeneration=1;
+        for (unsigned i=0;i<240;++i) {
+            auto v=osc_project_plane(p,scope,i);
+            if (!v.data || v.bytes!=8*6144*stride(i)) return nullptr;
+            c.track->expected[i]=v;
+        }
+        return holder.release();
+    } catch (...) { return nullptr; }
+}
+bool osc_pair_prompt(OscPairedHost *h, uint32_t s, const uint32_t *prompt, size_t count, uint32_t seed) {
+    if (!h || s>1 || !prompt || count!=8192 || seed!=seeds[s]) return false;
+    auto& c=*h->c;
+    if (s!=c.prompts || c.executed || !c.current() ||
+        osc_project_match(c.request.prefix,c.request.scope.c_str(),prompt,count,6144,2048)!=6144)
+        return false;
+    std::copy_n(prompt,count,c.ids[s].begin());
+    auto& w=c.request.writer[s];
+    w.grant=s+1; w.attempt=s+3; w.slot=s; w.authorized=6144;
+    w.emitted=22; w.seed=seed; w.activePrivate=before; w.prompt=&c.ids[s];
+    ++c.prompts;
+    return true;
+}
+bool osc_pair_copy(OscPairedHost *h, uint32_t s, uint32_t i, const void *src, size_t n) {
+    if (!h || !src || s>1 || i>=240 || n!=8*pitch*stride(i)) return false;
+    auto& c=*h->c;
+    if (c.executed || c.prompts!=2 || c.copied!=s*240+i || (i==0 && !c.current())) return false;
+    auto *dst=static_cast<uint8_t *>(mmap(nullptr,n,PROT_READ|PROT_WRITE,
+                                          MAP_PRIVATE|MAP_ANON,-1,0));
+    if (dst==MAP_FAILED) return false;
+    auto& w=c.request.writer[s];
+    w.owners[i]=1+c.copied;
+    w.planes[i]={dst,n};
+    c.track->expected[240+c.copied]={dst,n};
+    ++c.copied;
+    const size_t active=before*stride(i), size=pitch*stride(i);
+    for (unsigned j=0;j<8;++j) {
+        const auto *p=static_cast<const uint8_t *>(src)+j*size;
+        memcpy(dst+j*size,p,active);
+        memset(dst+j*size+active,0x6a+s,size-active);
+        if (memcmp(dst+j*size,p,active)) return false;
+    }
+    return true;
+}
+bool osc_pair_run(OscPairedHost *h, OscHostReceipt *report) {
+    if (!h || !report) return false;
+    auto& c=*h->c;
+    if (c.executed || c.copied!=480 || !c.current()) return false;
+    c.executed=true;
+    const auto o=oscilla::pairedReplacement(c.model,c.request,h->c);
+    // Ambiguous execution or a live wrapper: terminate this one-shot process
+    // without returning borrowed Swift addresses to an allocator.
+    if (o.end==oscilla::PairEnd::Quarantined || !c.track->drained()) _exit(78);
+    auto& r=c.receipt;
+    r.wrapped=c.track->offered;
+    r.returned=c.track->returned;
+    const unsigned expected=c.fault==1 ? 0 : c.serial ? 2 : 1;
+    const unsigned staged=c.fault==1 ? 0 : c.fault==2 ? 2 : 3;
+    if (r.submitted!=expected || r.drained!=expected || r.staged!=staged || o.stagedMask!=staged ||
+        o.end!=(expected ? oscilla::PairEnd::Drained : oscilla::PairEnd::Unsubmitted) ||
+        !c.accept()) return false;
+    c.checked=true;
+    *report=r;
+    return true;
+}
+bool osc_pair_compare(OscPairedHost *h, uint32_t s, uint32_t i, const void *src, size_t n) {
+    if (!h || s>1 || i>=240 || !src || n!=8*pitch*stride(i)) return false;
+    auto& c=*h->c;
+    if (!c.checked || c.compared!=s*240+i) return false;
+    auto *dst=static_cast<uint8_t *>(c.request.writer[s].planes[i].data);
+    const size_t active=before*stride(i), size=pitch*stride(i);
+    const size_t pad=active+(c.receipt.drained ? stride(i) : 0);
+    for (unsigned j=0;j<8;++j) {
+        const auto *p=static_cast<const uint8_t *>(src)+j*size;
+        const auto *d=dst+j*size;
+        if (memcmp(d,p,active) ||
+            !std::all_of(d+pad,d+size,[s](uint8_t v){ return v==0x6a+s; })) return false;
+    }
+    ++c.compared;
+    return true;
+}
+OscProjectView osc_pair_plane(OscPairedHost *h, uint32_t s, uint32_t i) {
+    if (!h || s>1 || i>=240) return {};
+    const auto& c=*h->c;
+    if (c.compared!=480 || !(c.receipt.accepted & (1u<<s)) || !c.current()) return {};
+    auto v=c.request.writer[s].planes[i];
+    return {v.data,v.bytes};
+}
+uint32_t osc_pair_close(OscPairedHost *h) {
+    if (!h) return 0;
+    const auto n=h->c->close();
+    delete h;
+    return n;
+}
