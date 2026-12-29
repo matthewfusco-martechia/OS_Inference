@@ -6,6 +6,29 @@
 
 ## User-visible results
 
+**Four exact 32K answers after fitting the key cache.** Across [twelve fresh processes](evidence/fit-trial-01/verified.json), the ordinary K32 reader and its shadow each got 2/4 answers and 29/32 ordered fields. The fitted reader got 4/4 and 32/32. Three questions use the same logbook in different orders and one uses a dictionary. All four questions were previously scored. Each reader supplied its own earlier predictions.
+
+| Question | Ordinary | Shadow | Fitted | First changed prediction, starting at zero |
+| --- | ---: | ---: | ---: | --- |
+| Reordered logbook | 6/8 | 6/8 | 8/8 | 42, fixes Birch and restores Elm |
+| Dictionary | 8/8 | 8/8 | 8/8 | No change in 64 predictions |
+| Original logbook | 7/8 | 7/8 | 8/8 | 48, restores Elm instead of stopping |
+| Exchanged logbook | 8/8 | 8/8 | 8/8 | 60, after the stop at 55 |
+
+The shadow computed new scales and offsets without applying them. It matched every control prediction and both active-state checks per question. Applying the fit changed the state on all four questions. The four-bit cache stayed at 48,640 bytes per row. The implementation added 640 fitting passes per request, with up to 6,094,848 bytes in seven Metal buffers. The largest sampled process reading across all twelve runs was 10.788 GiB. No swapouts occurred. The sampler recorded one possible missed exit poll on the fitted dictionary.
+
+These runs forced 64 predictions to audit behavior. Only the answer before the first stop counts. The result earns a broader check on previously scored questions. It gives no speed, generalization or release credit.
+
+**History isolation at 32K.** [Fourteen standalone controls and sixteen loaded groups](evidence/c-safety-32704-01/verified.json) gave 2,391 matching predictions and 48 matching final active states. Each of six eligible groups reused 30,660 authorized rows. Different projects, changed width, prefix edits and private chat reused zero. Two cancellations after four predictions left the histories intact. Each retry repeated all four predictions, removed the grant once and rejected three subsequent calls. Ten groups deferred admission. Peak sampled usage was 11.100 GiB, with no missed polls or swapouts.
+
+Only 30 of 48 loaded answers were exact. Chat passed 16/16, agent B 14/16 and agent A 0/16. The edit failed in isolation and under load. Its first number was five digits long. The original six-digit parser reported 0/4 fields. Keeping the four positions intact shows 3/4 correct, including the final field. That diagnostic gives no additional credit. These are repeated controls, including forced continuation, with no p95 or speed claim.
+
+**An earlier chat check saved 45.36 ms on average during generation.** The [32K interruption screen](evidence/interrupt-32704-01/verified.json) paired four loaded runs per path and kept eight idle controls. Checking for private chat after layer 8 and again before submission let the reader discard four unfinished commands before the GPU received them. All four loaded comparisons improved. The mean signal-to-visible wait fell from 283.427 to 238.067 ms. Time from inbox receipt to detection fell from 44.495 to 0.061 ms. This screen cannot separate the effects of the two checks.
+
+All 504 delivered IDs and 32 active states matched. All 16 chats and eight B answers were correct. A repeated the same incorrect answer eight times. Background work passed its progress and completion checks. Peak sample reached 10.889 GiB with no swap-outs or polling misses.
+
+**Hold.** The original absolute peak rule caught increases in the busy processes. Pair 11 → 10 had 7.891 MiB more lifetime RSS and 7.859 MiB more footprint at warm reset. The gaps after the request were +7.938 and +7.812 MiB. The differences in growth were +0.047 and −0.047 MiB. This does not identify which allocation caused the gap. Keep the memory veto. Four pairs cannot establish p95. The experiment discards unsubmitted work and does not test cancellation of a submitted command.
+
 **Restoring earlier prompt values left the wrong answer intact.** The [earlier-value comparison](evidence/ev-01/verified.json) revisited the same reordered 32K logbook. The stock K32 path, rounded control and BF16 treatment each got 6/8 on both the registered scorer and a separate literal field check. All 64 greedy IDs matched across the three runs. Each produced the correct opening 42 IDs, put Elm in Birch's slot, then stopped at index 48 instead of returning both final fields and stopping at 55. No answer content or history was supplied.
 
 The two controls matched both state digests. The treatment changed both digests and 9,522,389,776 out of 9,795,502,080 historical value words across 585 prefill calls. Repeated uses of an operand contribute separate comparisons to this count. Keys and current rows passed the selection checks. The highest observed process reading was 10.788 GiB with zero swap-outs and zero missed exit polls. All three observations were available when the comparison stopped on its quality rule. The result covers one previously scored ordering and does not test earlier values in decoder attention. No timing, release or unseen credit.

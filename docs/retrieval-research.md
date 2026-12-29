@@ -274,3 +274,18 @@ Test question order and the preceding emitted order separately before considerin
 The two controls matched both state digests. The treatment changed both digests and 9,522,389,776 out of 9,795,502,080 historical value words across 585 prefill calls. Repeated uses of an operand contribute separate comparisons to this count. Keys and current rows passed the selection checks. The highest observed process reading was 10.788 GiB with zero swap-outs and zero missed exit polls. All three observations were available when the comparison stopped on its quality rule. The result covers one previously scored ordering and does not test earlier values in decoder attention. No timing, release or unseen credit.
 
 Keep the observed miss in the scorecard. A decoder diagnosis at the first wrong decision still needs its own controls. Wider precision and extra backing remain disabled.
+
+## Fitting key coefficients on two previously tested documents
+
+**Four exact 32K answers after fitting the key cache.** Across [twelve fresh processes](../Review/docs/prefill/project-cycle2/evidence/fit-trial-01/verified.json), the ordinary K32 reader and its shadow each got 2/4 answers and 29/32 ordered fields. The fitted reader got 4/4 and 32/32. Three questions use the same logbook in different orders and one uses a dictionary. All four questions were previously scored. Each reader supplied its own earlier predictions.
+
+| Question | Ordinary | Shadow | Fitted | First changed prediction, starting at zero |
+| --- | ---: | ---: | ---: | --- |
+| Reordered logbook | 6/8 | 6/8 | 8/8 | 42, fixes Birch and restores Elm |
+| Dictionary | 8/8 | 8/8 | 8/8 | No change in 64 predictions |
+| Original logbook | 7/8 | 7/8 | 8/8 | 48, restores Elm instead of stopping |
+| Exchanged logbook | 8/8 | 8/8 | 8/8 | 60, after the stop at 55 |
+
+The shadow computed new scales and offsets without applying them. It matched every control prediction and both active-state checks per question. Applying the fit changed the state on all four questions. The four-bit cache stayed at 48,640 bytes per row. The implementation added 640 fitting passes per request, with up to 6,094,848 bytes in seven Metal buffers. The largest sampled process reading across all twelve runs was 10.788 GiB. No swapouts occurred. The sampler recorded one possible missed exit poll on the fitted dictionary.
+
+These runs forced 64 predictions to audit behavior. Only the answer before the first stop counts. The result earns a broader check on previously scored questions. It gives no speed, generalization or release credit.

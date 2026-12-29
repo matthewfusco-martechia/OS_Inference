@@ -2599,6 +2599,111 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
 
+    def test_earlier_pickup_preserves_the_absolute_memory_veto(self):
+        from copy import deepcopy
+        name="interrupt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,r["pin"]),("generation-interrupt",
+                          "a227be08afc22d2447c9665dfe8e1d2de04702d88571d1c9377a1493d7154974"))
+        self.assertEqual((s["delivered_ids"],s["matched_active_states"],s["correct_chats"],s["all_correct"]),
+                         (504,32,16,24))
+        self.assertEqual(s["early_win_blocks"],[0,1,2,3])
+        self.assertEqual(s["memory_regressions"],[["decode","lifetime_rss_bytes"],
+                                                   ["decode","lifetime_footprint_bytes"]])
+        self.assertFalse(s["advance"] or s["release_qualified"] or s["paired_p95_established"])
+        self.assertTrue(s["progress_guard"] and s["completion_guard"] and s["complete"])
+        page=R["interruption_panel"](name,s,r)
+        for word in ("+45.36 ms","5.24 ms","11 → 10","44.495","0.061","283.427","238.067",
+                     "+7.938","+7.891","+7.859","+7.812","-0.047","absolute peak veto","Hold"):
+            self.assertIn(word,page)
+        for key,mode in (("sampled",None),("resident",0),("footprint",2)):
+            altered=deepcopy(s)
+            p=altered["peak_pairs"][5]
+            if mode is None:
+                p[key]+=1
+            else:
+                x=list(p[key])
+                x[mode]+=1
+                p[key]=x
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](r["runs"],altered)
+        for key in ("private_ns","intended_ns","initial_rss_bytes"):
+            rows=deepcopy(r["runs"])
+            rows[10][key]+=1
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](rows,s)
+
+    def test_safety_replays_cancel_retry_and_isolates_edited_documents(self):
+        name="c-safety-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["positions"]["edit_before"],(0,3,4,[5,6,6,6]))
+        self.assertEqual(s["positions"]["agent_a"],(0,0,4,[6,6,6]))
+        self.assertEqual(s["summary"]["exact"],30)
+        self.assertEqual(s["summary"]["tasks"],48)
+        html=R["queue_safety"](name,s,r)
+        Parse().feed(html)
+        for term in ("14 controls · 16 loaded groups","2,391 loaded predictions and 48 active states",
+                     "A 0/16, B 14/16 and chat 16/16","private chat started fresh","30,660 authorized rows in 6",
+                     "2 cancellations","10 groups deferred","11.100 GiB","0/4","3/4","diagnostic only"):
+            self.assertIn(term,html)
+        self.assertIn(html,self.output)
+
+    def test_safety_rejects_unearned_sharing_and_incomplete_results(self):
+        from copy import deepcopy
+        name="c-safety-32704-01"
+        _,s,r=self.bank[name]
+        for index,k in ((14,"agent_b"),(16,"chat_short"),(17,"agent_b"),(24,"unrelated"),
+                        (26,"changed_width"),(29,"edit_before")):
+            changed=deepcopy(r)
+            t=changed["runs"][index]["tasks"][k]
+            t["reused"]=0 if t["reused"] else 30660
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,changed)
+        for change in (dict(complete=False),dict(runs=r["runs"][:-1]),dict(matched_active_caches=49)):
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,dict(r,**change))
+
+    def test_safety_rejects_changed_registry_binding(self):
+        name="c-safety-32704-01"
+        d=ROOT/"evidence"/name
+        r=self.bank[name][2]
+        m=R["json"].loads((d/"index.json").read_bytes())
+        m["study"]["evidence"]="7"*64
+        with self.assertRaisesRegex(ValueError,"wrong safety panel"):
+            R["safety_replay"](d/"data",m,r)
+
+    def test_fitted_answers_keep_both_stops_and_the_post_stop_difference(self):
+        name="fit-trial-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"fit-trial")
+        self.assertEqual(s["recovery_audit"]["status"],"complete")
+        cases=r["cases"]
+        self.assertEqual([x["state"]["first_difference"] for x in cases[2::3]],[42,None,48,60])
+        self.assertEqual([x["state"]["stop_index"] for x in cases[2::3]],[55]*4)
+        self.assertEqual([x["index"] for x in cases if x["exit_misses"]],[5])
+        page=R["fitted_outcomes"](r)
+        Parse().feed(page)
+        self.assertIn(page,self.output)
+        for label in ("2/4","4/4","29/32","32/32","kept 2","from 30/32","75.79%","48,640 bytes",
+                      "after the stop","6,094,848","10.788 GiB","exit polls totaled 1",
+                      "cannot establish a latency change"):
+            self.assertIn(label,page)
+
+    def test_fitted_chart_refuses_unverified_or_credited_replies(self):
+        from copy import deepcopy
+        r=self.bank["fit-trial-01"][2]
+        for k in ("assisted","supplied_history","release_qualified","timing_eligible","eligible_for_unseen"):
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](dict(r,**{k:True}))
+        for i,k in ((1,"prefill_sha256"),(4,"final_sha256"),(11,"predictions_sha256")):
+            changed=deepcopy(r)
+            changed["cases"][i]["state"][k]="3"*64
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](changed)
+        with self.assertRaises(ValueError):
+            R["fitted_outcomes"](dict(r,cases=r["cases"][:-1]))
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))

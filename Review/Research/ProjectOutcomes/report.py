@@ -294,6 +294,11 @@ def load(pin,base=ROOT):
             budget=B["fit_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if full["budget_check"]!=budget or B["derived"](kind,full)!=summary:
                 raise ValueError("changed restore summary")
+        if kind=="combined" and full["profile"]=="safety":
+            if (registration["stopped"] or registration["registration"]!=full["pin"]
+                    or registration["measurements"]!=len(meta["files"]) or B["derived"](kind,full)!=summary):
+                raise ValueError("changed safety registration")
+            summary=dict(summary,positions=safety_replay(path/"data",meta,full))
         if (kind=="combined" and full["profile"] in ("smoke","screen") and
                 full["complete"] and not registration["stopped"]):
             if B["derived"](kind,full)!=summary:
@@ -823,6 +828,109 @@ def queue_title(key):
     return f'{"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
 
 
+def safety_replay(folder,meta,r):
+    """Repeat admission, cancellation, cache and strict decimal checks from the raw controls."""
+    helper=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))
+    scorer=runpy.run_path(str(HERE.parent/"ProjectSharedAnswers/review.py"))
+    c,classic=helper["helpers"]()
+    n=r["n"]
+    manifest=scorer["pinned"](scorer["ROOT"]/"project-verification/manifest.json",scorer["MANIFEST"])
+    cases={v["name"]:v for v in manifest["cases"] if v["size"]==n}
+    def read(k):
+        return checked(folder/k,meta["files"][k])
+    p=read("plan.json")
+    jobs=c["D"]["commands"](n,"safety")
+    pin=r["pin"]
+    keys=[f"{i:02}.json" for i in range(len(jobs))]
+    reg=read("registry.json")
+    if (meta["study"]["pin"]!=pin or meta["files"]["plan.json"]!=pin or p["n"]!=n
+            or p["profile"]!="safety" or p["commands"]!=jobs or r["complete"] is not True
+            or c["digest"](c["encode"](p))!=pin or set(meta["files"])!=set(keys+["plan.json","registry.json","verified.json"])
+            or reg!=dict(schema=1,pin=pin,files={k:meta["files"][k] for k in keys},
+                         report_sha256=meta["files"]["verified.json"])
+            or meta["study"]["evidence"]!=meta["files"]["registry.json"]
+            or c["encode"](read("verified.json"))!=c["encode"](r)):
+        raise ValueError("wrong safety panel")
+    cases["chat_long"]=dict(cases["chat_short"],name="chat_long",length=1024,sha256=p["long_private"])
+    controls={cmd[6]:v["tasks"][cmd[6]]["score"] for cmd,v in zip(jobs,r["runs"],strict=True)
+              if cmd[5]=="alone" and cmd[2]=="forced"}
+    positions={}
+    def answer(ctx,case,ids,forced):
+        k=case["name"]
+        q=scorer["score"](ids,case,forced)
+        s=controls[k]
+        lengths=[len(x) for x in q["emitted"]]
+        if (s["exact"] is not q["exact"] or s["correct"]!=q["fields"] or s["visible"] is not bool(lengths)
+                or s["malformed_runs"]!=sum(x!=6 for x in lengths) or s["stopped"] is not (q["stop_id"] is not None)
+                or s["foreign_anywhere"] or s["foreign_visible"]):
+            raise ValueError("changed safety score")
+        shape=(q["correct_positions"],sum(q["raw_positions"].values()),q["count"],lengths)
+        if positions.setdefault(k,shape)!=shape:
+            raise ValueError("different literal positions")
+        return s
+    rows=[read(k) for k in keys]
+    if any(e["visible_ns"] is not None and e["visible_ns"]>e["last_ns"] for x in rows for e in x["events"]):
+        raise ValueError("late visibility requires primary replay")
+    c["D"]["inputs"]=lambda ctx,length:cases
+    c["S"]["answer"]=answer
+    replay=c["analyze"](({"classic":classic},None),p,pin,rows)
+    if c["encode"](replay)!=c["encode"](r):
+        raise ValueError("changed safety replay")
+    return positions
+
+
+def queue_safety(name,s,r):
+    d=runpy.run_path(str(HERE.parent/"ProjectCombinedCheck/design.py"))
+    n,rows=r["n"],r["runs"]
+    jobs=d["commands"](n,"safety")
+    if (r["profile"]!="safety" or r["complete"] is not True or len(rows)!=len(jobs)
+            or r["verified"]!=len(jobs) or s["summary"]!=d["summarize"](rows,"safety")
+            or {k:v for k,v in s.items() if k not in ("positions","occupancy")}!=B["derived"]("combined",r)):
+        raise ValueError("changed safety summary")
+    reason,exact=Counter(),Counter()
+    cap=d["CAP"][n]
+    reuses=matches=caches=0
+    for row,cmd in zip(rows,jobs):
+        mode=d["mode"](cmd)
+        names=cmd[6:]
+        if (row["trigger"]!=mode["trigger"] or row["switches"]!="".join(cmd[3:5])
+                or row["loaded"] is not (len(names)==3) or set(row["tasks"])!=set(names)):
+            raise ValueError("changed safety order")
+        reason[mode["sharing"]]+=1
+        for j,k in enumerate(names):
+            a=row["tasks"][k]
+            expected=cap if j==1 and mode["sharing"]=="shared" else 0
+            if a["reused"]!=expected:
+                raise ValueError("unauthorized reuse")
+            if row["loaded"]:
+                reuses+=int(expected>0)
+                matches+=a["emitted"]
+                caches+=1
+                exact[j]+=int(a["score"]["exact"])
+    if s["matches"]!=matches or s["caches"]!=caches:
+        raise ValueError("changed safety counts")
+    original,literal,total,widths=s["positions"]["edit_before"]
+    shape=", ".join(map(str,widths))
+    b=s["summary"]
+    count=b["request_sets"]
+    obs="All observation checks passed." if b["observations_complete"] else "Observation checks failed."
+    return (f'<div class="panel"><div class="line"><strong class="value">{LENGTH[r["n"]]} history isolation</strong>'
+            f'<span class="meta">{r["verified"]-count} controls · {count} loaded groups · {link(name)}</span></div>'
+            f'<p>Agent B reused {cap:,} authorized rows in {reuses} groups. Reuse was zero for a different project '
+            f'({reason["project"]}), changed width ({reason["width"]}) and an edit inside the prefix ({reason["edited"]}). '
+            f'Sharing was disabled in {reason["disabled"]} more. Every private chat started fresh.</p>'
+            f'<p>{b["cancelled_retried"]} cancellations after four tokens preserved the original histories. '
+            f'Each retry repeated those tokens and passed the revocation checks. {b["deferrals"]} groups deferred '
+            f'the second reader until memory was available. Peak sampled usage was {b["peak_gib"]:.3f} GiB, '
+            f'with {b["missed_polls"]} missed polls and {b["swapouts"]} swapouts. {obs}</p>'
+            f'<p class="caption">{s["matches"]:,} loaded predictions and {s["caches"]} active states matched their '
+            f'controls. Exact answers were A {exact[0]}/{count}, B {exact[1]}/{count} and chat {exact[2]}/{count}. '
+            f'The edited document returned fields of {shape} digits, just as it did alone. The original score '
+            f'was {original}/{total}. Counting each field in its literal position yields {literal}/{total}, a diagnostic only. '
+            'These repeated controls include forced continuations. Cancellation fragments carry no extra credit. '
+            'This checks isolation and recovery. There is no p95 or fresh-document speed claim.</p></div>')
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
@@ -831,6 +939,8 @@ def queues(bank):
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and r["profile"]=="screen" and r["complete"] and "correct_work" in s:
             out.append(queue_screen(name,s,r))
+        if kind=="combined" and r["profile"]=="safety":
+            out.append(queue_safety(name,s,r))
         if kind=="unrelated-repeat":
             out.append(unrelated_repeat(name,r))
     for name,(kind,s,r) in bank.items():
@@ -2638,6 +2748,69 @@ def private_witness(name,r):
             'allocator release or new memory grant. No model was loaded. '+link(name)+'</p></details>')
 
 
+def interruption_cost(runs,summary):
+    """Reconcile raw clocks and show the start and end of the same loaded comparison."""
+    if "peak_pairs" not in summary:
+        return ""
+    pairs=summary["peak_pairs"]
+    def require(value):
+        if not value:
+            raise ValueError("inconsistent interruption clocks or peaks")
+    require(len(runs)==16 and len(pairs)==8)
+    groups={"old":[],"cut":[]}
+    observations=[]
+    for i,p in enumerate(pairs):
+        a,b=p["control"],p["candidate"]
+        require(type(a) is type(b) is int and {a,b}=={2*i,2*i+1})
+        ref,test=runs[a],runs[b]
+        require(ref["arm"]=="old" and test["arm"]=="cut" and
+                all(ref[k]==test[k]==p[k] for k in ("mode","value")))
+        for key,col in (("resident","lifetime_rss_bytes"),("footprint","lifetime_footprint_bytes")):
+            start,end,rise=p[key]
+            require(all(type(v) is int for v in p[key]) and end==test[col]-ref[col] and rise==end-start)
+        require(p["resident"][0]==test["initial_rss_bytes"]-ref["initial_rss_bytes"] and
+                p["mlx"]==test["peak_mlx_bytes"]-ref["peak_mlx_bytes"] and
+                p["sampled"]==test["sampled_peak_bytes"]-ref["sampled_peak_bytes"])
+        if p["mode"]!="decode":
+            continue
+        for row in (ref,test):
+            # Submission precedes inbox receipt. Preserve their small offset.
+            find,drain,take=(row[k+"_ns"] for k in
+                             ("receipt_to_detection","detection_to_drain","drain_to_claim"))
+            issued=row["intended_ns"]-row["submit_ns"]
+            receive=row["queue_ns"]-find-drain-take
+            clocks=[issued,receive,find,drain,take,row["private_ns"]]
+            require(all(type(v) is int and v>=0 for v in clocks) and sum(clocks)==row["intended_ns"])
+            groups[row["arm"]].append(clocks+[sum(clocks)])
+        observations.append(p)
+    require(len(observations)==4)
+    times=[]
+    for key,label in (("old","After each token"),("cut","Earlier check")):
+        g=groups[key]
+        times.append([label]+[f"{sum(v)/4e6:.3f}" for v in zip(*g,strict=True)])
+    savings=[(x[-1]-y[-1])/1e6 for x,y in zip(*groups.values(),strict=True)]
+    require(savings==summary["scheduled_saved_ms"])
+    result=table(["Loaded mean · ms","Sender","To inbox","To detection","To drain","To pickup",
+                  "Private service","Total"],times,
+                 "Four loaded requests per path. The signal starts the clock. Components are rounded separately.")
+    rows=[]
+    for key,col,label in (("resident","lifetime_rss_bytes","Lifetime RSS"),
+                          ("footprint","lifetime_footprint_bytes","Lifetime footprint")):
+        high=max(observations,key=lambda p:runs[p["candidate"]][col])
+        a,b=high["control"],high["candidate"]
+        old=max(runs[p["control"]][col] for p in observations)
+        new=runs[b][col]
+        require(old==summary["by_arm"]["old"]["decode"]["peaks"][col] and
+                new==summary["by_arm"]["cut"]["decode"]["peaks"][col])
+        rows.append([label,f"{old/2**20:,.3f}",f"{new/2**20:,.3f}",f"{(new-old)/2**20:+.3f}",
+                     f"{a:02} → {b:02}",*(f"{v/2**20:+.3f}" for v in high[key])])
+    return result+table(["Loaded · MiB","Control max","Test max","Max change","Control → test",
+                         "At reset","At end","Change in growth"],rows,
+                        "The last three differences use the matched pair containing the test maximum. "
+                        "The two maxima can come from different pairs. The original absolute peak veto "
+                        "still applies. A gap present at reset cannot identify an allocation.")
+
+
 def interruption_panel(name,s,r):
     policy=runpy.run_path(str(HERE.parent/"ProjectGenerationInterrupt/study.py"))["Interrupt"]
     runs=r["runs"]
@@ -2683,7 +2856,8 @@ def interruption_panel(name,s,r):
             f'Background progress check {"passed" if s["progress_guard"] else "failed"}. '
             f'Peak increases across matched settings were {escape(failures)}.</p>'
             '<p>16/16 chats and 8/8 B answers were correct. A repeated a wrong answer 8/8 times. '
-            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+peak_table(s)+'</details>')
+            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+
+            interruption_cost(runs,s)+peak_table(s)+'</details>')
 
 
 def warmed(bank):
@@ -4024,6 +4198,70 @@ def layer_history(name,r):
             'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
 
 
+def fitted_outcomes(doc):
+    """Count one reply per question and mode after the original replay."""
+    v=runpy.run_path(str(HERE.parent/"ProjectRecoveryPanels/check.py"))
+    gate=v["validate"]("fit-trial",doc,doc["plan_sha256"],doc["evidence_sha256"],not doc["complete"])
+    if gate["status"]!="complete":
+        raise ValueError("incomplete coefficient panel")
+    rows=doc["cases"]
+    if (doc["assisted"] or doc["supplied_history"] or doc["timing_eligible"] or doc["eligible_for_unseen"]
+            or doc["release_qualified"] or len(rows)!=12 or doc["documents_planned"]!=2):
+        raise ValueError("different question scope")
+    counts=[]
+    fitted=rows[2::3]
+    for i,mode in enumerate(("off","shadow","fit")):
+        batch=rows[i::3]
+        exact=fields=literal=anywhere=0
+        for x in batch:
+            state=x["state"]
+            slots=list(x["slots"].values())
+            if (x["mode"]!=mode or len(slots)!=8 or x["token_ids"][state["stop_index"]]!=151645 or
+                    state["prompt_rows"]!=32704 or state["final_rows"]!=32767 or
+                    state["active_bytes"]!=32767*48640 or state["witness_bytes"]!=32768 or
+                    i and sum(state["outcomes"])!=41859840):
+                raise ValueError("changed cache or answers")
+            exact+=int(x["exact"])
+            fields+=sum(y["official"] for y in slots)
+            literal+=sum(y["raw_slot"] for y in slots)
+            anywhere+=sum(y["anywhere"] for y in slots)
+        counts.append((exact,fields,literal,anywhere))
+    for a,b,c in zip(rows[::3],rows[1::3],fitted):
+        if (a["token_ids"]!=b["token_ids"] or not a["name"]==b["name"]==c["name"] or
+                any(a["state"][k]!=b["state"][k] or a["state"][k]==c["state"][k]
+                    for k in ("prefill_sha256","final_sha256"))):
+            raise ValueError("changed shadow or missing fit effect")
+    def render(metric,title,denominator):
+        return bars(title,[(label,x[metric]) for x,label in zip(counts,("Original K32","Shadow","Fitted K32"))],
+                    lambda n:f"{n}/{denominator}",2)
+    changed=[r for r in fitted if r["quality"]["strict_gain"]]
+    kept=len(fitted)-len(changed)
+    words=sum(x["state"]["selected"] for x in fitted)
+    total=sum(sum(x["state"]["outcomes"]) for x in fitted)
+    peak=max(x["peak_bytes"] for x in rows)/2**30
+    missed=sum(x["exit_misses"] for x in rows)
+    extra=max(x["state"]["metal_high"] for x in rows)
+    late=sum(x["state"]["first_difference"] is not None and
+             x["state"]["first_difference"]>x["state"]["stop_index"] for x in fitted)
+    return ('<div class="panel"><h3>What changed in the 32K key cache?</h3>'
+            '<p>All three modes use the same four-bit key format. Shadow computes new scales and offsets '
+            'but keeps the original values. The fitted reader applies them while reading the prompt. '
+            'Each question starts fresh, with no answer history supplied.</p>'
+            '<div class="flex">'+render(0,"Exact answers through the first stop",4)+
+            render(1,"Correct fields in the original order",32)+'</div>'
+            f'<p>The fitted reader recovered {len(changed)} full answers and kept {kept}. '
+            f'Literal positions went from {counts[0][2]}/32 to {counts[2][2]}/32. Codes found anywhere went '
+            f'from {counts[0][3]}/32 to {counts[2][3]}/32. The same logbook appears in three question orders. '
+            'The fourth question uses a second document. The shadow controls reproduced all 256 predictions '
+            'and both active-state checks per question. The fitted states changed on all four. '
+            f'In {late} of the preserved replies the first difference occurred after the stop.</p>'
+            f'<p class="caption">Across the four fitted readers, {100*words/total:.2f}% of key groups used new '
+            f'coefficients. The cache pitch stayed at 48,640 bytes per row. The largest total for the seven '
+            f'Metal buffers was {extra:,} bytes. Peak sampled memory was {peak:.3f} GiB across all modes. '
+            f'Across twelve runs, possible missed exit polls totaled {missed}. The forced 64-token checks '
+            'cannot establish a latency change or accuracy on unseen questions.</p></div>')
+
+
 def fit_operand_view(name,doc):
     order={"prefill_one_round":"one final BF16 rounding",
            "prefill_split_round":"BF16 rounding after the product and after the addition"}[doc["prefill_order"]]
@@ -4198,6 +4436,8 @@ def quality(bank):
             reader="ProjectOrderRobustness" if kind=="order-robustness" else "ProjectRecoveryPanels"
             view=runpy.run_path(str(HERE.parent/reader/"check.py"))["view"]
             out.append(view(kind,name,r,link,table))
+            if kind=="fit-trial" and r["complete"]:
+                out.append(fitted_outcomes(r))
         if kind=="fit-operand":
             out.append(fit_operand_view(name,r))
         if kind=="early-keys":
