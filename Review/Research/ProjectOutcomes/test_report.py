@@ -604,6 +604,24 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"accounting claim"):
                 R["admission_table"]("synthetic",obj)
 
+    def test_answer_suffixes_and_conditional_controls(self):
+        q=runpy.run_path(str(R["HERE"].parent/"ProjectLossIsolation/review.py"))["review"]()
+        self.assertIn("41 IDs",R["loss_table"](q))
+        with self.assertRaises(ValueError):
+            R["loss_table"](dict(q,changes_scores=True))
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectCrossHistory/test_study.py"))["CrossTests"]()
+        self.addCleanup(test.doCleanups)
+        test.setUp()
+        path,pin=test.save("overlap",choices={3:22,4:17,5:151645,6:220})
+        doc=test.r.replay(path,pin)
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,None)
+        info=dict(equal_proposals=49,stop=151645)
+        self.assertIn("Supplied order",R["cross_table"]("example",doc,info))
+        doc["contrasts"]["42"]["pattern"]="question"
+        with self.assertRaises(ValueError):
+            R["cross_table"]("example",doc,info)
+
     def test_terminal_wait_display_and_attempts(self):
         sample=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
         for n in (8192,32704):

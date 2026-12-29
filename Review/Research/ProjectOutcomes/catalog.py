@@ -59,6 +59,7 @@ KINDS = {
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
+    "cross-history":"ProjectCrossHistory/study.py",
     "positions":"ProjectNativeRange/range_check.py",
     "panel":"ProjectSelective/panel_check.py",
     "intervention":"ProjectFirstDifference/first.py",
@@ -74,7 +75,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -448,6 +449,22 @@ def admission_check(doc):
           and s["all_correct"]==sum(r["exact"] for r in rows),"admission summary mismatch")
 
 
+def cross_check(doc,pin,stamp,stopped):
+    check(doc["plan_sha256"]==pin and doc["evidence_sha256"]==stamp and doc["documents"]==1 and
+          doc["conditional_only"] is True and doc["partial"] is stopped and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          doc["timing_eligible"] is doc["eligible_for_unseen"] is doc["release_qualified"] is False and
+          0<=len(doc["rows"])==doc["processes"]<=doc["attempts"]<=7,"invalid history scope")
+    if stopped:
+        check(not doc["contrasts"],"premature cross")
+        return
+    k=runpy.run_path(str(SRC/"ProjectCrossHistory/study.py"))
+    check(doc["attempts"]==doc["processes"]==7 and doc["prior"]==k["published"]()[0] and
+          [r["checked_proposals"] for r in doc["rows"]]==[49,43,49,8,8,8,8] and
+          all(r["matched_prior"] and not r["failures"] for r in doc["rows"]) and
+          k["contrasts"](doc["rows"])==doc["contrasts"],"different own-history evidence")
+
+
 def fit_check(doc,pin,stamp,stopped):
     """Never infer resident or time savings from a matched KV reservation."""
     n,terminal=doc["size"],doc["terminal"]
@@ -653,6 +670,8 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="cross-history":
+            cross_check(doc,p,s,meta["stopped"])
         if k=="early-keys":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "early key anchor drift")

@@ -95,6 +95,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectOrderAttribution/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectLossIsolation/test_review.py
+  "$PYTHON" -I -B Research/ProjectCrossHistory/test_study.py --tokenizer "$TOKENIZER" ${stage[@]+"${stage[@]}"}
   "$PYTHON" -I -B -S Research/ProjectCorrectThroughput/test_review.py
   "$PYTHON" -I -B -S Research/ProjectMemoryEnvelope/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/check.py
