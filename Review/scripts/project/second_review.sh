@@ -34,6 +34,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectInterruptionBudget/test.py --base ../project-before-commit --native
     swift=(--swift)
     "$PYTHON" -I -B -S Research/ProjectBackendClocks/test_wire.py --source .
+    "$PYTHON" -I -B -S Research/ProjectClockAccuracy/test_sender.py --source .
     "$PYTHON" -I -B -S Research/ProjectBackendClocks/check_types.py --source . --pbench "$PB"
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
@@ -154,6 +155,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectBackendObserver/test_observer.py
+  "$PYTHON" -I -B -S Research/ProjectClockAccuracy/test_score.py
+  "$PYTHON" -I -B -S Research/ProjectClockBuild/test_guard.py
+  "$PYTHON" -I -B Research/ProjectClockBuild/test_catalog.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectSharedAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py

@@ -600,6 +600,26 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_new_backend_clock_comparison_needs_all_control_clocks(self):
+        helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
+        for n in (1,26,48):
+            record=helper["report"](n,torn=n<48)
+            score=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            part=R["backend_clocks"]("example",score)
+            self.assertIn("Launch to text",part)
+            self.assertIn("Right/min",part)
+            self.assertIn("no matching three-way",part)
+            if n<48:
+                self.assertIn(f"Stopped at position {n} · {n+1} of 48",part)
+                self.assertIn("interrupted",part)
+            else:
+                self.assertIn("All 48 positions accounted for",part)
+                self.assertIn("7.50",part)
+            with self.assertRaisesRegex(ValueError,"terminal disposition"):
+                R["B"]["backend_check"](record,record["pin"],record["evidence"],n==48)
+            with self.assertRaisesRegex(ValueError,"unsupported backend"):
+                R["backend_clocks"]("example",dict(score,eligible_for_claims=True))
+
     def test_rolling_activation_gate_and_separate_timing(self):
         data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectPromptOverlap/test_probe.py"))
         core=data["p"]["summarize"](*data["samples"](data["records"]()))
