@@ -1,0 +1,192 @@
+// New audit component. Append in the isolated reader translation unit only.
+private struct MixedState {
+    enum Failure: Error { case mapping, owner, shape, overlap, cursor, prefix, finite, write, request }
+    static let checkpoint = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
+    static let n = 32704, last = 32767, pitch = 33792
+    static let committedPrompts: Set<String> = [
+@PROMPTS@
+    ]
+
+    static func sha(_ bytes: Data) -> String { hex(SHA256.hash(data: bytes)) }
+    static func hex(_ h: SHA256.Digest) -> String {
+        h.map { String(format: "%02x", $0) }.joined()
+    }
+
+    struct Slot {
+        let d, tensor, layer, width: Int
+        let role: String
+        var dtype: String { width == 0 ? "-" : width == 64 ? "u32" : "bf16" }
+        var line: String { "\(d)|\(tensor)|\(layer)|\(role)|\(width)|\(dtype)\n" }
+    }
+
+    let mixed: Bool
+    let promptHash: String
+    let real: [Slot]
+    let mapHash: String
+    var row: Int { mixed ? 54528 : 48640 }
+    var profile: String { mixed ? "k32-vbf4" : "k32" }
+
+    init(mixed: Bool, prompt: [UInt32]) throws {
+        guard prompt.count == Self.n, UInt16(littleEndian: 1) == 1 else { throw Failure.request }
+        let bytes = try JSONEncoder().encode(prompt)
+        // Project fixtures include a trailing LF. Station records use compact JSON alone.
+        let variants = [Self.sha(bytes),Self.sha(bytes + Data([10]))].filter(Self.committedPrompts.contains)
+        guard variants.count == 1 else { throw Failure.request }
+        self.mixed = mixed
+        promptHash = variants[0]
+        var compact: [Slot] = [], lines = ""
+        for d in 0..<240 {
+            let layer = d / 6
+            let dense = mixed && [5,15,25,35].contains(layer)
+            let roles = dense ? ["KC","KS","KB","VD","-","-"] : ["KC","KS","KB","VC","VS","VB"]
+            let sizes = dense ? [64,8,8,256,0,0] : [64,8,8,64,4,4]
+            let size = sizes[d % 6]
+            let s = Slot(d: d, tensor: size == 0 ? -1 : compact.count,
+                         layer: layer, width: size, role: roles[d % 6])
+            lines += s.line
+            if size != 0 { compact.append(s) }
+        }
+        real = compact
+        mapHash = Self.sha(Data(lines.utf8))
+        guard real.count == (mixed ? 232 : 240), mapHash == (mixed ? "@MIXED@" : "@CONTROL@")
+        else { throw Failure.mapping }
+    }
+
+    // Keep only local owner identities and addresses. Neither leaves the process.
+    func inspect(_ tensors: [MLXArray], _ descriptors: [OscBuffer]) throws -> [Data] {
+        guard descriptors.count == 240, tensors.count == real.count,
+              Set(tensors.map { ObjectIdentifier($0) }).count == real.count
+        else { throw Failure.owner }
+        var data = [Data](), spans = [(UInt,UInt)]()
+        for d in descriptors.indices {
+            let b = descriptors[d]
+            guard data.count < real.count, real[data.count].d == d else {
+                guard b.data == nil && b.bytes == 0 else { throw Failure.mapping }
+                continue
+            }
+            let z = real[data.count]
+            let a = tensors[z.tensor]
+            let v = a.asData(access: .noCopy)
+            let cols = z.width / (z.dtype == "u32" ? 4 : 2)
+            guard a.dtype == (z.dtype == "u32" ? .uint32 : .bfloat16),
+                  v.shape == [1,8,Self.pitch,cols],
+                  Array(v.strides.suffix(3)) == [Self.pitch*cols,cols,1],
+                  v.data.count == 8*Self.pitch*z.width, a.nbytes == v.data.count,
+                  b.bytes == v.data.count, let base = b.data else { throw Failure.shape }
+            let addr = UInt(bitPattern: base)
+            guard addr != 0, addr % 16384 == 0, addr <= UInt.max - UInt(b.bytes),
+                  v.data.withUnsafeBytes({ (raw: UnsafeRawBufferPointer) in
+                      raw.baseAddress == UnsafeRawPointer(base)
+                  }) else { throw Failure.owner }
+            spans.append((addr,addr + UInt(b.bytes)))
+            data.append(v.data)
+        }
+        spans.sort { $0.0 < $1.0 }
+        guard data.count == real.count, data.reduce(0, { $0 + $1.count }) == Self.pitch * row,
+              zip(spans,spans.dropFirst()).allSatisfy({ pair in pair.0.1 <= pair.1.0 })
+        else { throw Failure.overlap }
+        return data
+    }
+
+    struct Mark: Equatable {
+        let count, bytes: Int
+        let hashes: [String]
+        let root: String
+        var record: [String:Any] {
+            ["active_tokens": count, "active_bytes": bytes, "planes": hashes, "sha256": root]
+        }
+    }
+
+    func snapshot(_ data: [Data], rows: Int, checkValues: Bool) throws -> Mark {
+        let v1 = "oscilla-kv-v1|\(Self.checkpoint)|\(promptHash)|32704|\(rows)|40|8|4|32|64\n"
+        let domain = mixed
+            ? "oscilla-mixed-v1|\(Self.checkpoint)|\(promptHash)|32704|\(rows)|33792|\(mapHash)\n" : v1
+        var hashes = [String]()
+        for slot in real {
+            let comparable = !mixed || (rows == Self.n && slot.d < 33)
+            let frame = comparable ? v1 + "\(slot.layer)|\(slot.role)|\(slot.width)\n" : domain + slot.line
+            var hash = SHA256()
+            hash.update(data: Data(frame.utf8))
+            try data[slot.tensor].withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+                for h in 0..<8 {
+                    let first = h*Self.pitch*slot.width
+                    let range = first ..< first + rows*slot.width
+                    hash.update(bufferPointer: UnsafeRawBufferPointer(rebasing: p[range]))
+                    if checkValues && slot.dtype == "bf16" {
+                        let from = rows == Self.n ? 0 : Self.n
+                        for j in stride(from: first + from*slot.width, to: range.upperBound, by: 2) {
+                            let x = p.loadUnaligned(fromByteOffset: j, as: UInt16.self)
+                            if (x & 0x7f80) == 0x7f80 { throw Failure.finite }
+                        }
+                    }
+                }
+            }
+            hashes.append(Self.hex(hash.finalize()))
+        }
+        let root = Self.sha(Data((domain+"root\n"+hashes.joined(separator: "\n")+"\n").utf8))
+        return Mark(count: rows, bytes: rows*row, hashes: hashes, root: root)
+    }
+
+    // Only inspect future locations that this fixed 64-ID turn will actually write.
+    // Before decoding they are zero-initialized. Each new head row must change.
+    func checkDestinations(_ data: [Data], written: Bool) throws -> Int {
+        var count = 0
+        for slot in real where slot.role == "VD" {
+            try data[slot.tensor].withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+                for h in 0..<8 {
+                    for t in Self.n..<Self.last {
+                        let off = (h*Self.pitch+t)*256
+                        if written {
+                            let changed = stride(from: off, to: off+256, by: 2).contains { j in
+                                (p.loadUnaligned(fromByteOffset: j, as: UInt16.self) & 0x7fff) != 0
+                            }
+                            if !changed { throw Failure.write }
+                        } else if p[off..<off+256].contains(where: { $0 != 0 }) {
+                            throw Failure.write
+                        }
+                        count += 1
+                    }
+                }
+            }
+        }
+        return count
+    }
+
+    // Keep all views borrowed until the synchronous decoder has drained its command queue.
+    func run(tensors: [MLXArray], descriptors: [OscBuffer], owners: () -> [MLXArray],
+             native: ([OscBuffer]) throws -> [UInt32], cursor: ([UInt32]) -> Int) throws -> [String:Any] {
+        let views = try inspect(tensors,descriptors)
+        let before = try snapshot(views, rows: Self.n, checkValues: true)
+        let pending = try checkDestinations(views, written: false)
+        var live = Array(repeating: OscBuffer(), count: 240)
+        func borrow(_ t: Int) throws -> [UInt32] {
+            if t == real.count { return try native(live) }
+            let d = real[t].d
+            return try views[t].withUnsafeBytes { (p: UnsafeRawBufferPointer) -> [UInt32] in
+                guard let address = p.baseAddress, let expected = descriptors[d].data,
+                      address == UnsafeRawPointer(expected) else { throw Failure.owner }
+                live[d] = OscBuffer(data: UnsafeMutableRawPointer(mutating: address), bytes: p.count)
+                defer { live[d] = OscBuffer() }
+                return try borrow(t+1)
+            }
+        }
+        let ids = try borrow(0)
+        let consumed = cursor(ids)
+        guard ids.count == 64, consumed == Self.last else { throw Failure.cursor }
+        let now = owners()
+        guard now.count == tensors.count, zip(tensors,now).allSatisfy({ pair in pair.0 === pair.1 })
+        else { throw Failure.owner }
+        let after = try inspect(now,descriptors)
+        let prefix = try snapshot(after, rows: Self.n, checkValues: false)
+        guard prefix == before else { throw Failure.prefix }
+        let written = try checkDestinations(after, written: true)
+        guard written == pending, written == (mixed ? 2016 : 0) else { throw Failure.write }
+        let final = try snapshot(after, rows: Self.last, checkValues: true)
+        let idHash = Self.sha(try JSONEncoder().encode(ids))
+        return ["schema":1, "profile":profile, "checkpoint":Self.checkpoint, "pitch":Self.pitch,
+                "prompt_sha256":promptHash, "predictions_sha256":idHash, "map_sha256":mapHash,
+                "descriptors":descriptors.count, "tensors":real.count, "mapped_bytes":Self.pitch*row,
+                "callbacks":ids.count, "cursor":consumed, "owner_passes":2, "dense_written_heads":written,
+                "prefill":before.record, "prefix_after_decode":prefix.root, "final":final.record]
+    }
+}

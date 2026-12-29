@@ -1,0 +1,76 @@
+// Diagnostic beside the returned prediction path. Only the three small contiguous
+// singleton arrays survive until the physical decoder and its state checks finish.
+private struct Singleton {
+    let query, key, output: Data
+    let scale: Float
+    let mask: MLXFast.ScaledDotProductAttentionMaskMode
+
+    init?(_ q: MLXArray,_ k: MLXArray,_ y: MLXArray,_ scale: Float,
+          _ mask: MLXFast.ScaledDotProductAttentionMaskMode) {
+        switch mask {
+        case .none,.causal: break
+        default: return nil
+        }
+        guard q.shape == [1,40,1,128], y.shape == q.shape, k.shape == [1,8,1,128],
+              q.dtype == .bfloat16, k.dtype == .bfloat16, y.dtype == .bfloat16 else { return nil }
+        self.mask = mask
+        self.scale = scale
+        output = y.asData(access:.copy).data
+        query = q.asData(access:.copy).data
+        key = k.asData(access:.copy).data
+    }
+
+    func verify(_ planes: [MLXArray]) throws -> Int {
+        let x = MLXArray(query,[1,40,1,128],dtype:.bfloat16)
+        let k = dequantized(planes[0][.ellipsis, ..<32704, 0...],
+                            scales:planes[1][.ellipsis, ..<32704, 0...],
+                            biases:planes[2][.ellipsis, ..<32704, 0...],
+                            groupSize:32,bits:4,dtype:.bfloat16)
+        k[.ellipsis,32703..<32704,0...] = MLXArray(key,[1,8,1,128],dtype:.bfloat16)
+        func attend(_ v: MLXArray) throws -> Data {
+            let y = MLXFast.scaledDotProductAttention(queries:x,keys:k,values:v,scale:scale,mask:mask)
+            let data = y.asData(access:.copy).data
+            try data.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+                guard b.count == 10240 else { throw MixedState.Failure.shape }
+                for j in stride(from:0,to:b.count,by:2) {
+                    if b.loadUnaligned(fromByteOffset:j,as:UInt16.self) & 0x7f80 == 0x7f80 {
+                        throw MixedState.Failure.finite
+                    }
+                }
+            }
+            return data
+        }
+        let v = planes[3]
+        guard try attend(v[.ellipsis, ..<32704, 0...]) == output else { throw MixedState.Failure.prefix }
+        let old = v[.ellipsis, ..<32703, 0...]
+        let parts = quantized(old,groupSize:64,bits:4)
+        guard let biases = parts.biases else { throw MixedState.Failure.shape }
+        let rounded = dequantized(parts.wq,scales:parts.scales,biases:biases,
+                                  groupSize:64,bits:4,dtype:.bfloat16)
+        let alternative = MLXArray.zeros([1,8,33792,128],dtype:.bfloat16)
+        alternative[.ellipsis, ..<32703, 0...] = rounded
+        alternative[.ellipsis,32703..<32704,0...] = v[.ellipsis,32703..<32704,0...]
+        let a = alternative.asData(access:.noCopy), b = v.asData(access:.noCopy)
+        guard a.strides == b.strides, a.shape == b.shape,
+              a.data.count == 69206016, b.data.count == a.data.count else { throw MixedState.Failure.shape }
+        let changes = try a.data.withUnsafeBytes { (ap: UnsafeRawBufferPointer) in
+            try b.data.withUnsafeBytes { (bp: UnsafeRawBufferPointer) -> Bool in
+                guard let aa = ap.baseAddress, let bb = bp.baseAddress, aa != bb else {
+                    throw MixedState.Failure.owner
+                }
+                var changed = false
+                for h in 0..<8 {
+                    let off = h*33792*256
+                    let last = off+32703*256
+                    guard memcmp(aa.advanced(by:last),bb.advanced(by:last),256)==0 else {
+                        throw MixedState.Failure.write
+                    }
+                    if memcmp(aa.advanced(by:off),bb.advanced(by:off),32703*256) != 0 { changed = true }
+                }
+                return changed
+            }
+        }
+        guard changes else { throw MixedState.Failure.write }
+        return try attend(alternative[.ellipsis, ..<32704, 0...]) == output ? 0 : 1
+    }
+}

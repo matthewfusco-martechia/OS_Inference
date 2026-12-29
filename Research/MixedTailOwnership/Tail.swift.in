@@ -1,0 +1,173 @@
+// The prompt is borrowed only for reads. All writes use this private, temporary mapping.
+private final class NativeTail {
+    let base: UnsafeMutableRawPointer
+    let size: Int
+    let planes: [OscBuffer]
+    let taps: OscBuffer
+    let observe: Bool
+    let mixed: Bool
+    typealias Failure = MixedState.Failure
+
+    init(_ layout: MixedState, observe: Bool) throws {
+        let total = 512*layout.row + 262144
+        guard getpagesize() == 16384,
+              let p = mmap(nil,total,PROT_READ | PROT_WRITE,MAP_PRIVATE | MAP_ANON,-1,0),
+              p != MAP_FAILED else { throw Failure.mapping }
+        memset(p,0xff,total)
+        var buffers = Array(repeating: OscBuffer(),count: 240)
+        var offset = 0
+        for z in layout.real {
+            let length = 8*512*z.width
+            buffers[z.d] = OscBuffer(data: p.advanced(by: offset),bytes: length)
+            offset += length
+        }
+        guard offset == total-262144 else { munmap(p,total); throw Failure.mapping }
+        self.observe = observe
+        mixed = layout.mixed
+        size = total
+        base = p
+        planes = buffers
+        taps = OscBuffer(data: p.advanced(by: offset), bytes: 262144)
+    }
+
+    deinit {
+        memset(base,0,size)
+        munmap(base,size)
+    }
+
+    func head(_ slot: MixedState.Slot, _ h: Int) -> UnsafeRawBufferPointer {
+        let p = UnsafeRawPointer(planes[slot.d].data!).advanced(by:h*512*slot.width)
+        return UnsafeRawBufferPointer(start:p,count:512*slot.width)
+    }
+
+    func inspect(_ layout: MixedState) throws -> Int {
+        var dense = 0
+        for z in layout.real {
+            for h in 0..<8 {
+                let b = head(z,h)
+                guard b[(63*z.width)...].allSatisfy({ $0 == 255 }) else { throw Failure.write }
+                for t in 0..<63 {
+                    let lo = t*z.width
+                    let hi = lo+z.width
+                    if z.dtype == "bf16" {
+                        var magnitude = false
+                        for j in stride(from: lo,to: hi,by: 2) {
+                            let bits = b.loadUnaligned(fromByteOffset:j,as:UInt16.self)
+                            if bits & 0x7f80 == 0x7f80 { throw Failure.finite }
+                            if bits & 0x7fff != 0 { magnitude = true }
+                        }
+                        if z.role == "VD" {
+                            guard magnitude else { throw Failure.write }
+                            dense += 1
+                        }
+                    } else if b[lo..<hi].allSatisfy({ $0 == 255 }) {
+                        // Even a legitimate all-15 code row leaves the poison test inconclusive.
+                        throw Failure.write
+                    }
+                }
+            }
+        }
+        guard dense == (mixed ? 2016 : 0) else { throw Failure.write }
+        return dense
+    }
+
+    // Values for one actual lane, reconstructed from the CPU-visible logical state.
+    func verify(_ source: [OscProjectView]) throws -> Int {
+        typealias F = MixedState.Failure
+        let bytes = UnsafeRawBufferPointer(start:taps.data,count:taps.bytes)
+        var count = 0
+        for layer in [5,15,25,35] {
+            let start = (layer/10)*65536
+            let used = observe ? 63*8*3*40 : 0
+            guard bytes[(start+used)..<(start+65536)].allSatisfy({ $0 == 255 }) else { throw F.write }
+            if !observe { continue }
+            for step in 0..<63 {
+                for h in 0..<8 {
+                    let lane = (13*step+h)%32
+                    let rows = [(503*step+131*h)%30660,32703+step,32704+step]
+                    for (which,t) in rows.enumerated() {
+                        let at = start+((step*8+h)*3+which)*40
+                        func logWord(_ i: Int) -> UInt32 {
+                            bytes.loadUnaligned(fromByteOffset:at+4*i,as:UInt32.self)
+                        }
+                        guard logWord(8)==UInt32(t),logWord(9)==UInt32(lane) else { throw F.cursor }
+                        let prompt = t < 32704
+                        let pos = prompt ? h*33792+t : h*512+t-32704
+                        func address(_ i: Int) -> UnsafeRawPointer {
+                            prompt ? source[i].data! : UnsafeRawPointer(planes[i].data!)
+                        }
+                        func bf(_ i: Int,_ offset: Int) -> Float {
+                            let bits = address(i).loadUnaligned(fromByteOffset:2*offset,as:UInt16.self)
+                            return Float(bitPattern: UInt32(bits)<<16)
+                        }
+                        for j in 0..<8 {
+                            let base = layer*6+(j<4 ? 0 : 3)
+                            let c = lane*4+j%4
+                            let expected: Float
+                            if mixed && j>=4 {
+                                expected = bf(base,128*pos+c)
+                            } else {
+                                let group = j<4 ? 32 : 64
+                                let index = pos*(128/group)+c/group
+                                let pair = address(base).load(fromByteOffset:64*pos+c/2,as:UInt8.self)
+                                let code = (pair >> (4*(c%2))) & 15
+                                expected = Float(code)*bf(base+1,index)+bf(base+2,index)
+                            }
+                            guard expected.isFinite && expected.bitPattern == logWord(j)
+                            else { throw F.write }
+                        }
+                        count += 1
+                    }
+                }
+            }
+        }
+        guard count == (observe ? 6048 : 0) else { throw F.write }
+        return count
+    }
+}
+
+private extension MixedState {
+    func padding(_ data: [Data]) -> SHA256.Digest {
+        var hash = SHA256()
+        for z in real {
+            data[z.tensor].withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+                for h in 0..<8 {
+                    let lo = (h*Self.pitch+Self.n)*z.width
+                    let hi = (h+1)*Self.pitch*z.width
+                    hash.update(bufferPointer:UnsafeRawBufferPointer(rebasing:b[lo..<hi]))
+                }
+            }
+        }
+        return hash.finalize()
+    }
+
+    func runSplit(tensors: [MLXArray], descriptors: [OscProjectView], observe: Bool,
+                  owners: () -> [MLXArray], native: (NativeTail) throws -> [UInt32],
+                  cursor: ([UInt32]) -> Int) throws -> ([String:Any],Int) {
+        defer { withExtendedLifetime(tensors) {} }
+        let views = try inspect(tensors,descriptors)
+        let before = try snapshot(views,rows:Self.n,checkValues:true)
+        let unused = padding(views)
+        let tail = try NativeTail(self,observe:observe)
+        let ids = try withExtendedLifetime((tensors,tail)) { try native(tail) }
+        let consumed = cursor(ids)
+        guard ids.count == 64, consumed == Self.last else { throw Failure.cursor }
+        let now = owners()
+        guard now.count == tensors.count,zip(tensors,now).allSatisfy({ pair in pair.0 === pair.1 })
+        else { throw Failure.owner }
+        let after = try inspect(now,descriptors)
+        let prefix = try snapshot(after,rows:Self.n,checkValues:false)
+        guard prefix == before, padding(after) == unused else { throw Failure.prefix }
+        let written = try tail.inspect(self)
+        let samples = try tail.verify(descriptors)
+        let final = try snapshot(after,rows:Self.last,checkValues:false,tail:tail)
+        let idHash = Self.sha(try JSONEncoder().encode(ids))
+        let proof: [String:Any] = [
+            "schema":1, "profile":profile, "checkpoint":Self.checkpoint, "pitch":Self.pitch,
+            "prompt_sha256":promptHash, "predictions_sha256":idHash, "map_sha256":mapHash,
+            "descriptors":descriptors.count, "tensors":real.count, "mapped_bytes":Self.pitch*row,
+            "callbacks":ids.count, "cursor":consumed, "owner_passes":2, "dense_written_heads":written,
+            "prefill":before.record, "prefix_after_decode":prefix.root, "final":final.record]
+        return (proof,samples)
+    }
+}
