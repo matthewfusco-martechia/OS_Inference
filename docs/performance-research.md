@@ -165,3 +165,7 @@ The [natural completion panel](../Review/Research/ProjectNaturalState/README.md)
 The [opening comparison](../Review/docs/prefill/project-cycle2/index.html) shows both readers, zero reused IDs and each document order. On the same M5 Pro, first-token latency fell from 10.320 to 8.255 seconds at 8K and from 54.256 to 45.091 seconds at 32K. The 60% goals remain 4.128 and 21.702 seconds. The two documents at each length appear twice with reader order reversed.
 
 Both readers returned complete correct answers on two of four 8K reads and zero of four 32K reads. The matched results preserve the earlier errors. Expanding each length exposes the original field counts and stop decisions alongside the waits. This change updates the report only.
+
+## Follow-up preparation
+
+The [Metal setup diagnostic](../Review/Research/ProjectFollowUpCompile/README.md) separates time spent creating libraries and pipelines from simultaneous GPU work. The previous aligned run still missed its first visible text target at 424.071 ms. A separate preparation experiment needs a repeatable gap of at least 124.070542 ms in both the visible wait and the uncovered setup time. Missing GPU clocks block attribution. This milestone validates the measurement path on fixtures. It changes no engine setting and claims no latency gain.
