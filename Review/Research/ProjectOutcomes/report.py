@@ -87,12 +87,12 @@ def load(pin,base=ROOT):
                 or B["encode"](extra["display_replay"](path/"data",m,base/"evidence"))!=B["encode"](full)
                 or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
                 raise ValueError("different restore probe evidence")
-        if kind in ("history-split","k32-completion"):
+        if kind in ("history-split","earlier-value","k32-completion"):
             m=meta["study"]
             B["validate_meta"](m)
             items=B["entries"](path/"data",kind)
             api,_=B["quality_sources"](path/"data",m,base/"evidence",catalog)
-            check_fn=api["validate" if kind=="history-split" else "verified_view"]
+            check_fn=api["validate" if kind!="k32-completion" else "verified_view"]
             counts=check_fn(full,m["pin"],m["evidence"],m["stopped"])
             if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
                 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
@@ -1005,6 +1005,22 @@ def fresh_memory(name,kind,r):
     measured=(table(["Length","Document","Path","Process","Sample","Peak RSS","MLX","Metal","Fields"],
                    rows,"Memory in GiB. Process is the maximum of its observations. The counters overlap.")
               if rows else "")
+    if r["complete"]:
+        costs=[]
+        for i,p in enumerate(r["matched_pairs"]):
+            delta=p["current_minus_original_bytes"]
+            a,b=[x["memory"]["phase_counters"]["prepared"] for x in r["rows"][i*2:i*2+2]]
+            if p["first"]=="current":
+                a,b=b,a
+            costs.append([LENGTH[p["n"]],p["document"].title(),p["first"].title(),
+                          f'{delta["peak_process_observation_bytes"]/2**20:+.2f}',
+                          f'{delta["max_mlx_high_or_active_bytes"]/2**20:+.2f}',
+                          f'{(b["cached"]-a["cached"])/2**20:+.2f}',
+                          f'{p["allocated_bytes"]/2**20:,.1f}'])
+        measured+=table(["Length","Document","First run","Δ process","Δ MLX high or active",
+                         "Δ MLX cache after preparation","KV per reader"],costs,
+                        "MiB. Each difference is current minus original. The cache reading is a snapshot. "
+                        "The peaks can occur at different times. Do not add these columns.")
     return ('<details><summary>Which memory peaks can we observe during a fresh launch?</summary>'+measured+
             '<p>Fourteen checkpoints span model opening, prompt processing, generation and cleanup. '
             'Overlapping counters and mapped files prevent a guaranteed bound on temporary memory. '
@@ -4200,6 +4216,9 @@ def quality(bank):
             out.append(recall_view(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
+        if kind=="earlier-value":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,link,table))
         if kind=="history-split":
             api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
             out.append(api["render"](name,r,link,table))

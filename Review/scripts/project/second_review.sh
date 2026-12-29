@@ -279,6 +279,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectOperandAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectMissAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectMissTrial/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectEarlierPanel/test_panel.py
   "$PYTHON" -I -B -S Research/ProjectPanelStop/test_review.py
   "$PYTHON" -I -B -S Research/ProjectPairedDecode/test_pair.py --root .
   "$PYTHON" -I -B -S Research/ProjectPairedHost/test_host.py
