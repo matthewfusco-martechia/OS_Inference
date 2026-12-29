@@ -21,6 +21,29 @@ class Book(unittest.TestCase):
         self.fake = self.root/"does-not-exist"
         self.pin = ADD(self.bank,"first",META,SRC,self.fake)
 
+    def test_linked_service_parents_are_required_in_order(self):
+        from unittest.mock import patch
+        def linked(n):
+            return dict(size=n,pin=("a" if n==8192 else "b")*64,evidence="e"*64)
+        v=dict(size=8192,fit=[linked(8192),linked(32704)],short=None)
+        resolve=M["service_parents"]
+        with self.assertRaisesRegex(ValueError,"missing or ambiguous"):
+            resolve(self.bank,v)
+        def parent(root,pin,evidence,kinds):
+            self.assertEqual(root,self.bank)
+            return [kinds[0],pin,evidence]
+        with patch.dict(resolve.__globals__,prior=parent):
+            a=resolve(self.bank,v)
+            self.assertEqual(a[::4],["--fit8","--fit32"])
+            self.assertEqual(a[1::4],["restore-fit","restore-fit"])
+            with self.assertRaises(ValueError):
+                resolve(self.bank,dict(v,size=32704))
+            with self.assertRaises(ValueError):
+                resolve(self.bank,dict(v,fit=list(reversed(v["fit"]))))
+            b=resolve(self.bank,dict(v,size=32704,short=linked(8192)))
+            self.assertEqual(b[:-4],a)
+            self.assertEqual(b[-4:-2],["--short","restore-service"])
+
     def test_activation_pair_and_stopped_receipt(self):
         helper=runpy.run_path(str(M["SRC"]/"ProjectActivationCheck/test_study.py"))
         pin=helper["PIN"]

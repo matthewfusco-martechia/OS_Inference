@@ -110,6 +110,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+**Can the second agent start after an edit?** The [serial service check](../../../Research/ProjectRestoreService/README.md) requires both reviewed 6 GiB restore trials before changing the cache ceiling to 2,560 MiB. At 32K the predicted cost for B falls from 3,060 to 2,430 MiB with a smaller verified mapping. A subsequent replacement of A must still defer at 3,172.5 MiB without changing either history. The private foreground fragment occupies the entire reserve and tests interruption. It supplies no chat quality or speed result.
+
 The [32K recheck](evidence/v-screen-32704-01/verified.json) won four of four loaded arrivals. Checking the inbox before GPU submission cut the scheduled wait for visible text from 283.35 to 237.32 ms. The queue fell from 49.65 to 4.24 ms. All 16 chats were correct, while agent A still missed all eight 32K requests. All 504 predictions and 32 active states matched. The peak sample was 10.898 GiB with zero missed polls and zero swap-outs.
 
 **Hold that change.** Five memory maxima increased. The loaded sample rose 3.31 MiB, lifetime RSS 0.55 MiB and lifetime footprint 0.50 MiB. Idle RSS rose 8.02 MiB and the idle sample rose 8.00 MiB. The largest pairwise differences in RSS were already visible after reset. Absolute maxima govern the decision. Four pairs do not establish p95.

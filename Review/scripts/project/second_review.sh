@@ -112,6 +112,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshElision/test_elision.py
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check

@@ -31,6 +31,7 @@ KINDS = {
     "warm":"ProjectPathCheck/warm.py",
     "admission":"ProjectAdmissionProbe/study.py",
     "restore-fit":"ProjectRestoreFitCheck/study.py",
+    "restore-service":"ProjectRestoreService/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "sender-device":"ProjectSenderDevice/device.py",
@@ -140,6 +141,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
               "activation inventory")
+    elif kind=="restore-service":
+        base={"plan.json","started","00.started","terminal.json"}
+        check(base<=names<=base|{f"0{i}.{suffix}" for i in range(10) for suffix in ("json","started")},
+              "restore-service inventory")
     elif kind=="restore-fit":
         base={"plan.json","started","terminal.json"}
         check(base<=names<=base|{f"0{i}.{suffix}" for i in range(6) for suffix in ("json","started")},
@@ -195,7 +200,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","activation-counts") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -208,7 +213,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","activation-counts")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -504,6 +509,55 @@ def fit_check(doc,pin,stamp,stopped):
     return budget
 
 
+def service_parents(root,plan):
+    args=[]
+    check(plan["size"] in (8192,32704) and [f["size"] for f in plan["fit"]]==[8192,32704]
+          and (plan["short"] is None) is (plan["size"]==8192),"required service controls")
+    for flag,fit in zip(("--fit8","--fit32"),plan["fit"],strict=True):
+        args.extend([flag,*prior(root,fit["pin"],fit["evidence"],("restore-fit",))])
+    if plan["short"]:
+        short=plan["short"]
+        args.extend(["--short",*prior(root,short["pin"],short["evidence"],("restore-service",))])
+    return args
+
+
+def service_check(doc,pin,evidence,stopped):
+    n=doc["size"]
+    jobs,terminal=doc["jobs"],doc["terminal"]
+    names=("fresh-a","fresh-b","fresh-edited-a","fresh-edited-b","fresh-chat","save",
+           "stock","fit","stock-edited","fit-edited")
+    check(n in (8192,32704) and doc["profile"]=="compound-synthetic-restore-service-v1" and
+          doc["pin"]==pin==terminal["pin"] and doc["evidence"]==evidence and
+          terminal["verified"]==len(jobs)<=10 and bool(terminal["reason"]) is stopped and
+          doc["complete"] is (not stopped) and (doc["short"] is None) is (n==8192) and
+          [f["size"] for f in doc["fit"]]==[8192,32704] and
+          all(doc[k] is False for k in ("timing_eligible","release_qualified","chat_quality_assessed")),
+          "invalid restore service scope")
+    check(doc["forced_ids"]==sum(r["forced_ids"] for r in jobs) and
+          doc["fresh_agent_quality"]=={r["action"]:r["scores"] for r in jobs[:4]} and
+          doc["agent_quality_failures"]==[r["action"] for r in jobs[:4] if
+                  not all(s["exact"] and s["stopped"] for s in r["scores"].values())],
+          "changed agent scores")
+    mib=2**20
+    for i,r in enumerate(jobs):
+        refused={8:["b"],9:["replace-a"]}.get(i,[]) if n==32704 else []
+        rejected={8:[3060*mib],9:[3172*mib+mib//2]}.get(i,[]) if n==32704 else []
+        check(r["action"]==names[i] and r["served"]==(1 if i<6 else 3-int(refused==["b"])) and
+              0<r["sampled_peak_bytes"]<12<<30 and 0<r["peak_mlx_bytes"]<12<<30 and
+              r["deferred_bytes"]==rejected and r["deferred"]==refused and
+              0<r["max_accepted_bytes"]<=2560*mib,"restore service admission")
+        if i>=6:
+            peak={8192:(720,720,900,810),32704:(1800,1800,2205,2430)}[n][i-6]*mib
+            first=2*int(i>=8)
+            expected=dict(jobs[first]["scores"])
+            if refused!=["b"]:
+                expected.update(jobs[first+1]["scores"])
+            check(r["max_accepted_bytes"]==peak and r["scores"]==expected,"served branch parity")
+    if not stopped:
+        check(terminal["cleaned"] is True and len(jobs)==10 and
+              doc["forced_ids"]=={8192:2112,32704:2048}[n],"incomplete restore service")
+
+
 def activation_check(doc,pin,evidence,stopped):
     rows=doc["rows"]
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped) and
@@ -538,8 +592,10 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","activation-counts",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts",*ATTEMPTS):
         flags.append("--partial")
+    if k=="restore-service":
+        flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json"))))
     if k=="restore-fit":
         plan=parse(read(folder/"plan.json"))
         if plan["size"]==32704:
@@ -601,6 +657,8 @@ def replay(folder,meta,tokenizer):
     doc = parse(proc.stdout)
     if k=="activation-counts":
         activation_check(doc,p,s,meta["stopped"])
+    if k=="restore-service":
+        service_check(doc,p,s,meta["stopped"])
     if k=="restore-fit":
         doc["budget_check"]=fit_check(doc,p,s,meta["stopped"])
     if k=="locality":
@@ -736,6 +794,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="restore-service":
+        return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}
     if kind=="follow-up":
