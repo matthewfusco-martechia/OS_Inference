@@ -237,3 +237,18 @@ The [second control](../Review/docs/prefill/project-cycle2/evidence/rk-32704-02/
 We planned to compare regular K32 with changes to [older prompt values](../Review/docs/prefill/project-cycle2/evidence/oldv-01/verified.json) and [the model’s own generated history](../Review/docs/prefill/project-cycle2/evidence/g-history-01/verified.json). Both started from the same previously seen question order. Each first control stopped at the prelaunch load check. The receipts give the failure code, with no exact load reading. Neither produced a token, a field score, a timing or a comparison. Two and eight later requests respectively stayed unrun.
 
 Preserve both attempts. A new test requires a fresh registration. Keep the original scoring criteria, K32 control and fallback. The report now verifies the older-value stop using the sealed evidence digest alone. That verifier accepts only one of its two replay modes. A regression test distinguishes both unlaunched attempts from scored answers.
+
+## Finer public keys reproduced two answers through stop
+
+The [32K key comparison](../Review/docs/prefill/project-cycle2/evidence/regions-32704-01/verified.json) used two known agent requests on one project. Each fresh request forced 64 predictions with no supplied answers. K denotes groups of 32 key channels and G groups of 64. The first letter covers the 30,660 public tokens. The second covers the private tail and generated history. Values always used groups of 64.
+
+| Key groups | Fields in the correct slots | Exact stopped answers | Coverage |
+|---|---:|---:|---:|
+| GG | 4/8 | 1/2 | A, B |
+| KK | 8/8 | 2/2 | A, B |
+| KG | 8/8 | 2/2 | A, B |
+| GK | 4/4 | 0/1 | A only |
+
+KG and KK had matching public state for each question. They emitted the same predictions through stop 27, with different active state at the stop and the first forced difference at index 32 on both requests. These indices start at zero. Public precision can change later representations.
+
+GK placed all four codes correctly on A but repeated material, included a malformed run and did not stop. The seventh request failed and the eighth stayed unrun. Neither mixed arm receives recovery credit under the full comparison rule. Keep the ordinary route and MLX fallback. No change to scoring, timing or release status. All four settings used the larger physical backing.

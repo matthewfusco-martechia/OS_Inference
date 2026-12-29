@@ -3525,9 +3525,11 @@ def key_regions(name,r):
                      *(str(q["counts"][k]) for k in ("correct","shifted","missing")),
                      str(q["stop_index"]) if q["stop_index"] is not None else "Absent",
                      *("Match" if x["first_through_stop"] is None else str(x["first_through_stop"]) for x in pairs),
+                     "Match" if pairs[1]["first_id"] is None else str(pairs[1]["first_id"]),
                      "Hold" if row["failures"] else "Exact" if q["exact_and_stopped"] else "Miss"])
-    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Answer"],rows,
-               "Four fields per answer. Stop and first differences through stop are zero-based indices.") if rows else ""
+    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Δ KK all 64","Answer"],rows,
+               "Four fields per answer. The first two differences count through the stop. "
+               "The last includes forced predictions after the stop. Indices start at zero.") if rows else ""
     if r["complete"]:
         wins=[m for m,v in r["mixed"].items() if v["recovered_without_loss"]]
         result=("Both mixed settings reproduced both KK answers." if len(wins)==2 else
@@ -3535,6 +3537,13 @@ def key_regions(name,r):
                 "Neither mixed setting reproduced both KK answers without a loss.")
     else:
         result="Stopped at request "+str(1+r["failures"][0]["index"])+". No recovery decision."
+        left=len(r["pending"])
+        if left:
+            result+=(" One request remained unrun." if left==1 else f" {left} requests remained unrun.")
+        if r["runs"] and r["runs"][-1]["failures"]:
+            q=r["runs"][-1]["quality"]
+            if q["counts"]["correct"]==4 and q["stop_id"] is None:
+                result+=" All four fields matched on that request, but the model never stopped. The answer failed."
     return ('<h3>Which part of the 32K project needs finer keys?</h3><p>'+result+
             ' The first letter covers 30,660 public tokens. The second covers the private prompt and '
             'generated history. G uses groups of 64 and K uses groups of 32. Values always use groups of 64. '
