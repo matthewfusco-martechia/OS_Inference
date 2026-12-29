@@ -70,6 +70,8 @@ def load(pin,base=ROOT):
                                          registration["stopped"])
             if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
                 raise ValueError("backend score drift")
+            full=dict(full,scorecard=B["supervised_clocks"](replayed,meta["study"]["pin"],
+                                                          meta["study"]["evidence"],registration["stopped"]))
         if kind in ("private-service","prompt-polling"):
             B["private_check"](kind,full)
             if B["derived"](kind,full)!=summary:
@@ -3051,6 +3053,10 @@ def backend_clocks(name,score):
         raise ValueError("unsupported backend claim")
     status=("All 48 positions accounted for" if score["complete"] else
             f'Stopped at position {score["terminal"]} · {score["observed_positions"]} of 48 accounted for')
+    outer=score["supervision"]
+    if (outer["pin"]!=score["pin"] or outer["evidence"]!=score["evidence"] or
+            outer["release"] or outer["eligible_for_claims"]):
+        raise ValueError("supervisor identity")
     rows=[]
     outcomes=[]
     notes=[]
@@ -3058,19 +3064,24 @@ def backend_clocks(name,score):
         for policy in ("natural","forced"):
             for arm,label in (("original","OS original"),("llama","llama.cpp"),("mlx","MLX-LM")):
                 g=score["groups"][f"{count}/{policy}/{arm}"]
+                audit=outer["groups"][f"{count}/{policy}/{arm}"]
+                usable=g["complete"] and audit["guarded_valid"]==4 and audit["outer"]["passed"]==4
                 nameplate=f'{LENGTH[count]} · {policy} · {label}'
+                if audit["outer"]["failed"] or audit["outer"]["unknown"]:
+                    notes.append(escape(nameplate+" · supervisory failures "+
+                        str(audit["outer"]["failed"])+", missing returns "+str(audit["outer"]["unknown"])))
                 def mean(key):
                     total=g["valid_waits"][key]["total"]
-                    return wait(total/4e6) if total is not None else "—"
+                    return wait(total/4e6) if usable and total is not None else "—"
                 conditional=g["conditional_correct"]["launch_to_correct_ns"]
-                correct=conditional["median_observed"]
-                tpm=g["correct_per_observer_minute"]
-                forced=g["forced_work"]
+                correct=conditional["median_observed"] if usable else None
+                tpm=g["correct_per_observer_minute"] if usable else None
+                forced=g["forced_work"] if usable else None
                 peak=g["observed_peak_bytes"]
-                rows.append([nameplate,str(g["valid"])+" / 4",mean("engine_ttft_ns"),
+                rows.append([nameplate,str(audit["guarded_valid"])+" / 4",mean("engine_ttft_ns"),
                              mean("prepared_to_visible_ns"),mean("launch_to_visible_ns"),
                              wait(correct/1e6) if correct is not None else "—",
-                             f'{g["stopped_correct"]} / 4',f'{tpm:.2f}' if tpm is not None else "—",
+                             f'{audit["guarded_correct"]} / 4',f'{tpm:.2f}' if tpm is not None else "—",
                              f'{forced["decode_ids_per_second"]:.2f}' if forced else "—",
                              f'{peak/2**30:.3f}' if peak is not None else "—"])
                 outcomes.append([nameplate,str(g["wrong_stopped"]),str(g["capped_exact"]+g["capped_wrong"]),
@@ -3089,8 +3100,9 @@ def backend_clocks(name,score):
                    "Correct","Right/min","ID/s","Peak GiB"],rows,
                   "First ID uses the engine clock. Text is the first nonblank decoded prefix in the host, "
                   "before UI display. Launch includes process startup. The ready clock starts at the host signal.")+
-            '<p>Right/min charges all four timed attempts, including failures, and omits the rate for an '
-            'unknown cost. Forced generation measures 63 additional IDs per attempt and charges output '
+            '<p>Times and rates require four successful supervised executions. Right/min includes incorrect '
+            'answers. The underlying record retains costs for failed attempts. The first three positions '
+            'can have one collective supervision receipt. Forced generation measures 63 additional IDs per attempt and charges output '
             'after stop. The peak is a sampled estimate. A dash means the measure is unavailable.</p>'+
             '<details><summary>Failures, budget exclusions and control checks</summary>'+
             table(["Condition","Wrong stop","No stop","Failed","Unrun","Excluded","IDs changed","Fields","Unknown cost"],
@@ -3100,7 +3112,10 @@ def backend_clocks(name,score):
             'MLX-LM exceeded the 12 GiB limit on each archived 32K document, so no matching three-way '
             'comparison is available there. OS and MLX-LM use aligned 4-bit weights. llama.cpp uses Q4_K_M '
             'and a q4_0 cache. Prompt chunks, cache precision and token delivery boundaries differ. '
-            'This comparison covers whole configurations and provides no release, energy or sustained throughput '
+            'The OS original uses MLX during prefill. Weight verification may warm storage. Backend order '
+            'was fixed within each task and policy, so correct-only waits can also reflect run order. '
+            'These observations cannot establish a winner. This comparison covers whole configurations and '
+            'provides no release, energy or sustained throughput '
             'claim. The separate 60% target retains its original uninstrumented baseline. '+
             link(name,"See each attempt and the scoring checks")+'</p></details>')
 

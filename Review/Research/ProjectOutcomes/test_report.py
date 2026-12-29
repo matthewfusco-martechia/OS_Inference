@@ -760,8 +760,13 @@ class Report(unittest.TestCase):
         helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
         for n in (1,26,48):
             record=helper["report"](n,torn=n<48)
-            score=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            raw=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            score=R["B"]["supervised_clocks"](record,record["pin"],record["evidence"],n<48)
+            self.assertEqual(raw,{k:v for k,v in score.items() if k!="supervision"})
             part=R["backend_clocks"]("example",score)
+            self.assertIn("missing returns",part)
+            self.assertIn("cannot establish a winner",part)
+            self.assertTrue(all(g["guarded_correct"]==0 for g in score["supervision"]["groups"].values()))
             self.assertIn("Launch to text",part)
             self.assertIn("Right/min",part)
             self.assertIn("no matching three-way",part)
@@ -770,7 +775,18 @@ class Report(unittest.TestCase):
                 self.assertIn("interrupted",part)
             else:
                 self.assertIn("All 48 positions accounted for",part)
-                self.assertIn("7.50",part)
+                self.assertNotIn("7.50",part)
+                fixture=runpy.run_path(str(R["HERE"].parent/"ProjectClockLimit/test_limit.py"))
+                inputs=fixture["fixture"]()
+                receipts=[fixture["BATCH"]]+[fixture["slot"](i) for i in range(3,48)]
+                good=fixture["check"](inputs,receipts)
+                checked=R["backend_clocks"]("example",dict(inputs[1],supervision=good))
+                self.assertNotIn("missing returns",checked)
+                self.assertIn("4 / 4",checked)
+                self.assertIn("7.50",checked)
+                receipts[-1]["returncode"]=1
+                failed=fixture["check"](inputs,receipts)
+                self.assertIn("supervisory failures 1",R["backend_clocks"]("example",dict(inputs[1],supervision=failed)))
             with self.assertRaisesRegex(ValueError,"terminal disposition"):
                 R["B"]["backend_check"](record,record["pin"],record["evidence"],n==48)
             with self.assertRaisesRegex(ValueError,"unsupported backend"):
