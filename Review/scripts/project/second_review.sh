@@ -263,6 +263,18 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py --source
+  else
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectSessionPanels/test_check.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py --base ../project-before-commit
+  else
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectLiveBudget/test_budget.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py --source ../qwen-prefill
   else
     "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py
