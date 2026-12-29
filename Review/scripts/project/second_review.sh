@@ -37,6 +37,11 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundProbe/test_probe.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectMixedIssue/test_probe.py --source "$PB/sourcem5attnl"
+    "$PYTHON" -I -B -S Research/ProjectHistoryFragments/test_fragments.py --parent "$PB/sourcem5attnl"
+    "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
+    "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
+    "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/fixture.py --combined ../project-combined |
         swift -swift-version 5 -package-name BaselineBench -module-cache-path "$PWD/.build/retained-module-cache" \
@@ -65,9 +70,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectStableScreen/test_step.py
+  "$PYTHON" -I -B -S Research/ProjectStableScreen/test_release.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_chain.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/order.py | cmp - Research/ProjectCompatibleOrder/order.json
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
@@ -77,7 +86,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
   "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
+  "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
+  "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/join.py | cmp - Research/ProjectAgentQuality/report.json
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
@@ -141,6 +155,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  bf82c401b9ba7388f24edc72d53bb838acfc06c1426a338fe304b724bcd6add5
+  98a9cfcb7dd2119f5992cfc8b8bb79b1c561352ad525df6119a6647058c81cef
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

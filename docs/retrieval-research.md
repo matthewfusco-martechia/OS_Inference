@@ -35,3 +35,9 @@ The [next diagnostic](../Review/Research/ProjectListOrder/README.md) uses a prev
 Two fresh launches per length matched all [256 archived K32 predictions](../Review/docs/prefill/project-cycle2/evidence/audit-k32-01/verified.json). The active rows of all 240 cache planes matched at both checkpoints, after reading and after generation. Of the forced predictions, 112 ran through the first stop and 144 followed it. Peak sampled residency was 10.84 GiB. Both 32K processes had a missed poll at exit. This supports repeatability inside one format. It cannot establish cross-format history reuse or recover a wrong answer.
 
 The [8K control](../Review/Research/ProjectControl8K/README.md) requires independent cache audits before timing each combination of projection route and key width. The first 8K comparison still counts as a regression. Setup and time to the first prediction are separate clocks.
+
+## Which reader missed the project facts?
+
+The [prompt-level cross-check](../Review/Research/ProjectAgentQuality/README.md) matches the same two 32K questions across fresh, restored and shared runs. G64’s first agent already missed two facts on a fresh read. Its two correct codes shifted out of position. All 11 direct prefix-hit checks on that agent reproduced the same forced stream and cache digest.
+
+K32/V64 and BF16 agreed on all 64 predictions for that question. Both agents answered correctly in separate K32 processes. A natural answer from the first agent consuming the other agent’s shared state remains untested in this set. These are two questions from one synthetic project. Keep the four independent confirmation inputs unopened.
