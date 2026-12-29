@@ -135,3 +135,7 @@ The [prior depth screens](../Review/Research/ProjectWarmCompletion/README.md) no
 The [service test](../Review/Research/ProjectRestoreService/README.md) binds both fitted restore controls and requires the smaller service run before the 32K case. Under the 2,560 MiB KV ceiling the predicted charge for the second agent changes from 3,060 to 2,430 MiB. Replacing the first agent would require 3,172.5 MiB and must still defer without mutation.
 
 These are ledger predictions and CPU contract checks. Each served output and active cache must match its own fresh control. The synthetic foreground fragment stresses allocation and interruption only. No live memory saving, chat accuracy or deployment decision follows from the protocol.
+
+## Interruption during the 32K handoff
+
+Three M5 Pro synthetic requests tested the normal handoff, cancellation before admission and cancellation after four chat callbacks. Require the two agents to match their isolated IDs and active states. A normal chat must commit once and interrupted chats must never commit. The [replay](../Review/docs/prefill/project-cycle2/evidence/transfer-32704-01/verified.json) matched all 147 agent IDs and seven committed states. Seven chat IDs committed on the successful path. Neither cancellation committed a chat. Sampled peak was 11.095 GiB with no observed swap growth. Agent A repeated its original retrieval error on all three requests. Agent B remained correct. This closes the safety check only. Sustained responsiveness and retrieval quality remain separate gates.

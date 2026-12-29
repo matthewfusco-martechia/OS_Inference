@@ -17,6 +17,7 @@ SRC = HERE.parent
 KINDS = {
     "ac":"ProjectAC/controls.py",
     "activation-counts":"ProjectActivationCheck/study.py",
+    "question-precision":"ProjectQuestionPrecision/study.py",
     "combined":"ProjectCombinedCheck/study.py",
     "interactive":"ProjectLiveCheck/interactive.py",
     "projections":"ProjectPathCheck/packed.py",
@@ -77,7 +78,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -166,7 +167,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind in ("early-keys","tail-values"):
+    elif kind in ("early-keys","tail-values","question-precision"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
@@ -425,6 +426,49 @@ def value_check(doc,p,s,stopped):
           "incorrect value witness, decision or parent")
 
 
+def question_check(doc,p,s,stopped):
+    # Extend the existing safeguards without changing how the original answers are scored.
+    triplets=doc["triplets"]
+    reduced=[{k:v for k,v in t.items() if k!="resource_observations"} for t in triplets]
+    early_check(dict(doc,triplets=reduced),p,s,stopped)
+    check(doc["independently_qualified"] is doc["assisted"] is doc["hardware_visits_measured"] is False
+          and "birch_not_recovered" in doc["keys"]["holds"] and
+          all(HEX.fullmatch(doc[k]) for k in ("parent_pin","parent_evidence","order_pin","order_evidence")),
+          "question diagnostic scope")
+    for t in triplets:
+        rows=[doc["cases"][i] for i in t["indices"]]
+        reads=[dict(mode=r["mode"],sampled_bytes=r["peak_bytes"],footprint_high_water=r["phys_footprint_peak_bytes"],
+                    mlx_prefill_peak=r["state"]["mlx_prefill_peak_bytes"],carry_owned=r["state"]["owned_peak_bytes"],
+                    boundary_mlx_active=r["state"]["boundary_mlx_active_bytes"]) for r in rows]
+        check(reads==t["resource_observations"] and [x["carry_owned"] for x in reads]==[0,10321920,10321920],
+              "incorrect precision accounting")
+        if t["accepted"]:
+            c=t["comparison"]
+            layers=c["changed_attention_layers"]
+            check(rows[2]["exact"] and rows[2]["correct_positions"]==8 and
+                  layers==sorted(set(layers)) and layers and
+                  0<=c["first_attention_difference"]==layers[0]<=layers[-1]<40 and
+                  all(r["state"]["prefix_sha256"]==c["prefix_sha256"] for r in rows) and
+                  all(max(x["sampled_bytes"],x["footprint_high_water"],x["mlx_prefill_peak"])<12<<30 and
+                      x["boundary_mlx_active"]-reads[0]["boundary_mlx_active"]<4184064 for x in reads),
+                  "unsubstantiated final query")
+
+
+def question_parents(root,plan):
+    check(plan["history"]==[32640,32703] and plan["query_row"]==32703 and
+          plan["required_exact"] is plan["required_attention_change"] is True,
+          "unregistered query intervention")
+    args=[]
+    for name,kind in (("keys","early-keys"),("values","tail-values")):
+        link=plan[name]
+        check("birch_not_recovered" in link["holds"],"unresolved sham control")
+        parent=prior(root,link["pin"],link["evidence"],(kind,),allow_stopped=True)
+        check(parse(read(Path(parent[0]).parent/"index.json"))["study"]["stopped"] is True,
+              "cleanly scored negative required")
+        args.extend(["--"+name,*parent])
+    return args
+
+
 def admission_check(doc):
     """An observation never certifies headroom or authorizes a route."""
     rows,s=doc["runs"],doc["summary"]
@@ -617,6 +661,11 @@ def replay(folder,meta,tokenizer):
         order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
         check(Path(order[0])==EVIDENCE/"order-01/data","different value order control")
         flags.extend(["--keys",*parent])
+    if k=="question-precision":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(question_parents(EVIDENCE,plan))
+        order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
+        check(Path(order[0])==EVIDENCE/"order-01/data","different original logbook")
     if k=="dictionary":
         plan = parse(read(folder/"plan.json"))
         fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
@@ -771,6 +820,12 @@ def replay(folder,meta,tokenizer):
                   plan["keys"]["key_ids"]==doc["key_sham_ids_sha256"] and
                   plan["keys"]["holds"]==doc["key_sham_holds"],"value comparison anchor drift")
             value_check(doc,p,s,meta["stopped"])
+        if k=="question-precision":
+            check(all(plan[key]==doc[key] for key in
+                      ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
+                  plan["values"]["pin"]==doc["parent_pin"] and
+                  plan["values"]["evidence"]==doc["parent_evidence"],"question dependency mismatch")
+            question_check(doc,p,s,meta["stopped"])
         if k=="panel":
             panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
@@ -785,7 +840,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

@@ -110,6 +110,8 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+**32K chat cancellation preserved the two active agent histories.** The [handoff study](evidence/transfer-32704-01/verified.json) covered one completed chat, one cancellation before pickup and one after four callbacks. The successful chat published seven IDs. Neither cancellation committed the private chat. All 147 agent IDs and seven final cache states matched their controls. Peak sampled residency was 11.095 GiB with zero swap-outs and no missed polls. Agent B answered correctly and A repeated its original error in all three runs. This is a logical isolation result on the original G64 reader. It cannot establish physical erasure, tail latency or improved retrieval.
+
 **Can the second agent start after an edit?** The [serial service check](../../../Research/ProjectRestoreService/README.md) requires both reviewed 6 GiB restore trials before changing the cache ceiling to 2,560 MiB. At 32K the predicted cost for B falls from 3,060 to 2,430 MiB with a smaller verified mapping. A subsequent replacement of A must still defer at 3,172.5 MiB without changing either history. The private foreground fragment occupies the entire reserve and tests interruption. It supplies no chat quality or speed result.
 
 The [32K recheck](evidence/v-screen-32704-01/verified.json) won four of four loaded arrivals. Checking the inbox before GPU submission cut the scheduled wait for visible text from 283.35 to 237.32 ms. The queue fell from 49.65 to 4.24 ms. All 16 chats were correct, while agent A still missed all eight 32K requests. All 504 predictions and 32 active states matched. The peak sample was 10.898 GiB with zero missed polls and zero swap-outs.
@@ -185,6 +187,8 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Check the last prompt token separately.** The [question precision protocol](../../../Research/ProjectQuestionPrecision/README.md) holds 63 previous rows of keys and values in BF16 for the final query only. It requires two valid negative controls and runs on one previously scored document. The payload is 9.84 MiB. Overall peak memory, changed attention output and strict unassisted answers require device evidence. No additional prompt, supplied answer or change to original scores is allowed.
 
 **The K32 misses can start after entirely correct fields.** In the [offline comparison](../../../Research/ProjectLossIsolation/README.md), both variants had returned the same six required codes in their respective orders before choosing different first digits for Birch. Nine immediately preceding IDs matched. In the other comparison seven correct fields and 35 identical recent IDs preceded a stop versus a space. Earlier choices and the question order differ. All three G64 replies also ran out of room to finish the list by index 23 under their observed digit grammar.
 
