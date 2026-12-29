@@ -14,6 +14,10 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [slab comparison](evidence/slabs-01/verified.json) checked 216,971,776 FP32 values and 188,426,240 output words across 18 shapes. Retain 288 timings, both negative orders and the short fallback. Useful throughput decreased from 27.108 to 26.808 TOP/s. A faster assignment of work needs more evidence before another end-to-end run.
+
+The [setup trace](evidence/compile-02/verified.json) lacks complete times for 10 and 19 of 69 commands in its two instrumented processes. Keep the threshold decision unresolved. [Launch accounting](../../../Research/ProjectLaunchAccounting/README.md) independently reconstructs 28 process intervals. The additional 321–369 ms for first uses includes both startup and teardown. Do not subtract it from time to first token. The [device matrix plan](../../../Research/ProjectDeviceMatrixPlan/README.md) now distinguishes the zero-overhead arithmetic floor from the higher rate needed if all measured residual costs remain.
+
 The [capped 32K run](evidence/rc-32704-01/verified.json) ended below 12 GiB. Preserve the uncapped stop and the three wrong fresh controls. Charge the live ticket and future reserve separately. The [peak review](../../../Research/ProjectRestorePeak/README.md) rules out the proposed unchanged-B memory change on its own trigger. Localize the edited fitted receiver maximum before trying to split any attention work.
 
 The separate [receiver control](excluded/recvdrain-32704-01/plan.json) exceeded 12 GiB on sample 74, counted from zero. The original refusal replay and sample reconstruction agree. Keep indices 01–03 unattempted. No cache-clearing result exists. Check the [early interruption](../../../Research/ProjectGenerationInterrupt/README.md) only against its same-binary control. Require a layer-8 receipt, intact state, all peak checks and continued background progress before a larger request panel. A drop at final precommit does not count as an early win.

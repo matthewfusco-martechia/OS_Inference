@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Direct scheduling of 32K attention was slower in both orders.** The latest [direct scheduling test](evidence/slabs-01/verified.json) preserved the checked arithmetic across 18 shapes and took 1.12% longer on the long synthetic work. Keep the existing path for real documents.
+
+On a [26-token follow-up](evidence/compile-02/verified.json), the first instrumented reply took 439.109 ms, the standard reply 168.595 ms and the last instrumented reply 174.406 ms. They ran in this fixed order. Metal setup times were 265.018 and 1.201 ms in the two traces. Incomplete device clocks leave the overlap with GPU execution unknown. The original 424.071 ms miss stands. Neither study changes the fresh 8K or 32K score.
+
 **At 32K, a fitted mapping left enough room to serve a second agent after an edit.** In [ten new restore processes](evidence/rc-32704-01/verified.json), all four loaded trials requested a 192 MiB reusable MLX cache setting. The original edited layout needed 3,060 MiB of KV capacity to admit B. The fitted layout retained 630 MiB less public capacity. It admitted B at 2,430 MiB, including A, chat and the next reserve, within 2,560 MiB. A subsequent request to replace A needed 3,172.5 MiB and correctly waited. The earlier [uncapped failure](evidence/rs-32704-01/verified.json) remains part of the record.
 
 The [largest sample](../../../Research/ProjectRestorePeak/README.md) was 11.054 GiB during edited B. The unchanged cases peaked during chat. Both are outside the proposed unchanged receiver test, so hold it. A setting for reusable memory does not cap all MLX allocations. This single run cannot attribute the change to that setting. Every served turn matched its fresh control across this panel of 2,048 forced predictions. Three of the four fresh agent controls were wrong. The private fragment has no quality score. There is no speed or deployment claim.
