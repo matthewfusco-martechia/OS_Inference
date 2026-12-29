@@ -93,6 +93,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshArchitecture/test_panels.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
+  "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py

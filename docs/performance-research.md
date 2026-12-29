@@ -83,3 +83,7 @@ The [approved roadmap](../Review/docs/prefill/project-cycle2/ROADMAP.md) pairs h
 The [AC route fixture](../Review/Research/ProjectRouteEvidence/README.md) reproduces 16 timed requests and four separate diagnostics. Each reader reserved 45 MiB more KV than a project reader with the same prompt and output length. Preserve the distinction in any memory decision.
 
 A [static layout analysis](../Review/Research/ProjectFreshArchitecture/README.md) shows that a second resident copy would use 6.75 GiB. A projected 3% whole-request change would require at least a 3.72% cut in projection time at 8K and 4.99% at 32K before charging any conversion. No actual layout speedup has been measured. Keep integrated readers unchanged.
+
+## Can a faster measured route safely be compared again?
+
+The [native decision and execution check](../Review/Research/ProjectAdaptiveDispatch/README.md) reconstructed both first-ID totals at 8K and 32K across 16 archived requests. The CPU harness exercised 432 checks, including both memory limits at equality and one byte below, the 45 MiB extra allocation, stale reservations and mismatched dispatch receipts. The grants and workspace allowances were synthetic. No hardware was timed by the replay. The only positive result permits offline comparison. Keep the existing runtime, quality rules and MLX fallback.
