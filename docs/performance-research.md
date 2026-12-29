@@ -61,3 +61,9 @@ The [matrix probe](../Review/Research/ProjectMixedIssue/README.md) compares two 
 The [attention probe](../Review/Research/ProjectHistoryFragments/README.md) groups the eight values each SIMD lane needs. It keeps the original cache, measures the cost of building the new layout and checks every output across 18 shapes. To merit a separate full trial it needs at least 10% savings across the long shapes and a win in both orders.
 
 Source checks and mapping proofs passed. Both GPU studies are pending. These synthetic tests cannot establish a first-token speedup.
+
+## Keep the original attention layout
+
+The [M5 conversion and attention test](../Review/docs/prefill/project-cycle2/evidence/fragments-01/verified.json) matched 602,869,760 BF16 conversion values and all 188,426,240 attention results per pass. The proposed layout lost all 144 timing pairs. Summing each shape’s median gave 24.00 to 28.51 ms at 8K and 401.25 to 523.94 ms at 32K. Both timing orders lost more than 30% at 32K. Retire the candidate without a document timing trial.
+
+The [five simulated vector reductions](../Review/Research/ProjectVectorOrder/README.md) matched the simple fixtures and disagreed with the archived FP32 results on both mixed-exponent inputs. This rules out those five accumulation orders under the exactness requirement. It leaves the separate matrix-interface test open.

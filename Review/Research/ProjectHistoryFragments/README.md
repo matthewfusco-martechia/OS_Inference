@@ -126,3 +126,9 @@ sensitivities. No prompt improvement is established by this probe.
 Any later integration must retain the unmodified fallback until the
 physical cache layout, live rows, device, schedule and allocation ABI are
 established and all forced IDs, active cache words and memory tests pass.
+
+## Measured decision
+
+**Retire this layout.** The [M5 report](../../docs/prefill/project-cycle2/evidence/fragments-01/verified.json) includes 144 paired rounds. No round favored the candidate. The sum of medians for the 15 long shapes rose from 401.25 to 523.94 ms. The penalty was 30.70% with the control first and 30.40% with the candidate first. All three 8K shapes also regressed, by 18.80% in aggregate.
+
+The inverse conversion reproduced 602,869,760 BF16 words, and each method passed the 188,426,240-word output check. Peak active allocation growth was identical across the methods at each length. The clock includes conversion, so these data cannot isolate the cost of the extra stores or attribute a hardware stall. Keep the original reader.

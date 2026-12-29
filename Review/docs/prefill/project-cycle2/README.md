@@ -67,7 +67,11 @@ The [Apple affine matrix test](evidence/affine-01/verified.json) stopped on its 
 
 **Retire the Apple affine path.** The [second layout](evidence/contiguous-01/verified.json) reproduced the original inputs and packed outputs, passed inverse reordering, then issued the candidate multiplication. On the first synthetic shape, 35,614,124 of 35,651,584 FP32 words differed and 15,435,069 (43.29%) still differed in BF16. One of five simple numerical examples failed. We stopped before the remaining seven shapes. There is no speed or task result. The [experiment notes](../../../Research/ProjectMatrixContiguous/README.md) detail the additional 47.8125 MiB per matrix and the unresolved cause.
 
-Two independent M5 experiments target the remaining arithmetic and memory costs. The [matrix comparison](../../../Research/ProjectMixedIssue/README.md) checks every 16-term accumulator boundary before it can time two matrix interfaces together. The [attention layout](../../../Research/ProjectHistoryFragments/README.md) places eight historical values for each lane together and charges the conversion. Both require exact intermediate and final results on their registered inputs. They use synthetic data. Neither can establish first-token latency or task accuracy.
+Five [vector summation orders](../../../Research/ProjectVectorOrder/README.md) matched the simple controls and failed the mixed-exponent FP32 comparison on both shapes. Do not assign part of these outputs to any tested reduction. The archived digests establish a mismatch but cannot count the differing words.
+
+The [matrix comparison](../../../Research/ProjectMixedIssue/README.md) checks every 16-term accumulator boundary before it can time two matrix interfaces together. It uses synthetic data.
+
+**Retire the [attention layout](evidence/fragments-01/verified.json).** Rearranging complete historical blocks put eight values together for each lane. Including conversion, the sum of per-shape medians rose from 24.00 to 28.51 ms at 8K and from 401.25 to 523.94 ms at 32K. The original won all 144 pairs. The [layout checks](../../../Research/ProjectHistoryFragments/README.md) preserved every BF16 value and output. Keep the current layout. These are isolated operations, with no first-token measurement.
 
 The [8K packed path](evidence/p-packed-8192-01/verified.json) saved 2.54% in six pairs and lost 2.56% when it ran first. It won four of six, short of the consistency requirement. These are comparisons within the project reader. They cannot be added to earlier first-read gains.
 
