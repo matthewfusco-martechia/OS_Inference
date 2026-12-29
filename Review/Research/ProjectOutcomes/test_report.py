@@ -34,6 +34,155 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class ReceiverDrain(unittest.TestCase):
+    """Synthetic counters from the CPU fixture. Never inspect an unsealed capture."""
+    @classmethod
+    def setUpClass(cls):
+        cls.b=R["B"]
+        cls.f=runpy.run_path(str(R["HERE"].parent/"ProjectReceiverDrain/test_drain.py"))
+        cls.parent="c-screen-32704-01"
+        cls.name="receiver-drain-test"
+
+    def fixture(self,miss=False,unequal=False,wire_only=False):
+        from tempfile import TemporaryDirectory
+        from shutil import copytree
+        tmp=TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root=Path(tmp.name).resolve()
+        bank=root/"evidence"
+        copytree(ROOT/"evidence"/self.parent,bank/self.parent)
+        q=self.b["parse"]((ROOT/"catalog.json").read_bytes())["studies"][self.parent]
+        catalog={self.parent:q}
+        d=bank/self.name/"data"
+        d.mkdir(parents=True)
+        f=self.f
+        emit=f["encode"]
+        pin=f["PIN"]
+        (d/"plan.json").write_bytes(emit(f["PLAN"]))
+        rows=f["panel"]()
+        if miss:
+            f["receipt"](rows[2])["after"]["cached_bytes"]+=1
+        if wire_only:
+            # Reverse the CPU fixture's synthetic resident/dirty effect. At those same polls
+            # lower only the mapped wired term, with total wired falling by the same amount.
+            for j in (1,2):
+                f["receipt"](rows[j])["peak_resident_bytes"]=f["receipt"](rows[0])["peak_resident_bytes"]
+                for base,trial in zip(rows[0]["trace"]["samples"],rows[j]["trace"]["samples"],strict=True):
+                    b,t=base["rows"]["TOTAL"],trial["rows"]["TOTAL"]
+                    amount=b["resident_bytes"]-t["resident_bytes"]
+                    t["resident_bytes"]+=amount
+                    t["dirty_bytes"]+=amount
+                    t["wired_bytes"]-=amount
+                    trial["rows"]["mapped file"]["wired_bytes"]-=amount
+        if unequal:
+            for key in ("before","after"):
+                f["receipt"](rows[1])[key]["cached_bytes"]-=512<<20
+        for i,row in enumerate(rows):
+            (d/f"0{i}.json").write_bytes(emit(row))
+        doc,registry=f["U"]["collect"](d,pin,f["RAW"])
+        (d/"registry.json").write_bytes(emit(registry))
+        (d/"verified.json").write_bytes(emit(doc))
+        meta=dict(kind="receiver-drain",pin=pin,evidence=f["digest"](emit(registry)),stopped=False)
+        files=self.b["generate"](d,meta,None)
+        for k,raw in files.items():
+            (d.parent/k).write_bytes(raw)
+        stamp=f["digest"](files["index.json"])
+        catalog[self.name]=self.b["verify"](d.parent,stamp,None)
+        return root,meta,catalog
+
+    def load(self,root,catalog):
+        raw=self.b["encode"](dict(schema=1,studies=catalog))
+        (root/"catalog.json").write_bytes(raw)
+        return R["load"](self.b["receipt"](raw),root)
+
+    def test_sealed_memory_and_miss_render(self):
+        for missed in (False,True):
+            root,meta,catalog=self.fixture(missed)
+            bank=self.load(root,catalog)
+            s=bank[self.name][1]
+            self.assertEqual(s["mechanism_passed"],not missed)
+            self.assertFalse(s["release_qualified"] or s["quality_passed"])
+            account=R["ACCOUNT"]["combine"]({self.name:bank[self.name]})
+            self.assertEqual(account["dated"],4)
+            self.assertEqual(account["total_ns"],sum(r["elapsed_ns"] for r in bank[self.name][2]["runs"]))
+            html=R["queues"](bank)
+            self.assertIn("Control 3 vs clear 2 · "+("missed pool" if missed else "passed"),html)
+            self.assertIn("A repeated the wrong answer four times",html)
+            parser=Parse()
+            parser.feed(html)
+            self.assertFalse(parser.stack)
+            with self.assertRaises(ValueError):
+                R["queues"]({self.name:bank[self.name]})
+
+    def test_unmatched_start_is_visible_without_moving_the_goal(self):
+        root,_,catalog=self.fixture(unequal=True)
+        bank=self.load(root,catalog)
+        self.assertTrue(bank[self.name][1]["mechanism_passed"])
+        self.assertIn("512.00 MiB cached",R["queues"](bank))
+
+    def test_mapped_only_pass_is_not_a_resident_saving(self):
+        root,_,catalog=self.fixture(wire_only=True)
+        bank=self.load(root,catalog)
+        _,s,r=bank[self.name]
+        self.assertTrue(r["mechanism_passed"])
+        self.assertEqual(len(s["counters"]),6)
+        for point in s["counters"]:
+            self.assertTrue(point["mapped_only"])
+            self.assertEqual([point["change"][k] for k in ("peak","mapped_wired","excess")],[512<<20]*3)
+            self.assertEqual([point["change"][k] for k in ("resident","dirty","max_resident","max_dirty")],[0]*4)
+        html=R["queues"](bank)
+        self.assertIn("Only the mapped excess changed the estimate",html)
+        self.assertIn("Sampled resident and dirty maxima were unchanged",html)
+        self.assertIn("3 vs 2 · B private chunk",html)
+        self.assertNotIn("Only the mapped excess",R["receiver_explanation"](
+                R["receiver_counters"](self.f["assess"](self.f["panel"]()),self.f["panel"]())))
+        r["runs"][0]["private_chunk"]["peak_ns"]+=1
+        records=[self.b["parse"]((root/"evidence"/self.name/"data"/f"0{i}.json").read_bytes()) for i in range(4)]
+        with self.assertRaises(ValueError):
+            R["receiver_counters"](r,records)
+
+    def test_missing_changed_or_unlinked(self):
+        root,meta,catalog=self.fixture()
+        entry=catalog[self.parent]
+        for bad in [None,dict(entry,stopped=True),dict(entry,measurements=44),
+                    dict(entry,stamp="0"*64),dict(entry,registration="0"*64),dict(entry,kind="interactive")]:
+            fake={self.name:catalog[self.name]}
+            if bad:
+                fake[self.parent]=bad
+            with self.assertRaises(ValueError):
+                self.load(root,fake)
+        bank=root/"evidence"
+        for doc in (bank/self.parent/"data/24.json",bank/self.name/"data/02.json"):
+            raw=doc.read_bytes()
+            doc.write_bytes(raw+b" ")
+            with self.assertRaises(ValueError):
+                self.load(root,catalog)
+            doc.write_bytes(raw)
+
+    def test_stopped_partial_or_forged_success(self):
+        root,meta,catalog=self.fixture(True)
+        study=root/"evidence"/self.name
+        with self.assertRaises(ValueError):
+            self.b["validate_meta"](dict(meta,stopped=True))
+        with self.assertRaises(ValueError):
+            self.b["replay"](study/"data",dict(meta,evidence="f"*64),None)
+        for key in ("verified.json","summary.json"):
+            obj=self.b["parse"]((study/key).read_bytes())
+            obj["mechanism_passed"]=True
+            (study/key).write_bytes(self.b["encode"](obj))
+        ix=self.b["parse"]((study/"index.json").read_bytes())
+        ix.update(report_sha256=self.b["receipt"]((study/"verified.json").read_bytes()),
+                  summary_sha256=self.b["receipt"]((study/"summary.json").read_bytes()))
+        raw=self.b["encode"](ix)
+        (study/"index.json").write_bytes(raw)
+        catalog[self.name]["stamp"]=self.b["receipt"](raw)
+        with self.assertRaises(ValueError):
+            self.load(root,catalog)
+        (study/"data/03.json").rename(study/"data/03.started")
+        with self.assertRaises(ValueError):
+            self.b["entries"](study/"data","receiver-drain",True)
+
+
 class Staggered(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -140,6 +289,92 @@ class Staggered(unittest.TestCase):
                 (slot/"samples.jsonl").write_bytes(samples+b"{")
                 with self.assertRaises(ValueError):
                     b["entries"](slot.parent,self.kind)
+
+
+class UnrelatedRepeat(unittest.TestCase):
+    """CPU fixtures mutate only public clocks. Never start the combined host."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module=runpy.run_path(str(R["HERE"].parent/"ProjectUnrelatedRepeat/test_study.py"))
+        fixture=cls.module["Check"]
+        fixture.setUpClass()
+        cls.addClassCleanup(fixture.doClassCleanups)
+        cls.f=fixture()
+        cls.kind="unrelated-repeat"
+
+    def test_repeat_preserves_prior_and_flags_swap_hold(self):
+        import copy
+        runs=copy.deepcopy(self.f.synthetic)
+        summary=self.f.audit(runs)
+        self.assertIsNone(summary["failure"])
+        summary["stamp"]="c"*64
+        html=R["unrelated_repeat"]("example",summary)
+        Parse().feed(html)
+        for text in ("17.84% increase still fails","FIFO first","Priority first","Over 10%","8/12",
+                     "83,024 pages","1,048.5 s","No p95 or release credit."):
+            self.assertIn(text,html)
+        for edit in (lambda x:x.update(p95_eligible=True), lambda x:x.update(correct_stops=12),
+                     lambda x:x["original"].update(completion_guard=True),
+                     lambda x:x["runs"][1].update(arm="10"),
+                     lambda x:x["comparison"]["pairs"][0].update(within_10pct=True)):
+            bad=copy.deepcopy(summary)
+            edit(bad)
+            with self.assertRaises(ValueError):
+                R["unrelated_repeat"]("example",bad)
+        for sample in runs[3]["vm"]:
+            sample["swapouts_pages"]+=23
+        for k in ("swap_before","swap_after"):
+            runs[3][k]+=23
+        held=dict(self.f.audit(runs),stamp="d"*64)
+        self.assertTrue(held["complete"])
+        html=R["unrelated_repeat"]("example",held)
+        self.assertIn("Comparison withheld",html)
+        self.assertNotIn("FIFO first",html)
+        with self.assertRaises(ValueError):
+            R["unrelated_repeat"]("example",dict(held,comparison=summary["comparison"]))
+
+    def test_import_complete_interrupted_and_failed(self):
+        import shutil,tempfile
+        b=R["B"]
+        m=self.module["S"]
+        parent=self.module["R"]["PARENT"]
+        for status in ("complete","interrupted","failed"):
+            with self.subTest(status=status),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve()
+                folder=root/"raw"
+                count=4 if status=="complete" else int(status=="interrupted")
+                prior=self.f.save(folder,count)
+                if count<4:
+                    marker=m["link"](self.f.plan,self.f.pin,count,prior)
+                    (folder/f"{count:02}.started").write_bytes(b["encode"](marker))
+                    if status=="failed":
+                        (folder/f"{count:02}.failed").write_bytes(b["encode"](dict(marker,reason="swap protection")))
+                data=root/"sealed"
+                doc=m["seal"](self.f.base,folder,self.f.pin,data)
+                meta=dict(kind=self.kind,pin=doc["pin"],evidence=doc["stamp"],stopped=count<4)
+                with self.assertRaises(ValueError):
+                    b["unrelated_check"](doc,self.f.pin,doc["stamp"],count==4)
+                bank=root/"evidence"
+                stamp=b["add"](bank,"cpu",meta,data,None)
+                reg=b["verify"](bank/"cpu",stamp,None)
+                shutil.copytree(parent,bank/parent.name)
+                u=self.module["R"]
+                old=dict(registration=u["PLAN"],stamp=u["INDEX"],kind="combined",measurements=45,stopped=False)
+                raw=b["encode"](dict(schema=1,studies={"cpu":reg,parent.name:old}))
+                (root/"catalog.json").write_bytes(raw)
+                loaded=R["load"](b["receipt"](raw),root)
+                self.assertEqual(doc,loaded["cpu"][2])
+                display=R["queues"](loaded)
+                self.assertIn("evidence/cpu/verified.json",display)
+                self.assertEqual("Stopped at slot" in display,count<4)
+                self.assertNotIn("0/0 correct stops",display)
+                clock=R["ACCOUNT"]["combine"]({"cpu":loaded["cpu"]})
+                self.assertEqual(clock["dated"],count)
+                self.assertEqual(clock["total_ns"],sum(q["process_ns"] for q in doc["runs"]))
+                (bank/"cpu"/"data"/"00.started").write_bytes(b"{}")
+                with self.assertRaises(ValueError):
+                    R["load"](b["receipt"](raw),root)
 
 
 class Report(unittest.TestCase):

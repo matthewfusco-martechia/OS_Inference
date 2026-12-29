@@ -15,6 +15,15 @@ def summarize(kind,files,read):
     def record(start,end,elapsed):
         need(all(type(v) is int for v in (start,end,elapsed)) and 0<start<end and elapsed>0,"invalid clock")
         windows.append((start,end,elapsed))
+    if kind=="unrelated-repeat":
+        # Parent jobs and interrupted or failed attempts have no new verified interval here.
+        done=sorted(p for p in files if re.fullmatch(r"[0-9]+\.json",p))
+        need(len(done)<=4 and done==[f"{i:02}.json" for i in range(len(done))],"repeat clock order")
+        for i,path in enumerate(done):
+            row=read(path)
+            need(row["index"]==i and f"{i:02}.started" in files,"unregistered repeat clock")
+            record(row["started_ns"],row["ended_ns"],row["elapsed_ns"])
+        return dict(windows=windows,undated_ns=[])
     for path in sorted(files):
         if kind in ("follow-up","follow-compile","shuffle-run") and path=="rows.jsonl":
             rows=read(path)
@@ -74,6 +83,13 @@ def summarize(kind,files,read):
             need(type(ns) is int and ns>0,"invalid observer duration")
             if entry["clock"]["status"]!="spawn":
                 unattributed.append(ns)
+        elif kind=="receiver-drain" and re.fullmatch(r"0[0-3]\.json",path):
+            r=read(path)
+            i=len(windows)
+            need(path==f"0{i}.json" and type(r["index"]) is int and r["index"]==i and
+                 r["events"][0]["receiver_drain"]["arm"]==("base","clear","clear","base")[i],
+                 "wrong receiver process order")
+            record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
         elif path=="trace.json" or re.fullmatch(r"[0-9]{2,3}\.json",path):
             r=read(path)
             record(r["started_ns"],r["ended_ns"],r["elapsed_ns"])
@@ -90,6 +106,8 @@ def summarize(kind,files,read):
                 continue
             need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
+    if kind=="receiver-drain":
+        need(len(windows)==4 and not unattributed,"incomplete receiver process clocks")
     need(len(unattributed)<=(40 if kind=="backend-clocks" else 16 if kind=="natural-state" else 1) and not (unattributed and windows),"mixed process clocks")
     if kind in ("history-fragments","affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels"):
         need(len(unattributed)==1,"missing block time")
