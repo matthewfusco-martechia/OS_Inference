@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Pointwise convolution missed the projection target.** On the M5 Pro the [synthetic comparison](evidence/point-01/verified.json) matched 262,144,000 output words across 50 commands. It won 5/8 projection pairs at K=5,120 and 8/8 at K=17,408. Weighted GPU time fell 1.52% overall, 2.63% in AB order and 0.76% in BA. The weighted rate reached 29.09 useful TOP/s against a threshold above 32.84. Retire this variant. Repeated synthetic operands omit real unpack, prompt and answer costs.
+
+In separate [instrumented requests](../../../Research/ProjectRequestPath/README.md), 117.02 ms at 8K and 172.10 ms at 32K fell outside the union of GPU commands. Even eliminating those gaps would save only 1.35% and 0.38% if occupied work stayed fixed. A second processor could work on [separate gate and up columns](../../../Research/ProjectColumnSplit/README.md). Its first requirement is exact agreement on all checked intermediate FP32 bits. No change to the fresh-document results.
+
 **Two device checks stopped before the first process.** The [first](evidence/rch-32704-01/verified.json) and [second](evidence/rch-32704-02/verified.json) attempts to locate the memory peak after a 32K edit recorded GPU activity above the idle limit. Neither produced a measurement or an answer. The next attempt keeps the same comparison and waits for more idle readings before starting.
 
 [Two simultaneous writers](../../../Research/ProjectBatchAdmission/README.md) cannot safely use adjacent slots in the current circular buffer. A's prediction would overwrite B's input. The serial path avoids the collision. Under the proposed allocation rules, retaining both old and new histories with a protected chat needs 832.5 MiB at 8K G64 and 2,018.75 MiB at 32K K32/V64 before additional allocator costs. Keep the two writers separate until native tests prove isolation.

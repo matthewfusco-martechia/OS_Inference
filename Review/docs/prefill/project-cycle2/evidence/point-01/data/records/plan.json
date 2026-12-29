@@ -1,0 +1,151 @@
+{
+  "automatic_promotion": false,
+  "binary": "b2ff57cd5b1d039762ae927210794fdb4aecea5e0df1f0f780ff8c390602635d",
+  "budget": {
+    "budget_source": "87c2340fa5634373413514bee459a7169ac9677225b6ea883767b78f17c77c3f",
+    "columns": [
+      47104,
+      17408
+    ],
+    "min_wins": 6,
+    "minimum_percent_cut_exclusive": "4.99",
+    "minimum_tops_exclusive": "32.84",
+    "orders": [
+      "pooled",
+      "AB",
+      "BA"
+    ]
+  },
+  "device": "Apple M5 Pro",
+  "files": {
+    "point.metal": "eaba33228e6f6b3ccd357762a6ecc88294e302239c23aaea1dc6345572e17d51",
+    "run.py": "ea516577dc72605e5f241c25b19ae125c176312c603b2f1e5cf4b41201e15909",
+    "stage.py": "37be7dbb09ff88fbe4a375b7bfdd5e2a9a66f76ecd924c6d4f122f4a46350de8"
+  },
+  "manifest": "697f6b0ba6874c475659ea5cd4d83d55b2bff3c42d3d90f5f8d8a6367cbd7fd8",
+  "max_swapouts": 0,
+  "metal": "aa54bb5d1e379799212050423ded83e97c4409867c8ba4c0667798fadcf2c527",
+  "oracle": {
+    "down17408": "158f393b5c1707858c8a0547516bd6cd8e943d9f9b18785cf48ecdbbe45e2590",
+    "proj5120": "8feda9e70a8b23ac1bd3e55727588d01aac51858a71f9dc65f9f2deb2f94ce9b"
+  },
+  "parents": {
+    "run.py": "9b8379d94d1daae78ba34ddbdebe89cf483cd7b9cfa4e3d79aec4f7e1ba326b7",
+    "square.metal": "39dd78b164d3a7594f327b7701ff89a9b1aefe5d2c7981c6c64586d44b4e9afd",
+    "stage.py": "e8f86c802866730fd7ac672a538ac9858eef0cecb6da72ed391872448d59d8e7"
+  },
+  "power": "AC Power",
+  "prior": "d9b4faca9743efcd924371d7f4a9c31e4fe3a196f945b0776da3172c33c074e0",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "settings": {
+    "carry": "fp32",
+    "channel_step": 16,
+    "distinct_k": 32,
+    "fixtures": [
+      "dyadic",
+      "cancellation",
+      "mixed"
+    ],
+    "inputs": "bf16",
+    "kernel": [
+      1,
+      1
+    ],
+    "macro_tile": [
+      64,
+      64
+    ],
+    "methods": [
+      "rect",
+      "point",
+      "helper"
+    ],
+    "motifs": [
+      [
+        0,
+        7,
+        8
+      ],
+      [
+        7,
+        8,
+        9
+      ],
+      [
+        0,
+        15,
+        8
+      ],
+      [
+        0,
+        8,
+        16
+      ],
+      [
+        8,
+        15,
+        16
+      ],
+      [
+        15,
+        16,
+        24
+      ],
+      [
+        16,
+        23,
+        31
+      ]
+    ],
+    "op": [
+      "matmul2d 16x32x16 pairs",
+      "convolution2d 64x64x16 NHWC HWIO"
+    ],
+    "order": [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "seeds": 8,
+    "shapes": [
+      {
+        "groups": 2048,
+        "k": 5120,
+        "n": 64,
+        "name": "proj5120",
+        "useful_ops_per_dispatch": 85899345920
+      },
+      {
+        "groups": 512,
+        "k": 17408,
+        "n": 64,
+        "name": "down17408",
+        "useful_ops_per_dispatch": 73014444032
+      }
+    ],
+    "shared_bytes": 8192,
+    "threadgroup": 128,
+    "validation": [
+      2,
+      0,
+      1
+    ],
+    "width": 32
+  },
+  "study": "pointwise",
+  "timeout": 180
+}
