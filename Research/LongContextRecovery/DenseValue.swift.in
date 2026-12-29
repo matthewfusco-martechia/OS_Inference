@@ -1,0 +1,42 @@
+// Research component for a fresh reader. Each selected layer owns four
+// allocations, with no duplicate packed V or persistent temporary sidecar.
+private final class DenseValueLayer: BaseKVCache, KVCacheAttentionProtocol {
+    static let layout: [(Int,DType)] = [(16,.uint32),(4,.bfloat16),(4,.bfloat16),(128,.bfloat16)]
+    private let planes: [MLXArray]
+    private(set) var writes = 0
+
+    init(pitch: Int) {
+        planes = Self.layout.map { MLXArray.zeros([1,8,pitch,$0.0], dtype: $0.1) }
+        super.init()
+    }
+    override func innerState() -> [MLXArray] { planes }
+
+    func updateAndAttend(queries: MLXArray, keys: MLXArray, values: MLXArray, scale: Float,
+                         mask: MLXFast.ScaledDotProductAttentionMaskMode) -> MLXArray {
+        let (k,v) = update(keys: keys, values: values)
+        return MLXFast.scaledDotProductAttention(queries: queries, keys: k, values: v,
+                                                 scale: scale, mask: mask)
+    }
+
+    override func update(keys: MLXArray, values: MLXArray) -> (MLXArray,MLXArray) {
+        let start = offset, m = keys.dim(2), end = start + m
+        precondition(keys.dtype == .bfloat16 && values.dtype == .bfloat16 &&
+                     keys.shape == [1,8,m,128] && values.shape == keys.shape &&
+                     m > 0 && end <= planes[0].dim(2))
+        let part = quantized(keys, groupSize: 32, bits: 4)
+        guard let biases = part.biases else { preconditionFailure("Missing K offsets") }
+        planes[0][.ellipsis, start..<end, 0...] = part.wq
+        planes[1][.ellipsis, start..<end, 0...] = part.scales
+        planes[2][.ellipsis, start..<end, 0...] = biases
+        planes[3][.ellipsis, start..<end, 0...] = values
+        offset = end
+        writes += 1
+        if start == 0 { return (keys, values) }
+        let k = dequantized(planes[0][.ellipsis, ..<end, 0...],
+                            scales: planes[1][.ellipsis, ..<end, 0...],
+                            biases: planes[2][.ellipsis, ..<end, 0...],
+                            groupSize: 32, bits: 4, dtype: keys.dtype)
+        k[.ellipsis, start..<end, 0...] = keys
+        return (k, planes[3][.ellipsis, ..<end, 0...])
+    }
+}
