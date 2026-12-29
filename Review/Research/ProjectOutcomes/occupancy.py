@@ -35,6 +35,14 @@ def summarize(kind,files,read):
             r=read(path)["process"]
             need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad count interval")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
+        elif kind in ("timed-state","launch-footprint","tight-cache") and re.fullmatch(r"0[0-7]\.json",path):
+            item=read(path)
+            if "failure" in item:
+                need("event" not in item,"process on failed launch")
+                continue
+            r=item["event"]["process"]
+            need(isfinite(r["wall_s"]) and isfinite(r["elapsed_s"]),"bad state interval")
+            record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
         elif kind=="backend-clocks" and re.fullmatch(r"[0-9]{2}\.json",path):
             entry=read(path)
             if entry.get("reason")=="over_budget":
@@ -81,7 +89,8 @@ def combine(bank):
                   "Short attention probes" if kind=="short-rows" else
                   "History attention probes" if kind=="history-fragments" else
                   "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","rolling") else
-                  "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts") else
+                  "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
+                    "timed-state","launch-footprint","tight-cache") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
                     "early-keys","tail-values","cross-history","question-precision")

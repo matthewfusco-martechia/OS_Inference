@@ -1,0 +1,129 @@
+// Serial, one-shot observation build only. No owner references survive a sample.
+import Darwin
+import Foundation
+import Metal
+import MLX
+import OscillaEngine
+
+package final class LaunchFootprint {
+    package static let shared = LaunchFootprint()
+    private let page = 16384
+    private var origin: UInt64?
+    private var rows: [[Any]] = []
+    private weak var owner: NativeHandle?
+    private var ranges: [Range<UInt>] = []
+    private var pageFlags = [CChar](repeating: 0, count: 8192)
+
+    package func begin(_ tick: UInt64) throws {
+        guard origin == nil, getpagesize() == Int32(page),
+              ProcessInfo.processInfo.environment["OS_LAUNCH_FOOTPRINT"] == "1"
+        else { throw EngineError("Footprint protocol required") }
+        origin = tick
+        rows.reserveCapacity(14)
+        try sample("entry")
+    }
+
+    private func region(_ b: OscBuffer) throws -> Range<UInt> {
+        guard let p = b.data, b.bytes > 0, b.bytes % page == 0,
+              UInt(bitPattern: p) % UInt(page) == 0
+        else { throw EngineError("Unaligned buffer") }
+        let lo = UInt(bitPattern: p)
+        let (hi, wrap) = lo.addingReportingOverflow(UInt(b.bytes))
+        guard !wrap else { throw EngineError("Invalid extent") }
+        return lo..<hi
+    }
+
+    // Only fresh pointers borrowed from a currently owned handle reach mincore.
+    // Count file-cache residency, including any pages faulted by another process.
+    private func resident(_ native: NativeHandle) throws -> [Int] {
+        guard osc_shard_count(native.value) == 2 else { throw EngineError("Shard count") }
+        let files = (0..<2).map { osc_shard(native.value, $0) }
+        let spans = try files.map { try region($0) }
+        guard !spans[0].overlaps(spans[1]) else { throw EngineError("Aliased shards") }
+        if ranges.isEmpty {
+            ranges = spans
+            owner = native
+        }
+        guard owner === native, ranges == spans else { throw EngineError("Changed mappings") }
+        var observed: [Int] = []
+        for file in files {
+            guard let start = file.data else { throw EngineError("Missing mapping") }
+            var off = 0, pages = 0
+            while off < file.bytes {
+                let size = min(pageFlags.count * page, file.bytes - off)
+                let result = pageFlags.withUnsafeMutableBufferPointer {
+                    mincore(start.advanced(by: off), size, $0.baseAddress)
+                }
+                guard result == 0 else { throw EngineError("Residency unavailable") }
+                for i in 0..<(size / page) where (Int32(pageFlags[i]) & MINCORE_INCORE) != 0 {
+                    pages += 1
+                }
+                off += size
+            }
+            observed.append(pages * page)
+        }
+        return observed
+    }
+
+    package func point(_ site: String) throws { try sample(site) }
+
+    func sample(_ site: String, mapped: NativeHandle? = nil, capacity: Int = -1,
+                used: Int = -1, kv: [OscBuffer]? = nil) throws {
+        let start = DispatchTime.now().uptimeNanoseconds
+        guard let origin, rows.count < 14 else { throw EngineError("Observation order") }
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let rc = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard rc == KERN_SUCCESS, info.ledger_phys_footprint_peak > 0,
+              info.resident_size_peak > 0 else { throw EngineError("Missing task counters") }
+        // No device query until the original device guard. First MLX read after native open.
+        var metal = -1, active = -1, cached = -1, high = -1
+        if site != "entry" {
+            guard let gpu = MTLCreateSystemDefaultDevice(), gpu.name == "Apple M5 Pro"
+            else { throw EngineError("Missing M5 device") }
+            metal = gpu.currentAllocatedSize
+        }
+        if rows.count >= 3 {
+            active = Memory.activeMemory
+            cached = Memory.cacheMemory
+            high = Memory.peakMemory
+            // Reset the diagnostic watermark only. No cache eviction or synchronization.
+            if site != "scope_exit" { Memory.peakMemory = 0 }
+        }
+        var files = [-1, -1]
+        if let mapped { files = try resident(mapped) }
+        var checked = 0
+        if let kv {
+            guard kv.count == 240, mapped != nil, kv.reduce(0, { $0 + $1.bytes }) == capacity
+            else { throw EngineError("Unexpected cache allocation") }
+            for buffer in kv {
+                let span = try region(buffer)
+                guard !ranges.contains(where: { $0.overlaps(span) })
+                else { throw EngineError("KV aliases checkpoint") }
+                checked += 1
+            }
+        }
+        let end = DispatchTime.now().uptimeNanoseconds
+        let counters: [Int] = [Int(info.phys_footprint), Int(info.ledger_phys_footprint_peak),
+            Int(info.resident_size), Int(info.resident_size_peak), Int(info.internal),
+            Int(info.external), Int(info.compressed), active, cached, high, metal, files[0], files[1],
+            capacity, used, checked]
+        rows.append([site, start-origin, end-origin, counters])
+    }
+
+    package func finish() throws {
+        // Command.run() returned. Arc release and allocator reclamation can differ.
+        let ownerGone = owner == nil
+        try sample("scope_exit")
+        guard rows.count == 14, ranges.count == 2 else { throw EngineError("Missing observations") }
+        let wire: [Any] = [1, page, ranges.map { $0.count }, ownerGone, rows]
+        var line = Data("LAUNCH_FOOTPRINT ".utf8)
+        line.append(try JSONSerialization.data(withJSONObject: wire))
+        line.append(10)
+        try FileHandle.standardError.write(contentsOf: line)
+    }
+}
