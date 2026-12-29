@@ -141,6 +141,10 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+OlderCheck/test_review.py
+RecallRepair/test_repair.py
+RecallTrial/test_study.py
+RecallReadback/test_check.py
 ColumnSplit/test_split.py
 MatrixParity/test_trial.py
 Heterogeneous/test_decision.py
