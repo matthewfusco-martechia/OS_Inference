@@ -139,3 +139,7 @@ The [8K control](../Review/docs/prefill/project-cycle2/evidence/control8k-01/ver
 The [rolling activation experiment](../Review/docs/prefill/project-cycle2/evidence/rolling-01/verified.json) preserved all 84 FP32 products and 1,200 BF16 comparisons. All six tested shapes at each size lost time. The aggregate increases were 9.32% at 8K and 8.97% at 32K. Do not promote this schedule. Later work should address the delay between a load and its use.
 
 A [separate synthetic 16K decoder study](../Review/Research/ProjectCriticalPath/README.md) checks reusing a K/V load between five query heads. It has a different workload and no first-token credit. No new kernel is enabled in the application.
+
+## Measuring a completed answer
+
+The [clock collector](../Review/Research/ProjectBackendObserver/README.md) distinguishes the first ID, first printable text and completion. It registers 48 positions across OS Inference, MLX and llama.cpp. Eight previously over-budget positions are recorded without a launch. Preserve timeouts, incomplete output and wrong answers. The [scorecard](../Review/Research/ProjectClockAccuracy/README.md) keeps forced prediction checks apart from freely generated answers and rejects exit before engine completion. The [launch guard](../Review/Research/ProjectClockBuild/README.md) requires confirmed process ownership before any model loading and checks the child exit before releasing the queue. The relay adds launch time to every arm. These are method and fixture checks. No new engine win or runtime eligibility follows from this change.

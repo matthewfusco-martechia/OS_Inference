@@ -10,6 +10,18 @@ def capture(kind,files):
 
 
 class Occupancy(unittest.TestCase):
+    def test_backend_exclusions_do_not_launch_a_process(self):
+        files={"01.json":dict(clock=dict(elapsed_ns=20,status="ok")),
+               "02.json":dict(reason="over_budget"),"03.started":{},
+               "04.json":dict(clock=dict(elapsed_ns=17,status="timeout")),
+               "05.json":dict(clock=dict(elapsed_ns=1,status="spawn"))}
+        data=M["combine"]({"a":capture("backend-clocks",files)})
+        self.assertEqual(data["groups"],{"Backend observations":[2,37]})
+        self.assertEqual(data["undated"],2)
+        files["02.json"]["clock"]={}
+        with self.assertRaisesRegex(ValueError,"excluded request"):
+            capture("backend-clocks",files)
+
     def test_decode_and_rolling_are_different_costs(self):
         panel={k:capture(k,{"records/clock.json":dict(elapsed_ns=42)}) for k in ("rolling","g5")}
         self.assertEqual(M["combine"](panel)["groups"],{"Matrix probes":[1,42],"Standard decode probes":[1,42]})
