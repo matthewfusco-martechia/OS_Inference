@@ -1,0 +1,28 @@
+#ifdef OS_PROJECT_RETIREMENT
+    // Only a single, completed initial A command can cross the delivery.
+    // No Objective-C object escapes this scope or enters the Swift closure.
+    void waitAndRelease(uint32_t step, OscDynamicContext& trace, OscRetirement& mark,
+                        void *ctx, void (*deliver)(void *, uint32_t)) override {
+        const unsigned s = step % ring;
+        for (unsigned j = 0; j < ring; ++j)
+            if ((commands[j] != nil) != (j == s))
+                throw std::logic_error("Unexpected command during retirement");
+        uint32_t token;
+        {
+            Command completed __attribute__((objc_precise_lifetime)) = commands[s];
+            @autoreleasepool {
+                [completed waitUntilCompleted];
+                if (completed.status != MTLCommandBufferStatusCompleted || completed.error)
+                    throw std::runtime_error("Incomplete command during retirement");
+                token = ((uint32_t *)results.contents)[s];
+                commands[s] = nil;
+            }
+            mark.ready_ns = trace.retire_clock();
+            if (trace.retire_mode == 2) deliver(ctx, token);
+            mark.drop_ns = trace.retire_clock();
+            // ARC drops this invocation's last strong reference at scope exit.
+        }
+        mark.dropped_ns = trace.retire_clock();
+        if (trace.retire_mode == 1) deliver(ctx, token);
+    }
+#endif

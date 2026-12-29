@@ -1,0 +1,48 @@
+
+private final class RetirementLog {
+    private var buffer: UnsafeMutablePointer<OscRetirement>?
+    private var rows: [OscRetirement]?
+    private let capacity = 63
+
+    func bind(_ input: UnsafeMutablePointer<OscDynamicContext>, slot: Int) {
+        guard slot == 0, input.pointee.depth == 1 else {
+            rows = []
+            return
+        }
+        let records = UnsafeMutablePointer<OscRetirement>.allocate(capacity: capacity)
+        records.initialize(repeating: OscRetirement(), count: capacity)
+        buffer = records
+        input.pointee.retire_clock = { DispatchTime.now().uptimeNanoseconds }
+        input.pointee.retire_marks = records
+        input.pointee.retire_capacity = UInt32(capacity)
+        input.pointee.retire_mode = retirementVariant == "before" ? 1 : 2
+    }
+
+    func finish(_ input: UnsafeMutablePointer<OscDynamicContext>) {
+        guard let buffer else { return }
+        defer {
+            buffer.deinitialize(count: capacity)
+            buffer.deallocate()
+            self.buffer = nil
+        }
+        let c = input.pointee
+        guard c.retire_marks == buffer, c.retire_capacity == UInt32(capacity),
+              c.retire_count <= c.retire_capacity, c.retire_count == c.initial.waited,
+              c.initial.submitted == c.initial.waited, c.initial.max_inflight <= 1,
+              c.retire_mode == (retirementVariant == "before" ? 1 : 2) else { return }
+        rows = Array(UnsafeBufferPointer(start: buffer, count: Int(c.retire_count)))
+    }
+
+    func evidence() throws -> [Evidence] {
+        guard let rows else { throw LiveError.boundary }
+        return try rows.enumerated().map { i, r in
+            guard r.ordinal == UInt32(i + 2), r.ready_ns > 0, r.ready_ns <= r.drop_ns,
+                  r.drop_ns <= r.dropped_ns, r.hint_ns == 0 || r.dropped_ns <= r.hint_ns
+            else { throw LiveError.boundary }
+            var e: Evidence = ["ordinal": r.ordinal, "ready_ns": r.ready_ns,
+                               "drop_ns": r.drop_ns, "dropped_ns": r.dropped_ns]
+            if r.hint_ns > 0 { e["hint_ns"] = r.hint_ns }
+            return e
+        }
+    }
+}
