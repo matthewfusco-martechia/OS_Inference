@@ -74,6 +74,8 @@ if [[ $# == 1 ]]; then
         grep -x 'retained guard fixture passed'
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/check.py --verify ../project-combined ../project-warm-interactive ../project-reliable-interactive | cmp - Research/ProjectBackgroundRelease/results.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/typecheck.py --combined ../project-combined --xcode "${XCODE:?Provide pinned Xcode products}" | cmp - Research/ProjectBackgroundRelease/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectLiveAdmission/test_reader.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectLiveAdmission/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectLiveAdmission/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
@@ -182,6 +184,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
   "$PYTHON" -I -B -S Research/ProjectChatHandoff/test_study.py
   "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
+  "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
