@@ -1,0 +1,97 @@
+// Isolated observer for the authorized, fitted-edited receiver. Keeps only
+// counters and a weak identity. It has no callback into MLX or the reader.
+private final class RestoreChunkMarks {
+    private let origin: UInt64
+    private weak var mapping: ProjectMapping?
+    private var used = false
+    private var failed = false
+    private var count = 0
+    // Allocate once before B. Build nested arrays only after all turns.
+    private var cells = [UInt64](repeating: 0, count: 16 * 7)
+
+    init(_ project: ProjectMapping, origin: UInt64) {
+        mapping = project
+        self.origin = origin
+    }
+
+    func begin(_ candidate: ProjectMapping?) throws {
+        guard !used, let mapping, candidate === mapping else { throw ProjectAccessError.mismatched }
+        used = true
+    }
+
+    func sample(_ range: Range<Int>, after: Bool) {
+        guard used, !failed, count < 16, after == (count % 2 == 1) else {
+            failed = true
+            return
+        }
+        let lo = 16352 + 2044 * (count / 2)
+        guard range.lowerBound == lo, range.upperBound == min(32703, lo + 2044) else {
+            failed = true
+            return
+        }
+        // The inner clocks narrow the covered interval. All observation
+        // overhead remains on the original turn and process clocks.
+        let end = after ? DispatchTime.now().uptimeNanoseconds : 0
+        let active = Memory.activeMemory
+        let cache = Memory.cacheMemory
+        let peak = Memory.peakMemory
+        let tick = after ? end : DispatchTime.now().uptimeNanoseconds
+        guard tick > origin, active > 0, cache >= 0, peak >= active else {
+            failed = true
+            return
+        }
+        let j = count * 7
+        let elapsed = tick - origin
+        guard j == 0 || (cells[j-4] < elapsed && cells[j-1] <= UInt64(peak)) else {
+            failed = true
+            return
+        }
+        cells[j] = UInt64(lo)
+        cells[j+1] = UInt64(range.upperBound)
+        cells[j+2] = after ? 1 : 0
+        cells[j+3] = elapsed
+        cells[j+4] = UInt64(active)
+        cells[j+5] = UInt64(cache)
+        cells[j+6] = UInt64(peak)
+        count += 1
+    }
+
+    func complete() throws {
+        guard used, !failed, count == 16 else { throw ProjectAccessError.mismatched }
+    }
+
+    func receipt(_ project: ProjectMapping) throws -> [String: Any] {
+        try complete()
+        guard mapping === project else { throw ProjectAccessError.mismatched }
+        let marks = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<($0+7)]) }
+        return ["schema":1, "slot":1, "prefix_rows":16352, "prefix_capacity":16384, "marks":marks]
+    }
+}
+
+extension ProjectReader {
+    func armChunkMarks(scope: String, origin: UInt64) throws {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard let authorization, let project, receiverMarks == nil, origin > 0,
+              project.ids.count == 16352, project.width == 2044, project.capacity == 16384,
+              branches.count == 2, branches[1] == nil,
+              branches[0]?.prefixUsed == 16352, branches[0]?.privateRows == 16415,
+              branches[2]?.prefixUsed == 0, branches[2]?.privateRows == 2303,
+              serviceAdmissions.count == 3, serviceAdmissions.allSatisfy({ $0.2 })
+        else { throw ProjectAccessError.mismatched }
+        try authorization.requireActive(owner: owner)
+        receiverMarks = RestoreChunkMarks(project, origin: origin)
+    }
+
+    func chunkReceipt(scope: String) throws -> [String: Any] {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard let authorization, let project, let receiverMarks,
+              branches[1]?.prefixUsed == 16352, branches[1]?.privateRows == 16415,
+              serviceAdmissions.count == 5, !serviceAdmissions[4].2,
+              serviceAdmissions[4].1.required_bytes == 3326607360
+        else { throw ProjectAccessError.mismatched }
+        try authorization.requireActive(owner: owner)
+        return try receiverMarks.receipt(project)
+    }
+}
