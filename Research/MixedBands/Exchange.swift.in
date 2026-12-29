@@ -1,0 +1,140 @@
+    private static func mixedKernel(_ audit: Bool) -> MLXFast.MLXFastKernel {
+        MLXFast.metalKernel(
+            name: audit ? "osc_adj8_totals_v1" : "osc_adj8_live_v1",
+            inputNames: ["q","keyDense","valDense","activations","codesA","scaleA","biasA",
+                         "codesB","scaleB","biasB","scaleIn","baseTileIn"],
+            outputNames: ["resultRows","rowsA","rowsB","owners"],
+            source: audit ? AdjacentSource.totals : AdjacentSource.live,
+            header: M5PackedSource.vector + "\n" + AdjacentSource.header,
+            ensureRowContiguous: false)
+    }
+    private static let liveGrid = mixedKernel(false)
+    private static let totalsGrid = mixedKernel(true)
+
+    // Only synthetic, materialized arrays owned by this executable. A view
+    // must be dense in the specified order, with no overlapping live spans.
+    private static func disjoint(_ values: [MLXArray]) -> Bool {
+        var ranges = [Range<UInt>]()
+        for x in values {
+            let data = x.asData(access:.noCopy).data
+            let bytes = x.size * (x.dtype == .bfloat16 ? 2 : 4)
+            guard data.count == bytes, bytes > 0 else { return false }
+            let addr = data.withUnsafeBytes { (p: UnsafeRawBufferPointer) -> UInt in
+                guard let base = p.baseAddress else { return 0 }
+                return UInt(bitPattern:base)
+            }
+            let (hi, overflow) = addr.addingReportingOverflow(UInt(bytes))
+            guard !overflow, addr > 0, addr % 16 == 0 else { return false }
+            let span = addr..<hi
+            guard !ranges.contains(where: { $0.overlaps(span) }) else { return false }
+            ranges.append(span)
+        }
+        return true
+    }
+
+    private static func accepts(_ a: [MLXArray], _ start: Int, _ band: Int, _ scale: Float) -> Bool {
+        guard a.count == 10, (0..<3).contains(band),
+              ShortBand.eligible(a[0],[a[1],a[2]],start,band+1,scale),
+              a[3].dtype == .bfloat16, a[3].shape == [1,512,5120],
+              Array(a[3].asData(access:.noCopy).strides.suffix(2)) == [5120,1]
+        else { return false }
+        for i in 4..<10 {
+            let code = i == 4 || i == 7
+            let pitch = code ? 640 : 80
+            guard a[i].dtype == (code ? .uint32 : .bfloat16), a[i].shape == [17408,pitch],
+                  Array(a[i].asData(access:.noCopy).strides) == [pitch,1]
+            else { return false }
+        }
+        return disjoint(a)
+    }
+
+    private static func guardRow(_ x: MLXArray, _ words: Int) -> Int {
+        let bytes = x.asData(access:.noCopy).data
+        let narrow = x.dtype == .bfloat16
+        return bytes.withUnsafeBytes { (p: UnsafeRawBufferPointer) -> Int in
+            var errors = 0
+            for i in (x.size-words)..<x.size {
+                if narrow {
+                    if p.loadUnaligned(fromByteOffset:2*i,as:UInt16.self) != 0xc150 { errors += 1 }
+                } else if p.loadUnaligned(fromByteOffset:4*i,as:UInt32.self) != 0xc1500000 {
+                    errors += 1
+                }
+            }
+            return errors
+        }
+    }
+
+    private static func observed(_ x: MLXArray, _ salt: UInt32) -> String {
+        let data = x.asData(access:.noCopy).data
+        var words = [UInt32](repeating:0,count:4672*7)
+        data.withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+            for j in words.indices {
+                words[j] = (p.loadUnaligned(fromByteOffset:4*j,as:UInt32.self) ^ salt).littleEndian
+            }
+        }
+        return words.withUnsafeBytes { p in
+            SHA256.hash(data:Data(p)).map { String(format:"%02x",$0) }.joined()
+        }
+    }
+
+    private static func dispatch(_ inputs: [MLXArray], _ scale: Float, _ start: Int,
+                                 _ band: Int, _ audit: Bool) throws -> ([MLXArray],String,[Int]) {
+        let base = (band+1)*8
+        let rows = min(512,inputs[0].dim(2)-base*64)
+        let kernel = audit ? totalsGrid : liveGrid
+        let dtype: DType = audit ? .float32 : .bfloat16
+        let shapes = [[1,rows+1,40,128],[1,513,17408],[1,513,17408],[4672,7]]
+        let types: [DType] = [.bfloat16,dtype,dtype,.uint32]
+        let result = kernel(inputs + [MLXArray([scale]), MLXArray([Int32(base)])],
+            grid:(4672*32,4,1), threadGroup:(32,4,1), outputShapes:shapes, outputDTypes:types)
+        eval(result)
+        guard result.count == 4, disjoint(inputs+result) else { throw AttentionFailure("mixed span") }
+        let strides = [[5120,128,1],[17408,1],[17408,1],[7,1]]
+        for j in result.indices {
+            guard result[j].shape == shapes[j], result[j].dtype == types[j],
+                  Array(result[j].asData(access:.noCopy).strides.suffix(strides[j].count)) == strides[j]
+            else { throw AttentionFailure("mixed result") }
+        }
+        let salt = UInt32(start) ^ (UInt32(base) << 20) ^ (audit ? UInt32.max : 0)
+        let hash = observed(result[3],salt)
+        let guards = [guardRow(result[0],5120),guardRow(result[1],17408),guardRow(result[2],17408)]
+        let values = [result[0][.ellipsis, ..<rows, 0..., 0...].transposed(0,2,1,3),
+                      result[1][0..., ..<512, 0...],result[2][0..., ..<512, 0...]]
+        eval(values)
+        return (values,hash,guards)
+    }
+
+    private static func exchange(_ q: MLXArray, _ kv: [MLXArray], _ post: MLXArray,
+                                 _ w: [Pack], _ scale: Float, _ start: Int, _ band: Int,
+                                 _ oracle: MLXArray) throws -> ([MLXArray],[MLXArray]) {
+        let a = [q,kv[0],kv[1],post,w[1].codes,w[1].scales,w[1].biases,
+                 w[2].codes,w[2].scales,w[2].biases]
+        eval(a)
+        guard accepts(a,start,band,scale), isFinite(post).all().item(Bool.self),
+              !accepts(a,start,3,scale), !accepts(a,start,-1,scale),
+              !accepts(a,start+1,band,scale), !accepts(a,start,band,.nan),
+              !accepts(Array(a.dropLast()),start,band,scale),
+              !accepts(Array(a.prefix(7))+Array(a[4...6]),start,band,scale),
+              let expected = AdjacentSource.hashes[start]?[band]
+        else { throw AttentionFailure("mixed inputs") }
+        let (live,h1,c1) = try dispatch(a,scale,start,band,false)
+        guard h1 == expected, c1.allSatisfy({$0 == 0}),
+              live.allSatisfy({ isFinite($0).all().item(Bool.self) }),
+              Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("mixed live") }
+        let (audit,h2,c2) = try dispatch(a,scale,start,band,true)
+        let first = (band+1)*512, rows = min(512,q.dim(2)-first)
+        let goal = oracle[.ellipsis,first..<(first+rows),0...]
+        func delta(_ x: MLXArray) throws -> Int {
+            guard x.shape == goal.shape && x.dtype == .bfloat16 else { throw AttentionFailure("mixed shape") }
+            return (x.view(dtype:.uint16) .!= goal.view(dtype:.uint16)).asType(.int32).sum().item(Int.self)
+        }
+        let diff = try [delta(live[0]),delta(audit[0])]
+        let finite = audit.allSatisfy({isFinite($0).all().item(Bool.self)})
+        try emit(["event":"wave","start":start,"band":band,"base":8*(band+1),"post":512,
+                  "rows":rows,"words":[rows*5120,512*17408,512*17408],"owners":[h1,h2],
+                  "guards":c1+c2,"diff":diff,"finite":finite,"peak":Memory.peakMemory])
+        guard h2 == expected, (c2+diff).allSatisfy({$0==0}), finite, Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("mixed diagnostic") }
+        return (live,[audit[1],audit[2]])
+    }

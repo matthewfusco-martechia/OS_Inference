@@ -1,0 +1,53 @@
+// One x group is one immutable job. Every helper is called by all four SIMD groups.
+threadgroup bfloat16_t rhsTiles[2 * 64 * 72];
+const uint ordinal = threadgroup_position_in_grid.x;
+const uint lane = simdgroup_index_in_threadgroup * 32u + thread_index_in_simdgroup;
+const uint baseTile = uint(baseTileIn[0]);
+const uint past = uint(keyDense_shape[2]) - uint(q_shape[2]);
+const uint nextRows = min(512u, uint(q_shape[2]) - 64u * baseTile);
+const OscGridOwner job = osc_grid_owner(8192u, past, uint(q_shape[2]),
+    uint(keyDense_shape[2]), baseTile, uint(activations_shape[1]), nextRows, ordinal);
+const float sentinel = as_type<float>(0x7f800000u);
+const uint3 block = uint3(job.tileX, job.tileY, 0u);
+if (job.role == 1u) {
+    // Poison only this head's local output. Keep absolute Q and full K/V.
+    for (uint j = 0; j < job.rows; ++j) {
+        resultRows[(job.row + j) * 5120u + job.column + lane] = bfloat16_t(sentinel);
+    }
+    if (job.row == 448u) {
+        resultRows[nextRows * 5120u + job.column + lane] = bfloat16_t(-13.0f);
+    }
+    threadgroup_barrier(mem_flags::mem_device);
+    osc_adj8::osc_short_band<bfloat16_t>(q, keyDense, valDense, resultRows,
+        q_shape[2], keyDense_shape[2], scaleIn[0], q_strides,
+        block, simdgroup_index_in_threadgroup, baseTile);
+} else if (job.role == 2u || job.role == 3u) {
+    // Gate/up always read the earlier 512 normalized rows at local origin zero.
+    const bool second = job.role == 3u;
+    device @OUT@* dst = second ? rowsB : rowsA;
+    for (uint j = lane; j < 4096u; j += 128u) {
+        dst[(job.row + j / 64u) * 17408u + job.column + j % 64u] = @OUT@(sentinel);
+    }
+    if (job.row == 448u && lane < 64u) {
+        dst[512u * 17408u + job.column + lane] = @OUT@(-13.0f);
+    }
+    threadgroup_barrier(mem_flags::mem_device);
+    qmm_t_nax_staged_impl<bfloat16_t, 64, 4, @OUT@, 64, 64, 64, 16>(
+        second ? codesB : codesA, second ? scaleB : scaleA, second ? biasB : biasA,
+        activations, second ? rowsB : rowsA, rhsTiles,
+        activations_shape[2], codesA_shape[0], activations_shape[1],
+        activations_shape[2], block,
+        simdgroup_index_in_threadgroup, thread_index_in_simdgroup);
+}
+threadgroup_barrier(mem_flags::mem_device);
+if (lane == 0u) {
+    const uint salt = past ^ (baseTile << 20u) ^ @MASK@;
+    device uint* tag = owners + 7u * ordinal;
+    tag[0] = job.role ^ salt;
+    tag[1] = job.tileX ^ salt;
+    tag[2] = job.tileY ^ salt;
+    tag[3] = job.row ^ salt;
+    tag[4] = job.rows ^ salt;
+    tag[5] = job.column ^ salt;
+    tag[6] = job.channels ^ salt;
+}
