@@ -65,6 +65,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectStableScreen/test_step.py
+  "$PYTHON" -I -B -S Research/ProjectStableScreen/test_release.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -141,6 +142,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  bf82c401b9ba7388f24edc72d53bb838acfc06c1426a338fe304b724bcd6add5
+  98a9cfcb7dd2119f5992cfc8b8bb79b1c561352ad525df6119a6647058c81cef
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

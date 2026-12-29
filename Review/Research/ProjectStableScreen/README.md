@@ -34,6 +34,20 @@ readiness check and delegates to the unchanged collector. Further system
 pressure remains possible during readiness, asset checks or inference.
 The original swap guard and no-retry rule after a start marker still apply.
 
+## A release with chat in memory
+
+The [separate preflight](release.py) requires 12 seconds without a new swap-out before a fresh background-release or retained-chat capture. The first release attempt stopped on the system-wide swap guard. Its marker and registration remain [excluded](../../docs/prefill/project-cycle2/OPERATIONS.md). A new directory keeps the original plan pin.
+
+After registration under the standard queue, save the launch digest with a single newline in the adjacent .pin file. Pass only the original launch flags after the pin. Under the queue lock, the guard checks the caller, plan, source and lack of an attempt marker. At the end of the quiet period it checks them again. A counter increase before launch returns the lane to the usual queue. A counter decrease, stale input or attempted slot stops the supervisor. The unchanged lock rechecks readiness before the original collector runs. The collector retains its own swap guard throughout inference.
+
+~~~sh
+R=Research/ProjectStableScreen
+python3 -I -B -S "$R/test_release.py"
+bash "$LOCK" "$PYTHON" -I -B -S "$R/release.py" "$DATA" "$PIN" "${opts[@]}"
+~~~
+
+The six offline tests use fake clocks and counters. Preflight time is outside model execution. A quiet interval offers no guarantee about subsequent memory pressure.
+
 Run the tests with simulated counters and clocks and an intercepted exec.
 
 ~~~bash
