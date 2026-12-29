@@ -70,7 +70,7 @@ def load(pin,base=ROOT):
             if min(gaps)<0:
                 raise ValueError("overlap between paired readers")
             summary=dict(summary,pair_gaps_s=gaps)
-        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","prefix-check") and summary["profile"]!="audit":
+        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
             parts = []
             for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
                 f=f"{i:02}.json"
@@ -544,6 +544,50 @@ def fresh(bank):
     return section("fresh","02  /  New documents","How close are we to 60% less wait?","".join(out))
 
 
+def shared_keys_check(name,r):
+    if r["timing_eligible"] or r["release_qualified"] or r["complete"]!=r["contract_verified"]:
+        raise ValueError("invalid shared K32 claim")
+    title='<h3>Can K32 preserve accuracy while agents share the 32K project?</h3>'
+    if not r["complete"]:
+        stop=r["failures"][0]
+        return (title+f'<p>Hold at process {stop["index"]+1}. '+escape(stop["reason"])+'. '
+                'No qualifying timing or shared-state result. '+link(name)+'</p>')
+    peak=max(x["sampled_peak_bytes"] for x in r["runs"])/2**30
+    return (title+'<p>Six independent controls and eight loaded processes passed. All 24 loaded replies '
+            'and active histories matched their K32 controls. Four cancelled callbacks passed a separate check. '
+            'Both agent questions were correct. The 160-token private prompt used live BF16 attention.</p>'
+            +table(["Measured check","Result"],[
+                ["Completed predictions",f'{r["predictions"]:,} IDs across 30 turns'],
+                ["Loaded predictions",f'{r["matched_predictions"]:,} matched'],
+                ["Shared cache with both agents and chat","1,686.25 MiB"],
+                ["Maximum admission with reserve","1,805 MiB"],
+                ["Peak process sample",f'{peak:.2f} GiB']])
+            +'<p>Two known questions on one project. A never received a prefix produced by B here. '
+             'This check cannot establish speed or release readiness. '+link(name)+'</p>')
+
+
+def receiver_check(name,r):
+    if (r["timing_eligible"] or r["release_qualified"] or
+        not r["complete"]==r["contract_verified"]==r["receiver_a_verified"]):
+        raise ValueError("invalid receiver claim")
+    title='<h3>What if agent B reads the project first?</h3>'
+    if not r["complete"]:
+        stop=r["failures"][0]
+        return (title+f'<p>Hold at process {stop["index"]+1}. '+escape(stop["reason"])+'. '
+                'Both directions must pass. '+link(name)+'</p>')
+    if (r["matched_predictions"],r["matched_active_caches"],r["total_delivered_ids"])!=(126,6,197):
+        raise ValueError("incomplete receiver controls")
+    rows=[]
+    for run in r["runs"][3:]:
+        rows.append([escape(run["producer"][-1].upper()),escape(run["receiver"][-1].upper()),
+                     f'{run["prefix_rows"]:,}',str(run["completed_ids"]),str(run["cancelled_prefix_ids"]),
+                     f'{run["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    return (title+table(["Read first","Reused","Public rows","Completed IDs","Cancelled IDs","Peak sample"],
+                        rows,"The second agent cancelled after four callbacks and retried. Chat stayed private.")
+            +'<p>All six loaded answers and caches matched three independent K32 controls on this seen '
+             '32K project. The test covers logical isolation and both read orders. '+link(name)+'</p>')
+
+
 def distinct_check(name,r):
     if r["timing_eligible"] or r["release_qualified"]:
         raise ValueError("Unsupported private-chat claim")
@@ -643,6 +687,8 @@ def safety(bank):
                              "Arrival ID 0 means the prompt was ready. The host synchronizes the sender for this test. "
                              "Use these rows to verify ordering, not latency.")+'</details>')
     out.append(retained_checks(bank))
+    out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
+    out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():
@@ -817,6 +863,25 @@ def warm_breakdown(r):
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="yield":
+            rows=[]
+            for key,label in (("full","Whole prediction"),("quarters","Ten layers")):
+                for mode,work in (("alone","Idle"),("decode","Busy")):
+                    item=s["by_arm"][key][mode]
+                    m=item["means_ms"]
+                    rows.append([label,work,wait(m["queue"]),wait(m["submit"]),wait(m["arrival"]),
+                                 wait(m["finish"]),str(item["recomputed_layers"])])
+            out.append('<details><summary>'+LENGTH[s["n"]]+' · chat arriving during a prediction · '+
+                       ("Retest" if s["advance"] else "Hold")+'</summary>'+
+                       table(["Check","Load","Queue","Since submission","Since arrival","Last output",
+                              "Layers redone"],rows,
+                             "Four observations per setting. Means include late sends. Repeated layers are totals.")+
+                       f'<p>Mean saving from scheduled arrival {s["mean_arrival_saved_ms"]:+.2f} ms. '
+                       f'Receipts fell inside the measured host windows on {s["whole_step_receipts"]}/4 '
+                       f'whole and {s["partial_step_receipts"]}/4 partial commands. '
+                       f'The interrupted command met the timing rule on {len(s["winning_ordinals"])} of four pairs. '
+                       f'{s["all_correct"]} of 32 answers were correct. The schedule tests two fixed offsets. '
+                       'It cannot establish a 95th percentile. '+link(name)+'</p></details>')
         if kind=="veto":
             rows=[]
             for key,label in (("old","After token"),("recheck","Also before submission")):
