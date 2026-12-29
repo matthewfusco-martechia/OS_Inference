@@ -600,6 +600,32 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_shared_retrieval_checks_each_answer_before_pooling(self):
+        part=R["shared_retrieval"](self.bank)
+        self.assertIn(part,self.output)
+        for phrase in ("5 / 5","6 / 8","4 / 8","1 / 2","8 / 8","2 / 2",
+                       "only to agent B","delivery 22","Delivery 23","cannot prove erasure"):
+            self.assertIn(phrase,part)
+        complete=lambda tag:any(k==tag and doc["complete"] for k,s,doc in self.bank.values())
+        self.assertEqual("in the verified forward K32 trials" in part,complete("shared-k32"))
+        self.assertEqual("also passed in reverse order" in part,complete("receiver"))
+
+    def test_precision_changes_keep_original_slots_and_visible_codes_separate(self):
+        part=R["precision_decision"](self.bank)
+        for phrase in ("Confirmation on hold","the original cache placed 28 correctly",
+                       "narrower key groups placed 47 correctly","increased from 4 to 7 across 8 requests",
+                       "Only 7 requested codes","5 of 9 pairs agreed","All 64 IDs agreed in 0 pairs",
+                       "<td>19</td><td>0</td><td>7</td><td>0</td>","8K mean first-ID",
+                       "assisted stops add no credit"):
+            self.assertIn(phrase,part)
+        self.assertIn(part,self.output)
+        from copy import deepcopy
+        broken=dict(self.bank)
+        broken["k32-02"]=deepcopy(broken["k32-02"])
+        broken["k32-02"][2]["pairs"][0]["candidate"]["exact"]=False
+        with self.assertRaises(ValueError):
+            R["precision_decision"](broken)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
