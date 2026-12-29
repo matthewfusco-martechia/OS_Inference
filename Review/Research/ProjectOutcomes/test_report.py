@@ -498,6 +498,27 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"divergence"):
                 R["early_keys"]("synthetic",doc)
 
+    def test_value_comparison_requires_its_own_witness_and_negative_parent(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectTailValues/test_study.py"))
+        for full in (False,True):
+            fixture=test["Test"]("test_complete_series")
+            self.addCleanup(fixture.doCleanups)
+            fixture.setUp()
+            trial=fixture.fresh()
+            for i in range(9 if full else 2):
+                trial.emit(i)
+            if not full:
+                trial.emit(2,test["V"]["anchors"]("sham"))
+            doc=trial.replay()
+            html=R["early_keys"]("synthetic",doc,values=True)
+            self.assertIn("prompt values",html)
+            self.assertIn("key-only trial did not recover",html)
+            self.assertIn("All three orders" if full else "Stopped at launch 3",html)
+            self.assertNotIn("prompt keys help",html)
+            doc["cases"][2]["value_tag"]=0xa511
+            with self.assertRaisesRegex(ValueError,"value witness"):
+                R["early_keys"]("synthetic",doc,values=True)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
@@ -530,6 +551,43 @@ class Report(unittest.TestCase):
         incomplete["lengths"]["32704"]["current"]["records"].pop()
         with self.assertRaisesRegex(ValueError,"all fresh requests"):
             R["correct_latency"](incomplete)
+
+    def test_admission_reports_overlapping_counters_without_authorizing_dispatch(self):
+        probe=runpy.run_path(str(R["HERE"].parent/"ProjectAdmissionProbe/test_probe.py"))
+        for n in (8192,32704):
+            p,pin,items=probe["panel"](n)
+            doc=probe["Study"](probe["CTX"]).summarize(p,pin,items)
+            summary=doc["summary"]
+            html=R["warmed"]({"sample":("admission",summary,doc)})
+            self.assertIn("16 boundary samples",html)
+            self.assertIn("Observed",html)
+            self.assertIn(("7" if n==8192 else "5")+" of seven",html)
+            self.assertIn("No certified scratch bound",html)
+            obs=doc["runs"][2]["observation"]
+            obs["final_active_delta_bytes"]+=1
+            with self.assertRaisesRegex(ValueError,"boundary"):
+                R["admission_table"]("sample",doc)
+            obs["private_delta_equal"]=False
+            with self.assertRaisesRegex(ValueError,"summary"):
+                R["admission_table"]("sample",doc)
+            summary.update(clean_observation=False,final_deltas_match_private_kv=False)
+            self.assertIn("Hold",R["admission_table"]("sample",doc))
+            summary["allocation_bound_bytes"]=1
+            with self.assertRaisesRegex(ValueError,"observation scope"):
+                R["admission_table"]("sample",doc)
+
+    def test_accounting_cannot_clear_an_admission(self):
+        mem=runpy.run_path(str(R["HERE"].parent/"ProjectMemoryObservations/test_review.py"))
+        for n in (8192,32704):
+            raw,pin,stamp=mem["archive"](n)
+            obj=R["B"]["parse"](raw["verified.json"])
+            meta=dict(pin=pin,evidence=stamp,kind="admission",stopped=False)
+            floor=R["B"]["observed_charges"](raw,meta,obj)
+            obj["observed_charges"]=floor
+            self.assertIn("accounting minimum",R["admission_table"]("synthetic",obj))
+            floor["authorized"]=True
+            with self.assertRaisesRegex(ValueError,"accounting claim"):
+                R["admission_table"]("synthetic",obj)
 
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]

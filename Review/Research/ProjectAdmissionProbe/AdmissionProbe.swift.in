@@ -1,0 +1,84 @@
+#if OS_PROJECT_ADMISSION_PROBE
+import Darwin
+import Foundation
+import MLX
+import OscillaEngine
+
+// One bounded recorder belongs to the authorized reader on its serial lane.
+// Never call the sender, inspect token data or synchronize the GPU from here.
+final class AdmissionProbe {
+    private let sizes: [UInt64]
+    private let mapped: [UInt64]
+    private let page: UInt64
+    private var overflow = false
+    private var samples: [Sample] = []
+
+    private struct Sample {
+        let kind: String
+        let slot: Int
+        let start: UInt64
+        let active, cache, peak: Int
+        let end: UInt64
+        let plan: (OscProjectBudgetInput, OscProjectBudget, Bool)?
+    }
+
+    init(_ native: NativeHandle, _ authorization: (any ProjectAuthorization)?) throws {
+        guard let files = authorization?.shards, files.count == 2, osc_shard_count(native.value) == 2,
+              getpagesize() == 16384 else { throw LiveError.boundary }
+        let alignment = UInt64(getpagesize())
+        var lengths: [UInt64] = []
+        for (i, file) in files.enumerated() {
+            let span = osc_shard(native.value, i)
+            guard span.data != nil, span.bytes > 0, file.bytes > 0, file.bytes < (1 << 34),
+                  UInt64(span.bytes) == (file.bytes + alignment - 1) / alignment * alignment
+            else { throw LiveError.boundary }
+            lengths.append(UInt64(span.bytes))
+        }
+        sizes = files.map { $0.bytes }
+        mapped = lengths
+        page = alignment
+        samples.reserveCapacity(7)
+    }
+
+    func take(_ kind: String, _ slot: Int,
+              _ plan: (OscProjectBudgetInput, OscProjectBudget, Bool)? = nil) {
+        guard samples.count < 7 else { overflow = true; return }
+        let start = DispatchTime.now().uptimeNanoseconds
+        let active = Memory.activeMemory
+        let cache = Memory.cacheMemory
+        let peak = Memory.peakMemory
+        let end = DispatchTime.now().uptimeNanoseconds
+        samples.append(Sample(kind: kind, slot: slot, start: start, active: active, cache: cache,
+                              peak: peak, end: end, plan: plan))
+    }
+
+    // Build the JSON only once after the original run and its active-state audit.
+    func receipt() throws -> Evidence {
+        guard !overflow, [2, 6, 7].contains(samples.count) else { throw LiveError.boundary }
+        let records: [Evidence] = samples.map { s in
+            var item: Evidence = [
+                "kind": s.kind, "slot": s.slot, "start_ns": s.start, "end_ns": s.end,
+                "active_bytes": s.active, "cache_bytes": s.cache, "peak_bytes": s.peak
+            ]
+            if let (q, k, accepted) = s.plan {
+                let input: Evidence = [
+                    "work": q.work.rawValue, "prompt": q.prompt_tokens, "output": q.output_limit,
+                    "shared": q.shared_rows, "candidate": q.candidate_rows, "page": q.page_bytes,
+                    "prefix": q.held_prefix_bytes, "private": q.held_private_bytes,
+                    "flight": q.in_flight_bytes, "limit": q.ceiling_bytes, "reserve": q.chat_reserve_bytes
+                ]
+                let decision: Evidence = [
+                    "held": k.held_bytes, "candidate": k.candidate_bytes, "chunk": k.chunk_bytes,
+                    "tail": k.tail_bytes, "extra": k.extra_bytes, "peak": k.peak_bytes,
+                    "required": k.required_bytes, "accepted": accepted
+                ]
+                item["input"] = input
+                item["decision"] = decision
+            }
+            return item
+        }
+        return ["schema": 1, "page_bytes": page, "shard_bytes": sizes,
+                "mapped_bytes": mapped, "samples": records]
+    }
+}
+#endif

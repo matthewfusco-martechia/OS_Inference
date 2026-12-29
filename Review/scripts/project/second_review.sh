@@ -93,6 +93,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMemoryEnvelope/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/test_audit.py
+  "$PYTHON" -I -B -S Research/ProjectAdmissionProbe/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectMemoryObservations/test_review.py
   "$PYTHON" -I -B -S Research/ProjectFreshArchitecture/test_panels.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
@@ -157,6 +159,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
