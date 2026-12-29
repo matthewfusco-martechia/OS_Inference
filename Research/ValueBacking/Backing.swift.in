@@ -1,0 +1,151 @@
+
+// Scoped logical copies use evaluated MLX storage, so they remain under the
+// same allocator high-water as dequantization, write checks and attention.
+private struct VPOperand {
+    let array: MLXArray
+    var count: Int { array.nbytes }
+
+    init(_ x: MLXArray) throws {
+        let a = x.contiguous()
+        eval(a)
+        guard let _ = mlx_array_data_uint8(a.ctx), a.nbytes == x.nbytes,
+              a.shape == x.shape, a.dtype == x.dtype,
+              Memory.bufferSize([a]) >= a.nbytes else { throw MixedState.Failure.owner }
+        array = a
+    }
+    func read<T>(_ body: (UnsafeRawBufferPointer) throws -> T) rethrows -> T {
+        try withExtendedLifetime(array) {
+            try body(UnsafeRawBufferPointer(start:mlx_array_data_uint8(array.ctx),count:count))
+        }
+    }
+    func same(_ other: VPOperand) -> Bool {
+        guard count == other.count, array.shape == other.array.shape,
+              array.dtype == other.array.dtype else { return false }
+        return read { a in other.read { b in
+            memcmp(a.baseAddress!, b.baseAddress!, count) == 0
+        }}
+    }
+}
+
+// This object is owned by PromptReader. A shard finalizer may retain NativeHandle,
+// so NativeHandle must never retain this object.
+final class VPBacking {
+    enum Fault: Error { case footprint }
+    private var files = [MLXArray]()
+    private var bases = [UInt]()
+    private var phase = [[Int]]()
+    private var steadies = 0, layers = 0
+    private var floor = Int.max
+    private var largest = 0
+    private var pinned = 0
+    private var priorLimit: Int?
+    private var scratch = [Int]()
+    private var pitch = 0
+    private var peak = 0
+
+    func bind(_ shards: [MLXArray], _ handle: OpaquePointer) throws {
+        guard files.isEmpty, shards.count == 2, osc_shard_count(handle) == 2 else { throw Fault.footprint }
+        eval(shards)
+        for i in shards.indices {
+            let role = osc_shard(handle,i)
+            let a = shards[i]
+            guard let p = mlx_array_data_uint8(a.ctx), let base = role.data,
+                  UnsafeRawPointer(p) == UnsafeRawPointer(base),
+                  a.dtype == .uint32, role.bytes == a.nbytes, role.bytes % 16384 == 0,
+                  Memory.bufferSize([a]) == role.bytes else { throw Fault.footprint }
+            bases.append(UInt(bitPattern:p))
+            pinned += role.bytes
+        }
+        files = shards
+        try checkShards()
+    }
+
+    private func checkShards() throws {
+        guard files.count == 2, Memory.bufferSize(files) == pinned,
+              pinned >= 8307783680, pinned < 9 << 30 else { throw Fault.footprint }
+        for (j,s) in files.enumerated() {
+            guard let p = mlx_array_data_uint8(s.ctx), UInt(bitPattern:p) == bases[j] else {
+                throw Fault.footprint
+            }
+        }
+    }
+
+    func begin() throws {
+        guard priorLimit == nil, phase.isEmpty else { throw Fault.footprint }
+        priorLimit = Memory.cacheLimit
+        Memory.cacheLimit = 0
+        MLX.Stream.gpu.synchronize()
+        Memory.clearCache()
+        try boundary(0)
+    }
+
+    func restore() {
+        if let n = priorLimit { Memory.cacheLimit = n }
+        priorLimit = nil
+    }
+
+    // A single-tenant, synchronous control only. Reset after saving the old
+    // high-water, carry the endpoints over resets, never drop the global peak.
+    func boundary(_ expected: Int) throws {
+        guard phase.count == expected, priorLimit != nil else { throw Fault.footprint }
+        MLX.Stream.gpu.synchronize()
+        try checkShards()
+        let end = Memory.activeMemory
+        let raw = Memory.peakMemory
+        let start = phase.last?[1] ?? 0
+        guard end >= pinned, end <= max(raw,start), Memory.cacheMemory == 0,
+              Memory.cacheLimit == 0, raw >= 0 else { throw Fault.footprint }
+        peak = max(peak,max(end,raw))
+        phase.append([start,end,raw])
+        if expected < 3 { Memory.peakMemory = 0 }
+    }
+
+    // Only exclude the sixteen other hidden arrays. Each remains live and
+    // untouched through the current append, attention and output projection.
+    func protect(_ held: [MLXArray], _ j: Int, _ layer: Int) throws {
+        let n = 32704 - (j == 16 ? 1 : j == 15 ? 2043 : 2044)
+        let total = n*5120*2
+        guard phase.count == 2, j < 17, layer < 40, steadies == 17*layer+j,
+              held.count == 16, held.allSatisfy({ $0.dtype == .bfloat16 }),
+              held.reduce(0,{ $0+$1.nbytes }) == total,
+              Memory.bufferSize(held) >= total,
+              Memory.bufferSize(held + files) == Memory.bufferSize(held) + pinned else {
+            throw Fault.footprint
+        }
+        floor = min(floor,total)
+        steadies += 1
+    }
+
+    func layer(_ index: Int, _ state: [MLXArray], _ tape: [MLXArray]) throws {
+        let one = state.reduce(0,{ $0+$1.nbytes })
+        let values = tape.reduce(0,{ $0+$1.nbytes })
+        guard index == layers, index < 40, phase.count == 2, steadies == 17*(index+1),
+              Memory.bufferSize(state) == one, Memory.bufferSize(tape) == values,
+              Memory.bufferSize(state+tape+files) == one+values+pinned else {
+            throw Fault.footprint
+        }
+        largest = max(largest,one+values)
+        layers += 1
+    }
+
+    func decoder(_ tensors: [MLXArray], _ logical: Int) throws {
+        guard phase.count == 3, tensors.count == 240, Memory.bufferSize(tensors) == logical,
+              Memory.bufferSize(tensors+files) == logical+pinned, pitch == 0 else {
+            throw Fault.footprint
+        }
+        pitch = logical
+    }
+
+    func finish(_ tensors: [MLXArray], _ native: [Int]) throws -> [String:Any] {
+        guard layers == 40, steadies == 680, floor == 30660*5120*2,
+              Memory.bufferSize(tensors+files) == pitch+pinned,
+              Memory.bufferSize(tensors) == pitch, native.count == 5 else { throw Fault.footprint }
+        try boundary(3)
+        return ["schema":1,"windows":phase,"peak":peak,"weights":pinned,
+                "pool_limit":Memory.cacheLimit,"pool_end":Memory.cacheMemory,
+                "held_min":floor,"held_checks":steadies,"plane_checks":layers,
+                "layer_bytes":largest,"prompt_bytes":pitch,"native":native]
+    }
+
+    var high: Int { peak }
+}
