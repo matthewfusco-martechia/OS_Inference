@@ -78,6 +78,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectLiveAdmission/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectLiveAdmission/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectShuffleEngine/test_stage.py --native
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
@@ -143,6 +144,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectPrecisionJoin/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectPrecisionCrossover/test_review.py
   matrices=()
   panels=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -188,6 +190,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
   "$PYTHON" -I -B -S Research/ProjectLiveAdmission/check.py ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
+  "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
+  "$PYTHON" -I -B -S Research/ProjectPrefixDevice/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
@@ -200,6 +204,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectFollowUpCompile/test_follow.py
   "$PYTHON" -I -B -S Research/ProjectWarmCompletion/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json

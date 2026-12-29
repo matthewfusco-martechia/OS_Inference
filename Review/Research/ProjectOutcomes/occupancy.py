@@ -16,9 +16,15 @@ def summarize(kind,files,read):
         need(all(type(v) is int for v in (start,end,elapsed)) and 0<start<end and elapsed>0,"invalid clock")
         windows.append((start,end,elapsed))
     for path in sorted(files):
-        if kind in ("follow-up","shuffle-run") and path=="rows.jsonl":
+        if kind in ("follow-up","follow-compile","shuffle-run") and path=="rows.jsonl":
             rows=read(path)
-            need(len(rows)==(3 if kind=="follow-up" else 15),"incomplete follow-up clock")
+            need(len(rows)==(15 if kind=="shuffle-run" else 3),"incomplete follow-up clock")
+            for row in rows:
+                a,b=row["start"],row["end"]
+                record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
+        elif kind=="prefix-device" and path=="steps.json":
+            rows=read(path)
+            need([row["layout"] for row in rows]==["g64","k32"],"incomplete mapping pair")
             for row in rows:
                 a,b=row["start"],row["end"]
                 record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
@@ -94,7 +100,8 @@ def combine(bank):
         sample=s["occupancy"]
         category=("Standard decode probes" if kind in ("merge","shuffle","g5") else
                   "Backend observations" if kind=="backend-clocks" else
-                  "Standard follow-up probes" if kind=="follow-up" else
+                  "Mapping lifetime probes" if kind=="prefix-device" else
+                  "Standard follow-up probes" if kind in ("follow-up","follow-compile") else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
                   "History attention probes" if kind in ("history-fragments","paired-panels") else

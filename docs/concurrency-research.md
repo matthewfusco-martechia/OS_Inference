@@ -213,3 +213,9 @@ The report checks the first visible digit before invoking the completion review.
 The [optional prefix witness](../Review/Research/ProjectPrefixDrain/README.md) tracks a single allocation across MLX views, Metal no-copy buffers and its native owner. A clean release needs every matching callback, final token disposal and one successful virtual unmap. An incompatible key, a failed release or a second claim cannot supply credit.
 
 In each of two CPU fixtures, 579 assertions passed per layout, including simulated late callbacks. Both full readers, across G64 and K32 with the feature on and off, passed [Swift and Objective-C++ source checks](../Review/Research/ProjectPrefixDrain/typecheck.json). These tests grant zero live bytes. The next check must use real device views and buffers. Private allocations, scratch and total physical memory remain separate.
+
+## One owner, one delayed memory release
+
+The [registry](../Review/Research/ProjectPrefixRegistry/README.md) passes 553 CPU checks across both layouts. Cancellation, an active create, a stale generation or a missing witness cannot unlock a second allocation. The 32K G64 example needs 3,150 MiB before confirmed retirement and 1,800 MiB afterward. K32 would need 3,325 MiB and 1,900 MiB respectively. These are budget calculations on a scaled fixture.
+
+The [wrapper test](../Review/Research/ProjectPrefixDevice/README.md) compiles both MLX and Metal layouts and checks both release orders. Device execution is pending. Keep the full charge until the host and device evidence can be joined under the same identity. No running reader receives a reservation from this milestone.
