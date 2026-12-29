@@ -34,12 +34,152 @@ class Parse(HTMLParser):
             raise ValueError("unbalanced markup")
 
 
+class Staggered(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.f=runpy.run_path(str(R["HERE"].parent/"ProjectStaggeredAttention/test_stagger.py"))
+        cls.kind="staggered-attention"
+
+    def trial(self,rows,**fields):
+        return dict(self.f["analyze"](rows,**fields),pin=self.f["PIN"],evidence_sha256="a"*64)
+
+    def test_recompute_both_orders_and_growth(self):
+        import copy
+        render=R["staggered_attention"]
+        r=self.trial(self.f["events"]())
+        self.assertTrue(r["advance_to_first_reads"])
+        self.assertIn("424,364,544",render("example",r))
+        changes=[lambda d:d["by_shape"][3]["times"]["resident"].pop(),
+                 lambda d:d["long_totals"].update(useful_ops=0),
+                 lambda d:d["long_by_order"]["resident_first"].update(faster=False),
+                 lambda d:d.update(promotion=True),lambda d:d.update(advance_to_first_reads=False),
+                 lambda d:d["clock"].update(swapouts=1),lambda d:d["progress"].update(fp32_words=0),
+                 lambda d:d["by_shape"][4]["peak_growth_bytes"].update(staggered=1)]
+        for mutate in changes:
+            bad=copy.deepcopy(r)
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                render("example",bad)
+        rows=list(self.f["events"]())
+        rows[7]["peak"]+=1
+        growth=self.trial(rows)
+        self.assertFalse(growth["advance_to_first_reads"])
+        self.assertIn("allocation growth",render("example",growth))
+        for order in (0,1):
+            rows=list(self.f["events"]())
+            for row in rows:
+                if row.get("event")=="sample" and row["method"]=="staggered":
+                    row["ns"]=100 if (row["trial"]//2 in (0,3,5,6))==bool(order) else 60
+            result=self.trial(rows)
+            self.assertEqual(result["long_totals"]["saved_pct"],20)
+            self.assertIn("timing gate failed",render("example",result))
+            with self.assertRaises(ValueError):
+                render("example",dict(result,advance_to_first_reads=True))
+
+    def test_rejected_diagnostic_never_becomes_timing(self):
+        rows=list(self.f["events"]())[:4]
+        rows[-1]["bad32"]=1
+        result=self.trial(rows,exit=1)
+        snippet=R["staggered_attention"]("example",result)
+        self.assertIn("No timing comparison",snippet)
+        self.assertNotIn("<table>",snippet)
+        for fields in (dict(complete=True),dict(failures=[]),dict(advance_to_first_reads=True),
+                       dict(long_totals={}),dict(trailing_bytes=1)):
+            with self.assertRaises(ValueError):
+                R["staggered_attention"]("example",dict(result,**fields))
+
+    def test_cpu_catalog_and_raw_replay(self):
+        import tempfile
+        b=R["B"]
+        s=self.f["s"]
+        plan=s["encode"](s["layout"](s["meta"],"c"*64,s["OBJECTS"]))
+        pin=s["digest"](plan)
+        for attempt in ("passed","negative","rejected","interrupted","launch_error"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve()
+                slot=root/"raw"/"records"
+                slot.mkdir(parents=True)
+                (slot/"plan.json").write_bytes(plan)
+                rows=list(self.f["events"]())
+                if attempt=="negative":
+                    for row in rows:
+                        if row["event"]=="sample" and row["method"]=="staggered":
+                            row["ns"]=110
+                elif attempt=="launch_error":
+                    rows=[]
+                elif attempt!="passed":
+                    rows=rows[:4]
+                    if attempt=="rejected":
+                        rows[-1]["bad_route"]=1
+                samples,clock=self.f["frame"](rows,pin,exit="launch_error" if attempt=="launch_error" else int(attempt=="rejected"))
+                (slot/"samples.jsonl").write_bytes(samples)
+                if attempt!="interrupted":
+                    (slot/"clock.json").write_bytes(s["encode"](clock))
+                stopped=attempt not in ("passed","negative")
+                raw=s["replay"](slot.parent,pin,partial=stopped)
+                meta=dict(kind=self.kind,pin=pin,evidence=raw["evidence_sha256"],stopped=stopped)
+                bank=root/"evidence"
+                stamp=b["add"](bank,"cpu",meta,slot.parent,None)
+                registration=b["verify"](bank/"cpu",stamp,None)
+                doc=b["encode"](dict(schema=1,studies=dict(cpu=registration)))
+                (root/"catalog.json").write_bytes(doc)
+                loaded=R["load"](b["receipt"](doc),root)
+                self.assertEqual(loaded["cpu"][2],raw)
+                self.assertEqual(raw["advance_to_first_reads"],attempt=="passed")
+                self.assertIn("evidence/cpu/verified.json",R["fresh"](loaded))
+                occupancy=R["ACCOUNT"]["combine"](loaded)
+                self.assertEqual(occupancy["undated"],int(attempt not in ("interrupted","launch_error")))
+                if attempt not in ("interrupted","launch_error"):
+                    self.assertIn("History attention probes",occupancy["groups"])
+                target=bank/"cpu"/"data/records/samples.jsonl"
+                target.write_bytes(samples.replace(b'"head": 7',b'"head": 8',1) if samples else b"{}\n")
+                with self.assertRaises(ValueError):
+                    R["load"](b["receipt"](doc),root)
+                with self.assertRaises(ValueError):
+                    b["stagger_check"](raw,pin,meta["evidence"],not stopped)
+                (slot/"samples.jsonl").write_bytes(samples+b"{")
+                with self.assertRaises(ValueError):
+                    b["entries"](slot.parent,self.kind)
+
+
 class Report(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pin = sha256((ROOT/"catalog.json").read_bytes()).hexdigest()
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
+
+    def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
+        name="c-screen-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        rendered=R["queue_screen"](name,s,r)
+        Parse().feed(rendered)
+        for label in ("Hold the matched-arrival test.","17.84% increase","139.547 s","118.419 s",
+                      "107.08 s","61.10 s","−42.93%","+6.10%","5.67 MiB","30,660"):
+            self.assertIn(label,rendered)
+        self.assertIn("Unrelated · short chat · read after 250 ms · Completion limit exceeded",self.output)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,dict(s,eligibility_for_matched_arrivals=True),r)
+        with self.assertRaises(ValueError):
+            R["queue_screen"](name,s,dict(r,complete=False))
+
+    def test_late_warm_requires_actual_digits(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectLateWarm/test_study.py"))
+        cls=h["Late"]
+        cls.setUpClass()
+        self.addCleanup(cls.doClassCleanups)
+        a=cls()
+        d=a.summarize(a.rows)
+        self.assertIn("2/2 depths",R["late_warm"]("trial",d))
+        d=a.summarize([h["capture"](a.study.original,a.p,a.pin,i,k) for i,k in enumerate((28,27))])
+        output=R["late_warm"]("trial",d)
+        self.assertIn("0/2 depths",output)
+        self.assertIn("Only the stop remained",output)
+        self.assertIn("Agent already finished",output)
+        d["summary"]["late_feedback_verified"]=True
+        with self.assertRaises(ValueError):
+            R["late_warm"]("trial",d)
 
     def test_document(self):
         p = Parse()

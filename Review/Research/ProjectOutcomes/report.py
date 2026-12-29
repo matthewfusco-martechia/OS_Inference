@@ -65,10 +65,26 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="staggered-attention":
+            m=meta["study"]
+            B["validate_meta"](m)
+            p,s=m["pin"],m["evidence"]
+            B["stagger_check"](full,p,s,m["stopped"])
+            records=B["entries"](path/"data",kind)
+            replay=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))["replay"]
+            if (registration["registration"]!=p or registration["measurements"]!=len(records)
+                or {k:B["receipt"](v) for k,v in records.items()}!=meta["files"]
+                or B["encode"](replay(path/"data",p,s,partial=m["stopped"]))!=B["encode"](full)
+                or B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("changed staggered evidence")
         if kind=="warm-keys":
             if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
                 raise ValueError("warm K32 result drift")
             B["warm_key_check"](full,summary.get("contract_verified") is True)
+        if kind=="late-warm":
+            if B["derived"](kind,full)!=summary or full["pin"]!=meta["study"]["pin"]:
+                raise ValueError("changed late resume")
+            B["late_warm_check"](full)
         if kind=="backend-clocks":
             replayed={k:v for k,v in full.items() if k!="scorecard"}
             secondary=B["backend_check"](replayed,meta["study"]["pin"],meta["study"]["evidence"],
@@ -97,6 +113,16 @@ def load(pin,base=ROOT):
             B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed setup clocks")
+        if kind=="prefix-joint":
+            p,s=meta["study"]["pin"],meta["study"]["evidence"]
+            parent=checked(path/"data"/"plan.json",p)["parent"]
+            source,pp,pe=B["prefix_parent"](base/"evidence",parent,catalog)
+            B["prefix_joint_check"](full,p,s,pp,pe)
+            replay=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))["replay"]
+            if (registration["registration"]!=p or registration["stopped"] or
+                    B["encode"](replay(path/"data",p,s,Path(source),pp,pe))!=B["encode"](full) or
+                    B["encode"](B["derived"](kind,full))!=B["encode"](summary)):
+                raise ValueError("joint prefix witness changed")
         if kind=="prefix-device":
             B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
@@ -127,6 +153,8 @@ def load(pin,base=ROOT):
                 raise ValueError("changed restore summary")
         if (kind=="combined" and full["profile"] in ("smoke","screen") and
                 full["complete"] and not registration["stopped"]):
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed queue summary")
             throughput=runpy.run_path(str(HERE.parent/"ProjectCorrectThroughput/review.py"))["review"]
             work=throughput(path/"data",meta["study"]["pin"],meta["study"]["evidence"])
             if work["n"]!=full["n"] or work["profile"]!=full["profile"] or work["pin"]!=full["pin"]:
@@ -353,7 +381,7 @@ def explain_mode(cell,details=False):
     values = [[k,wait(t["visible_chat_ms"]),f'{t["last_output_s"]:.2f} s',f'{t["retained_cache_mib"]:,.1f} MiB',
                f'{t["peak_sampled_gib"]:.3f} GiB',"Yes" if t["deferred"] else "No"] for k,t in ordered]
     if details:
-        out.append(table(cols,values,chosen=3))
+        out.append(table(cols,values))
     else:
         out.append('<details><summary>Memory, deferrals and exact times</summary>'+table(cols,values,chosen=3)+'</details>')
     saving = cell["retained_cache_saving_mib"]
@@ -413,10 +441,61 @@ def correct_work(work):
             'A deferred call counts once when delivered. '+note+'These trials cannot establish p95.</p>')
 
 
+def queue_screen(name,s,r):
+    """Show time to last output for each reuse class. Keep the guard's own comparator."""
+    if (r["profile"]!="screen" or not r["complete"] or
+            B["derived"]("combined",r)!={k:v for k,v in s.items() if k not in ("correct_work","occupancy")}):
+        raise ValueError("inconsistent queue screen")
+    groups = []
+    reasons = []
+    for agent,label in (("agent_b","Compatible"),("unrelated","Unrelated")):
+        cells = [c for k,c in s["cells"].items() if k.split(".")[0]==agent]
+        if len(cells)!=4 or len({c["authorized_reuse"] for c in cells})!=1:
+            raise ValueError("wrong queue screen groups")
+        def mean(mode,k):
+            return sum(c["mode"][mode][k] for c in cells)/len(cells)
+        a,b = [mean(m,"last_output_s") for m in ("00","11")]
+        groups.append([label,f'{cells[0]["authorized_reuse"]:,}',f'{a:.2f} s',f'{b:.2f} s',
+                       delta(100*(1-b/a)),wait(mean("00","visible_chat_ms")),wait(mean("11","visible_chat_ms"))])
+    for key,c in sorted(s["cells"].items()):
+        if not c["completion_guard"]:
+            a,b = [c["mode"][m]["last_output_s"] for m in ("10","11")]
+            reasons.append(f'{queue_title(key)} took {b:.3f} s with both features and {a:.3f} s '
+                           f'with sharing alone. The {100*(b/a-1):.2f}% increase exceeded the 10% limit.')
+        if not c["priority_reduces_wait"]:
+            reasons.append(queue_title(key)+' failed to reduce chat wait in both comparisons.')
+    if not s["observations_complete"]:
+        reasons.append("The memory and observation checks did not all pass.")
+    if bool(reasons)==s["eligibility_for_matched_arrivals"] or s["p95_established"]:
+        raise ValueError("queue verdict disagrees with evidence")
+    decision = "Hold the matched-arrival test." if reasons else "Eligible to test matched arrivals."
+    peak=r["summary"]["peak_gib"]
+    return ('<div class="panel"><h3>'+LENGTH[r["n"]]+' · Two agents and private chat</h3>'
+            '<p><strong>'+decision+'</strong> '+" ".join(reasons)+'</p>'+
+            table(["History","Reused IDs","Serial finish","Both finish","Change","Serial chat","Both chat"],
+                  groups,"Mean of four scenarios per row. Finish measures time to the last output. "
+                  "Change compares group means. Chat measures the wait until the first visible reply.")+
+            f'<p>Peak sampled memory was {peak:.5f} GiB. '
+            f'The highest sample was {abs(12-peak)*1024:.2f} MiB {"below" if peak<12 else "at or above"} 12 GiB. '
+            'Samples can miss shorter peaks. Each setting ran once per scenario. '
+            'Run order varied with arrival phase. These data cannot establish a p95 wait or a fresh-read gain. '
+            +link(name)+'</p></div>')
+
+
+def queue_title(key):
+    b,t,at = key.split(".")
+    rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
+    return f'{"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
+
+
 def queues(bank):
     out = ['<p>Two agents start together. A short private request arrives 250 ms later. Sharing lets the second '
            'agent skip an authorized public prefix. Priority lets the reader pause and serve chat. '
-           'The clock starts after model loading. Each setting below has one observation per document length.</p>']
+           'The clock starts after model loading. The pilot uses one scenario per document length. '
+           'The larger screen varies chat length, arrival time and permission to share.</p>']
+    for name,(kind,s,r) in bank.items():
+        if kind=="combined" and r["profile"]=="screen" and r["complete"] and "correct_work" in s:
+            out.append(queue_screen(name,s,r))
     for name,(kind,s,r) in bank.items():
         if kind!="combined" or r["profile"]!="smoke":
             continue
@@ -430,13 +509,15 @@ def queues(bank):
                    f'{m["active_caches"]:,} active cache states matched independent controls. '
                    'The pilot includes forced continuations, cancellation and natural stopping.</p></div>')
     for name,(kind,s,r) in bank.items():
-        if kind!="combined" or r["profile"]!="screen":
+        if kind!="combined" or r["profile"]!="screen" or "correct_work" not in s:
             continue
         n = LENGTH[r["n"]]
         for key,cell in s["cells"].items():
-            b,t,at = key.split(".")
-            rate = "read after "+at[5:]+" ms" if at.startswith("read-") else "generation after ID "+at[7:]
-            title = f'{n} · {"Compatible" if b=="agent_b" else "Unrelated"} · {t.replace("chat_","")} chat · {rate}'
+            title = n+' · '+queue_title(key)
+            if not cell["completion_guard"]:
+                title += " · Completion limit exceeded"
+            if not cell["priority_reduces_wait"]:
+                title += " · Chat wait check failed"
             out.append('<details><summary>'+title+'</summary>'+explain_mode(cell,True)+link(name)+'</details>')
     for name,(kind,s,r) in bank.items():
         if kind=="combined" and "correct_work" in s:
@@ -868,6 +949,29 @@ def mixed_operands(name,r):
             'the first token. '+link(name)+'</p></details>')
 
 
+def staggered_attention(name,r):
+    B["stagger_check"](r,r["pin"],r["evidence_sha256"],not r["complete"])
+    head='<details><summary>Can alternating the softmax work shorten 32K attention?</summary>'
+    if not r["complete"]:
+        g=r["progress"]
+        return (head+f'<p>Stopped after {g["shapes"]} of 18 shapes and '
+                f'{g["completed_timed_samples"]} of 288 timed calls. No timing comparison. '
+                +link(name,"Inspect the failed checks")+'</p></details>')
+    rows=[]
+    for title,q in (("All pairs",r["long_totals"]),("Original first",r["long_by_order"]["resident_first"]),
+                    ("Staggered first",r["long_by_order"]["staggered_first"])):
+        rows.append([title,wait(q["resident_x2_ns"]/2e6),wait(q["staggered_x2_ns"]/2e6),delta(q["saved_pct"])])
+    decision=("Eligible only for a whole-request trial." if r["advance_to_first_reads"] else
+              "Hold. Peak allocation growth increased on at least one shape." if r["extra_growth_shapes"] else
+              "Hold. The timing gate failed.")
+    return (head+table(["32K shapes","Original","Staggered","Time change"],rows,
+                       "Sum of 15 medians including conversion. The three 8K shapes check fallback.")+
+            '<p>'+decision+' The test requires at least 10% less time overall, a win in both orders and '
+            'no extra observed MLX allocation growth. The synthetic audit compared 424,364,544 FP32 words '
+            'in sampled blocks and 188,426,240 BF16 attention outputs per pass. It measures neither '
+            'hardware overlap nor time to first token. '+link(name)+'</p></details>')
+
+
 def paired_panels(name,r):
     B["panel_attention_check"](r,r["registration"],r["evidence_sha256"])
     head='<details><summary>Can two query panels share attention reads?</summary>'
@@ -1061,7 +1165,7 @@ def fresh(bank):
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
-    out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
+    out.append('<h3>Which kernel changes helped?</h3><p>These isolated tests use checkpoint weights or synthetic inputs. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
     out.append(affine_backend(bank))
     for name,(kind,_,r) in bank.items():
@@ -1071,6 +1175,8 @@ def fresh(bank):
             out.append(rolling(name,r))
         if kind=="mixed-operands":
             out.append(mixed_operands(name,r))
+        if kind=="staggered-attention":
+            out.append(staggered_attention(name,r))
         if kind=="paired-panels":
             out.append(paired_panels(name,r))
         if kind=="activation-counts":
@@ -1885,6 +1991,23 @@ def private_feedback(doc):
             'distinguish their private answers. The G64 timings apply only to that configuration.</p></details>')
 
 
+def late_warm(name,r):
+    B["late_warm_check"](r)
+    s=r["summary"]
+    labels={"private_digit":"Continued private digits","stop_only":"Only the stop remained",
+            "terminal":"Agent already finished","other_window":"Missed A’s window"}
+    items=[[o["ring"].title(),str(o["prior_after_feedback"]),str(o["signal"]),
+            str(o.get("drained","—")),str(o["private_digits_after_resume"]),labels[o["result"]]]
+           for o in s["observations"]]
+    return (f'<details><summary>32K · private digits after a live chat · {len(s["private_digit_depths"])}/2 depths</summary>'+
+            table(["Depth","Earlier resumes after feedback","Signal","Paused after","Digits left","Result"],items,
+                  "Both starts use the same K32 public project. The two runs interrupt at different queue depths. "
+                  "A stop by itself does not demonstrate continued private work.")+
+            '<p>Six completed answers and all six active states agreed with their fresh controls. '
+            'This covers three distinct questions. The two observations test continuation. '
+            'Live cancellation and p95 latency remain untested. '+link(name)+'</p></details>')
+
+
 def warm_key_panel(name,r):
     s=r["summary"]
     preflight=s.get("contract_verified") is True
@@ -1921,6 +2044,28 @@ def warmed(bank):
             out.append(warm_answers(s["warm_answers"]))
         if "private_feedback" in s:
             out.append(private_feedback(s["private_feedback"]))
+        if kind=="prefix-joint":
+            pp,pe=r["parent_pin"],r["parent_evidence"]
+            matches=[(key,result) for key,(k,_,result) in bank.items() if k=="prefix-device" and
+                     (result["pin"],result["evidence_sha256"])==(pp,pe)]
+            if len(matches)!=1:
+                raise ValueError("missing or ambiguous mapping prerequisite")
+            source,device=matches[0]
+            B["prefix_device_check"](device,pp,pe)
+            B["prefix_joint_check"](r,r["pin"],r["evidence_sha256"],pp,pe)
+            peaks=r["max_observed_bytes"]
+            out.append('<details><summary>Cancelled prefix · 4 full mappings reconciled</summary>'
+                       '<p>Each process cancelled one unpublished mapping with 30,660 active rows '
+                       'on a 30,720-row allocation. MLX and Metal checked every active and padding byte '
+                       'in both release orders for G64 and K32/V64. Each mapping stayed live until '
+                       'the last view left. The registry collected each unmap once. The gate held '
+                       'the entire reservation until a separate synthetic acknowledgment.</p>'
+                       f'<p>Peak task footprint {peaks["task_footprint_peak"]/2**20:,.1f} MiB. '
+                       'Each of four overlapping memory indicators stayed below 4 GiB. '
+                       'No model or private tail was allocated. This grants zero live bytes '
+                       'and measures no inference speed. '+link(source,"Prerequisite")+' · '
+                       +link(name,"Reconciliation receipts")+'</p></details>')
+            continue
         if kind=="prefix-device":
             B["prefix_device_check"](r,r["pin"],r["evidence_sha256"])
             out.append('<details><summary>Shared memory · 4 mappings released exactly once</summary>'
@@ -1933,6 +2078,9 @@ def warmed(bank):
             continue
         if kind=="warm-keys":
             out.append(warm_key_panel(name,r))
+            continue
+        if kind=="late-warm":
+            out.append(late_warm(name,r))
             continue
         if kind in ("warm","sustained-chat"):
             usable,explanation=first_digit_guard(name,s.get("callback_guard"))

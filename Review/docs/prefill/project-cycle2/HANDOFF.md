@@ -4,6 +4,8 @@ Use [OS_Inference](https://github.com/matthewfusco-martechia/OS_Inference) for r
 
 ## What to resume
 
+The [32K combined screen](evidence/c-screen-32704-01/verified.json) failed one of eight completion checks. Preserve launches 15 and 16. Recheck the unrelated short request at 250 ms in both switch orders, paying for chat, the deferred second call and release. Independently recheck the 5.67 MiB sample margin on launch 24. Record active and cached bytes before the second reader and its first ordinary evaluation, plus lifetime memory. Stop on a changed ID, state, ownership, missed poll, swap-out or budget failure. Keep the original missed answer on A and withhold matched arrivals until the failure is resolved.
+
 Use the [approved roadmap and scorecard](ROADMAP.md). Work on hardware-adaptive selection and memory admission together next. Keep the three parallel efforts focused on first reads, concurrency and retrieval quality. Check 8,192 and 32,704 fresh IDs separately at zero reuse against same-device, same-power controls. Preserve the 60% target, every original score, fallback checks, the isolation and cancellation gates, and the protected confirmation set.
 
 At each handoff list the tested device and build, active queue owner, unfinished registrations, first failure, latest validated branch and commit links, commands or evidence for replay, changes still local and the next gate. Keep correct-answer latency, work per minute, chat tails and energy separate from first-token improvements. Record missing competitor measurements and configuration differences explicitly.
@@ -11,6 +13,10 @@ At each handoff list the tested device and build, active queue owner, unfinished
 The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/README.md) covers the archived M5 Pro AC routes on four specific prepared inputs. It uses synthetic resource certificates. Keep live selection disabled. The [memory audit](../../../Research/ProjectAdmissionMetrics/README.md) identifies the missing admission data. Next, observe live accounting without changing the scheduler, then verify the real executed path and exact results. Keep fallback, cache capacity, software identity and both power sources separate.
 
 ## Active research checks · 29 December
+
+Retire [paired query panels](evidence/pairedattn-01/verified.json) on G64. The measured 32K operators took 183.76% longer despite the reduction in logical reads. The device counters do not identify spills. Test [staggered attention](../../../Research/ProjectStaggeredAttention/README.md) separately. Require exact sampled FP32 intermediates, exact BF16 outputs, no extra observed allocation growth and at least 10% less conversion plus attention time with wins in both orders before any reader trial. Continue to use the standard reader.
+
+The [full prefix rollback](../../../Research/ProjectPrefixJoint/README.md) requires a complete, independently replayed [small mapping](../../../Research/ProjectPrefixDevice/README.md) in the catalog first. Require four child windows, both release orders and both cache layouts. Keep the remaining charge until the host acknowledges it. No trial can authorize live reuse. Check [late private feedback](../../../Research/ProjectLateWarm/README.md) only if both independent preflights and the warmed screen pass and a pause after the first private digit is still missing. Report terminal arrivals and stop-only resumes.
 
 Retire [binary16 conversion](evidence/half-01/verified.json) after the exact synthetic comparison. Neither workload met the arithmetic threshold. Keep [automatic selection](../../../Research/ProjectBoundedRoute/README.md) blocked until the same checkpoint, executable and complete process bound have been authenticated. Record launch observations separately from hard bounds.
 
