@@ -105,3 +105,9 @@ The [C and C++ observation bridge](../Review/Research/ProjectAdmissionMetrics/RE
 The original transfer build stopped at compile time. Swift rejected a fileprivate extension of a private class. No request was registered against that build. The [revised source](../Review/Research/ProjectTransferCancel/README.md) inherits the class access scope and binds the corrected source digest in the [checker](../Review/Research/ProjectTransferCancelCheck/README.md).
 
 The M5 Pro build completed. The shared device queue still has to check the original response, cancellation before admission and cancellation after four visible chat IDs. Preserve both readers’ state, private isolation and the original score before considering any integration.
+
+## Measure the memory used while a reader pauses
+
+The [observation-only reader](../Review/Research/ProjectAdmissionProbe/README.md) brackets the existing admission, return and resume boundaries. Compare a warmed chat alone, during prompt processing and after the eighth callback. Reconcile paused work, private tails and the foreground reserve. Keep cumulative MLX peaks, process samples, lifetime footprint and mapped extents separate.
+
+The M5 build and synthetic checks passed. The eight-thousand-token panel must finish with matching controls, intended routes and private deltas before any longer panel. The harness cannot authorize adaptive execution. A missed observation or unexpected delta holds the next stage.

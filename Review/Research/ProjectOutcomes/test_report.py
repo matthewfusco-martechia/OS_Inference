@@ -531,6 +531,30 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"all fresh requests"):
             R["correct_latency"](incomplete)
 
+    def test_admission_reports_overlapping_counters_without_authorizing_dispatch(self):
+        probe=runpy.run_path(str(R["HERE"].parent/"ProjectAdmissionProbe/test_probe.py"))
+        for n in (8192,32704):
+            p,pin,items=probe["panel"](n)
+            doc=probe["Study"](probe["CTX"]).summarize(p,pin,items)
+            summary=doc["summary"]
+            html=R["warmed"]({"sample":("admission",summary,doc)})
+            self.assertIn("16 boundary samples",html)
+            self.assertIn("Observed",html)
+            self.assertIn(("7" if n==8192 else "5")+" of seven",html)
+            self.assertIn("No certified scratch bound",html)
+            obs=doc["runs"][2]["observation"]
+            obs["final_active_delta_bytes"]+=1
+            with self.assertRaisesRegex(ValueError,"boundary"):
+                R["admission_table"]("sample",doc)
+            obs["private_delta_equal"]=False
+            with self.assertRaisesRegex(ValueError,"summary"):
+                R["admission_table"]("sample",doc)
+            summary.update(clean_observation=False,final_deltas_match_private_kv=False)
+            self.assertIn("Hold",R["admission_table"]("sample",doc))
+            summary["allocation_bound_bytes"]=1
+            with self.assertRaisesRegex(ValueError,"observation scope"):
+                R["admission_table"]("sample",doc)
+
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
         self.assertFalse(r["summary"]["advance"])
