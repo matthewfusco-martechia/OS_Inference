@@ -19,6 +19,7 @@ KINDS = {
     "activation-counts":"ProjectActivationCheck/study.py",
     "launch-footprint":"ProjectLaunchFootprint/study.py",
     "tight-cache":"ProjectTightCache/study.py",
+    "natural-state":"ProjectNaturalState/study.py",
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
@@ -165,6 +166,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
               "timed state inventory")
+    elif kind=="natural-state":
+        check({"plan.json"}<=names<={"plan.json"}|{f"{i:02}.{ext}" for i in range(16)
+              for ext in ("started","json","outer")} and bool(names & {"00.started","00.outer"}),
+              "natural clock inventory")
     elif kind=="activation-counts":
         check({"plan.json","00.started"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(2) for ext in ("started","json","failure.json")},
@@ -228,7 +233,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -241,7 +246,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -955,6 +960,40 @@ def sustained_check(doc):
           "wrong repeated service denominator")
 
 
+def natural_check(doc,p,s,stopped):
+    check(doc["pin"]==p and doc["evidence"]==s and
+          all(HEX.fullmatch(doc[k]) for k in ("timed_pin","timed_evidence")) and
+          doc["ranking_eligible"] is doc["release"] is doc["timing_eligible"] is doc["adaptive_authority"] is False
+          and doc["complete"] is (not stopped) and bool(doc["failure"]) is stopped,
+          "natural state scope")
+    helper=runpy.run_path(str(SRC/KINDS["natural-state"]))
+    rows=doc["rows"]
+    count=doc["verified"]
+    check(len(rows)==16 and type(count) is int and 0<=count<=16 and
+          (count==16 if not stopped else count<16 and doc["failure"]["index"]==count and
+           doc["failure"]["issues"]==rows[count]["issues"]), "natural terminal")
+    expected={(8192,"dictionary"):(56,"correct_stop",8),(8192,"logbook"):(56,"wrong_stop",7),
+              (32704,"dictionary"):(57,"wrong_stop",0),(32704,"logbook"):(64,"capped_wrong",4)}
+    states={}
+    for i,(r,name) in enumerate(zip(rows,helper["JOBS"],strict=True)):
+        d,a,n,t=name.split("-")
+        check((r["index"],r["archive"],r["document"],r["arm"],r["n"],r["repeat"])==
+              (i,name,d,a,int(n),int(t)) and r["verified"] is (i<count) and
+              (r["status"]=="deferred")== (i>count),"natural schedule")
+        if i>=count:
+            continue
+        key=(int(n),d)
+        check((r["received"],r["outcome"],r["correct_positions"])==expected[key] and
+              (r["launch_to_correct_ns"] is not None)==(r["outcome"]=="correct_stop")
+              and r["active_rows"]==int(n)+r["received"]-1 and r["active_bytes"]==r["active_rows"]*46080 and
+              not r["issues"] and r["outer_returncode"]==0 and r["execution_ok"] is True,
+              "natural delivery, cursor or state")
+        pair=(r["prompt_after_sha256"],r["active_sha256"])
+        check(states.setdefault(key,pair)==pair and len(set(states.values()))==len(states),
+              "state changed across order or reused across documents")
+    check(doc["groups"]==helper["summary"](rows),"natural cost or stopped outcome")
+
+
 def state_check(doc,pin,evidence,stopped,*,tight=False):
     rows=doc["rows"]
     count=doc["verified"]
@@ -1123,8 +1162,11 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","backend-clocks",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
+    if k=="natural-state":
+        parent=parse(read(folder/"plan.json"))["timed"]
+        flags.extend(["--timed",*prior(EVIDENCE,parent["pin"],parent["evidence"],("timed-state",))])
     if k=="restore-service":
         flags.extend(service_parents(EVIDENCE,parse(read(folder/"plan.json"))))
     if k=="restore-fit":
@@ -1221,6 +1263,10 @@ def replay(folder,meta,tokenizer):
     if k in ("launch-footprint","tight-cache"):
         fresh_memory_check(k,doc,p,s,meta["stopped"])
         check(proc.returncode==int(meta["stopped"]),"fresh memory return code")
+    if k=="natural-state":
+        natural_check(doc,p,s,meta["stopped"])
+        check((doc["timed_pin"],doc["timed_evidence"])==(parent["pin"],parent["evidence"]),
+              "natural parent changed")
     if k=="timed-state":
         state_check(doc,p,s,meta["stopped"])
         check(proc.returncode==int(meta["stopped"]),"timed state return code")
@@ -1385,7 +1431,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
