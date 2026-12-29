@@ -141,6 +141,22 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+HistorySplit/test_study.py
+SplitPanel/test_check.py
+K32Completion/test_study.py
+K32Completion/test_view.py
+Pointwise/test_probe.py
+AttentionSchedule/test_schedule.py
+DeviceDecision/test_decision.py
+DeviceMatrixPlan/test_probe.py
+DeviceMatrixPlan/test_view.py
+CrossChunkFFN/test_adjacent.py
+TurnCommit/test_window.py
+TurnCommitTrial/test_trial.py
+LongHandoff/test_study.py
+SessionPanels/test_check.py
+SustainedLong/test_study.py
+LiveBudget/test_budget.py
 OrderRobustness/test_study.py
 OrderRobustness/test_check.py
 DigitChoice/test_study.py
@@ -203,6 +219,8 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("CrossChunkFFN/adjacent.py","report.json"),
+        ("DeviceDecision/decision.py","report.json"),
         ("LoadBound/load.py","report.json"),
         ("OverlapCeiling/ceiling.py","report.json"),
         ("RouteRegret/regret.py","report.json"),

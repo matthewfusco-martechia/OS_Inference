@@ -262,6 +262,52 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  hs_source=()
+  completion_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    hs_source=(--source ../qwen-prefill)
+    completion_source=(--source ../project-fast-k32/.build/project/fast-k32-01)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectHistorySplit/test_study.py ${hs_source[@]+"${hs_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectSplitPanel/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_study.py ${completion_source[@]+"${completion_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_view.py
+  point_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    point_source=(--source "$PB/sourcem5attnl")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectPointwise/test_probe.py ${point_source[@]+"${point_source[@]}"}
+  scheduled_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    scheduled_source=(--parent "$PB")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectAttentionSchedule/test_schedule.py ${scheduled_source[@]+"${scheduled_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/test_decision.py
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/decision.py | cmp - Research/ProjectDeviceDecision/report.json
+  device_matrix_parent=()
+  follow_commit_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    device_matrix_parent=(--parent "$PB")
+    follow_commit_source=(--source ../project-interactive-check)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_probe.py ${device_matrix_parent[@]+"${device_matrix_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_view.py
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/test_adjacent.py
+  "$PYTHON" -I -B -S Research/ProjectTurnCommit/test_window.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectTurnCommitTrial/test_trial.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/adjacent.py | cmp - Research/ProjectCrossChunkFFN/report.json
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py --source
+  else
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectSessionPanels/test_check.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py --base ../project-before-commit
+  else
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectLiveBudget/test_budget.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py --source ../qwen-prefill
   else
