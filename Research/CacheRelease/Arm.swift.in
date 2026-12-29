@@ -1,0 +1,43 @@
+
+// This observer is only attached to the pinned one-request footprint host.
+// It owns counters, never MLX arrays. Original host validation still runs.
+final class CacheRelease {
+    static let shared = CacheRelease()
+    private var arm: String?
+    private var calls = 0
+    private var stripes = 0
+    private var failed = false
+    private var closed = false
+
+    func begin(_ n: Int) throws {
+        guard arm == nil, !closed, n == 32704,
+              let value = ProcessInfo.processInfo.environment["OS_CACHE_RELEASE"],
+              value == "whole" || value == "stripe"
+        else { throw EngineError("Missing cache release control") }
+        arm = value
+    }
+
+    func useStripe(_ mode: String, _ q: MLXArray, _ state: [MLXArray], _ start: Int) -> Bool {
+        let c = 2 + calls / 39
+        guard arm != nil, !failed, !closed, c <= 16, mode == "resident",
+              q.shape == [1, 40, c == 16 ? 2043 : 2044, 128],
+              state.count == 6, state[0].shape == [1, 8, 33792, 16],
+              start == (c - 1) * 2044
+        else { failed = true; return false }
+        calls += 1
+        return arm == "stripe" && c >= 9
+    }
+
+    func record(_ ok: Bool) {
+        if ok { stripes += 1 } else { failed = true }
+    }
+
+    func finish() throws {
+        guard let arm, !closed, !failed, calls == 585,
+              stripes == (arm == "stripe" ? 312 : 0)
+        else { throw EngineError("Incomplete cache release path") }
+        closed = true
+        let marker = "CACHE_RELEASE \(arm) \(calls) \(stripes) \(4 * stripes)\n"
+        try FileHandle.standardError.write(contentsOf: Data(marker.utf8))
+    }
+}
