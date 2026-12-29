@@ -146,6 +146,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
   "$PYTHON" -I -B -S Research/ProjectReservationTransition/check.py
+  "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   priority=()
   head_options=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
