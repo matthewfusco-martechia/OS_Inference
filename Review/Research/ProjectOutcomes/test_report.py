@@ -2673,6 +2673,70 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"wrong safety panel"):
             R["safety_replay"](d/"data",m,r)
 
+    def test_fitted_answers_keep_both_stops_and_the_post_stop_difference(self):
+        name="fit-trial-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"fit-trial")
+        self.assertEqual(s["recovery_audit"]["status"],"complete")
+        cases=r["cases"]
+        self.assertEqual([x["state"]["first_difference"] for x in cases[2::3]],[42,None,48,60])
+        self.assertEqual([x["state"]["stop_index"] for x in cases[2::3]],[55]*4)
+        self.assertEqual([x["index"] for x in cases if x["exit_misses"]],[5])
+        page=R["fitted_outcomes"](r)
+        Parse().feed(page)
+        self.assertIn(page,self.output)
+        for label in ("2/4","4/4","29/32","32/32","kept 2","from 30/32","75.79%","48,640 bytes",
+                      "after the stop","6,094,848","10.788 GiB","exit polls totaled 1",
+                      "cannot establish a latency change"):
+            self.assertIn(label,page)
+
+    def test_fitted_chart_refuses_unverified_or_credited_replies(self):
+        from copy import deepcopy
+        r=self.bank["fit-trial-01"][2]
+        for k in ("assisted","supplied_history","release_qualified","timing_eligible","eligible_for_unseen"):
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](dict(r,**{k:True}))
+        for i,k in ((1,"prefill_sha256"),(4,"final_sha256"),(11,"predictions_sha256")):
+            changed=deepcopy(r)
+            changed["cases"][i]["state"][k]="3"*64
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](changed)
+        with self.assertRaises(ValueError):
+            R["fitted_outcomes"](dict(r,cases=r["cases"][:-1]))
+
+    def test_8k_screen_keeps_interrupted_schedule_out_of_both_rates(self):
+        name="c-screen-8192-02"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["matches"],dict(predictions=2016,active_caches=96))
+        self.assertEqual((r["verified"],r["summary"]["tasks"],r["summary"]["exact"]),(42,96,96))
+        self.assertEqual([k for k,c in s["cells"].items() if not c["completion_guard"]],
+                         ["agent_b.chat_long.decode-8"])
+        self.assertTrue(all(c["priority_reduces_wait"] for c in s["cells"].values()))
+        self.assertFalse(s["p95_established"] or s["eligibility_for_matched_arrivals"])
+        for arm in s["correct_work"]["arms"].values():
+            self.assertEqual(arm["jobs"]["correct"],24)
+        html=R["queue_screen"](name,s,r)
+        for x in ("33.44% increase","20.895 s","15.659 s","Hold the matched-arrival test.","6,144"):
+            self.assertIn(x,html)
+        self.assertIn(html,self.output)
+        self.assertNotIn("c-screen-8192-01",self.bank)
+
+    def test_two_tentative_writers_count_only_delivered_extensions(self):
+        name="duo-8192-02"
+        kind,_,r=self.bank[name]
+        self.assertEqual(kind,"paired-pilot")
+        view=runpy.run_path(str(R["B"]["SRC"]/"ProjectPairedPilot/panel.py"))
+        s=view["summarize"](r)
+        self.assertEqual(s["verdict"],"verified_parity")
+        self.assertEqual((s["control_ids"],s["tentative_ids"],s["delivered_extra_ids"]),(440,452,12))
+        self.assertEqual((s["verified"],s["drained_commands"],s["step_sampling_coverage"]),(10,10,10))
+        self.assertFalse(s["service_eligible"] or r["timing_eligible"] or r["answer_quality_scored"])
+        self.assertEqual([x["received_mask"] for x in r["runs"]],[3,3,3,3,0,0,2,2,1,1])
+        html=view["render"](name,r,R["link"],R["table"])
+        self.assertIn("Both orders and all local faults matched",html)
+        self.assertIn(html,self.output)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
