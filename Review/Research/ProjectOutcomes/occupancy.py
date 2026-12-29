@@ -34,6 +34,8 @@ def summarize(kind,files,read):
                 record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
         elif path=="records/clock.json":
             d=read(path)
+            if kind=="staggered-attention" and d["exit"]=="launch_error":
+                continue
             elapsed=d["elapsed_ns"]
             need(type(elapsed) is int and elapsed>0,"invalid block time")
             unattributed.append(elapsed)
@@ -108,7 +110,7 @@ def combine(bank):
                   "Standard follow-up probes" if kind in ("follow-up","follow-compile") else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
-                  "History attention probes" if kind in ("history-fragments","paired-panels") else
+                  "History attention probes" if kind in ("history-fragments","paired-panels","staggered-attention") else
                   "Matrix probes" if kind in ("affine","contiguous","mixed-issue","half-exact","device","lookup","overlap","producers","word-decode","locality","rolling","mixed-operands") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts",
                     "timed-state","launch-footprint","tight-cache","chunk-drain","natural-state") else

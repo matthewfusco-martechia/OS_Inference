@@ -1,0 +1,378 @@
+{
+  "arithmetic": "Immutable NAX RHS, two ordered accumulators, separate original causal drains",
+  "budget_sha256": "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27",
+  "cases": [
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 10267,
+      "start": 2048,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 12315,
+      "start": 4096,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2047,
+      "n": 8192,
+      "seed": 14363,
+      "start": 6144,
+      "values": 10480640
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 34775,
+      "start": 2044,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 36819,
+      "start": 4088,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 38863,
+      "start": 6132,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 40907,
+      "start": 8176,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 42951,
+      "start": 10220,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 44995,
+      "start": 12264,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 47039,
+      "start": 14308,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 49083,
+      "start": 16352,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 51127,
+      "start": 18396,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 53171,
+      "start": 20440,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 55215,
+      "start": 22484,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 57259,
+      "start": 24528,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 59303,
+      "start": 26572,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 61347,
+      "start": 28616,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2043,
+      "n": 32704,
+      "seed": 63391,
+      "start": 30660,
+      "values": 10460160
+    }
+  ],
+  "clock": "completed host ns including conversion, attention, dispatch and synchronization",
+  "coverage": "18 raw shapes, every dense K/V word, 3 short selector declines and MLX fallbacks",
+  "device": "Apple M5 Pro",
+  "driver": "5e94eb62d056830a0c18a0472ea4e26f62dd9a5ff8e92b3cede3dd54833deeb2",
+  "executable": "7d504addf05540951284e0ed5b8aa62b2e0592c7029f87660291362a4bc17d8b",
+  "gate": {
+    "allow_promotion": false,
+    "fallback_count": 3,
+    "minimum_pct": 10,
+    "mlx_active_exclusive_limit": 12884901888,
+    "n": 32704,
+    "order_check": "strictly faster sum of medians in both order strata",
+    "require_all_shapes_finite_and_bf16_exact": true,
+    "shapes": 15,
+    "statistic": "sum of 8-sample medians",
+    "unsupported_checks": 324
+  },
+  "host_timeout_s": 360,
+  "methods": [
+    "resident",
+    "paired"
+  ],
+  "objects": {
+    "Cmlx.o": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "ComplexModule.o": "330960ac9001d5a89ac99d034ac0666f8fda0f4f00a117aa78ff5d4630e8ec60",
+    "Crypto.o": "8d42d3f0b0c35589e93a3c553455aa2564db708dc284d140e727ffc43575b560",
+    "EventSource.o": "334c9b27eab4c0bab0fbc1b8e500165f9aef05e795a26a10f8bdf0ea489a309e",
+    "Hub.o": "f788155460513e3474af9871f84bd3cec6597b1c4e390b810c42b5eb78ffc10e",
+    "HuggingFace.o": "3d20d01d3c2b78666b582f921e54d9bb6b51cca84d6e545f3ea524897f5d3ed3",
+    "InternalCollectionsUtilities.o": "92ef7c06fe96ae86adf69e20f0407f6e6e16855253a13a2f760efc9831ce2cb6",
+    "Jinja.o": "74fda6c73a2d94b004d0710eee3c408b0a7ecdd866417994da3eeecaefe0dfa9",
+    "MLX.o": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLLM.o": "660b7781266ed32d3fd20e9c510995c1a31450fd961673ca1cb5288c550b1474",
+    "MLXLMCommon.o": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d",
+    "MLXNN.o": "00a13cbf02f6684cb1b659c388c8018c3b42f581b4b06b492b499e1bab45e823",
+    "MLXOptimizers.o": "09c5c996f372d665bb227cf340609f3a42dc09286378d9599d49ea359333daee",
+    "Numerics.o": "a93592e803de718bc497303224cc44635745b69e0cca30f301317d2652fb7b91",
+    "OrderedCollections.o": "5209dc841bcaafb4227d24502304c4314cd2cffab4b09cc9b9a8f68af608ffa6",
+    "OscillaCore.o": "8b7eb60995783a5ccab8eb1c256620840b16f05151b23e1763aaa95001ae84ae",
+    "OscillaEngine.o": "c54a0966f6bc1d2076eafce9d4fd27b1312e64321cfe07cbf58df1d5b86b00bd",
+    "OscillaKernels.o": "628727d61527fa5d4558d49d4b9cd0bd3584acfdfad3a7d7e4a567415eb2794a",
+    "RealModule.o": "86adcdd8f7e8110fbd14e3582e184d9a3e0d09e8dbfb04356d82d42428cb6a53",
+    "Tokenizers.o": "4db8e93373570227fa503d4ebe72bfd607f129fc9a9294129c9cdd967fb70935",
+    "_NumericsShims.o": "8669d9c8feffea0fda1138421db4a638eff1e6ecdad80b2192caee7ebc7fea8a",
+    "yyjson.o": "8445c05b65963e5af81cd7b748bebf8b4d850e1ee454b8a992ede966aab38836"
+  },
+  "pairs": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "permitted_swapouts": 0,
+  "phase": "full",
+  "power": "AC Power",
+  "proof": {
+    "exposed_fraction_to_save_10pct_if_linear": 0.267845181131646,
+    "fragment_queries": 2048,
+    "kv_words": 602869760,
+    "lane_word_equivalents": {
+      "paired": {
+        "maximum_and_sum": 8,
+        "o": 128,
+        "q": 32,
+        "q_step": 4,
+        "rhs": 8,
+        "s": 32
+      },
+      "resident": {
+        "maximum_and_sum": 4,
+        "o": 64,
+        "q": 32,
+        "rhs": 8,
+        "s": 16
+      }
+    },
+    "logical_saving_pct": 37.33500060650707,
+    "long_counts": {
+      "added_q_bytes": 3307731148800,
+      "edge_slabs": 2193360,
+      "full_past_slabs": 382287360,
+      "full_slabs": 405500160,
+      "groups": 748800,
+      "kv_bytes_removed": 13287429242880,
+      "paired_group_barriers": 411384480,
+      "plain_group_barriers": 408442320,
+      "plain_kv_bytes": 26717896458240,
+      "plain_q_bytes": 12243978240,
+      "valid_positions": 830964366960
+    },
+    "long_qkv_bytes": [
+      26730140436480,
+      16750442342400
+    ],
+    "output_words": 188426240,
+    "proxy_at_gate": {
+      "assumed_fraction": 0.1,
+      "attributed_stage_s": 15.94926030258129,
+      "needed_for_3pct": 0.08481508507003097,
+      "observed_ttft_s": null,
+      "projected_s": 43.49633628199187,
+      "required": {
+        "30": 0.4459396642237324,
+        "60": 1.466466737699718
+      },
+      "saved_s": 1.5949260302581292
+    },
+    "seams": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28
+    ]
+  },
+  "proof_sha256": "441f0dc6546c3292473aca28d1c05642dce6b413eb1d40b740e6bd7a7b478f77",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "scope": "Synthetic two 16-row query panels in each SIMD group. Only fully visible slabs.",
+  "stage": {
+    "frozen_harness": {
+      "adjacent.py": "6dd77ec03fabd2570300a0e5c0d93441fa46eab87395481a2ffa950e05d963d1",
+      "journal.json": "92a38c742dc3acc9f6f96e49044de9d0ee83110b7829be8d83ab8f8ca117d689",
+      "sources.py": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b"
+    },
+    "generator": "2e056e72741cdc6bbb156212a20a19158548767b03afe0ff6ea12dc0808e37b7",
+    "group": [
+      32,
+      2,
+      1
+    ],
+    "logical_panel_rows": 16,
+    "methods": [
+      "resident",
+      "paired"
+    ],
+    "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+    "panels_per_simd": 2,
+    "parent": "m5attnl",
+    "parent_inputs": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+    },
+    "rounds": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "schema": 1,
+    "scripts": {
+      "M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf",
+      "m5_next_barrier.py": "872d58ed90c298047bfd6470eeb6b8310c751a3cb8beee06b8c1be1a96c2191a",
+      "m5_next_verify.py": "8574f8774279ab12dc28b032f91751bdf0eff12d19d56204556de0fa9cba0331"
+    },
+    "selector": "32704 only",
+    "shared_bytes": 0,
+    "source": "f3f9030c69ce30cab2113341157ceb382fb6d7d255e91deafb6934bff1a29178",
+    "staged": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextBench.swift": "fc0ed27daf1c785db397972c6a54199b1971233d6bc70fe03788544e48d2a2a2",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+      "M5Paired.swift": "dafcb14aaffe70f283aa56d81e220a0f115e9a0188ab366411335e4b8f1ac26e",
+      "M5PairedSource.swift": "e3d507ef3f03a35f86e261c2254bce76bb9d5474c00cbb9074c4e3d216db401a",
+      "build.sh": "28cfdc1ce93ba48edb45e412a48dd932fa491365cbb34dbf5ba964718e025ddc"
+    },
+    "suffix": "two independent original masked drains"
+  },
+  "stage_sha256": "6c6aa8b2de993555b5ded8064a92743dbdbc0c072792c22283880d6a6ea0e11e"
+}

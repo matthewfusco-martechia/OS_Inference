@@ -14,6 +14,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Retire [paired query panels](evidence/pairedattn-01/verified.json) on G64. The measured 32K operators took 183.76% longer despite the reduction in logical reads. The device counters do not identify spills. Test [staggered attention](../../../Research/ProjectStaggeredAttention/README.md) separately. Require exact sampled FP32 intermediates, exact BF16 outputs, no extra observed allocation growth and at least 10% less conversion plus attention time with wins in both orders before any reader trial. Continue to use the standard reader.
+
 The [full prefix rollback](../../../Research/ProjectPrefixJoint/README.md) requires a complete, independently replayed [small mapping](../../../Research/ProjectPrefixDevice/README.md) in the catalog first. Require four child windows, both release orders and both cache layouts. Keep the remaining charge until the host acknowledges it. No trial can authorize live reuse. Check [late private feedback](../../../Research/ProjectLateWarm/README.md) only if both independent preflights and the warmed screen pass and a pause after the first private digit is still missing. Report terminal arrivals and stop-only resumes.
 
 Retire [binary16 conversion](evidence/half-01/verified.json) after the exact synthetic comparison. Neither workload met the arithmetic threshold. Keep [automatic selection](../../../Research/ProjectBoundedRoute/README.md) blocked until the same checkpoint, executable and complete process bound have been authenticated. Record launch observations separately from hard bounds.
