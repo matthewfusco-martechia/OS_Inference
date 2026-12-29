@@ -137,6 +137,16 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
+  priority=()
+  head_options=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    priority=(--base ../project-before-commit --native --swift)
+    head_options=(--base ../project-private-service --xcode "$PWD/../qwen-prefill/Apps/BaselineBench/.build/xcode" --swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectChatPriority/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectChatPriority/test_stage.py ${priority[@]+"${priority[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPrivateService/test.py ${head_options[@]+"${head_options[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPromptPolling/test_polling.py
   "$PYTHON" -I -B -S Research/ProjectLaunchFootprint/test_footprint.py ${timed_state[@]+"${timed_state[@]}"}
   tight=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then

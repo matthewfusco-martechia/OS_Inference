@@ -122,6 +122,31 @@ class Report(unittest.TestCase):
         finally:
             cls.doClassCleanups()
 
+    def test_private_turns_and_prompt_opportunities(self):
+        src=R["HERE"].parent
+        p=runpy.run_path(str(src/"ProjectPromptPolling/test_polling.py"))
+        q=runpy.run_path(str(src/"ProjectPrivateService/test.py"))
+        for n in (8192,32704,0):
+            if n:
+                rows,plan=q["rows"](n)
+                kind="private-service"
+                s=q["H"].outcome(rows,plan)
+                expected="Last 32"
+            else:
+                kind="prompt-polling"
+                rows=[p["replay"](i,p["fixture"](i)) for i in range(16)]
+                s=p["P"].outcome(rows,dict(n=8192,profile="screen"))
+                expected="Earlier pickup"
+            doc=dict(runs=rows,summary=s)
+            R["B"]["private_check"](kind,doc)
+            h=R["private_view"]("sample",kind,s)
+            self.assertIn(expected,h)
+            self.assertIn("cannot qualify p95",h)
+            self.assertEqual("Agent A still missed" in h,n==32704)
+            s["matched_active_states"]-=1
+            with self.assertRaises(ValueError):
+                R["B"]["private_check"](kind,doc)
+
     def test_host_scenario_is_not_dispatch_authority(self):
         h=R["launch_budget"]()
         self.assertIn(h,self.output)

@@ -59,6 +59,8 @@ KINDS = {
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "private-service":"ProjectPrivateService/study.py",
+    "prompt-polling":"ProjectPromptPolling/study.py",
     "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
@@ -96,7 +98,7 @@ LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -490,6 +492,39 @@ def tile_check(doc,p,s):
               r["scenarios"]["one_verified_pass"]["charged_ns"]==r["one_pass_ns"]+r["cpu_inverse_ns"] and
               r["scenarios"]["chunk_major"]["charged_ns"]==r["one_pass_ns"]*(4 if length=="8192" else 16),
               "tile admission or charge drift")
+
+
+def private_check(k,doc):
+    r=doc["summary"]
+    n=r["n"]
+    check(r["complete"] and r["processes"]==len(doc["runs"])==16 and
+          r["profile"]=="screen" and r["correct_chats"]==16 and
+          r["release_qualified"] is r["paired_p95_established"] is False,"private screen scope")
+    if k=="prompt-polling":
+        cls=runpy.run_path(str(SRC/"ProjectPromptPolling/study.py"))["Polling"]
+        check(n==8192 and r["loaded"]==16 and not r["standalone"] and
+              r["operational_recommendation"] is False and
+              r["delivered_ids"]==1008 and r["all_correct"]==r["matched_active_states"]==48 and
+              len(r["pairs"])==8 and len(r["change_bytes"])==4,"prompt opportunity scope")
+    else:
+        check(k=="private-service","unknown private experiment")
+        cls=runpy.run_path(str(SRC/"ProjectPrivateService/study.py"))["Head"]
+        check(n in (8192,32704) and r["loaded"]==r["standalone"]==8 and
+              r["preloads"]==r["matched_vectors"]==16 and r["warmup_ids"]==112 and
+              r["matched_active_states"]==32 and r["known_agent_a_miss"] is (n==32704) and
+              r["delivered_ids"]==(560 if n==8192 else 504) and r["all_correct"]==(32 if n==8192 else 24)
+              and (n==8192 or not r["advance"]),"private final vector scope")
+        for key,groups in r["by_arm"].items():
+            for v in groups.values():
+                count=32 if key=="tail32" else (128 if n==8192 else 160)
+                check(v["count"]==4 and v["projected_rows"]==count
+                      and v["nominal_logits_bytes"]==151936*count*2,"private output dimensions")
+    check(encode(cls.outcome(doc["runs"],dict(n=n,profile="screen")))==encode(r),
+          "changed private service clocks or memory")
+    if r["advance"]:
+        check(r["eligible"] and r["all_in_stage"] and not r["memory_regressions"] and
+              not r["swapouts"] and not r["missed_polls"] and r["peak_gib"]<12,
+              "invalid private service decision")
 
 
 def choice_check(doc,p,s,stopped):
@@ -1106,6 +1141,8 @@ def replay(folder,meta,tokenizer):
         inventory_check(doc,p,s,meta["stopped"],parent)
     if k=="sustained-chat":
         sustained_check(doc)
+    if k in ("private-service","prompt-polling"):
+        private_check(k,doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and

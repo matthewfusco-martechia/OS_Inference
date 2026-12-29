@@ -1,0 +1,17 @@
+#if OS_PROJECT_SERVICE
+import Foundation
+import CryptoKit
+
+enum ProjectionWords {
+    static func proof(_ bytes: Data, count: Int) throws -> String {
+        guard count == 151936, bytes.count == count * 2 else { throw LiveError.boundary }
+        try bytes.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for index in 0..<count {
+                let bits = UInt16(littleEndian: raw.loadUnaligned(fromByteOffset: 2 * index, as: UInt16.self))
+                guard bits & 0x7f80 != 0x7f80 else { throw LiveError.boundary }
+            }
+        }
+        return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    }
+}
+#endif
