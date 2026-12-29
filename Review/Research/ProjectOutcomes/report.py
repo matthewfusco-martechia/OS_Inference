@@ -93,6 +93,10 @@ def load(pin,base=ROOT):
             B["natural_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("natural state summary changed")
+        if kind=="follow-compile":
+            B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed setup clocks")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -181,7 +185,7 @@ def load(pin,base=ROOT):
                 raise ValueError("overlap or missing paired sender processes")
             summary=dict(summary,pair_gaps_s=gaps)
         def read_clock(key):
-            if kind in ("follow-up","shuffle-run") and key=="rows.jsonl":
+            if kind in ("follow-up","follow-compile","shuffle-run") and key=="rows.jsonl":
                 raw=(path/"data"/key).read_bytes()
                 if sha256(raw).hexdigest()!=meta["files"][key]:
                     raise ValueError("Changed follow-up clocks")
@@ -3240,6 +3244,31 @@ def standard(proof):
             '<a href="aligned/verified.json">Audit the ordinary comparison</a>.</p>')
 
 
+def follow_compile(name,r):
+    B["follow_compile_check"](r,r["pin"],r["evidence_sha256"])
+    verdict={None:"Incomplete attribution",True:"Test a separate preparation step",
+             False:"Hold"}[r["threshold_crossed"]]
+    rows=[]
+    for i,label in enumerate(("First trace","Standard","Last trace")):
+        t=r["observations"][i]
+        values=[label,f'{t["visible_ms"]:.3f} ms']
+        if i==1:
+            values.extend(["—"]*4)
+        else:
+            v=r["first" if i==0 else "last"]
+            for k in ("prediction_ns","creation_union_ns","gpu_observed_union_ns","creation_outside_gpu_ns"):
+                values.append(f'{v[k]/1e6:.3f} ms' if v[k] is not None else "Unavailable")
+        rows.append(values)
+    return ('<details><summary>16K · Metal setup on a 26-token follow-up · '+verdict+'</summary>'+
+            table(["Process","Visible","Prediction","Setup","Observed GPU","Setup outside GPU"],rows,
+                  "Setup includes library, function and pipeline creation during prediction. The last column "
+                  "excludes overlapping MLX command intervals. Other GPU work may be unobserved.")+
+            '<p>The original 424.071 ms miss remains. The first trace must miss 300 ms and the last must '
+            'clear it. Both visible time and setup outside observed GPU work must drop by at least '
+            '124.070542 ms to warrant a separate trial. These observations cannot establish a cause or '
+            'a gain on a fresh document. '+link(name)+'</p></details>')
+
+
 def follow_up_details(name,r):
     first,middle,last=r["observations"]
     if r["original_aligned_pass"] or r["original_gate_replaced"] or [
@@ -3359,6 +3388,9 @@ def decode_probe(bank):
             continue
         if kind=="g5":
             out.append(grouped_decode(name,r))
+            continue
+        if kind=="follow-compile":
+            out.append(follow_compile(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))
