@@ -98,6 +98,34 @@ class Diagnostics(unittest.TestCase):
         raw=spec["D"]["review"](rows,frozen,pin,spec["fixture"]()[-1])
         self.assertIn("Incomplete attribution",REPORT["follow_compile"]("sample",dict(raw,evidence_sha256=seal)))
 
+    def test_layout_lifetime_is_neither_a_budget_grant_nor_a_timing(self):
+        harness=runpy.run_path(str(ROOT.parent/"ProjectPrefixDevice/test_probe.py"))
+        frozen,pin,_,rows=harness["cases"]()
+        for f in self.d.iterdir():
+            f.unlink()
+        dump=harness["dump"]
+        data=dump(rows)
+        seal=sha256(data).hexdigest()
+        (self.d/"plan.json").write_bytes(dump(frozen))
+        (self.d/"steps.json").write_bytes(data)
+        (self.d/"seal.sha256").write_text(seal+"\n")
+        kind="prefix-device"
+        meta=dict(kind=kind,pin=pin,evidence=seal,stopped=False)
+        artifacts=ARCHIVE["generate"](self.d,meta,self.d/"absent")
+        result=ARCHIVE["parse"](artifacts["verified.json"])
+        page=lambda r: REPORT["warmed"]({"sample":(kind,{},r)})
+        for term in ("rejected","960 finalizers","92.5 MiB","zero live bytes"):
+            self.assertIn(term,page(result))
+        timeline=REPORT["ACCOUNT"]["summarize"](kind,["steps.json"],lambda _: rows)
+        self.assertEqual(timeline["windows"],[(101,102,1),(103,104,1)])
+        for change in (dict(timing_eligible=True),dict(grant_bytes=1),dict(model=0),
+                       dict(mlx_finalizers=959),dict(successful_unmaps=3)):
+            with self.assertRaises(ValueError):
+                page(dict(result,**change))
+        (self.d/"rows.jsonl").write_bytes(data)
+        with self.assertRaises(ValueError):
+            ARCHIVE["entries"](self.d,kind,True)
+
     def test_matched_decoder_series(self):
         base=ROOT.parent
         verify=runpy.run_path(str(base/"ProjectShuffleReview/test_review.py"))

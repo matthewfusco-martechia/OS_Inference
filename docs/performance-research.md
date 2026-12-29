@@ -169,3 +169,9 @@ Both readers returned complete correct answers on two of four 8K reads and zero 
 ## Follow-up preparation
 
 The [Metal setup diagnostic](../Review/Research/ProjectFollowUpCompile/README.md) separates time spent creating libraries and pipelines from simultaneous GPU work. The previous aligned run still missed its first visible text target at 424.071 ms. A separate preparation experiment needs a repeatable gap of at least 124.070542 ms in both the visible wait and the uncovered setup time. Missing GPU clocks block attribution. This milestone validates the measurement path on fixtures. It changes no engine setting and claims no latency gain.
+
+## How much additional arithmetic would reach the target?
+
+The [command analysis](../Review/Research/ProjectSpeedFrontier/README.md) replays the original GPU intervals. Useful matrix rates cluster near 30 TOP/s. In a deliberately optimistic scenario, reducing fresh latency by 60% would require roughly 37 and 38 additional useful TOP/s alongside that path. These estimates assume disjoint work and are sensitive to resource contention.
+
+The [half operand experiment](../Review/Research/ProjectHalfExact/README.md) checks both FP32 and BF16 words at every 16-product step. It rejects even an accumulator difference hidden by rounding. Only an exact path can earn a comparison that includes conversion overhead. Source and fixture checks passed. The device screen remains pending and the original arithmetic stays enabled.

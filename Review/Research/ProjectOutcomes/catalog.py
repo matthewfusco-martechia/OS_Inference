@@ -41,6 +41,7 @@ KINDS = {
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "follow-compile":"ProjectFollowUpCompile/follow.py",
+    "prefix-device":"ProjectPrefixDevice/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
@@ -98,8 +99,9 @@ KINDS = {
     "contiguous":"ProjectMatrixContiguous/probe.py",
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
+    "half-exact":"ProjectHalfExact/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
+BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
 QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -197,6 +199,8 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
     elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
+    elif kind=="prefix-device":
+        check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="control8k":
@@ -217,7 +221,7 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
-    elif kind in ("affine","contiguous","mixed-issue"):
+    elif kind in ("affine","contiguous","mixed-issue","half-exact"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
@@ -235,7 +239,7 @@ def entries(folder,kind,importing=False):
         if name.endswith(".jsonl"):
             for line in data.splitlines():
                 parse(line)
-        elif kind in ("follow-up","follow-compile") and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
         elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
@@ -1239,6 +1243,52 @@ def follow_compile_check(doc,p,s):
           doc["threshold_crossed"] is expected,"changed diagnostic threshold")
 
 
+def half_check(doc,p,s):
+    check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["synthetic_only"] is True
+          and doc["eligible_for_release"] is doc["promotion"] is False and
+          doc["environment_verified"] is True and doc["clock_missing"] is False and
+          doc["incomplete_event_bytes"]==0 and doc["complete"] is (doc["failure"] is None),
+          "synthetic half scope")
+    audits=doc["audits"]
+    blocks=[("proj5120",64,5120),("down17408",64,17408),("qk128",32,128),
+            ("pv32",128,32),("qk_chain4096",32,4096),("pv_chain4096",128,4096)]
+    expected=[(label,origin,8*n*k) for label,n,k in blocks
+              for origin in ("cancellation","dyadic","mixed","shift_or_edge","bypass")]
+    bad=[i for i,v in enumerate(audits) if v["bad32"] or v["bad16"] or v["bad_route"]]
+    check(len(audits)<=30 and [(x["shape"],x["fixture"],x["words"]) for x in audits]==expected[:len(audits)]
+          and doc["checked_trace_words"]==sum(x["words"] for x in audits),"arithmetic coverage")
+    if bad:
+        cause="route_rejected" if audits[-1]["bad_route"] else "arithmetic_rejected"
+        check(bad==[len(audits)-1] and doc["failure"]==cause and doc["arithmetic_exact"] is False,
+              "execution after difference")
+    if not doc["arithmetic_exact"]:
+        check(not doc["complete"] and doc["timing_commands_including_warmups"]==0,"timing before proof")
+    else:
+        check(len(audits)==30 and doc["checked_trace_words"]==84213760 and not bad,"missing arithmetic proof")
+    if not doc["complete"]:
+        check(not doc["results"] and not doc["sensitivity"],"partial rates")
+        return
+    check(doc["exit"]==0 and doc["timing_commands_including_warmups"]==144 and
+          [r["shape"] for r in doc["results"]]==[blocks[i][0] for i in (0,1,4,5)],"incomplete timing")
+    for v in doc["results"]:
+        for mode in ("hot","charged"):
+            row=v[mode]
+            gate=(row["gpu_ns"][1]<row["gpu_ns"][0] and row["wins"]>=6 and
+                  min(row["order_median_saved_ns"])>0)
+            check(row["direction_pass"] is gate and 0<=row["wins"]<=8,"order or median")
+    sensitivity=runpy.run_path(str(SRC/KINDS["half-exact"]))["sensitivity"]
+    check(encode(doc["sensitivity"])==encode({str(n):sensitivity(n,doc["results"]) for n in (8192,32704)}),
+          "changed projection")
+
+
+def prefix_device_check(doc,p,s):
+    want=dict(pin=p,evidence_sha256=s,verified=True,layouts=["g64","k32"],orders=2,
+              successful_unmaps=4,mlx_finalizers=960,metal_finalizers=960,wrong_generation_refusals=4,
+              duplicate_take_refusals=4,checked_bytes_per_api=96993280,no_unclaimed=True,grant_bytes=0,
+              live_authority=False,timing_eligible=False,release_qualified=False,model=False)
+    check(encode(doc)==encode(want),"incorrect physical mapping witness")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -1327,7 +1377,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","follow-compile","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1338,6 +1388,10 @@ def replay(folder,meta,tokenizer):
     doc = parse(proc.stdout)
     if k=="follow-compile":
         follow_compile_check(doc,p,s)
+    if k=="prefix-device":
+        prefix_device_check(doc,p,s)
+    if k=="half-exact":
+        half_check(doc,p,s)
     if k=="backend-clocks":
         check(proc.returncode==int(meta["stopped"]),"backend observer return code")
         doc["scorecard"]=backend_check(doc,p,s,meta["stopped"])
