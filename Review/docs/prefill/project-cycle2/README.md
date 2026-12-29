@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**History isolation at 32K.** [Fourteen standalone controls and sixteen loaded groups](evidence/c-safety-32704-01/verified.json) gave 2,391 matching predictions and 48 matching final active states. Each of six eligible groups reused 30,660 authorized rows. Different projects, changed width, prefix edits and private chat reused zero. Two cancellations after four predictions left the histories intact. Each retry repeated all four predictions, removed the grant once and rejected three subsequent calls. Ten groups deferred admission. Peak sampled usage was 11.100 GiB, with no missed polls or swapouts.
+
+Only 30 of 48 loaded answers were exact. Chat passed 16/16, agent B 14/16 and agent A 0/16. The edit failed in isolation and under load. Its first number was five digits long. The original six-digit parser reported 0/4 fields. Keeping the four positions intact shows 3/4 correct, including the final field. That diagnostic gives no additional credit. These are repeated controls, including forced continuation, with no p95 or speed claim.
+
 **An earlier chat check saved 45.36 ms on average during generation.** The [32K interruption screen](evidence/interrupt-32704-01/verified.json) paired four loaded runs per path and kept eight idle controls. Checking for private chat after layer 8 and again before submission let the reader discard four unfinished commands before the GPU received them. All four loaded comparisons improved. The mean signal-to-visible wait fell from 283.427 to 238.067 ms. Time from inbox receipt to detection fell from 44.495 to 0.061 ms. This screen cannot separate the effects of the two checks.
 
 All 504 delivered IDs and 32 active states matched. All 16 chats and eight B answers were correct. A repeated the same incorrect answer eight times. Background work passed its progress and completion checks. Peak sample reached 10.889 GiB with no swap-outs or polling misses.
