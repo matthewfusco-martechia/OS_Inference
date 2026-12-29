@@ -1,0 +1,474 @@
+{
+  "arithmetic": "Full BF16 score and FP32 probability products with device K/V. K16 ordered comparator, observable FP32 endpoints, unchanged softmax and masked suffix.",
+  "cases": [
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 10267,
+      "start": 2048,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2048,
+      "n": 8192,
+      "seed": 12315,
+      "start": 4096,
+      "values": 10485760
+    },
+    {
+      "capacity": 9728,
+      "m": 2047,
+      "n": 8192,
+      "seed": 14363,
+      "start": 6144,
+      "values": 10480640
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 34775,
+      "start": 2044,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 36819,
+      "start": 4088,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 38863,
+      "start": 6132,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 40907,
+      "start": 8176,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 42951,
+      "start": 10220,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 44995,
+      "start": 12264,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 47039,
+      "start": 14308,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 49083,
+      "start": 16352,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 51127,
+      "start": 18396,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 53171,
+      "start": 20440,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 55215,
+      "start": 22484,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 57259,
+      "start": 24528,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 59303,
+      "start": 26572,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2044,
+      "n": 32704,
+      "seed": 61347,
+      "start": 28616,
+      "values": 10465280
+    },
+    {
+      "capacity": 33792,
+      "m": 2043,
+      "n": 32704,
+      "seed": 63391,
+      "start": 30660,
+      "values": 10460160
+    }
+  ],
+  "clock": "completed host ns including conversion, attention, dispatch and synchronization",
+  "coverage": "All 18 shapes with converter and output checks. FP32 trace for one block of one head per shape. Inner MPP operations unobservable. No release or reader authorization.",
+  "device": "Apple M5 Pro",
+  "driver": "acf79ab42449cfec802abb7a583e6d0a65ccaa98249f3c189dba7956afa18a75",
+  "executable": "578d3e26b54a7e79ab37c588adff407c08d268c4bb03d27d97e35bac2eb24634",
+  "gate": {
+    "active_peak_exclusive_limit": 12884901888,
+    "allow_promotion": false,
+    "both_orders": "strictly faster",
+    "extra_growth_per_shape_bytes": 0,
+    "fallback_count": 3,
+    "fp32_trace_words": 216971776,
+    "minimum_pct": 10,
+    "n": 32704,
+    "require_all_shapes_finite_and_bf16_exact": true,
+    "require_whole_reader_afterwards": true,
+    "shapes": 15,
+    "statistic": "sum of 8-sample medians",
+    "unsupported_checks": 324
+  },
+  "host_timeout_s": 360,
+  "methods": [
+    "resident",
+    "scheduled"
+  ],
+  "mpp": {
+    "MPPTensorOpsMatMul2d.h": "2f572492dbdd7328799522fb4dd00094f8d6c59537ed4b7a5734b6725303f1b0",
+    "__impl/MPPTensorOpsMatMul2dImpl.h": "7b344600caeca7391f15b113654d77faf99832f445ac23cb764f28d92910bdbb"
+  },
+  "objects": {
+    "Cmlx.o": "9cea858977cc300ed47b576cd83742a50ad0f2ca0ac55ac3a5207d2e3348e0bd",
+    "ComplexModule.o": "330960ac9001d5a89ac99d034ac0666f8fda0f4f00a117aa78ff5d4630e8ec60",
+    "Crypto.o": "8d42d3f0b0c35589e93a3c553455aa2564db708dc284d140e727ffc43575b560",
+    "EventSource.o": "334c9b27eab4c0bab0fbc1b8e500165f9aef05e795a26a10f8bdf0ea489a309e",
+    "Hub.o": "f788155460513e3474af9871f84bd3cec6597b1c4e390b810c42b5eb78ffc10e",
+    "HuggingFace.o": "3d20d01d3c2b78666b582f921e54d9bb6b51cca84d6e545f3ea524897f5d3ed3",
+    "InternalCollectionsUtilities.o": "92ef7c06fe96ae86adf69e20f0407f6e6e16855253a13a2f760efc9831ce2cb6",
+    "Jinja.o": "74fda6c73a2d94b004d0710eee3c408b0a7ecdd866417994da3eeecaefe0dfa9",
+    "MLX.o": "b4ff6db7be07e4e7714a644b43b16ed094f8b8999b999c61bcd38343ea696c2e",
+    "MLXLLM.o": "660b7781266ed32d3fd20e9c510995c1a31450fd961673ca1cb5288c550b1474",
+    "MLXLMCommon.o": "85ecaa0e1fcb26e5fa5263c09fca18d29560d1230b2ca23d706ec334043fd33d",
+    "MLXNN.o": "00a13cbf02f6684cb1b659c388c8018c3b42f581b4b06b492b499e1bab45e823",
+    "MLXOptimizers.o": "09c5c996f372d665bb227cf340609f3a42dc09286378d9599d49ea359333daee",
+    "Numerics.o": "a93592e803de718bc497303224cc44635745b69e0cca30f301317d2652fb7b91",
+    "OrderedCollections.o": "5209dc841bcaafb4227d24502304c4314cd2cffab4b09cc9b9a8f68af608ffa6",
+    "OscillaCore.o": "8b7eb60995783a5ccab8eb1c256620840b16f05151b23e1763aaa95001ae84ae",
+    "OscillaEngine.o": "c54a0966f6bc1d2076eafce9d4fd27b1312e64321cfe07cbf58df1d5b86b00bd",
+    "OscillaKernels.o": "628727d61527fa5d4558d49d4b9cd0bd3584acfdfad3a7d7e4a567415eb2794a",
+    "RealModule.o": "86adcdd8f7e8110fbd14e3582e184d9a3e0d09e8dbfb04356d82d42428cb6a53",
+    "Tokenizers.o": "4db8e93373570227fa503d4ebe72bfd607f129fc9a9294129c9cdd967fb70935",
+    "_NumericsShims.o": "8669d9c8feffea0fda1138421db4a638eff1e6ecdad80b2192caee7ebc7fea8a",
+    "yyjson.o": "8445c05b65963e5af81cd7b748bebf8b4d850e1ee454b8a992ede966aab38836"
+  },
+  "pairs": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "permitted_swapouts": 0,
+  "phase": "full",
+  "power": "AC Power",
+  "prior_budget": "4fc8fa1ac651faafb2c5abbcde1ee3626e71e80530241186263f2a80a2401b27",
+  "progress": "18 ordered shapes, audit then 2 warmups and 16 completed observations each",
+  "ram_bytes": 51539607552,
+  "schema": 1,
+  "scope": "Synthetic G64 long full slabs only. Short selector declines, two stock paths.",
+  "stage": {
+    "frozen_harness": {
+      "Trace.swift.in": "e543b3f97f95ec6fa8cb8769e9ce20e25571feb28b9df0c88d849270dcd653f6",
+      "journal.json": "7bc31e119d7250c574df456786203d27645b90dfee6604e5a3c568f0f202e4f0",
+      "sources.py": "4fabca92186c4dfa3f85a61ddc235a3ab1eb5d9ccc931058e58b7e46a12aea0d",
+      "stagger.py": "5e79a31a2d987b27bb06a4b5ec37b5e6e0e24392b9ad8a3833da39aaaf4224f2"
+    },
+    "generator": "1f4ef228645daa3fdc5c4b284de94806741c13441ad5c18c59bd31077e7f56a0",
+    "group": [
+      32,
+      4,
+      1
+    ],
+    "kernel": "18db94749a0783113128565cd06c464b87fe583f3f880257625a37db5faa69ec",
+    "methods": [
+      "resident",
+      "scheduled"
+    ],
+    "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+    "parent": "m5attnl",
+    "parent_inputs": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+    },
+    "rounds": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "schema": 1,
+    "score": [
+      16,
+      32,
+      128
+    ],
+    "selector": "G64 n=32704 only. Original path for short controls.",
+    "shared_bytes": 0,
+    "source": "7b9235a381dbd4030d89932ff39b959eeae385c22ca9ad6770b754257d29a55d",
+    "staged": {
+      "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+      "M5AttentionNextBench.swift": "4e279b8e035508a42d1c3d496b79dedd51691fe2d20adc3c1670133a6a9c6073",
+      "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+      "M5Scheduled.swift": "4580b886fe3e834488aa178434a968fd4ebfa118d80591cb2d1943db95ccae4b",
+      "M5ScheduledSource.swift": "5802a04d2d4e6334be29dab623d9cc2986f6738cac55fd8fe1e5f60e90a0712d",
+      "build.sh": "686652e796b7877d932de49cc24906bc1fc2fced08363d47e30d19d261449aac"
+    },
+    "suffix": "unchanged",
+    "trace": "block 31, head (7*chunk)%40, 184 FP32 per lane/slab + 66 FP32 per lane",
+    "values": [
+      16,
+      64,
+      32
+    ]
+  },
+  "stage_sha256": "e79f44003ab57d0847085d673641f2dd4e9742404f82a94f0646dbf0e1cb0e08",
+  "trace": [
+    {
+      "fp32_words": 3023104,
+      "head": 7,
+      "route_words": 16384,
+      "slabs": 128,
+      "tile_bf16": 8192,
+      "visible": 126
+    },
+    {
+      "fp32_words": 4530432,
+      "head": 14,
+      "route_words": 24576,
+      "slabs": 192,
+      "tile_bf16": 8192,
+      "visible": 190
+    },
+    {
+      "fp32_words": 6037760,
+      "head": 21,
+      "route_words": 32768,
+      "slabs": 256,
+      "tile_bf16": 8064,
+      "visible": 254
+    },
+    {
+      "fp32_words": 3023104,
+      "head": 7,
+      "route_words": 16384,
+      "slabs": 128,
+      "tile_bf16": 7680,
+      "visible": 125
+    },
+    {
+      "fp32_words": 4530432,
+      "head": 14,
+      "route_words": 24576,
+      "slabs": 192,
+      "tile_bf16": 7680,
+      "visible": 189
+    },
+    {
+      "fp32_words": 6037760,
+      "head": 21,
+      "route_words": 32768,
+      "slabs": 256,
+      "tile_bf16": 7680,
+      "visible": 253
+    },
+    {
+      "fp32_words": 7545088,
+      "head": 28,
+      "route_words": 40960,
+      "slabs": 320,
+      "tile_bf16": 7680,
+      "visible": 317
+    },
+    {
+      "fp32_words": 9052416,
+      "head": 35,
+      "route_words": 49152,
+      "slabs": 384,
+      "tile_bf16": 7680,
+      "visible": 381
+    },
+    {
+      "fp32_words": 10559744,
+      "head": 2,
+      "route_words": 57344,
+      "slabs": 448,
+      "tile_bf16": 7680,
+      "visible": 445
+    },
+    {
+      "fp32_words": 12043520,
+      "head": 9,
+      "route_words": 65408,
+      "slabs": 511,
+      "tile_bf16": 7680,
+      "visible": 509
+    },
+    {
+      "fp32_words": 13550848,
+      "head": 16,
+      "route_words": 73600,
+      "slabs": 575,
+      "tile_bf16": 7680,
+      "visible": 573
+    },
+    {
+      "fp32_words": 15058176,
+      "head": 23,
+      "route_words": 81792,
+      "slabs": 639,
+      "tile_bf16": 7680,
+      "visible": 636
+    },
+    {
+      "fp32_words": 16565504,
+      "head": 30,
+      "route_words": 89984,
+      "slabs": 703,
+      "tile_bf16": 7680,
+      "visible": 700
+    },
+    {
+      "fp32_words": 18072832,
+      "head": 37,
+      "route_words": 98176,
+      "slabs": 767,
+      "tile_bf16": 7680,
+      "visible": 764
+    },
+    {
+      "fp32_words": 19580160,
+      "head": 4,
+      "route_words": 106368,
+      "slabs": 831,
+      "tile_bf16": 7680,
+      "visible": 828
+    },
+    {
+      "fp32_words": 21087488,
+      "head": 11,
+      "route_words": 114560,
+      "slabs": 895,
+      "tile_bf16": 7680,
+      "visible": 892
+    },
+    {
+      "fp32_words": 22594816,
+      "head": 18,
+      "route_words": 122752,
+      "slabs": 959,
+      "tile_bf16": 7680,
+      "visible": 956
+    },
+    {
+      "fp32_words": 24078592,
+      "head": 25,
+      "route_words": 130816,
+      "slabs": 1022,
+      "tile_bf16": 7552,
+      "visible": 1020
+    }
+  ]
+}

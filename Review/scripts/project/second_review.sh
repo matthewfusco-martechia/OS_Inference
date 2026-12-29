@@ -262,6 +262,23 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectKeyCorrection/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectKeyCorrection/check.py | cmp - Research/ProjectKeyCorrection/report.json
+  "$PYTHON" -I -B -S Research/ProjectLaunchAccounting/test_account.py --parents
+  "$PYTHON" -I -B -S Research/ProjectLaunchAccounting/account.py | cmp - Research/ProjectLaunchAccounting/report.json
+  "$PYTHON" -I -B -S Research/ProjectReceiverDrain/test_refusal.py
+  "$PYTHON" -I -B -S Research/ProjectGenerationInterrupt/test_study.py
+  restored=docs/prefill/project-cycle2/evidence/rc-32704-01/data
+  "$PYTHON" -I -B -S Research/ProjectRestorePeak/test_check.py "$restored"
+  "$PYTHON" -I -B -S Research/ProjectRestorePeak/check.py "$restored" | cmp - Research/ProjectRestorePeak/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/test_retirement.py --engine Sources/OscillaEngine
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/check.py --engine Sources/OscillaEngine
+  tail_data=docs/prefill/project-cycle2/evidence/w-generation-32704-01/data
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/test_audit.py --tail "$tail_data"
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/audit.py "$tail_data" | cmp - Research/ProjectWarmQueueAudit/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/test_overlap.py ${restore_parent[@]+"${restore_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/review.py | cmp - Research/ProjectRestoreOverlap/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/replay.py | cmp - Research/ProjectRetiringHistories/report.json
   hs_source=()
   completion_source=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
@@ -413,6 +430,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  e764bec306ff5d2b08f8f381417349e492e9b631eaf51aa8e97eb9960b7f9818
+  adca91405ff739e574d615ff44238147020f7df30f4148132333009130f56b13
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

@@ -1,0 +1,173 @@
+
+// One arm per supervised synthetic service process. No model or tensor references
+// survive a trial in the witness. The original mapping rows remain the only inputs.
+private final class RestoreHistory {
+    private weak var mapping: ProjectMapping?
+    private let arm: String
+    private let n, prior, pitch, live, sites: Int
+    private var entered = false
+    private var count = 0, converted = 0, compared = 0
+    private var failed = false
+    private let origin: UInt64
+    private var marks = [[UInt64]]()
+
+    init(_ arm: String, _ project: ProjectMapping, _ n: Int, _ i: Int, _ origin: UInt64) throws {
+        guard ["control", "audit", "history"].contains(arm), (6...9).contains(i),
+              n == 8192 || n == 32704,
+              MTLCreateSystemDefaultDevice()?.name == "Apple M5 Pro",
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              ProcessInfo.processInfo.physicalMemory == (UInt64(48) << 30)
+        else { throw EngineError("Unsupported history trial") }
+        self.arm = arm
+        self.origin = origin
+        self.mapping = project
+        self.n = n
+        let cap = n == 8192 ? 6144 : 30660
+        let width = n == 8192 ? 2048 : 2044
+        prior = i < 8 ? cap : n / 2
+        live = min(width, n - 1 - prior)
+        pitch = ((i == 9 ? prior : cap) + 511) / 512 * 512
+        sites = n == 32704 && i == 8 ? 0 : 40
+        guard project.ids.count == prior, project.capacity == pitch, project.width == width
+        else { throw EngineError("History extent mismatch") }
+    }
+
+    func begin(_ candidate: ProjectMapping?, _ shared: Int, _ prompt: Int, _ limit: Int) throws {
+        guard !entered, sites == 40, let mapping, mapping === candidate,
+              shared == prior, n == prompt, limit == 64 else { throw EngineError("Wrong history read") }
+        entered = true
+        mark()
+    }
+
+    private func mark() {
+        marks.append([DispatchTime.now().uptimeNanoseconds - origin, UInt64(Memory.activeMemory),
+                      UInt64(Memory.cacheMemory), UInt64(Memory.peakMemory)])
+    }
+
+    func endChunk() {
+        if marks.count == 1 { mark() }
+    }
+
+    // Synchronous and intentionally untimed. Both arrays remain strongly held
+    // through the last byte read. No normalization, sampling or tolerance.
+    private func same(_ x: MLXArray, _ y: MLXArray) -> Bool {
+        let length = prior + live, bytes = 8 * length * 128 * 2
+        guard x.shape == [1, 8, length, 128], x.shape == y.shape,
+              x.dtype == .bfloat16, y.dtype == .bfloat16 else { return false }
+        return withExtendedLifetime((x,y)) {
+            let a = x.asData(access: .noCopy), b = y.asData(access: .noCopy)
+            let expected = [length * 128, 128, 1]
+            guard Array(a.strides.suffix(3)) == expected, Array(b.strides.suffix(3)) == expected,
+                  a.data.count == bytes, b.data.count == bytes else { return false }
+            return a.data == b.data
+        }
+    }
+
+    func first(_ layer: Int, _ prefix: [MLXArray], _ k: MLXArray, _ v: MLXArray,
+               _ start: Int, _ end: Int, _ group: Int, _ bits: Int,
+               _ stock: () -> (MLXArray, MLXArray)) -> (MLXArray, MLXArray) {
+        guard !failed, entered, layer == count, count < sites, group == 64, bits == 4,
+              start == prior, end == prior + live, mapping != nil,
+              k.shape == [1, 8, live, 128], k.shape == v.shape,
+              k.dtype == .bfloat16, v.dtype == .bfloat16, prefix.count == 6,
+              prefix.indices.allSatisfy({ i in
+                  let (width, type) = rowLayout[i % 3]
+                  return prefix[i].shape == [1, 8, prior, width] && prefix[i].dtype == type
+              }) else {
+            failed = true
+            return stock()
+        }
+        count += 1
+        if arm == "control" { return stock() }
+        let bounds = MLXArray([Int32(start), Int32(end)])
+        let shape = [1, 8, end, 128]
+        let pair = Self.convert(prefix + [k, v, bounds],
+                                grid: (end * 16, 8, 1), threadGroup: (128, 1, 1),
+                                outputShapes: [shape, shape], outputDTypes: [.bfloat16, .bfloat16])
+        converted += 1
+        if arm == "audit" {
+            let original = stock()
+            guard same(original.0, pair[0]), same(original.1, pair[1]) else {
+                failed = true
+                return original
+            }
+            compared += 1
+        }
+        return (pair[0], pair[1])
+    }
+
+    func check() throws {
+        guard !failed, entered == (sites > 0), count == sites,
+              converted == (arm == "control" ? 0 : sites),
+              compared == (arm == "audit" ? sites : 0)
+        else { throw EngineError("Unverified history transaction") }
+    }
+
+    func receipt() throws -> [String:Any] {
+        try check()
+        guard marks.count == (entered ? 2 : 0) else { throw EngineError("History window") }
+        return ["schema":1, "arm":arm, "slot":1, "prefix_rows":prior, "prefix_capacity":pitch,
+                "chunk_rows":live, "sites":count, "candidate_graphs":converted,
+                "compared_bytes":compared * (prior + live) * 4096, "marks":marks]
+    }
+
+    // MLX computes real post-eval strides, including slices of a padded
+    // project mapping. There is no read of the current quantized cache.
+    private static let convert = MLXFast.metalKernel(
+        name: "oscilla_restored_history_g64",
+        inputNames: ["keyCodes", "keyScales", "keyBias", "valCodes", "valScales", "valBias",
+                     "currentK", "currentV", "bounds"], outputNames: ["denseK", "denseV"],
+        source: ###"""
+        const uint x = thread_position_in_grid.x, head = thread_position_in_grid.y;
+        const uint row = x >> 4, word = x & 15u, group = word >> 3;
+        const uint past = uint(bounds[0]), end = uint(bounds[1]);
+        if (row >= end || head >= 8u) return;
+        const uint target = head * end * 16u + x;
+        vec<bfloat16_t, 8> key, value;
+        if (row < past) {
+            const uint k = keyCodes[head * keyCodes_strides[1] + row * keyCodes_strides[2] + word * keyCodes_strides[3]];
+            const uint v = valCodes[head * valCodes_strides[1] + row * valCodes_strides[2] + word * valCodes_strides[3]];
+            const bfloat16_t ks = keyScales[head * keyScales_strides[1] + row * keyScales_strides[2] + group * keyScales_strides[3]];
+            const bfloat16_t kb = keyBias[head * keyBias_strides[1] + row * keyBias_strides[2] + group * keyBias_strides[3]];
+            const bfloat16_t vs = valScales[head * valScales_strides[1] + row * valScales_strides[2] + group * valScales_strides[3]];
+            const bfloat16_t vb = valBias[head * valBias_strides[1] + row * valBias_strides[2] + group * valBias_strides[3]];
+            #pragma clang loop unroll(full)
+            for (uint i = 0; i < 8; ++i) {
+                const uint8_t kd = (k >> (4*i)) & 15u;
+                const uint8_t vd = (v >> (4*i)) & 15u;
+                key[i] = ks * kd + kb;
+                value[i] = vs * vd + vb;
+            }
+        } else {
+            const int64_t ki = head * currentK_strides[1] + (row - past) * currentK_strides[2];
+            const int64_t vi = head * currentV_strides[1] + (row - past) * currentV_strides[2];
+            #pragma clang loop unroll(full)
+            for (uint i = 0; i < 8; ++i) {
+                key[i] = currentK[ki + (word * 8u + i) * currentK_strides[3]];
+                value[i] = currentV[vi + (word * 8u + i) * currentV_strides[3]];
+            }
+        }
+        ((device vec<bfloat16_t, 8>*)denseK)[target] = key;
+        ((device vec<bfloat16_t, 8>*)denseV)[target] = value;
+        """###, ensureRowContiguous: false)
+}
+
+extension ProjectReader {
+    func armHistory(_ arm: String, scope: String, length: Int, index: Int, origin: UInt64) throws {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard let authorization, let project, history == nil, branches[1] == nil,
+              branches[0]?.prefixUsed == project.ids.count, branches[2]?.prefixUsed == 0
+        else { throw ProjectAccessError.mismatched }
+        try authorization.requireActive(owner: owner)
+        history = try RestoreHistory(arm, project, length, index, origin)
+    }
+
+    func historyReceipt(scope: String) throws -> [String:Any] {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard let authorization, let history else { throw ProjectAccessError.mismatched }
+        try authorization.requireActive(owner: owner)
+        return try history.receipt()
+    }
+}

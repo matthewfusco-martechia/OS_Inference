@@ -1,0 +1,291 @@
+{
+  "by_order": {
+    "agents_first": {
+      "intended": {
+        "agents_ms": 289.708625,
+        "delta_ms": 54.50783299999998,
+        "ratio": 1.2317502102628972,
+        "reference_ms": 235.200792
+      },
+      "submitted": {
+        "agents_ms": 289.700584,
+        "delta_ms": 54.499791999999985,
+        "ratio": 1.2317160224528494,
+        "reference_ms": 235.200792
+      }
+    },
+    "alone_first": {
+      "intended": {
+        "agents_ms": 287.17875,
+        "delta_ms": 52.04333299999999,
+        "ratio": 1.2213334497371784,
+        "reference_ms": 235.135417
+      },
+      "submitted": {
+        "agents_ms": 287.169,
+        "delta_ms": 52.03358299999999,
+        "ratio": 1.2212919842696432,
+        "reference_ms": 235.135417
+      }
+    }
+  },
+  "by_signal": {
+    "16": {
+      "intended": {
+        "agents_ms": 287.060375,
+        "delta_ms": 51.859583000000015,
+        "ratio": 1.2204906818511054,
+        "reference_ms": 235.200792
+      },
+      "submitted": {
+        "agents_ms": 287.051291,
+        "delta_ms": 51.850498999999985,
+        "ratio": 1.2204520595321804,
+        "reference_ms": 235.200792
+      }
+    },
+    "8": {
+      "intended": {
+        "agents_ms": 289.708625,
+        "delta_ms": 55.523874999999975,
+        "ratio": 1.237094324032628,
+        "reference_ms": 234.18475
+      },
+      "submitted": {
+        "agents_ms": 289.700584,
+        "delta_ms": 55.515833999999984,
+        "ratio": 1.2370599878941733,
+        "reference_ms": 234.18475
+      }
+    }
+  },
+  "cancellations": 0,
+  "clocks": {
+    "intended": {
+      "ceiling_ns": 258648958,
+      "idle_p95_ns": 235135417,
+      "loaded_over_ceiling": 100,
+      "loaded_p95_ns": 287178750,
+      "minimum_rows_to_improve": 95,
+      "paired_over_110pct": 98,
+      "ratio": 1.2213334497371784,
+      "required_p95_drop_ns": 28529792,
+      "sensitivity": {
+        "drain_to_pickup": {
+          "minimum_common_cut_ns": null,
+          "minimum_common_fraction": null,
+          "remaining_above_limit": 100,
+          "zero_interval_p95_ns": 287149000
+        },
+        "queue": {
+          "minimum_common_cut_ns": 28529792,
+          "minimum_common_fraction": 0.5449656478122459,
+          "remaining_above_limit": 1,
+          "zero_interval_p95_ns": 234729209
+        },
+        "receipt_to_next_callback": {
+          "minimum_common_cut_ns": 28529792,
+          "minimum_common_fraction": 0.6573899428928359,
+          "remaining_above_limit": 1,
+          "zero_interval_p95_ns": 243804667
+        },
+        "request_to_drain": {
+          "minimum_common_cut_ns": null,
+          "minimum_common_fraction": null,
+          "remaining_above_limit": 100,
+          "zero_interval_p95_ns": 279703083
+        },
+        "sender": {
+          "minimum_common_cut_ns": null,
+          "minimum_common_fraction": null,
+          "remaining_above_limit": 100,
+          "zero_interval_p95_ns": 287169000
+        }
+      }
+    },
+    "submitted": {
+      "ceiling_ns": 258648958,
+      "idle_p95_ns": 235135417,
+      "loaded_over_ceiling": 100,
+      "loaded_p95_ns": 287169000,
+      "minimum_rows_to_improve": 95,
+      "paired_over_110pct": 98,
+      "ratio": 1.2212919842696432,
+      "required_p95_drop_ns": 28520042,
+      "sensitivity": {
+        "drain_to_pickup": {
+          "minimum_common_cut_ns": null,
+          "minimum_common_fraction": null,
+          "remaining_above_limit": 100,
+          "zero_interval_p95_ns": 287139250
+        },
+        "queue": {
+          "minimum_common_cut_ns": 28520042,
+          "minimum_common_fraction": 0.5447794068797439,
+          "remaining_above_limit": 1,
+          "zero_interval_p95_ns": 234720375
+        },
+        "receipt_to_next_callback": {
+          "minimum_common_cut_ns": 28520042,
+          "minimum_common_fraction": 0.6571652811798026,
+          "remaining_above_limit": 1,
+          "zero_interval_p95_ns": 243795583
+        },
+        "request_to_drain": {
+          "minimum_common_cut_ns": null,
+          "minimum_common_fraction": null,
+          "remaining_above_limit": 100,
+          "zero_interval_p95_ns": 279694500
+        }
+      }
+    }
+  },
+  "correct_per_loaded_minute": 2.054319889564307,
+  "deferrals": 0,
+  "delete_ten_ratio_range": {
+    "intended": [
+      1.2204906818511054,
+      1.2293468030398427
+    ],
+    "submitted": [
+      1.2204520595321804,
+      1.2293145246245447
+    ]
+  },
+  "failed_fields_per_response": {
+    "agent_a": 4,
+    "agent_b": 0,
+    "chat_short": 0
+  },
+  "first_digits": 400,
+  "gaps": {
+    "between_pairs": {
+      "above_300s": 12,
+      "changes": 1,
+      "max_s": 6188.298367,
+      "median_s": 7.0809,
+      "n": 99,
+      "swap_counter_increase": 24
+    },
+    "within_pair": {
+      "above_300s": 2,
+      "changes": 1,
+      "max_s": 1205.983449,
+      "median_s": 6.7332915,
+      "n": 100,
+      "swap_counter_increase": 188
+    }
+  },
+  "groups": {
+    "busy": {
+      "at_least_300ms": 1,
+      "maxima_bytes": {
+        "lifetime_footprint_bytes": 3431565712,
+        "lifetime_rss_bytes": 1791705088,
+        "peak_mlx_bytes": 10748253836,
+        "retention_bytes": 1675100160,
+        "sampled_peak_bytes": 11765385616
+      },
+      "means_ms": {
+        "queue": 50.00188876,
+        "service": 234.29999661,
+        "submission": 0.00921002
+      },
+      "n": 100,
+      "no_in_service_sample": 0,
+      "share_pct": {
+        "queue": 17.58703391136057,
+        "service": 82.40972667232774,
+        "submission": 0.003239416311687124
+      }
+    },
+    "idle": {
+      "at_least_300ms": 1,
+      "maxima_bytes": {
+        "lifetime_footprint_bytes": 609518696,
+        "lifetime_rss_bytes": 159203328,
+        "peak_mlx_bytes": 8705002520,
+        "retention_bytes": 23592960,
+        "sampled_peak_bytes": 8952022216
+      },
+      "means_ms": {
+        "queue": 0.00393463,
+        "service": 237.54124247,
+        "submission": 0.0
+      },
+      "n": 100,
+      "no_in_service_sample": 9,
+      "share_pct": {
+        "queue": 0.0016563712418979691,
+        "service": 99.99834362875811,
+        "submission": 0.0
+      }
+    }
+  },
+  "idle_chat_exact": 100,
+  "kv_cap_bytes": 2684354560,
+  "loaded": {
+    "agent_a": {
+      "delivered_ids": 2100,
+      "exact": 0,
+      "jobs": 100
+    },
+    "agent_b": {
+      "delivered_ids": 2800,
+      "exact": 100,
+      "jobs": 100
+    },
+    "chat": {
+      "delivered_ids": 700,
+      "exact": 100,
+      "jobs": 100
+    }
+  },
+  "loaded_agents_completed": 200,
+  "loaded_all_exact": 0,
+  "loaded_queue": {
+    "callback_to_request": {
+      "mean_ms": 0.00054329,
+      "share_pct": 0.001086538955773638
+    },
+    "drain_to_pickup": {
+      "mean_ms": 0.021820419999999997,
+      "share_pct": 0.04363919152081246
+    },
+    "receipt_to_next_callback": {
+      "mean_ms": 44.46552418,
+      "share_pct": 88.92768909875876
+    },
+    "request_to_drain": {
+      "mean_ms": 5.512610469999999,
+      "share_pct": 11.024804475805965
+    },
+    "submit_to_receipt": {
+      "mean_ms": 0.0013904000000000002,
+      "share_pct": 0.0027806949586917963
+    }
+  },
+  "loaded_seconds": 5841.349276205,
+  "matched_states": 400,
+  "measured_id_count": 6300,
+  "missed_arrivals": 0,
+  "pairs_both_at_least_300ms_with_counter_change": 1,
+  "peak_required_kv_bytes": 1793064960,
+  "pins": {
+    "screen_pin": "8901db4f5e1448c775d6dc962e2a3c2371134186dbc74909f46aa6cc05d26f4f",
+    "screen_stamp": "681290a37af501cf0627142fbaf3c021f048c5af0ad0b0c1cf992efbed27a3d9",
+    "tail_pin": "f724fd1f198b8582ca203bad707732a173e538b17463d01e09622645d08aa0e2",
+    "tail_stamp": "4164cbb501d5a2770c0e42b3d2ceb68aefab62df51dec97ce334ca1f7ff9baf8"
+  },
+  "preload_id_count": 1400,
+  "release_qualified": false,
+  "resumed": 100,
+  "schema": 1,
+  "signal_to_detection_ordinal": {
+    "16_to_17": 50,
+    "8_to_9": 50
+  },
+  "target_met": false,
+  "visibility_failures": 0,
+  "within_run_swapouts": 0
+}

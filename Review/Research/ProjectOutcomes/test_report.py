@@ -1053,6 +1053,33 @@ class Report(unittest.TestCase):
         self.assertIn("105.0 s",gap)
         self.assertIn("<td>1</td>",gap)
 
+    def test_interrupt_probe_never_claims_a_tail(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectGenerationInterrupt/test_study.py"))
+        rows,p=f["panel"]()
+        study=f["I"]
+        def render():
+            s=study.outcome(rows,p)
+            return R["warmed"]({"probe":("generation-interrupt",s,dict(summary=s,runs=rows))})
+        html=render()
+        for term in ("4 of four","Advance to further tests","16/16 chats","wrong answer 8/8",
+                     "neither p95 nor cancellation","Layer 8 and before submission"):
+            self.assertIn(term,html)
+        rows[1]["sampled_peak_bytes"]+=1
+        self.assertIn("Hold",render())
+        rows[1]["missed_polls"]=1
+        self.assertIn("held on resource checks",render())
+        rows[1]["missed_polls"]=0
+        for key,change in (("task_exact",{"agent_a":True,"agent_b":True,"chat":True}),
+                           ("published_slots",-1),("discarded_after_layers",40),("cut_encode_ns",None)):
+            old=rows[3][key]
+            rows[3][key]=change
+            with self.assertRaisesRegex(ValueError,"witness"):
+                render()
+            rows[3][key]=old
+        s=study.outcome(rows,p)
+        with self.assertRaisesRegex(ValueError,"result"):
+            R["interruption_panel"]("test",dict(s,advance=True),dict(summary=s,runs=rows))
+
     def test_private_check_report(self):
         fixture=runpy.run_path(str(ROOT.parents[2]/"Research/ProjectPathCheck/test_veto.py"))
         for n in (8192,32704):
@@ -1093,14 +1120,21 @@ class Report(unittest.TestCase):
             R["distinct_check"]("test",dict(result,release_qualified=True))
         result.update(complete=True,failures=[],matched_ids=467,cases=[
              dict(profile=k,matched_ids=m,cancelled=int(i>=4),final_private="chat_t0" if i in (0,4) else "chat_t1",
-                  process=dict(sampled_peak_bytes=10*2**30))
+                  process=dict(sampled_peak_bytes=10781224 if not i else 10*2**30,samples=4),peak_mlx_bytes=8*2**30)
              for i,(k,m) in enumerate(zip(("fresh-t0","fresh-t1","layer","decode","cancel-chat","cancel-agent"),
                                            (7,7,126,126,123,78),strict=True))])
         html=R["distinct_check"]("test",result)
-        for word in ("467 predictions","427.5 MiB","134 active rows",
+        for word in ("467 predictions","427.5 MiB","134 active rows","0.010 GiB","8.000 GiB",
+                     "Process samples can miss","MLX peak",
                      "Cancelled chat</th><td>123</td><td>1</td><td>First",
                      "Cancelled agent</th><td>78</td><td>1</td><td>Second"):
             self.assertIn(word,html)
+        with self.assertRaises(ValueError):
+            R["distinct_check"]("test",dict(result,cases=result["cases"][:-1]))
+        for field,value in (("peak_mlx_bytes",0),("process",dict(sampled_peak_bytes=1,samples=False))):
+            bad=dict(result["cases"][0],**{field:value})
+            with self.assertRaises(ValueError):
+                R["distinct_check"]("test",dict(result,cases=[bad]+result["cases"][1:]))
 
     def test_sender_status(self):
         s=dict(n=8192,contract_verified=True,matched_agent_ids=168,matched_agent_states=6,served_chats=1,known_32k_a_errors=0,
