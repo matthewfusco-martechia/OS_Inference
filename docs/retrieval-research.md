@@ -59,3 +59,7 @@ The planned shared allocation is 1,686.25 MiB. The short chat also changes how t
 On [one previously seen 32K logbook](../Review/docs/prefill/project-cycle2/evidence/order-01/verified.json), the unassisted K32 answer scored 7/8 in the original order. Moving Elm to position two produced 8/8. Swapping Cedar and Oak while keeping Elm last instead reduced the score to 6/8. Elm's code appeared in Birch's slot. G64 scored 4/8 throughout, with different fields correct.
 
 Both controls were unstable. Keep the original query and original score. These 384 predictions cannot establish whether the error follows the name or the position. The independent confirmation inputs remain unused.
+
+## The reverse check remains open
+
+The [third attempt](../Review/docs/prefill/project-cycle2/excluded/reverse-k32-03/plan.json) stopped at its fourth launch under a resource guard. The first three processes matched 192 predictions against the original streams. All three interrupted attempts remain in the [exclusion ledger](../Review/docs/prefill/project-cycle2/exclusions.json). The 8K pairs gave different speed rankings. No complete reverse-order 32K pair exists. No timing, acceptance or confirmation decision uses these partial runs.
