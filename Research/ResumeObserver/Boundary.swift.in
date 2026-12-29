@@ -1,0 +1,59 @@
+            try checkpoint()
+            guard let chat = serviceChat(completed) else { throw ProbeStop.denied }
+            func reply(_ result: Result<ProjectUsage, Error>) {
+                probe.delivered += 1
+                probe.ticketCommitted = branches[2] != nil
+                chat.completion(result)
+                probe.completion = DispatchTime.now().uptimeNanoseconds
+            }
+            do {
+                guard owner.utf8.elementsEqual(chat.scope.utf8), agent == 0,
+                      let borrower, completed == 18396, borrower.capacity == Int(pitch),
+                      branches.isEmpty, probe.delivered == 0 else { throw ProbeStop.denied }
+                let stopped = Task.isCancelled || chat.cancelled()
+                guard osc_project_admit_chat(handle.value, owner, chat.scope, prompt.count, spec.width,
+                                             completed, &lastService, chat.prompt.count, chat.limit, stopped),
+                      chat.prompt.allSatisfy({ $0 < handle.config.vocab }) else {
+                    if stopped { throw CancellationError() }
+                    throw ProbeStop.denied
+                }
+                MLX.Stream.gpu.synchronize()
+                let current = try borrower.evaluated(completed)
+                let root = try ChatOwners(current, handle.value, scope, borrower.capacity, slot: 0)
+                guard root.charged == reserved, UInt64(root.allocated) <= reserved
+                else { throw ProbeStop.custody }
+                let loan = PausedA(roots: root, tensors: current)
+                do {
+                    let usage = try autoreleasepool {
+                        try generateLocked(chat.prompt, scope: chat.scope, agent: 2, shareable: 0,
+                                           limit: chat.limit, reuse: false, audit: chat.audit,
+                                           cancelled: chat.cancelled, serviceChat: nil, paused: reserved,
+                                           pausedA: loan, onToken: chat.onToken)
+                    }
+                    reply(.success(usage))
+                } catch is CancellationError {
+                    probe.childCancelled = true
+                    reply(.failure(CancellationError()))
+                }
+
+                // After the child pool and the original completion callback.
+                // Authority or cancellation may have changed in either.
+                try checkpoint()
+                guard probe.samples.count == 3, probe.ticketCommitted != probe.childCancelled,
+                      ledger === project, ledger.ids.count == matched,
+                      ledger.capacity == 16384, ledger.allocated == 760 << 20,
+                      branches[0] == nil, branches[1] == nil else { throw ProbeStop.custody }
+                try root.verify(current, paused: true)
+                // Reprice A's EXISTING reservation without taking another turn.
+                // A is the candidate, not in-flight as well. Never add the old
+                // ticket twice. An unpublished one must be in other_kv.
+                _ = try admit(OSC_KV_RUN, count: prompt.count, limit: limit, shared: matched,
+                              candidate: 0, paused: 0, pitch: pitch, point: .resume, loan: loan)
+                try checkpoint()
+                throw ProbeStop.quoted
+            } catch {
+                // A post-reply deficit must never become a second callback
+                // or enter the ordinary child-defer continuation.
+                if probe.delivered == 0 { reply(.failure(error)) }
+                throw error
+            }

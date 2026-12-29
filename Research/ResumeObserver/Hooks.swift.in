@@ -1,0 +1,67 @@
+    // Called under the original reader lane. Terms are owned Swift values.
+    // Only the synchronous C comparison borrows a charge pointer.
+    private func observe(_ point: ProbePoint, _ q: OscProjectBudgetInput,
+                         _ actual: OscProjectBudget, _ accepted: Bool, _ pa: PausedA?) throws {
+        guard probe.terminal == nil, probe.observed.count == point.rawValue else {
+            throw ProbeStop.unexpected
+        }
+        probe.observed.append(actual)
+        guard let source = edited as? any ResumeSource else { throw ProbeStop.unarmed }
+        let ticket = branches[2]
+        guard branches[0] == nil, branches[1] == nil,
+              (pa != nil) == (point == .chat || point == .resume),
+              (ticket != nil) == (point == .resume && probe.ticketCommitted)
+        else { throw ProbeStop.unexpected }
+        if let pa {
+            guard pa.roots.slot == 0, pa.roots.charged == probe.observed[1].extra_bytes,
+                  UInt64(pa.roots.allocated) <= pa.roots.charged else { throw ProbeStop.custody }
+            try pa.roots.verify(pa.tensors, paused: true)
+        }
+        if let ticket {
+            guard ticket.roots.slot == 2, ticket.capacity == 2560, ticket.privateRows == 2303,
+                  ticket.prefixUsed == 0, ticket.roots.charged == Self.chatReserve,
+                  UInt64(ticket.roots.allocated) <= ticket.roots.charged else { throw ProbeStop.custody }
+            try ticket.roots.verify(ticket.tensors)
+        }
+        let before = max(probe.samples.last?.live.nowNs ?? 0, probe.completion)
+        let terms = try source.newTerms(point, after: before, unpublished: probe.childCancelled)
+        guard (1...64).contains(terms.charges.count) else { throw ProbeStop.invalid }
+        try source.recheck(terms.liveKey)
+        try edited.requireCurrent()
+        guard try edited.otherOutstandingKV() == q.other_kv else { throw ProbeStop.stale }
+        var vm = task_vm_info_data_t()
+        var words = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let capacity = Int(words)
+        let rc = withUnsafeMutablePointer(to: &vm) { v in
+            v.withMemoryRebound(to: integer_t.self, capacity: capacity) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &words)
+            }
+        }
+        guard rc == KERN_SUCCESS else { throw ProbeStop.invalid }
+        var live = OscMetricCall()
+        live.key = terms.liveKey
+        live.nowNs = DispatchTime.now().uptimeNanoseconds
+        live.input = q
+        live.observed = actual
+        live.accepted = accepted ? 1 : 0
+        live.ceiling = terms.ceiling
+        let result = terms.charges.withUnsafeBufferPointer { view -> OscMetricResult in
+            var b = OscMetricBounds()
+            b.key = terms.sealedKey
+            b.issuedNs = terms.issued
+            b.expiresNs = terms.expires
+            b.ceiling = terms.sealedCeiling
+            b.input = terms.sealedInput
+            b.verifiedZero = terms.zero
+            b.charges = view.baseAddress
+            b.count = view.count
+            return osc_compare_edited_shadow(&live, &b)
+        }
+        try probe.compare(ResumeSample(point: point, live: live, terms: terms,
+            footprint: UInt64(vm.phys_footprint), high: UInt64(vm.ledger_phys_footprint_peak),
+            due: result.required, prefixBytes: project?.allocated ?? 0,
+            pausedA: pa?.roots.sizes ?? [], heldChat: ticket?.roots.sizes ?? [], result: result))
+        try source.recheck(terms.liveKey)
+        try edited.requireCurrent()
+        guard DispatchTime.now().uptimeNanoseconds < terms.expires else { throw ProbeStop.stale }
+    }
