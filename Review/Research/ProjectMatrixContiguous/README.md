@@ -109,3 +109,32 @@ The Python API is `replay(Path(OUT), PIN, SHA)`. A valid adverse replay
 can return successfully. Check `failure`, `rows` and `all_shapes_exact`.
 An unverified device, swap-out, timeout or custody error invalidates
 the attempt. Preserve failures and retire the idea after this attempt.
+
+## Result on the M5 Pro
+
+**Retire this path.** The [second attempt](../../docs/prefill/project-cycle2/evidence/contiguous-01/verified.json)
+reproduced the six pinned hashes on the 2,048 × 5,120 × 17,408 case.
+The permutation, inverse, buffer checks and command completed. The
+[first candidate result](../../docs/prefill/project-cycle2/evidence/contiguous-01/data/records/events.jsonl)
+contained only finite outputs. The other seven shapes never ran.
+
+| Comparison | Differences | Positions checked | Fraction different |
+| --- | ---: | ---: | ---: |
+| FP32 bit patterns | 35,614,124 | 35,651,584 | 99.89% |
+| BF16 bit patterns | 15,435,069 | 35,651,584 | 43.29% |
+
+The first of five controlled examples disagreed at FP32. In column zero,
+the first row subtracts the weight at code 1 from that at code 0 with a
+scale of −137/2048 and offset 1. The packed path rounds each affine
+weight to BF16 first. Its answer is 136/2048. Exact subtraction before
+that rounding would give 137/2048. The next row uses codes 14 and 15
+with the same metadata and gives 137/2048 on the packed path. That
+second row agreed. The receipt contains a mismatch flag for the first
+example and hashes of the full outputs. It does not record the candidate
+scalar, error magnitudes or the internal arithmetic. These checks
+cannot identify a specific cause or rule out other matrix APIs.
+
+Reordering alone took 59.13 ms and inverse verification took 99.76 ms.
+All recorded setup intervals totaled 171.62 ms. The single process took
+1.928 s including synthesis and verification. None of these intervals
+measures a prompt speedup. No inference code changed.
