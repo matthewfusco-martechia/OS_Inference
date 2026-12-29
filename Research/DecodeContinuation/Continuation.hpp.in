@@ -1,0 +1,144 @@
+// Inserted inside oscilla::dynamic in the isolated warmed/veto build.
+// No model-owned continuation. The enclosing synchronous trial owns this
+// object until the end of run(), including every exceptional return.
+class Continuation final {
+public:
+    struct Span { void *ptr; size_t n; };
+private:
+    static constexpr size_t Hidden = 5120 * 2, Planes = 240;
+    static constexpr size_t MaxRows = 30 * 1152;
+    static constexpr uint32_t Prompt = 32704, Prefix = 30660, Pitch = 30720, Tail = 2560;
+    static constexpr unsigned X = 2*Planes, XN = X+1;
+    struct Saved {
+        Span backing[XN+1];
+        unsigned char x[Hidden], xn[Hidden], unpublished[MaxRows];
+        const void *device, *receiver;
+        uint32_t ordinal, position, seed, layers;
+        ~Saved() {
+            // The copy must never reach evidence, even on failed authorization.
+            auto *p = reinterpret_cast<volatile unsigned char *>(this);
+            for (size_t i=0; i<sizeof(*this); ++i) p[i]=0;
+        }
+    };
+    static_assert(sizeof(Saved) <= 65536, "Unexpected continuation size");
+    std::unique_ptr<Saved> saved;
+    enum class Phase { Fresh, Drained, InChat, Authorized, Used, Invalid };
+    Phase phase = Phase::Fresh;
+    bool child = false;
+
+    static void ensure(bool ok) {
+        if (!ok) throw std::logic_error("Invalid private layer continuation");
+    }
+    static size_t width(unsigned j) { return j%3 ? 4u : 64u; }
+    static bool valid(Span b, size_t bytes) {
+        return b.ptr && b.n==bytes && reinterpret_cast<uintptr_t>(b.ptr)<=UINTPTR_MAX-bytes;
+    }
+    static bool separate(Span a, Span b) {
+        uintptr_t x = reinterpret_cast<uintptr_t>(a.ptr), y = reinterpret_cast<uintptr_t>(b.ptr);
+        return x+a.n<=y || y+b.n<=x;
+    }
+    // Only the unpublished private row of *completed* layers. A restored
+    // frame verifies these bytes in place. It never writes them back.
+    static size_t row(Saved& s, bool compare) {
+        const size_t position=s.position-Prefix;
+        ensure(position<Tail && (s.layers==10 || s.layers==20 || s.layers==30));
+        size_t out=0;
+        for (unsigned j=0; j<s.layers*6; ++j) {
+            const auto& b=s.backing[j];
+            for (unsigned h=0; h<8; ++h) {
+                const size_t stride=width(j), offset=(h*Tail+position)*stride;
+                ensure(offset+stride<=b.n && out+stride<=MaxRows);
+                auto *src=static_cast<unsigned char *>(b.ptr)+offset;
+                if (compare) ensure(std::memcmp(s.unpublished+out,src,stride)==0);
+                else std::memcpy(s.unpublished+out,src,stride);
+                out+=stride;
+            }
+        }
+        ensure(out==1152*s.layers);
+        return out;
+    }
+
+public:
+    Continuation()=default;
+    Continuation(const Continuation&)=delete;
+    Continuation& operator=(const Continuation&)=delete;
+    bool waiting() const { return phase==Phase::Drained; }
+    bool authorized() const { return phase==Phase::Authorized; }
+    bool settled() const { return phase==Phase::Fresh || phase==Phase::Used; }
+
+    template<class Read>
+    void save(const void *device, const void *receiver, uint32_t position, uint32_t seed,
+              OscVetoStep& e, Read read) {
+        ensure(phase==Phase::Fresh && !saved && device && receiver && !e.resumed && e.discarded &&
+               e.ordinal>=1 && e.ordinal<64 && e.step==e.ordinal-1 && position==Prompt+e.ordinal-1 &&
+               1<=e.blocks && e.blocks<=3);
+        phase=Phase::Invalid;
+        saved=std::make_unique<Saved>();
+        auto& s=*saved;
+        s.device=device; s.receiver=receiver; s.ordinal=e.ordinal;
+        s.position=position; s.seed=seed; s.layers=10*e.blocks;
+        for (unsigned j=0;j<=XN;++j) {
+            Span b=read(j);
+            ensure(valid(b,j>=X ? Hidden : 8*(j<Planes ? Tail : Pitch)*width(j)));
+            for (unsigned k=0;k<j;++k) ensure(separate(b,s.backing[k]));
+            s.backing[j]=b;
+        }
+        std::memcpy(s.x,s.backing[X].ptr,Hidden);
+        std::memcpy(s.xn,s.backing[XN].ptr,Hidden);
+        e.saved_bytes=2*Hidden+row(s,false);
+        e.saved_layers=s.layers;
+        phase=Phase::Drained;
+    }
+
+    void open(const void *device, const void *receiver, uint32_t request, uint32_t delivered, bool resume) {
+        ensure(waiting() && saved && device==saved->device && receiver==saved->receiver &&
+               resume && request==delivered && delivered==saved->ordinal);
+        phase=Phase::InChat;
+    }
+    // Only while the outer lane has already drained. The Swift grant and
+    // admission are checked independently. Latch any failed native handoff.
+    bool permit(const void *device, size_t count, uint32_t limit, bool privateOnly,
+                const OscBuffer *kv, size_t n, uint32_t pitch) {
+        const bool ok=phase==Phase::InChat && saved && saved->device==device && !child;
+        phase=Phase::Invalid;
+        if (!ok || count!=160 || limit!=64 || !privateOnly || !kv || n!=Planes || pitch!=512)
+            return false;
+        for (unsigned j=0;j<n;++j) {
+            Span a{kv[j].data,kv[j].bytes};
+            if (!valid(a,8*pitch*width(j))) return false;
+            for (const auto& b:saved->backing) if (!separate(a,b)) return false;
+            for (unsigned k=0;k<j;++k) if (!separate(a,{kv[k].data,kv[k].bytes})) return false;
+        }
+        child=true;
+        phase=Phase::InChat;
+        return true;
+    }
+    void completed(bool ok) { if (!ok) phase=Phase::Invalid; }
+    void close() {
+        // A revoked or cancelled foreground pickup can use no native command.
+        // Only the original host's successful after-drain check gets this far.
+        ensure(phase==Phase::InChat && saved);
+        phase=Phase::Authorized;
+    }
+    template<class Read>
+    uint32_t take(const void *device, const void *receiver, uint32_t position,
+                  uint32_t seed, OscVetoStep& e, Read read) {
+        ensure(authorized() && saved);
+        phase=Phase::Invalid;
+        auto& s=*saved;
+        ensure(e.resumed && !e.step && !e.blocks && e.ordinal==s.ordinal && position==s.position &&
+               s.seed==seed && s.device==device && s.receiver==receiver);
+        for (unsigned j=0;j<=XN;++j) {
+            Span b=read(j);
+            ensure(b.ptr==s.backing[j].ptr && b.n==s.backing[j].n);
+        }
+        e.checked_bytes=row(s,true);
+        std::memcpy(s.backing[X].ptr,s.x,Hidden);
+        std::memcpy(s.backing[XN].ptr,s.xn,Hidden);
+        e.restored_layers=s.layers;
+        e.private_entry=child ? 1 : 0;
+        saved.reset();
+        phase=Phase::Used;
+        return e.restored_layers;
+    }
+};
