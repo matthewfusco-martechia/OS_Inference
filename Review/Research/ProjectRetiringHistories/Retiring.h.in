@@ -1,0 +1,46 @@
+// Inserted inside osc::research::live, C++17 only. These are synchronous
+// in-process authority records. No pointers are retained across host methods.
+struct PrivateDebt {
+    OscMetricKey key{}; // same owner ledger snapshot as this observation
+    uint64_t scope{}, checkpoint{}, binary{}, detachedBytes{};
+    bool complete{};    // explicit device-wide inventory of otherwise uncharged private KV
+};
+
+struct PrivateExit {
+    uint64_t device{}, reader{}, profile{}, lease{}, generation{}, scope{}, checkpoint{}, binary{};
+    uint64_t ledger{}, serial{}, owner{}, tail{}, bytes{};
+    uint32_t slot{}, pitch{}, rowBytes{};
+};
+
+struct PlaneReturn {
+    PrivateExit exit{};
+    uint64_t issuerToken{}, bytes{};
+    uint32_t plane{};
+    bool finalReturn{}; // true only with independent evidence for the last allocator owner
+};
+
+struct ReturnBatch {
+    // Complete pre-registered per-plane identities for the specified allocation.
+    // Each nonzero ID is unique for this host, never an address. Cumulative
+    // callback reports stay valid only until the next authority method.
+    std::array<uint64_t,240> registered{};
+    const PlaneReturn* reports{};
+    size_t count{};
+    bool failed{};
+};
+
+struct RetirementProgress {
+    uint64_t serial{};
+    std::array<uint64_t,240> issued{};
+    std::array<bool,240> witnessed{};
+};
+
+enum class Veto { Invalid, Insufficient, Pending, NoExtraVeto };
+struct Projection {
+    Veto status = Veto::Invalid;
+    uint64_t requestBytes{}, parentBytes{};
+};
+
+// Diagnostic bytes only. Requires the matching width::inspect result.
+// NoExtraVeto is NOT approval. Existing lease, scratch and debit checks still apply.
+Projection retiringProjection(const Snapshot&,const Job&,const Result&,const PrivateDebt&) noexcept;

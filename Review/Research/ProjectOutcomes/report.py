@@ -65,6 +65,17 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind in ("history-split","k32-completion"):
+            m=meta["study"]
+            B["validate_meta"](m)
+            items=B["entries"](path/"data",kind)
+            api,_=B["quality_sources"](path/"data",m,base/"evidence",catalog)
+            check_fn=api["validate" if kind=="history-split" else "verified_view"]
+            counts=check_fn(full,m["pin"],m["evidence"],m["stopped"])
+            if (registration["registration"]!=m["pin"] or registration["measurements"]!=len(items)
+                or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                or B["encode"](counts)!=B["encode"](summary)):
+                raise ValueError("different quality observations")
         if kind in ("turn-window","matrix-plan","pointwise"):
             m=meta["study"]
             items=B["entries"](path/"data",kind)
@@ -289,7 +300,8 @@ def load(pin,base=ROOT):
             if min(gaps)<0:
                 raise ValueError("overlap between paired readers")
             summary=dict(summary,pair_gaps_s=gaps)
-        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","postnorm","prefix-check") and summary["profile"]!="audit":
+        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","generation-interrupt",
+                    "yield","postnorm","prefix-check") and summary["profile"]!="audit":
             parts = []
             markers = []
             arrivals = []
@@ -351,6 +363,19 @@ def load(pin,base=ROOT):
             records=[read_clock(f"{i:02}.json") for i in range(len(full["runs"]))]
             summary=dict(summary,callback_guard=visible(read_clock("plan.json"),full,records))
         bank[name]=(kind,dict(summary,occupancy=account),full)
+    splits={}
+    for name,(kind,s,r) in bank.items():
+        if kind!="history-split":
+            continue
+        group=splits.setdefault(tuple(sorted(r["pair_pins"].items())),{})
+        if r["side"] in group:
+            raise ValueError("repeated precision contrast")
+        group[r["side"]]=(name,r)
+    for group in splits.values():
+        api=runpy.run_path(str(B["SRC"]/B["KINDS"]["history-split"]))
+        joined=api["join"](**group)
+        key=group.get("value") or group["key"]
+        bank[key[0]][1]["joined"]=joined
     diagnostic={name:(s,r) for name,(kind,s,r) in bank.items() if kind=="panel" and r["phase"]=="diagnostic"}
     if diagnostic:
         checker=runpy.run_path(str(HERE.parent/"ProjectPanelReview/review.py"))["analyze"]
@@ -1558,6 +1583,9 @@ def fresh(bank):
             out.append(census(name,r))
         if kind=="natural-state":
             out.append(natural_state(name,r))
+        if kind=="k32-completion":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,table,link))
         if kind=="timed-state":
             out.append(timed_state(name,r))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
@@ -1678,18 +1706,26 @@ def distinct_check(name,r):
         return title+'<p>Hold after '+escape(f["profile"])+'. '+escape(", ".join(f["reasons"]))+'. '+link(name)+'</p>'
     labels={"fresh-t0":"First ticket alone","fresh-t1":"Second ticket alone","layer":"Reading",
             "decode":"Generating","cancel-chat":"Cancelled chat","cancel-agent":"Cancelled agent"}
+    if ([a["profile"] for a in r["cases"]]!=list(labels) or
+        sum(a["matched_ids"] for a in r["cases"])!=r["matched_ids"] or r["failures"]):
+        raise ValueError("Incomplete private-chat controls")
     rows=[]
     for a in r["cases"]:
+        peak,mlx,n=a["process"]["sampled_peak_bytes"],a["peak_mlx_bytes"],a["process"]["samples"]
+        if any(type(number) is not int or number<=0 for number in (peak,mlx,n)):
+            raise ValueError("Missing private-chat peak data")
         rows.append([labels[a["profile"]],str(a["matched_ids"]),str(a["cancelled"]),
                      {"chat_t0":"First","chat_t1":"Second"}[a["final_private"]],
-                     f'{a["process"]["sampled_peak_bytes"]/2**30:.2f} GiB'])
+                     str(n),f'{peak/2**30:.3f} GiB',f'{mlx/2**30:.3f} GiB'])
     return (title+f'<p>{r["matched_ids"]} predictions matched, including the two cancelled prefixes. '
             'Both prompts have 128 tokens. Six different digits precede 119 identical tokens. '
             'The private cache holds 134 active rows after either completed answer. '+link(name)+'</p>'+
-            table(["Case","Matched IDs","Cancellations","Final ticket","Peak sample"],rows,
+            table(["Case","Matched IDs","Cancellations","Final ticket","Samples","Process sample","MLX peak"],rows,
                   "Fresh controls had to pass before any interruption. Paused work and both private slots "
-                  "reserve 427.5 MiB during the interruption. Matching active digests cannot demonstrate "
-                  "memory erasure. These six checks do not qualify latency or deployment."))
+                  "reserve 427.5 MiB during the interruption. Process samples can miss short allocations. "
+                  "MLX tracks its own allocator. Neither measure bounds total physical memory. "
+                  "Matching active digests cannot demonstrate erasure. These six checks do not qualify "
+                  "latency or deployment."))
 
 
 def background_check(name,s):
@@ -2475,6 +2511,54 @@ def private_witness(name,r):
             'allocator release or new memory grant. No model was loaded. '+link(name)+'</p></details>')
 
 
+def interruption_panel(name,s,r):
+    policy=runpy.run_path(str(HERE.parent/"ProjectGenerationInterrupt/study.py"))["Interrupt"]
+    runs=r["runs"]
+    raw=policy.outcome(runs,dict(n=32704,profile="screen"))
+    if (not raw["complete"] or raw["release_qualified"] or raw["paired_p95_established"] or
+        raw["cancellation_exercised"] or raw["matched_active_states"]!=32 or
+        B["encode"](raw)!=B["encode"](r["summary"]) or
+        any(B["encode"](value)!=B["encode"](s[key]) for key,value in raw.items())):
+        raise ValueError("changed interruption result")
+    ordered=[row for row in runs if row["mode"]=="decode"]
+    for row in runs:
+        idle=row["mode"]=="alone"
+        roles={"chat":True} if idle else {"agent_a":False,"agent_b":True,"chat":True}
+        drop=row["discarded_after_layers"]
+        if (B["encode"](row["task_exact"])!=B["encode"](roles) or
+            row["jobs"]!=len(roles) or row["exact"]!=sum(roles.values()) or
+            row["committed"]!=row["published_slots"] or
+            row["discarded"]!=int(drop is not None) or drop not in (None,8,40) or
+            ((idle or row["arm"]=="old") and (drop is not None or row["layer8_checks"]!=0)) or
+            ((drop==8)!=(row["cut_encode_ns"] is not None))):
+            raise ValueError("changed interruption witness")
+    if not s["eligible"]:
+        return '<p>32K interruption screen held on resource checks. '+link(name)+'</p>'
+    rows=[]
+    for key,label in (("old","After each token"),("cut","Layer 8 and before submission")):
+        busy=[v for v in ordered if v["arm"]==key]
+        for mode,title in (("alone","Idle"),("decode","Busy")):
+            group=s["by_arm"][key][mode]
+            m=group["means_ms"]
+            rows.append([label,title,wait(m["queue"]),wait(m["submit"]),wait(m["intended"]),
+                         wait(m["finish"]),str(group["discarded"])])
+        if key=="cut":
+            where=Counter(v["discarded_after_layers"] for v in busy)
+    failures=", ".join(k.replace("_"," ")+" ("+mode+")" for mode,k in s["memory_regressions"]) or "none"
+    return ('<details><summary>32K · interrupting unsubmitted work · '+
+            ("Advance to further tests" if s["advance"] else "Hold")+'</summary>'+
+            table(["Poll","Load","Queue","From submission","From signal","Last output","Discards"],rows,
+                  "Four observations per setting. Means include late arrivals. Only unsubmitted commands "
+                  "can be discarded. The test does not isolate layer 8 from the final check.")+
+            f'<p>{where[8]} of four commands were dropped at layer 8 and {where[40]} after layer 40. '
+            f'{len(s["early_win_blocks"])} pairs met the early timing rule. Mean saving from signal '
+            f'{s["mean_scheduled_saved_ms"]:+.2f} ms. Worst experimental queue {s["worst_cut_queue_ms"]:.2f} ms. '
+            f'Background progress check {"passed" if s["progress_guard"] else "failed"}. '
+            f'Peak increases across matched settings were {escape(failures)}.</p>'
+            '<p>16/16 chats and 8/8 B answers were correct. A repeated a wrong answer 8/8 times. '
+            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+peak_table(s)+'</details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -2484,6 +2568,9 @@ def warmed(bank):
             out.append(private_feedback(s["private_feedback"]))
         if kind=="private-drain":
             out.append(private_witness(name,r))
+            continue
+        if kind=="generation-interrupt":
+            out.append(interruption_panel(name,s,r))
             continue
         if kind=="prefix-joint":
             pp,pe=r["parent_pin"],r["parent_evidence"]
@@ -3740,7 +3827,8 @@ def layer_history(name,r):
         label={"held_out_dictionary":"Second dictionary","sham":"Sham","exchange":"Exchange",
                "original":"Original"}[a["name"]]
         mode={"reference":"Stock","rounded":"Rounded control","bf16":"BF16 history"}[a["mode"]]
-        note=", ".join(escape(t.replace("_"," ")) for t in a["failures"])
+        note=", ".join("whole-answer check failed" if t=="incomplete_or_changed_format"
+                       else escape(t.replace("_"," ")) for t in a["failures"])
         if "token_ids" not in a:
             rows.append([label,mode,"—","—","—",note])
             continue
@@ -3750,12 +3838,12 @@ def layer_history(name,r):
         rows.append([label,mode,str(a["correct_positions"])+"/8","Yes" if a["exact"] and a["stop"] else "No",
                      change,note or ("Pass" if cmp else "Scored")])
     outcome="All four questions passed" if r["complete"] else "Stopped at the first failed check"
-    return ('<details><summary>32K · one layer of unrounded history · '+outcome+'</summary>'+
+    return ('<details><summary>32K · unrounded history one layer at a time · '+outcome+'</summary>'+
             table(["Question","Path","Fields","Exact + stop","Changed prompt planes","Check"],rows,
                   "Each control must match all 64 predictions and all active planes at both boundaries. "
                   "The BF16 variant may change internal state. Its answer must retain every field and "
                   "finish in the requested order.")+
-            f'<p>{len(rows)} of 12 planned processes. This unassisted test uses two previously scored documents. '
+            f'<p>{len(rows)} of 12 planned processes. The unassisted schedule covers two previously scored documents. '
             'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
 
 
@@ -3944,6 +4032,14 @@ def quality(bank):
             out.append(older_keys(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
+        if kind=="history-split":
+            api=runpy.run_path(str(B["SRC"]/B["KINDS"][kind]))
+            out.append(api["render"](name,r,link,table))
+            if "joined" in s:
+                message=("Both sides received independent checks on the same dictionary."
+                         if s["joined"]["paired_observations"] else
+                         "At least one comparison remains incomplete. Preserve individual failures.")
+                out.append('<p>'+message+' This single question cannot establish a general cause.</p>')
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
