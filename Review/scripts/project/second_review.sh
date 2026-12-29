@@ -90,6 +90,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/join.py | cmp - Research/ProjectAgentQuality/report.json
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/review.py --check
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
@@ -153,6 +157,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  98a9cfcb7dd2119f5992cfc8b8bb79b1c561352ad525df6119a6647058c81cef
+  5d6dbd868174972890e7d5bbed5be6b9021390c0153ed81f11855f3e75abc0f6
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

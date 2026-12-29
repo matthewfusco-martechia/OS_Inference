@@ -67,3 +67,9 @@ Source checks and mapping proofs passed. Both GPU studies are pending. These syn
 The [M5 conversion and attention test](../Review/docs/prefill/project-cycle2/evidence/fragments-01/verified.json) matched 602,869,760 BF16 conversion values and all 188,426,240 attention results per pass. The proposed layout lost all 144 timing pairs. Summing each shape’s median gave 24.00 to 28.51 ms at 8K and 401.25 to 523.94 ms at 32K. Both timing orders lost more than 30% at 32K. Retire the candidate without a document timing trial.
 
 The [five simulated vector reductions](../Review/Research/ProjectVectorOrder/README.md) matched the simple fixtures and disagreed with the archived FP32 results on both mixed-exponent inputs. This rules out those five accumulation orders under the exactness requirement. It leaves the separate matrix-interface test open.
+
+## Mixed matrix result
+
+The [first M5 fixture](../Review/docs/prefill/project-cycle2/evidence/mixed-01/verified.json) differed after 16 products. Across the 2,621,440 accumulator positions, 976,381 FP32 words differed and 658,038 still differed after BF16 rounding. Stop here. No overlap timing ran and no current engine path changed.
+
+A separate packed-reader comparison stopped at process 11 after a clock gap. The [ten replayable processes](../Review/docs/prefill/project-cycle2/OPERATIONS.md) matched 462 predictions and 26 states but completed only four of the six primary pairs. Exclude all timings and start a fresh, identical registration.
