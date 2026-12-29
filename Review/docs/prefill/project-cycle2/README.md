@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+The [8K private chat experiment](evidence/priv-head-8192-01/verified.json) reduced the vocabulary projection from 128 rows to the last 32. Both paths produced the same 560 IDs, 32 active states and 32 correct answers. Under load the time from pickup to first visible text increased from 196.30 to 200.59 ms. Keep the current projection.
+
+The [next 32K memory run](evidence/chunk-02/verified.json) stopped on its first control after the system swap counter changed. It produced no comparison. We kept the earlier partial pairs separate and left the reader unchanged.
+
 **Extra checks helped the chat but slowed the whole workload.** In [eight matched 8K comparisons](evidence/p-poll-8192-01/verified.json), mean scheduled chat wait fell from 201.47 to 190.49 ms. Six pairs improved. Background completion grew from 14.535 to 15.234 s and the largest lifetime footprint rose 93.52 MiB. Keep the existing schedule.
 
 **Cancelled shared prefixes stayed readable until the last reader released them.** All [four synthetic 32K checks](evidence/pj-01/verified.json) passed across G64 and K32 with both release orders. After each cancellation the surviving MLX or Metal reader still saw every expected byte of the 30,660-row prefix. Collection waited for both sets of callbacks. Each mapping was released once. This tests ownership and accounting. No model or chat ran.

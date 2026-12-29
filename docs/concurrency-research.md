@@ -339,3 +339,9 @@ The collector stopped on a change to the system swap counter in process two. Onl
 Could four chances to interrupt each first-chunk layer improve chat without delaying both agents? At [eight 8K arrival times](../Review/docs/prefill/project-cycle2/evidence/p-poll-8192-01/verified.json), mean scheduled wait fell from 201.47 to 190.49 ms. The new policy won six pairs and four wins came from new pickup points. All 1,008 predictions, 48 active states and 48 answers matched.
 
 The second agent needed 4.22% longer to its first prediction. Overall completion increased 4.80%, from 14.535 to 15.234 seconds. Both exceeded the 3% limit. The peak lifetime physical footprint also rose 93.52 MiB. Keep the existing schedule. Eight deadlines cannot establish p95. Test a cheaper way to observe the inbox before increasing polling frequency.
+
+## Fewer projected rows did not improve loaded private service
+
+The [8K private chat comparison](../Review/docs/prefill/project-cycle2/evidence/priv-head-8192-01/verified.json) ran all 128 prompt rows through the model. Passing the last 32 rows to the vocabulary head reduced nominal logits storage by 27.82 MiB. All 16 final vectors, 560 delivered IDs, 32 active states and 32 answers matched.
+
+Loaded pickup to visible text took 196.30 ms with the existing head and 200.59 ms with the shorter one. Two of four pairs improved after pickup. Only one improved on both the submission and pickup clocks. The largest loaded sample increased 3.17 MiB and idle lifetime footprint rose by 16,456 bytes. One pair contributed 219.87 ms of the 235.41 ms total idle saving. Keep the full head. The separate 160-ID prompt needs its own measurement. Four pairs cannot establish p95.
