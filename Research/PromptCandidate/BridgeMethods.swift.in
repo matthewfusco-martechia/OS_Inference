@@ -1,0 +1,89 @@
+    // Added to the same Swift file as Bridge8 and the original leaf wrappers.
+    static let selected: ReaderWave.Arm? = {
+        switch mode {
+        case "serial-check","serial": return .serial
+        case "mixed-check","mixed": return .mixed
+        default: return nil
+        }
+    }()
+    private static let detached = mode == "serial-check" || mode == "mixed-check"
+    private let compact = WaveMeter(), observer = WaveMeter()
+    private var references = 0
+    private var receipt: String?
+
+    private static func permitted() -> Bool {
+        if selected == nil { return mode == "full" || mode == "stride" }
+        if detached { return WaveHeader.ready }
+#if OSC_PROMPT_COST
+        return mode == "serial" || mode == "mixed"
+#else
+        return false
+#endif
+    }
+
+    // Original slots carry Q/K/V at every chunk. Only chunk zero also
+    // carries O, gate, up and down. Never back-fill a missed wrapper counter.
+    static func scope(_ owner: M5ExtendedState, _ chunk: Int) -> Bool {
+        guard (1...4).contains(chunk), !owner.unexpected, owner.slots == 273,
+              owner.counts.count == 273, owner.tails.count == 273 else { return false }
+        for i in 0..<273 {
+            let role = i % 7
+            let through = selected == nil || role == 3 || role == 5 || role == 6
+            if owner.counts[i] != (through ? chunk : 1) ||
+                owner.tails[i] != (through && chunk == 4 ? 1 : 0) { return false }
+        }
+        return true
+    }
+
+    private func complete(_ owner: M5ExtendedState, _ arm: ReaderWave.Arm) throws {
+        try compact.validate(arm,Self.detached,false)
+        try observer.validate(arm,Self.detached,true)
+        guard Self.scope(owner,4), references == (Self.detached ? 117 : 0)
+        else { throw ReaderWave.Fault.witness }
+        func roles(_ values: [Int]) -> [Int] {
+            var totals = Array(repeating:0,count:7)
+            for i in values.indices { totals[i % 7] += values[i] }
+            return totals
+        }
+        let fields: [String:Any] = [
+            "schema":1,"mode":Self.mode,"csv":owner.csv,"full":roles(owner.counts),
+            "full_tails":roles(owner.tails),"bulk_appends":appends,
+            "base_sdpa":attentionCalls,"history":history,"verified_views":checked,
+            "live_words":liveWords,"reference_blocks":references,
+            "compact":compact.proof,"observed":observer.proof
+        ]
+        let bytes = try JSONSerialization.data(withJSONObject:fields,options:[.sortedKeys])
+        receipt = "M5WAVE8 "+String(decoding:bytes,as:UTF8.self)+"\n"
+    }
+
+    private func substitute(_ arm: ReaderWave.Arm, _ block: Block, _ index: Int,
+                            _ start: Int, _ q: MLXArray, _ hidden: MLXArray, _ k: MLXArray,
+                            _ v: MLXArray, _ dk: MLXArray, _ dv: MLXArray) throws -> MLXArray {
+        let weights = try [Role.output,.gate,.up,.down].map { role -> ReaderWave.Weight in
+            let p = block.products[role.rawValue]
+            guard let b = p.biases else { throw ReaderWave.Fault.geometry }
+            return ReaderWave.Weight(codes:p.weight,scales:p.scales,biases:b)
+        }
+        // The existing reader has completed its sole logical cache update.
+        // Every consumer gets the same immutable MLX values and the same end.
+        func body(_ tap: Bool, _ inspect: ReaderWave.Witness?) throws -> MLXArray {
+            try ReaderWave.history(arm,index,start,9728,q,hidden,block.post,weights,Self.scale,
+                                   dense:[dk,dv],meter:tap ? observer : compact,
+                                   tap:tap,inspect:inspect)
+        }
+        if !Self.detached { return try body(false,nil) }
+        let oracle = try WaveOracle(index,start,q,hidden,dk,dv,Self.scale,block.post,weights)
+        try proveViews(block,start,q,k,v,dk,dv,hidden,oracle.heads,oracle.bf[3])
+        references += 1
+        func verified(_ tap: Bool, _ meter: WaveMeter) throws -> MLXArray {
+            let result = try body(tap) { band,values,raw,products in
+                try meter.check(band,oracle,values+products,raw,tap)
+            }
+            try meter.join(oracle,result)
+            return result
+        }
+        let y = try verified(false,compact)
+        _ = try verified(true,observer)
+        // Only the compact graph advances the actual hidden state.
+        return y
+    }

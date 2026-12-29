@@ -1,0 +1,158 @@
+// All counters describe successful host graph requests, never GPU counters.
+import Foundation
+import MLX
+import MLXLMCommon
+import MLXNN
+
+final class WaveMeter {
+    // Operation order per block. 0 solo, 1 O, 2 gate, 3 up, 4 down, 5 mixed.
+    private static let serial = Array(repeating:[0,1,2,3,4],count:4).flatMap { $0 }
+    private static let mixed = [0,1,5,4,1,5,4,1,5,4,1,2,3,4]
+    private var sequence = [Int]()
+    private var cursor = 0
+    private var ragged = false
+    private(set) var blocks = 0
+    private(set) var calls = [Int](repeating:0,count:6)
+    private(set) var tails = [Int](repeating:0,count:6)
+    private(set) var boundaries = 0
+    private(set) var joins = 0
+    private(set) var rawWords = 0
+    private(set) var nonRound = 0
+    private var referenceNonRound = 0
+    private(set) var testedSlices = 0
+
+    func enter(_ arm: ReaderWave.Arm, _ layer: Int, _ start: Int) throws {
+        guard cursor == 0, blocks < 117, layer == blocks % 39,
+              start == (blocks / 39 + 1)*2048 else { throw ReaderWave.Fault.handoff }
+        sequence = arm == .mixed ? Self.mixed : Self.serial
+        ragged = start == 6144
+    }
+
+    func record(_ op: Int, _ rows: Int) throws {
+        guard cursor < sequence.count, sequence[cursor] == op else { throw ReaderWave.Fault.handoff }
+        // A mixed job's row count names its next attention. Its two products
+        // always have 512 inputs. Final O, gate, up, down are all standalone.
+        let tailStart = sequence.count == 14 ? 8 : 15
+        let short = ragged && (cursor == tailStart || cursor >= sequence.count-4)
+        guard rows == (short ? 511 : 512) else { throw ReaderWave.Fault.handoff }
+        calls[op] += 1
+        tails[op] += short ? 1 : 0
+        cursor += 1
+    }
+
+    func leave() throws {
+        guard cursor == sequence.count, cursor > 0 else { throw ReaderWave.Fault.handoff }
+        blocks += 1
+        cursor = 0
+    }
+
+    func check(_ band: Int, _ expected: WaveOracle, _ bf: [MLXArray],
+               _ fp: [MLXArray], _ observed: Bool) throws {
+        let lo = band*512, hi = min(lo+512,expected.m)
+        guard (0..<4).contains(band), bf.count == 9, fp.count == (observed ? 4 : 0),
+              boundaries == expected.priorWords + lo*82944
+        else { throw ReaderWave.Fault.witness }
+        for j in bf.indices {
+            try WaveOracle.equal(expected.bf[j][0...,lo..<hi,0...],bf[j],.bfloat16)
+            boundaries += bf[j].size
+        }
+        if observed {
+            if band == 0 { referenceNonRound += expected.nonRound }
+            for (j,idx) in [1,7,8,5].enumerated() {
+                let original = expected.fp[j][0...,lo..<hi,0...]
+                try WaveOracle.equal(original,fp[j],.float32)
+                let count = try WaveOracle.checkCast(fp[j],bf[idx])
+                guard count > 0 else { throw ReaderWave.Fault.witness }
+                nonRound += count
+                rawWords += fp[j].size
+                testedSlices += 1
+            }
+            if band == 3 && nonRound != referenceNonRound { throw ReaderWave.Fault.witness }
+        }
+    }
+
+    func join(_ expected: WaveOracle, _ y: MLXArray) throws {
+        try WaveOracle.equal(expected.bf[6],y,.bfloat16)
+        joins += y.size
+    }
+
+    func validate(_ arm: ReaderWave.Arm, _ audit: Bool, _ tap: Bool) throws {
+        let work = !tap || audit, mixed = arm == .mixed, rows = audit ? 39*6143 : 0
+        let zero = Array(repeating:0,count:6)
+        let full = mixed ? [117,468,117,117,468,351] : [468,468,468,468,468,0]
+        let tail = mixed ? [0,39,39,39,39,39] : [39,39,39,39,39,0]
+        guard blocks == (work ? 117 : 0), cursor == 0, calls == (work ? full : zero),
+              tails == (work ? tail : zero), boundaries == rows*82944, joins == rows*5120,
+              rawWords == (tap ? rows*45056 : 0), testedSlices == (tap && audit ? 1872 : 0),
+              nonRound == referenceNonRound, nonRound >= testedSlices, nonRound <= rawWords
+        else { throw ReaderWave.Fault.witness }
+    }
+
+    var proof: [String:Any] {
+        ["blocks":blocks,"calls":calls,"tails":tails,"bf16":boundaries,"joined":joins,
+         "fp32":rawWords,"nonround":nonRound,"slices":testedSlices]
+    }
+}
+
+// Detached audit. Use the same full Q and dense K/V for all three graphs.
+// Neither reference is allowed to append a row or update the session.
+struct WaveOracle {
+    let bf,fp: [MLXArray]
+    let heads: MLXArray
+    let m,priorWords,nonRound: Int
+
+    static func equal(_ x: MLXArray, _ y: MLXArray, _ type: DType) throws {
+        let bits: DType = type == .float32 ? .uint32 : .uint16
+        guard x.dtype == type, y.dtype == type, x.shape == y.shape,
+              isFinite(x).all().item(Bool.self),
+              (x.view(dtype:bits) .!= y.view(dtype:bits)).asType(.int32).sum().item(Int.self) == 0
+        else { throw ReaderWave.Fault.witness }
+    }
+
+    static func checkCast(_ raw: MLXArray, _ live: MLXArray) throws -> Int {
+        guard raw.dtype == .float32, live.dtype == .bfloat16, live.shape == raw.shape,
+              isFinite(raw).all().item(Bool.self) else { throw ReaderWave.Fault.witness }
+        try equal(raw.asType(.bfloat16),live,.bfloat16)
+        let widened = live.asType(.float32)
+        return (raw.view(dtype:.uint32) .!= widened.view(dtype:.uint32)).asType(.int32).sum().item(Int.self)
+    }
+
+    init(_ layer: Int, _ start: Int, _ q: MLXArray, _ hidden: MLXArray, _ dk: MLXArray,
+         _ dv: MLXArray, _ scale: Float, _ norm: RMSNorm, _ weights: [ReaderWave.Weight]) throws {
+        let rows = q.dim(2)
+        m = rows
+        priorWords = ((start-2048)*39 + layer*rows)*82944
+        let a = MLXFast.scaledDotProductAttention(queries:q,keys:dk,values:dv,scale:scale,mask:.causal)
+        heads = a
+        let h = a.transposed(0,2,1,3).reshaped(1,rows,5120)
+        func original(_ i: Int,_ x: MLXArray) -> MLXArray {
+            let w = weights[i]
+            return M5Packed.run("naxlocal64",x,w.codes,w.scales,w.biases)
+        }
+        let o = original(0,h), residual = hidden+o, post = norm(residual)
+        let gate = original(1,post), up = original(2,post)
+        let active = compiledSiluProduct(gate,up)
+        let down = original(3,active)
+        let results = [h,o,residual,post,active,down,residual+down,gate,up]
+        let widths = [5120,5120,5120,5120,17408,5120,5120,17408,17408]
+        guard results.indices.allSatisfy({ results[$0].shape == [1,rows,widths[$0]] &&
+                                           results[$0].dtype == .bfloat16 })
+        else { throw ReaderWave.Fault.witness }
+        eval(results)
+        bf = results
+        var raw = [MLXArray]()
+        var retained = 0
+        for (i,idx) in [1,7,8,5].enumerated() {
+            let x = [h,post,post,active][i], w = weights[i]
+            let tapped = WaveTap.run("naxlocal64",x,w.codes,w.scales,w.biases)
+            guard tapped.count == 2 else { throw ReaderWave.Fault.witness }
+            try Self.equal(tapped[0],results[idx],.bfloat16)
+            let count = try Self.checkCast(tapped[1],tapped[0])
+            guard count > 0 else { throw ReaderWave.Fault.witness }
+            retained += count
+            raw.append(tapped[1])
+        }
+        fp = raw
+        nonRound = retained
+    }
+}
