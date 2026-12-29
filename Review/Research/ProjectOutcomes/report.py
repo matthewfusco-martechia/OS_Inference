@@ -3473,6 +3473,8 @@ def timed_state(name,r):
 
 def history_precision(name,r):
     B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    if reference_load_stop(r):
+        return reference_stop(name, "Precision on the model’s own reply", r)
     rows=[]
     for t in r["triplets"]:
         a,_,c=[r["cases"][i] for i in t["indices"]]
@@ -3911,9 +3913,25 @@ def recall_view(name,r):
     return runpy.run_path(str(B["SRC"]/"ProjectRecallReadback/check.py"))["view"](name,r,link,table)
 
 
+def reference_load_stop(r):
+    return (not r["complete"] and not r["triplets"] and len(r["cases"])==1 and
+            r["cases"][0].get("mode")=="reference" and
+            r["cases"][0].get("phase")=="collect" and "token_ids" not in r["cases"][0] and
+            r["failures"]==[dict(index=0,codes=["load"])])
+
+
+def reference_stop(name,subject,r):
+    return ("<h3>32K · "+escape(subject)+"</h3>"
+            "<p>The prelaunch load check stopped the first control. "
+            "No prediction, accuracy score or timing was recorded. "
+            f'{len(r["pending"])} later requests stayed unrun. '+link(name)+"</p>")
+
+
 def older_keys(name,r,values=False):
     subject="values" if values else "keys"
     B["older_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    if values and reference_load_stop(r):
+        return reference_stop(name,"Older prompt values",r)
     rows=[]
     for a in r["cases"]:
         mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 "+subject}[a["mode"]]

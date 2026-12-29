@@ -628,6 +628,23 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_two_unlaunched_precision_controls_stay_unscored(self):
+        for name,kind,count in [("oldv-01","older-values",2),("g-history-01","generated-history",8)]:
+            found,_,doc=self.bank[name]
+            self.assertEqual(found,kind)
+            self.assertEqual(doc["pending"],list(range(1,count+1)))
+            self.assertFalse(any(doc[k] for k in ("complete","triplets","timing_eligible","release_qualified",
+                                                   "assisted","supplied_history","eligible_for_unseen")))
+            self.assertTrue(doc["original_gate_unchanged"])
+            self.assertTrue(R["reference_load_stop"](doc))
+            self.assertFalse(R["reference_load_stop"](dict(doc,cases=[dict(doc["cases"][0],token_ids=[42])])))
+            view=R["older_keys"](name,doc,True) if count==2 else R["history_precision"](name,doc)
+            Parse().feed(view)
+            self.assertIn("No prediction, accuracy score or timing",view)
+            self.assertIn(f"{count} later requests stayed unrun",view)
+            self.assertNotIn("<table",view)
+            self.assertIn(view,self.output)
+
     def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
         for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
             name="rch-32704-"+number

@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Two 32K precision tests stopped before the first answer.** The [older prompt values](evidence/oldv-01/verified.json) and [generated reply history](evidence/g-history-01/verified.json) tests both stopped at the first control’s prelaunch check. We recorded no predictions or timings. The retrieval question remains open.
+
 **The edited 32K project peaked before the last chunk.** [All five processes](evidence/rch-32704-03/verified.json) completed with 1,600 matching predictions. MLX first reached its peak in chunk 6 of 8 twice. The process samples peaked in chunks 7 and 8. The highest sample was 11.1631 GiB. Keep the original reader. Three of the four original agent answers were incorrect. This test measured restored sessions and provides no fresh-read speed claim.
 
 The [8K private chat experiment](evidence/priv-head-8192-01/verified.json) reduced the vocabulary projection from 128 rows to the last 32. Both paths produced the same 560 IDs, 32 active states and 32 correct answers. Under load the time from pickup to first visible text increased from 196.30 to 200.59 ms. Keep the current projection.
