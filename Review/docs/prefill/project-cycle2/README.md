@@ -262,6 +262,8 @@ Require at least 100 matched busy and idle arrivals **per condition** before eva
 
 ## Retrieval
 
+The [cross-build comparison](../../../Research/ProjectPrecisionJoin/README.md) checks the normal K32 snapshots in each precision trial against the instrumented reader for that question. Match scores, all 64 predictions and the active cache after prefill and 63 appends. A failed candidate can still provide valid controls. The original order study had no cache snapshots.
+
 **Matched 32K requests.** Across the same 14 commands per profile, the [G64 control](evidence/c-smoke-32704-01/verified.json) and [K32 comparison](evidence/sharedk32-32704-01/verified.json) scored 14/21 and 21/21 on natural answers through stop. Without the three solo controls, they scored 12/18 and 18/18. The seven additional successes all repeat A’s question. Peak retained cache increased from 1,597.50 to 1,686.25 MiB. Maximum admission including reserve rose from 1,710 to 1,805 MiB.
 
 **Why the eighth field was missing.** On the original order, K32 produced seven correct fields. At prediction 48 it favored stopping over continuing by 3.375 raw score units. Exchanging Cedar and Elm moved Elm to second. That answer favored continuing by 30.75 and scored 8/8. Swapping only the earlier Cedar and Oak produced a different mistake at prediction 42. The wrong digit 7 outscored 2 by 4.50 and the reply scored 6/8. These gaps describe the [observed choices](evidence/choice-01/verified.json). They are neither probabilities nor a causal explanation. The [observer](../../../Research/ProjectChoiceMargin/README.md) preserved all 64 predictions and 240 active cache planes per snapshot in each of three pairs. The original tests and scores stand.

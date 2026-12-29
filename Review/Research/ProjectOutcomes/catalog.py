@@ -569,7 +569,7 @@ def private_check(k,doc):
 
 def regions_check(doc,p,s,stopped):
     check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="keyregions" and
-          doc["n"]==32704 and doc["stage"]=="fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c" and
+          doc["n"]==32704 and doc["stage"]=="e70c87a0dc9b5ab8a1c34bcf10eb6b0601df5a86280697a9b5e05a61f301902f" and
           doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
           doc["timing_eligible"] is doc["release_qualified"] is False and
           set(doc["parents"])=={"screen","GG","KK"}, "key region registration")
