@@ -2256,10 +2256,101 @@ def answer_service(bank):
             ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
 
 
+def precision_decision(bank):
+    """Keep the first unassisted score separate from answers after interventions."""
+    ledger=runpy.run_path(str(HERE.parent/"ProjectPrecisionDecision/review.py"))["review"](bank)
+    head=ledger["screen"]
+    rows=[]
+    total=[0]*6
+    for scope,item in head["long_classes"].items():
+        nums=[item["requests"],item["requested_fields"],item["frozen"]["gained"],
+              item["frozen"]["lost"],item["anywhere"]["gained"],item["anywhere"]["lost"]]
+        total=[a+b for a,b in zip(total,nums,strict=True)]
+        rows.append([scope.capitalize(),*map(str,nums)])
+    rows.append(["Total",*map(str,total)])
+    rule=ledger["decision"]
+    status="Ready for independent review" if rule["confirmation_ready"] else "Confirmation on hold"
+    seen=head["by_size"]["32704"]
+    reasons="".join("<li>"+escape(s)+"</li>" for s in rule["blockers"])
+    if reasons:
+        reasons="<ul>"+reasons+"</ul>"
+    paired=ledger["panel"]
+    decisions=[]
+    for key,item in paired.items():
+        decisions.append(link(key,("Stopped on a failed check" if item["failures"] else
+                         "Passed" if item["qualifies_diagnostic"] else "Held")+" · "+key))
+    trials=", ".join(decisions) if decisions else "No paired result has been verified."
+    return ('<details><summary>32K precision · '+status+'</summary>'
+            f'<p>Of {total[1]} requested fields, the original cache placed {seen["fields"][0]} correctly '
+            f'and the narrower key groups placed {seen["fields"][1]} correctly. Entire correct answers '
+            f'increased from {seen["exact"][0]} to {seen["exact"][1]} across {total[0]} requests. '
+            'These requests include repeated material.</p>'+
+            table(["Task","Requests","Fields","In place +","In place −","Present +","Present −"],rows,
+                  "Field changes on the original requests",chosen=len(rows)-1)+
+            f'<p>Only {total[4]} requested codes appeared in a reply that previously omitted them. '
+            'A code already present in another slot can improve the official score when it moves. '
+            'The two counts overlap. Only the original slot and format rules award points. '
+            'Other request orders, supplied histories and assisted stops add no credit.</p>'
+            f'<p>Across both lengths, {head["through_stop_same"]} of {len(head["rows"])} pairs agreed '
+            f'through the normal stop or cap. All 64 IDs agreed in {head["forced_equal"]} pairs.</p>'
+            '<p>Paired order checks on previously seen records · '+trials+'</p>'+
+            reasons+'<p>'+link("k32-02","Original precision results")+
+            ' · A timing or quality failure stays in the decision even if a later variant improves.</p></details>')
+
+
+def shared_retrieval(bank):
+    review=runpy.run_path(str(HERE.parent/"ProjectSharedAttribution/review.py"))["review"]
+    audit=review(bank)
+    pair=audit["standalone_forced"]
+    cancel=audit["cancellation"]["k32"]
+    if (audit["release_qualified"] or audit["timing_eligible"] or audit["reversed_g64_pair"] is not None
+            or not cancel["same_first_four"] or cancel["aborted_state_observed"]
+            or cancel["verified_distinguishing_field"]!="private"):
+        raise ValueError("unsupported private receiver claim")
+    rows=[]
+    for key,label in (("g64","G64"),("k32","K32")):
+        p=pair["per_profile"][key]
+        rows.append([label,f'{p["distinct_facts_present"]} / {pair["distinct_facts"]}',
+                     f'{p["role_fields_present"]} / {pair["role_fields"]}',
+                     f'{p["role_fields_positional"]} / {pair["role_fields"]}',
+                     f'{p["exact_stopped"]} / {pair["requests"]}'])
+    studies=[]
+    for key,label in (("shared","Forward"),("receiver","Reversed"),("packed","Packed")):
+        seal=audit["sealed"][key]
+        if seal["status"]=="complete":
+            text=link(seal["name"],"Verified")
+        else:
+            text="Pending" if seal["status"]=="not_supplied" else "Held"
+        for failure in seal.get("terminal",[]):
+            text+=" · "+link(failure["name"],"Stopped at index "+str(failure["failed_index"]))
+        studies.append([label,text])
+    note=""
+    if audit["natural_both_correct_forward"] is True:
+        note+=" Both agents answered correctly in the verified forward K32 trials with natural stops."
+    if audit["natural_both_correct_both_directions"] is True:
+        note+=" Both agents also passed in reverse order on K32. Only K32 has this reversal."
+    return ('<details><summary>Shared 32K project · Did each agent receive the facts?</summary>'+
+            table(["Cache","Found across both","Found per request","In the right slot","Correct through stop"],
+                  rows,"One project. Two requests share three facts and have one private field each.")+
+            '<p>Both cache settings produced all five distinct facts across the two replies. '
+            'G64 supplied the early and middle codes only to agent B. K32 supplied both to A as well '
+            'and put its other two fields in place. This table uses independent runs through the first stop. '
+            'Repeating them with sharing adds no new questions.</p>'+
+            table(["Shared execution","Evidence"],studies,"K32 service checks. Count each retry once.")+
+            '<p>In the two K32 controls the first four IDs match. The first private difference appears at '
+            f'delivery {cancel["first_distinguishing_delivery"]}. Delivery {cancel["first_callback_after_feedback"]} '
+            'is the first point after that digit has been fed back. A four-ID cancellation tests rollback '
+            'before the replies diverge. It cannot prove erasure of the cancelled state.'+note+'</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
+    if "k32-02" in bank:
+        out.append(precision_decision(bank))
     if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
         out.append(answer_service(bank))
+        if "p-packed-32704-02" in bank:
+            out.append(shared_retrieval(bank))
     out.append('<details><summary>Question-only intervention · retired</summary>'
                '<p>The first dictionary miss persisted and the ninth request changed a previously wrong '
                'Elm response into another wrong response. The next launch stopped during a resource check. '
