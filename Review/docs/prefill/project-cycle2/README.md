@@ -69,7 +69,7 @@ The [Apple affine matrix test](evidence/affine-01/verified.json) stopped on its 
 
 Five [vector summation orders](../../../Research/ProjectVectorOrder/README.md) matched the simple controls and failed the mixed-exponent FP32 comparison on both shapes. Do not assign part of these outputs to any tested reduction. The archived digests establish a mismatch but cannot count the differing words.
 
-The [matrix comparison](../../../Research/ProjectMixedIssue/README.md) checks every 16-term accumulator boundary before it can time two matrix interfaces together. It uses synthetic data.
+**Reject the [mixed matrix path](evidence/mixed-01/verified.json).** On the first cancellation fixture, the classic two-step operation and the M5 control differed after the first 16 products. Across all sampled accumulator positions, 976,381 of 2,621,440 FP32 words differed and 658,038 still differed after BF16 conversion. The [protocol](../../../Research/ProjectMixedIssue/README.md) stopped before any overlap timings. This leaves the speed of that combination unknown.
 
 **Retire the [attention layout](evidence/fragments-01/verified.json).** Rearranging complete historical blocks put eight values together for each lane. Including conversion, the sum of per-shape medians rose from 24.00 to 28.51 ms at 8K and from 401.25 to 523.94 ms at 32K. The original won all 144 pairs. The [layout checks](../../../Research/ProjectHistoryFragments/README.md) preserved every BF16 value and output. Keep the current layout. These are isolated operations, with no first-token measurement.
 

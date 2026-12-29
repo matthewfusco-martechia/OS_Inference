@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "p-packed-32704-01":("packed",10,"1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da"),
     "bg-8192-01":("background",0,"bc3d68f06a979e64224ff79e3c5dcfc8337b16a82b061231686f82522178253e"),
     "c-screen-8192-01":("combined",35,"d10e79eb1081fb2f3e656e944deaf64ff4a2002d1a0fd140c5d265d39d485559"),
     "query-01":("query",9,"4c88fb43b2bc435269911d181735689a771ed9310b78b2527642438b98ef7216"),
@@ -43,6 +44,17 @@ def inventory(folder,kind,n,pin,source=False):
         # Phase and decoder markers are already in each validated JSON capture.
         if source:
             skip.update(f"{i:02}.stderr" for i in range(n+1))
+    if kind=="packed" and source:
+        # Keep the failed, unreviewed process private. Pin its clocks at export.
+        name=f"{n:02}.pending"
+        raw=read(folder/name)
+        check(receipt(raw)=="591bdd187aef85f2d6ce6e887994fd330125cb39c863ef3a4189841c52d947be",
+              "pending result changed")
+        row=parse(raw)
+        check(row["pin"]==pin and row["index"]==n and row["arm"]=="stock" and
+              row["ended_ns"]-row["started_ns"]==446708183000 and row["elapsed_ns"]==93680495917,
+              "invalid pending clocks")
+        skip.add(name)
     check({p.name for p in folder.iterdir()}==names|skip,"extra or incomplete attempt")
     files={name:read(folder/name) for name in sorted(names)}
     for name,data in files.items():
@@ -120,6 +132,16 @@ def replay(folder,kind,n,pin,files,tokenizer):
               r["forced_ids_checked_against_first"]==64*n and not r["repeat_screen_passed"],
               "wrong recovery trace or unsupported success")
         return dict(predictions=64*n,completed_pairs=n//2)
+    if kind=="packed":
+        packed=runpy.run_path(str(HERE.parent/"ProjectPathCheck/packed.py"))
+        ctx=packed["S"]["context"](packed["ROOT"],tokenizer)
+        report,_=packed["done"](ctx,folder,pin,n)
+        s=report["summary"]
+        check(s["processes"]==n==10 and not s["complete"] and not s["advance"] and
+              not s["release_qualified"] and s["predictions"]==462 and s["caches"]==26 and
+              s["exact_tasks"]==18 and s["loaded"]==s["timely"]==8,
+              "interrupted projection stream drift")
+        return dict(predictions=s["predictions"],states=s["caches"],exact_tasks=s["exact_tasks"])
     logic=runpy.run_path(str(HERE.parent/"ProjectPathCheck"/(kind+".py")))
     driver=runpy.run_path(str(HERE.parent/"ProjectPathCheck/sender_study.py"))
     study=driver["Study"](driver["S"]["context"](driver["ROOT"],tokenizer),logic[kind.title()])
