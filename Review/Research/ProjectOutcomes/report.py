@@ -310,6 +310,58 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def mixed_issue(name,r):
+    if r["promotion"] or r["eligible_for_release"] or not r["synthetic_only"]:
+        raise ValueError("Invalid matrix scope")
+    title='<h3>Using two Metal matrix APIs together</h3>'
+    counts=sum(x["words"] for x in r["checks"])
+    detail=f'Checked {counts:,} positions in FP32 and again after BF16 conversion. '
+    bad=[x for x in r["checks"] if x["first_bad_k"]]
+    if bad:
+        a,=bad
+        if r["timing_commands_including_warmups"]:
+            raise ValueError("Timing after a mismatch")
+        detail+=(f'The first different accumulation ended at K={a["first_bad_k"]:,}. '
+                 f'That panel differed in {a["bad32"]:,} FP32 and {a["bad16"]:,} BF16 words. '
+                 'No speed measurements were started. ')
+    elif r["complete"]:
+        detail+='All six comparisons agreed. The timings cover repeated inputs in a synthetic loop. '
+    else:
+        detail+='Stopped during '+escape(r["failure"].replace("_"," "))+'. '
+    body=title+'<p>'+detail+'No model, cache or release result. '+link(name)+'</p>'
+    if r["complete"]:
+        rows=[]
+        for x in r["timing_results"]:
+            rates=x["methods"]
+            rows.append([f'K={x["k"]:,}']+[f'{rates[a]["median_gpu_ns"]/1e6:.3f} ms'
+                         for a in ("nax_nax","nax_classic","classic_classic")])
+        body+=table(["Input width","NAX only","Mixed","SIMD only"],rows,
+                    "GPU medians over six orders. Concurrent encoding does not prove independent execution.")
+    return body
+
+
+def fragment_result(name,r):
+    if r["eligible_for_release"] or not r["synthetic"]:
+        raise ValueError("Invalid history fragment scope")
+    title='<h3>Reading previous attention blocks in a different order in memory</h3>'
+    if not r["exact"]:
+        return title+'<p>Output check failed. No speed credit. '+link(name)+'</p>'
+    def timing(label,row):
+        return [label, f'{row["resident_x2_ns"]/2e6:.2f} ms', f'{row["fragments_x2_ns"]/2e6:.2f} ms',
+                delta(row["saved_pct"])]
+    rows=[timing("All pairs",r["long_totals"])]
+    for key,label in (("resident_first","Standard first"),("fragments_first","Reordered first")):
+        rows.append(timing(label,r["long_by_order"][key]))
+    verdict="Eligible for a separate first-read test" if r["advance_to_first_reads"] else "Hold"
+    return (title+f'<p><strong>{verdict}.</strong> All 18 shapes matched. The inverse layout check '
+            f'covered {r["inverse_words"]:,} BF16 key and value words. '+link(name)+'</p>'+
+            table(["Dispatch order","Standard","Reordered","Time change"],rows,
+                  "Sum of medians for 15 long shapes, including conversion and synchronization. "
+                  "The three shorter shapes also check fallback. Only 10% less time overall and "
+                  "a win in both orders qualify for a separate trial. These synthetic measurements "
+                  "do not estimate time to a first answer."))
+
+
 def contiguous_backend(name,r):
     stages=[("repack_verified","Reorder verified"),("layout_bound","Buffers bound"),
             ("encoded","Encoded"),("submitted","Submitted"),("command_completed","Output checked")]
@@ -334,6 +386,10 @@ def contiguous_backend(name,r):
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="mixed-issue":
+            out.append(mixed_issue(name,r))
+        if kind=="history-fragments":
+            out.append(fragment_result(name,r))
         if kind=="contiguous":
             out.append(contiguous_backend(name,r))
         if kind!="affine":
