@@ -6,6 +6,12 @@
 
 ## User-visible results
 
+**Cancelled shared prefixes stayed readable until the last reader released them.** All [four synthetic 32K checks](evidence/pj-01/verified.json) passed across G64 and K32 with both release orders. After each cancellation the surviving MLX or Metal reader still saw every expected byte of the 30,660-row prefix. Collection waited for both sets of callbacks. Each mapping was released once. This tests ownership and accounting. No model or chat ran.
+
+**The proposed CPU worker changed arithmetic.** In the [first failing 16-term block](evidence/parity-01/verified.json), 448 of 512 FP32 words differed. Retire this SME implementation. The original Metal path remains available. Separately, [one correct K32 answer](evidence/k32-completion-01/verified.json) lacks its paired native observation. Neither study qualifies a faster engine.
+
+**The 32K key precision test has no score.** The [first stock process](evidence/recall-01/verified.json) stopped at the resource check. None of the K16 cases ran. The three logbook orders and separate dictionary keep their original scores.
+
 **Two 32K agents shared the same project in both directions.** The [five-process check](evidence/receiver-32704-01/verified.json) matched all 126 loaded predictions and all six active cache comparisons against the three fresh controls. All nine replies passed their original scores. After 30,660 common tokens, the receiving agent processed only the remaining 2,044 tokens. The private 160-token chat reused zero. Both cancellations retained the intended agent and the chat. The highest sampled process footprint was 10.850 GiB rounded up, with zero swap-outs. This measures a shared project. The separate first-read goal still requires the entire new document and zero reuse.
 
 **The logbook still loses its last field.** The [original-order control](evidence/current-01/verified.json) got seven of eight positions and omitted Elm. The [alternate-order control](evidence/order-scale-01/verified.json) got six of eight. It gave Elm’s value for Birch, then omitted Elm. Both unassisted replies stopped after 48 visible IDs. The load guard blocked the next process in both studies. Neither tested change has an answer or timing result.
