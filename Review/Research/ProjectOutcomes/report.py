@@ -310,9 +310,32 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def contiguous_backend(name,r):
+    stages=[("repack_verified","Reorder verified"),("layout_bound","Buffers bound"),
+            ("encoded","Encoded"),("submitted","Submitted"),("command_completed","Output checked")]
+    counts=[[label,str(sum(row[key] for row in r["rows"]))] for key,label in stages]
+    exact=sum(row["status"]=="exact" for row in r["rows"])
+    untouched=sum(row["status"]=="not_run" for row in r["rows"])
+    counts+=[["Exact FP32 and BF16",str(exact)],["Never started",str(untouched)]]
+    detail=""
+    for row in r["rows"]:
+        if row["status"]=="numerical_failure":
+            detail=(f' The first failed shape disagreed on {row["bad32"]:,} FP32 and {row["bad16"]:,} BF16 '
+                    f'words out of {row["words"]:,} in each format.')
+    reason="All original numerical checks passed" if r["complete"] else escape(r["failure"].replace("_"," ").capitalize())
+    return ('<h3>Contiguous affine matrix diagnostic</h3><p>'+reason+'.'+detail+
+            ' Packing the same codes and parameters into a second arrangement costs 47.8125 MiB per matrix. '
+            'Duplicating all 39 layers of feed-forward weights would add 5.46 GiB. '+link(name)+'</p>'+
+            table(["Step","Shapes"],counts,
+                  "Eight synthetic shapes were planned. The attempt stops on its first failure. "
+                  "No inference timing or task result is inferred from the layout check."))
+
+
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
+        if kind=="contiguous":
+            out.append(contiguous_backend(name,r))
         if kind!="affine":
             continue
         tested=[x for x in r["rows"] if x["status"]!="not_run"]
@@ -547,15 +570,17 @@ def safety(bank):
             faults.append([link(name,LENGTH[s["n"]]),"Pass" if s["contract_verified"] else "Hold",
                            str(s["matched_agent_ids"]),str(s["matched_agent_states"]),
                            str(s["served_chats"]),str(s["cancelled_chats"]),str(s["failed_chats"]),
-                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB'])
+                           f'{s["sampled_peak_bytes"]/2**30:.2f} GiB',str(s["known_32k_a_errors"])])
     if faults:
         out.append('<h3>Can both agents finish when a private chat fails?</h3>'+
-                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample"],
-                         faults,"Three real-model requests per length. Two interrupted chats stop after four "
+                   table(["Context","Contract","Agent IDs","States","Served","Cancelled","Failed","Peak sample",
+                          "Known A errors"],
+                         faults,"Three independently launched processes per length. Two interrupted chats stop after four "
                          "deliveries. Neither may publish private state. A deliberate pause for the fault "
                          "disqualifies the timings.")+
-                   '<p>The incoming chat has its own outcome. Reproducing an incorrect 32K agent answer '
-                   'remains a task failure.</p>')
+                   '<p>Each process runs both agents and a private chat. The contract checks that A resumes '
+                   'and B can finish. Known A errors count repeated incorrect 32K responses. '
+                   'They still count as task failures, even when all reference IDs match.</p>')
     out.append(transition(bank))
     return section("safety","03  /  Cancellation and resume","Can the decoder give up its turn safely?","".join(out))
 

@@ -48,6 +48,26 @@ S="$(cd ../project-sender-device && pwd)"
 python3 -I -B -S Research/ProjectSenderDevice/test_device.py -v
 ~~~
 
+## M5 Pro result at 8,192 tokens
+
+[The three captures](../../docs/prefill/project-cycle2/evidence/sender-contract-8192-01/verified.json)
+took 81.37 seconds in total, excluding queue waits. Each process kept the
+original agent predictions and both active cache digests. Every agent
+answer matched all four required fields. The seven-ID chat answered
+correctly once. Neither partial reply earns a completed-task credit.
+
+| Terminal event | Chat IDs delivered | Committed slots | Correct agent replies | Samples | Sampled peak |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Served | 7 | A, B, private chat | 2/2 | 39 | 9.50 GiB |
+| Cancelled | 4 | A, B | 2/2 | 36 | 9.47 GiB |
+| Consumer failed | 4 | A, B | 2/2 | 24 | 9.50 GiB |
+
+No missing polls or swap-outs were observed. A short peak could still
+fall between samples. The smoke test verifies recovery from these two
+private interruptions on one synthetic project. It does not cover an
+engine failure, a revocation during the next batch, or general chat
+latency. Keep production settings unchanged.
+
 ## Supervised collection
 
 Use the absolute paths in the [combined setup](../ProjectCombinedCheck/README.md)

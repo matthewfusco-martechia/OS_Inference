@@ -114,3 +114,20 @@ paired savings in both orders, and median GPU batch improvements of at
 least 5 ms and 10%. No release or end-to-end gain follows from this test.
 Any integrated trial still needs observed routing, cache and ID parity,
 stock fallback checks, original clocks and fresh controls.
+
+## Result on the M5 Pro
+
+[Offline replay](../../docs/prefill/project-cycle2/evidence/short-rows-01/verified.json)
+matches every checked BF16 word. A positive saving means a shorter batch.
+
+| New queries | Checked words | Pairs won | Original median, ms | Reduced grid, ms | Reduction | Median paired saving by order, ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 26 after 16,388 | 101,171,200 | 8/8 | 58.620 | 53.816 | 8.19% | 4.877 / 4.908 |
+| 42 after 0 | 163,430,400 | 7/8 | 0.337 | 0.322 | 4.55% | 0.014 / 0.016 |
+
+**Hold.** The primary reduction of 4.804 ms falls short of both the 5 ms
+absolute requirement and the 10% relative requirement. At the observed
+control median, the relative test alone required 5.862 ms. The secondary
+shape cannot qualify the change. Keep the original dispatch. This result
+only measures the synthetic repeated batches. It gives no estimate of
+reduced waiting in a real chat or on a first read.
