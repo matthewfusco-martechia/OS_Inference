@@ -21,12 +21,16 @@ if [[ $# == 1 ]]; then
   stage=()
   producer=()
   short_rows=()
+  controls=()
+  affine=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     swift=(--swift)
     stage=(--stage)
     producer=(--parent "$PB")
+    controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
+    affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
     short_rows=(--native)
     prefix_sources=(--native "$PWD/../project-prefix-attention" --pbench "$PB")
     "$PYTHON" -I -B -S Research/ProjectSenderIsolation/check.py
@@ -61,6 +65,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectStableScreen/test_step.py
+  "$PYTHON" -I -B -S Research/ProjectStableScreen/test_release.py
   "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_order.py
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -73,6 +78,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
   "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
+  "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
@@ -111,6 +117,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
   "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
     --screen docs/prefill/project-cycle2/evidence/k32-02/data \
@@ -135,6 +142,6 @@ fi
 "$PYTHON" -I -B Research/ProjectStockMac/receipt.py docs/prefill/project-cycle2/aligned/data --tokenizer "$TOKENIZER" \
   --pin c11fd47f7902ccbe268bb1a7b5041faadba916939846615881f9e96aea51fd3f
 "$PYTHON" -I -B "$R/exclusions.py" --tokenizer "$TOKENIZER" --pin \
-  bf82c401b9ba7388f24edc72d53bb838acfc06c1426a338fe304b724bcd6add5
+  98a9cfcb7dd2119f5992cfc8b8bb79b1c561352ad525df6119a6647058c81cef
 "$PYTHON" -I -B "$R/catalog.py" --tokenizer "$TOKENIZER" verify --pin "$pin"
 "$PYTHON" -I -B -S "$R/report.py" --pin "$pin" --check

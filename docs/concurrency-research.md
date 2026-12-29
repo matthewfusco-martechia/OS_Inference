@@ -21,3 +21,9 @@ The [opt-in Swift operation](../Review/Research/ProjectBackgroundRelease/README.
 The [release test](../Review/Research/ProjectBackgroundCheck/README.md) retires both completed background slots with their owner's consent. Changing a slot invalidates the old ticket even when the new content matches. A separate [continuation experiment](../Review/Research/ProjectRetainedChat/README.md) checks a single-use permit for another pair while the private slot remains. The ordinary combined reader still requires empty slots.
 
 The isolated release reader compiled. The extracted Swift test passed with inert cache entries. The [offline checker](../Review/Research/ProjectRetainedCheck/README.md) verified four synthetic scenarios and failed closed on altered state, clocks, permissions and cancellation records. A successful device release must precede the continuation tests. This milestone establishes the test contract only. It grants no model, process-memory, latency or release credit.
+
+## Isolated release requires a quiet host
+
+The first 8K attempt stopped during service on a system swap counter change. The [start marker](../Review/docs/prefill/project-cycle2/excluded/bg-8192-01/started) and [plan](../Review/docs/prefill/project-cycle2/excluded/bg-8192-01/plan.json) establish that it started. No complete service record or score survived. The event does not identify the process that caused the change.
+
+The [guard](../Review/Research/ProjectStableScreen/README.md) now checks 12 quiet seconds while holding the shared lock, rechecks readiness, then launches the original probe with its original memory and swap conditions. Only a preflight refusal without a start can return to the queue. A fresh attempt has its own directory and stamp even if the deterministic plan repeats. Keep the experiment disabled and wait for an independently replayable control before testing interruptions.

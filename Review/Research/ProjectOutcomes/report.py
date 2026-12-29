@@ -310,6 +310,27 @@ def ordering():
             'time nor process memory. <a href="README.md">Review the constraints</a>.</p></details>')
 
 
+def affine_backend(bank):
+    out=[]
+    for name,(kind,s,r) in bank.items():
+        if kind!="affine":
+            continue
+        tested=[x for x in r["rows"] if x["status"]!="not_run"]
+        exact=sum(x["status"]=="exact" for x in tested)
+        out.append('<h3>Apple affine matrix backend</h3>')
+        if r["failure"]=="stopped_at_mps_layout":
+            x=tested[-1]
+            out.append(f'<p>Stopped before the candidate multiplication at {x["m"]:,} × {x["k"]:,} × {x["n"]:,}. '
+                       'The Metal control completed five numerical checks. The requested transposed views '
+                       'did not pass setup. No candidate output or speed was measured for this shape.</p>')
+        elif r["failure"]:
+            out.append('<p>Stopped at '+escape(r["failure"].replace("_"," "))+'.</p>')
+        out.append(f'<p>{exact} of {len(r["rows"])} shapes completed exactly. '
+                   f'{len(r["rows"])-len(tested)} shapes were never reached. '
+                   'This synthetic screen gives no model latency or quality result. '+link(name)+'</p>')
+    return "".join(out)
+
+
 def probes(bank):
     labels = {"device":"Whole-K device tensors","lookup":"Packed coefficient lookup","overlap":"Two GPU streams",
               "producers":"Dedicated weight unpacking","word-decode":"Packed word masks"}
@@ -433,6 +454,7 @@ def fresh(bank):
         out.append('<p>Matched first-read controls are still pending. No speedup is assigned to an incomplete panel.</p>')
     out.append('<h3>Which kernel changes helped?</h3><p>These are isolated operations with real weights. '
                'Only complete, fresh prompts can establish an end-to-end speed gain.</p>'+probes(bank))
+    out.append(affine_backend(bank))
     out.append('<details><summary>Why reject a shortcut that uses seven products instead of eight?</summary>'
                '<p>Two legal BF16 inputs gave the same seven rounded intermediate products, even though '
                'the original matrix multiplication returned zero for one input and 2⁻²⁵ for the other. '
@@ -1220,6 +1242,34 @@ def matched_questions(info):
             '<p>'+link("ac-02","First-read evidence")+' · '+link("k32-02","Precision evidence")+'</p></details>')
 
 
+def control8k(name,r):
+    out=['<h3>8K precision and projection controls</h3>']
+    old=r["original_delta_pct"]
+    out.append(f'<p>One previously scored document. The original K32 first-token change of '
+               f'{old["ttft_s"]:+.2f}% and the change to the 64th ID of {old["forced_s"]:+.2f}% '
+               'remain on record. The two archived replies ended at the same stop. Each new process '
+               'must repeat the entire 64-ID stream for its own key width.</p>')
+    t=r["timing_diagnostic"]
+    if t is None:
+        failure=r["failures"][0]
+        out.append(f'<p>Stopped at launch {failure["index"]+1} of 20. '
+                   f'{escape(", ".join(failure["codes"]))}. No timing comparison.</p>')
+    else:
+        rows=[]
+        labels={"AB":"G64 · packed vs original","CD":"K32 · packed vs original",
+                "AC":"K32 vs G64 · original","BD":"K32 vs G64 · packed","AD":"Packed K32 vs original G64"}
+        for label,desc in labels.items():
+            c=t["comparisons"][label]["clocks"]
+            rows.append([desc,*[f'{c[key]["mean_delta_pct"]:+.2f}%' for key in
+                               ("ttft_s","forced_s","entry_to_first_s")]])
+        out.append(table(["Candidate vs reference","First ID","64th ID","Entry to first ID"],rows,
+                         "Four setup audits precede four balanced timing blocks. Negative values mean less wait. "
+                         "Entry starts inside the executable and includes session setup."))
+        out.append('<p>'+('Eligible for another 8K test.' if t["warrants_follow_up_8k_only"] else
+                         'Hold the packed K32 route.')+' This diagnostic cannot qualify a fresh document.</p>')
+    return "".join(out)+'<p>'+link(name)+'</p>'
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append('<details><summary>Question-only intervention · retired</summary>'
@@ -1252,6 +1302,8 @@ def quality(bank):
             out.append(fast_screen(name,r))
         if kind=="dictionary":
             out.append(dictionary_audit(name,r))
+        if kind=="control8k":
+            out.append(control8k(name,r))
         if kind=="list-order":
             out.append(list_order(name,r))
         if kind=="native-width":
