@@ -289,3 +289,9 @@ Keep the observed miss in the scorecard. A decoder diagnosis at the first wrong 
 The shadow computed new scales and offsets without applying them. It matched every control prediction and both active-state checks per question. Applying the fit changed the state on all four questions. The four-bit cache stayed at 48,640 bytes per row. The implementation added 640 fitting passes per request, with up to 6,094,848 bytes in seven Metal buffers. The largest sampled process reading across all twelve runs was 10.788 GiB. No swapouts occurred. The sampler recorded one possible missed exit poll on the fitted dictionary.
 
 These runs forced 64 predictions to audit behavior. Only the answer before the first stop counts. The result earns a broader check on previously scored questions. It gives no speed, generalization or release credit.
+
+## Three more correct numbers on a 32K diagnostic
+
+**K32 recovered three numbers on the [32K name and position diagnostic](../Review/docs/prefill/project-cycle2/evidence/diag-k32-02/verified.json).** The 16 fresh G64 answers reproduced all 1,024 control predictions. K32 kept every correct answer and improved from 12 to 15 correct without assistance. Four documents contributed four related edits each. Both Elm placements in document 0 and late Elm in document 3 improved at the first prediction. Early Elm in document 1 still produced a valid six-digit answer with the first digit wrong. In the twelve already correct cases the first difference came after the stop.
+
+Mean first-token time rose from 49.888 s to 50.073 s. K32 won five of 16 comparisons. Peak samples were 10.755 and 10.848 GiB, with one possible missed exit sample per arm. These are forced 64-prediction diagnostics. They do not establish equal internal state, natural completion latency or release eligibility.

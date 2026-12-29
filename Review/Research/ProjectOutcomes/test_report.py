@@ -2737,6 +2737,30 @@ class Report(unittest.TestCase):
         self.assertIn("Both orders and all local faults matched",html)
         self.assertIn(html,self.output)
 
+    def test_k32_paired_diagnostic_retains_all_cells_and_one_wrong_number(self):
+        kind,s,r=self.bank["diag-k32-02"]
+        self.assertEqual(kind,"panel")
+        self.assertEqual((r["complete"],r["processes"],r["failures"],r["phase"]),(True,32,[],"diagnostic"))
+        self.assertTrue(r["paired_quality_preserved"])
+        self.assertFalse(r["release_qualified"])
+        detail=s["by_name"]
+        self.assertEqual(detail["receipts"]["g64"]["evidence"],self.bank["panel-01"][2]["evidence_sha256"])
+        self.assertEqual(detail["receipts"]["k32"]["evidence"],r["evidence_sha256"])
+        docs=detail["documents"]
+        self.assertEqual([len(d["matched"]) for d in docs],[4]*4)
+        self.assertEqual([(d["document"],k,c["phase"]) for d in docs for k,c in d["matched"].items() if c["delta"]],
+                         [(0,"E0","first_id"),(0,"E1","first_id"),(3,"E1","first_id")])
+        self.assertEqual([(d["document"],k,c["kind"],c["first_digit_error"]) for d in docs
+                          for k,c in d["k32"]["cells"].items() if not c["exact"]],[(1,"E0","wrong_six_digits",0)])
+        self.assertEqual(sum(c["phase"]=="after_stop" for d in docs for c in d["matched"].values()),12)
+        self.assertEqual([s["totals"][k]["exact"] for k in ("g64","k32")],[12,15])
+        tt=s["matched_latency"]["32704"]["ttft_s"]
+        self.assertEqual((tt["pairs"],tt["wins"]),(16,5))
+        self.assertGreater(tt["candidate_over_control"],1)
+        view=R["by_name"](detail)
+        self.assertIn("K32</th><td>3 / 4</td><td>4 / 4</td><td>4 / 4</td><td>4 / 4",view)
+        self.assertIn(view,self.output)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
