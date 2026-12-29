@@ -1,0 +1,66 @@
+// Research-only. This extension remains inside the same source file as the
+// reviewed bridge so the default route and its private kernels are unchanged.
+extension M5AttentionNext {
+    @CONVERTER@
+
+    private static let stripeConvert = MLXFast.metalKernel(
+        name: "oscilla_cr_four_convert",
+        inputNames: M5AttentionNextSource.inputs + ["sliceTicket"],
+        outputNames: M5AttentionNextSource.outputs,
+        source: """
+            const uint lane = thread_position_in_grid.x;
+            const uint row = thread_position_in_grid.y * 2u + (lane >> 4u);
+            if (row >= uint(bounds[1])) return;
+            const uint x = (uint(sliceTicket[0]) & 3u) * 16u + (lane & 15u);
+            const uint past = uint(bounds[0]), capacity = uint(keyCodes_shape[2]);
+            oscilla_expand16(keyCodes, keyScales, keyBias, currentK, currentK_strides,
+                             denseK, x, row, past, capacity);
+            oscilla_expand16(valCodes, valScales, valBias, currentV, currentV_strides,
+                             denseV, x, row, past, capacity);
+            """, header: stripeExpansion, ensureRowContiguous: false)
+
+    // The scalar result is a real MLX dependency between otherwise independent
+    // head groups. No host wait, mutation of a borrowed tensor or data-derived
+    // scheduling. Only this resident's thread zero writes the successor index.
+    private static let stripeReduce = MLXFast.metalKernel(
+        name: "oscilla_cr_four_reduce",
+        inputNames: ["q", "tokenK", "tokenV", "scaleIn", "sliceTicket"],
+        outputNames: ["resultRows", "nextTicket"],
+        source: """
+            const uint part = uint(sliceTicket[0]) & 3u;
+            oscilla_q_resident<bfloat16_t>(
+                q + part * 10u * q_strides[1], tokenK, tokenV, resultRows,
+                q_shape[2], tokenK_shape[1], scaleIn[0], q_strides,
+                threadgroup_position_in_grid, simdgroup_index_in_threadgroup);
+            if (all(thread_position_in_grid == uint3(0u))) nextTicket[0] = int(part + 1u);
+            """, header: M5AttentionNextSource.stripeResident, ensureRowContiguous: false)
+
+    static func stripeInputs(_ state: [MLXArray], _ keys: MLXArray, _ values: MLXArray,
+                             _ start: Int, _ end: Int, _ ticket: MLXArray) -> [MLXArray] {
+        let bounds = MLXArray([Int32(start), Int32(end)])
+        let shape = [1, end, 2, 128]
+        return stripeConvert(state + [keys, values, bounds, ticket],
+                             grid: (32, (end + 1) / 2, 1), threadGroup: (32, 1, 1),
+                             outputShapes: [shape, shape], outputDTypes: [.bfloat16, .bfloat16])
+    }
+
+    static func stripes(_ q: MLXArray, _ state: [MLXArray], _ keys: MLXArray,
+                        _ values: MLXArray, _ start: Int, _ scale: Float) -> MLXArray? {
+        let mode = "resident"
+        @GUARDS@
+        guard capacity == 33792, start >= 8 * 2044, start <= 15 * 2044,
+              start % 2044 == 0, m == (start == 15 * 2044 ? 2043 : 2044) else { return nil }
+        var ticket = MLXArray([Int32(0)])
+        let scalar = MLXArray([scale])
+        var parts = [MLXArray]()
+        for _ in 0..<4 {
+            let dense = stripeInputs(state, keys, values, start, start + m, ticket)
+            let outputs = stripeReduce([q, dense[0], dense[1], scalar, ticket],
+                grid: (((m + 63) / 64) * 32, 40, 1), threadGroup: (32, 4, 1),
+                outputShapes: [[1, m, 10, 128], [1]], outputDTypes: [.bfloat16, .int32])
+            parts.append(outputs[0])
+            ticket = outputs[1]
+        }
+        return concatenated(parts, axis: 2).transposed(0, 2, 1, 3)
+    }
+}
