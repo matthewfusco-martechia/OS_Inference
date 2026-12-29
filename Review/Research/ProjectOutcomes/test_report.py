@@ -61,6 +61,32 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_service_missing_code_and_empty_slot_differ(self):
+        panel=R["answer_service"]({})
+        for part in ("0 / 22","22 / 22","24 / 24","0 / 3","3 / 3","22</td><td>0",
+                     "0.453 s","0.693 s","No complete K32 shared condition"):
+            self.assertIn(part,panel)
+        self.assertIn("did the last code disappear?",self.output)
+        with self.assertRaisesRegex(ValueError,"unsafe"):
+            R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
+        with self.assertRaisesRegex(ValueError,"ambiguous"):
+            R["answer_service"]({k:("receiver",{},dict(complete=True)) for k in ("one","two")})
+
+    def test_stand_in_commands_have_no_live_authority(self):
+        panel=R["launch_rehearsal"]()
+        self.assertIn(panel,self.output)
+        for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
+                       "ordinary reader","No measured gain"):
+            self.assertIn(phrase,panel)
+
+    def test_handoff_budget_and_measured_intervals(self):
+        panel=R["handoff_costs"]()
+        self.assertIn(panel,self.output)
+        self.assertEqual(panel.count("False fit"),2)
+        for item in ("1,792.50","1,798.75","1,805.00","-5.00","44 admissions","1.682","4.064",
+                     "237.324","232.988","No measured speedup"):
+            self.assertIn(item,panel)
+
     def test_backend_clocks_and_different_outcomes(self):
         panel=R["backend_answers"]()
         self.assertIn(panel,self.output)
@@ -106,6 +132,19 @@ class Report(unittest.TestCase):
                 self.assertIn(part,html)
             s["advance"]=False
             self.assertIn("Hold",R["warmed"]({"sample":("veto",s,{})}))
+
+    def test_projection_intervals_reject_missing_time_and_wrong_pair_scopes(self):
+        screen=runpy.run_path(str(R["HERE"].parent/"ProjectPackedDecision/decision.py"))
+        plan,raw,report=screen["load"](screen["SHORT"],8192,screen["STAMPS"][8192])
+        trial=screen["analyze"](plan,raw,report)
+        evidence=dict(report["summary"],interval_review=trial)
+        self.assertIn("Within chunks",R["packed_intervals"](evidence))
+        trial["all_clean"]["mean_ms"]["within_chunks"]["stock"]-=1
+        with self.assertRaisesRegex(ValueError,"missing projection"):
+            R["packed_intervals"](evidence)
+        trial["clean_pairs"].pop()
+        with self.assertRaisesRegex(ValueError,"pair mismatch"):
+            R["packed_intervals"](evidence)
 
     def test_negative_control(self):
         self.assertIn("0.014% less wait",self.output)

@@ -1,0 +1,141 @@
+
+// Appended to ProjectReader.swift, inside this independent probe only.
+enum SharedPackedProfile {
+    static let setting = ProcessInfo.processInfo.environment["OS_SHARED_PACKED"] ?? "0"
+    static var enabled: Bool { setting == "1" }
+
+    static func execution(_ parent: String) throws -> String {
+        guard setting == "0" || enabled else { throw EngineError("Unknown projection setting") }
+        return enabled ? parent + "-m5-projections-fused-v1" : parent
+    }
+}
+
+// The only guard imported from the attention adapter. No attention kernel.
+private enum SharedHost {
+@@HOST@@
+}
+
+private final class SharedForward {
+@@BLOCKS@@
+@@INITIALIZER@@
+@@FORWARD@@
+    func build(_ input: LMInput.Text, layers: [ProjectLayer], tail: Bool) throws -> (Int, Int) {
+        var counts = Counts()
+        try forward(input.tokens, layers, Self.modes, tail, &counts)
+        let calls = counts.projections.reduce(0, +)
+        guard counts.projections.allSatisfy({ $0 == 1 }),
+              counts.tails.allSatisfy({ $0 == (tail ? 1 : 0) }),
+              counts.fusionCalls.allSatisfy({ $0 == 1 }),
+              counts.fusionTails.allSatisfy({ $0 == (tail ? 1 : 0) }),
+              calls == 195, counts.fused == 39 else { throw EngineError("Missing native products") }
+        return (calls, counts.fused)
+    }
+}
+
+private extension ProjectLayer {
+    // Metadata only. A full-length direct cache, a temporary creation chunk
+    // and a final private tail each have different physical row pitches.
+    func accepts(_ range: Range<Int>, base: Int, pitch: Int) -> Bool {
+        let planes = packed.innerState()
+        guard shared == base, offset == range.lowerBound, packed.offset == offset - shared,
+              packed.offset >= 0, range.upperBound - shared <= pitch, planes.count == 6,
+              prefix.count == (shared == 0 ? 0 : 6) else { return false }
+        for (i, spec) in rowLayout.enumerated() {
+            if planes[i].shape != [1, 8, pitch, spec.0] || planes[i].dtype != spec.1 { return false }
+            if shared > 0 && (prefix[i].shape != [1, 8, shared, spec.0] || prefix[i].dtype != spec.1) {
+                return false
+            }
+        }
+        return true
+    }
+}
+
+// Per synchronous invocation, including nested chat and the cancelled receiver.
+// No prompt, layer, tensor, grant, or handle escapes in this record.
+private final class SharedAttempt {
+    let slot: Int, matched: Int, creating: Bool
+    var chunks = 0, stock = 0, products = 0, fused = 0
+
+    init(_ slot: Int, _ matched: Int, _ creating: Bool) {
+        self.slot = slot
+        self.matched = matched
+        self.creating = creating
+    }
+
+    func issue(_ input: LMInput.Text, _ range: Range<Int>, _ tail: ProjectTail,
+               _ model: any LanguageModel, _ native: SharedForward?) throws {
+        let start = matched + chunks * 2044
+        let last = start == 30660
+        let base = creating ? start : matched
+        let pitch = creating && !last ? 2048 : (creating || matched > 0 ? 2560 : 32768)
+        guard slot != 2, start <= 30660, range.lowerBound == start,
+              range.count == (last ? 2043 : 2044), input.mask == nil,
+              input.tokens.shape == [1, range.count], input.tokens.dtype == .int32,
+              tail.capacity == pitch, let layers = tail.layers as? [ProjectLayer],
+              layers.count == 40, layers.allSatisfy({ $0.accepts(range, base: base, pitch: pitch) }),
+              (native != nil) == SharedPackedProfile.enabled else {
+            throw EngineError("Unexpected projection chunk")
+        }
+        if let native {
+            let (p, f) = try native.build(input, layers: layers, tail: last)
+            products += p
+            fused += f
+        } else {
+            _ = model(input, cache: tail.layers, state: nil)
+            stock += 1
+        }
+        guard layers.allSatisfy({ $0.offset == range.upperBound }) else {
+            throw EngineError("Incomplete projection chunk")
+        }
+        chunks += 1
+    }
+
+    func check() throws {
+        let expected = slot == 2 ? 0 : (matched == 0 ? 16 : 1)
+        let active = SharedPackedProfile.enabled ? expected : 0
+        guard chunks == expected, stock == expected - active, products == 195 * active,
+              fused == 39 * active else { throw EngineError("Unexpected projection totals") }
+    }
+
+    var record: [String: Any] {
+        ["slot": slot, "matched": matched, "creating": creating, "chunks": chunks,
+         "stock": stock, "products": products, "fused": fused]
+    }
+}
+
+extension ProjectReader {
+    private func registerRead(_ slot: Int, _ spec: ProjectPlan, _ n: Int, _ matched: Int,
+                              _ creating: Bool, _ reuse: Bool) throws -> SharedAttempt {
+        if slot == 2 {
+            guard n == 160, spec.ranges.isEmpty, spec.authorized == 0, spec.width == 0,
+                  !creating, !reuse, matched == 0 else { throw EngineError("Expected private chat") }
+        } else {
+            guard (0...1).contains(slot), n == 32704, spec.width == 2044, spec.consumed == 32703,
+                  spec.ranges.count == 16, spec.authorized == (reuse ? 30660 : 0),
+                  !creating || reuse, matched == (reuse && !creating ? 30660 : 0) else {
+                throw EngineError("Unexpected project projection plan")
+            }
+        }
+        let attempt = SharedAttempt(slot, matched, creating)
+        projectionReads.append(attempt)
+        return attempt
+    }
+
+    func projectionReceipt(run: String, execution: String, slots: [Int]) throws {
+        let order = slots.count == 1 ? slots : [slots[0], 2, slots[1], slots[1]]
+        guard projectionReads.map({ $0.slot }) == order else { throw EngineError("Unexpected invocation order") }
+        for (i, read) in projectionReads.enumerated() {
+            try read.check()
+            guard read.creating == (slots.count == 3 && i == 0), read.matched == (i > 1 ? 30660 : 0)
+            else { throw EngineError("Wrong project role") }
+        }
+        let receipt: [String: Any] = [
+            "schema": 1, "run": run, "arm": SharedPackedProfile.enabled ? "packed" : "stock",
+            "execution": execution, "attempts": projectionReads.map { $0.record }
+        ]
+        var line = Data("M5_SHARED_PACKED ".utf8)
+        line.append(try JSONSerialization.data(withJSONObject: receipt, options: [.sortedKeys]))
+        line.append(10)
+        try FileHandle.standardError.write(contentsOf: line)
+    }
+}

@@ -1,0 +1,35 @@
+
+// Injected into the standalone CLI only. Observe before Oscilla suppresses a stop.
+private func timedProbe(_ session: Oscilla, _ ids: [UInt32], _ env: [String:String]) throws {
+    guard let mode = env["OS_BACKEND_CLOCKS"], ["forced","natural"].contains(mode),
+          let raw = env["OS_BACKEND_EVENT_FD"], let fd = Int32(raw), fd > 2,
+          env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1",
+          [8192,32704].contains(ids.count)
+    else { throw Usage("Missing benchmark contract") }
+    let hash = SHA256.hash(data: try JSONEncoder().encode(ids)).map { String(format: "%02x", $0) }.joined()
+    let allowed: [String:Int] = [@INPUTS@]
+    guard allowed[hash] == ids.count else { throw Usage("Unregistered benchmark input") }
+    let wire = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    try wire.write(contentsOf: Data("R original \(mode) \(ids.count) \(hash)\n".utf8))
+    guard try wire.read(upToCount: 1) == Data([71]) else { throw Usage("Missing permission") }
+    var events = 0
+    var stop: UInt32?
+    var failed = false
+    let start = DispatchTime.now().uptimeNanoseconds
+    let result = try session.generate(ids, limit: 64, fixed: mode == "forced", clock: { id in
+        let elapsed = DispatchTime.now().uptimeNanoseconds - start
+        if stop == nil && (id == 151643 || id == 151645) { stop = id }
+        do { try wire.write(contentsOf: Data("I \(events) \(id) \(elapsed)\n".utf8)) }
+        catch { failed = true }
+        events += 1
+    }, onText: { _ in })
+    let returned = DispatchTime.now().uptimeNanoseconds - start
+    guard !failed, result.reused == 0, session.splitProjectionCount == 0,
+          session.overlappedAttentionCount == 0,
+          result.ids.count + ((mode == "natural" && stop != nil) ? 1 : 0) == events,
+          events == 64 || (mode == "natural" && stop != nil)
+    else { throw Usage("Invalid dispatch") }
+    // The public OS interface has no measured cache cursor.
+    try wire.write(contentsOf: Data("D \(events) \(returned) -1\n".utf8))
+    try wire.close()
+}

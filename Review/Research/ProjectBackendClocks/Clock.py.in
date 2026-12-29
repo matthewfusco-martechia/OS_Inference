@@ -1,0 +1,27 @@
+
+class Clock:
+    def __init__(self, ids, count, step):
+        env = os.environ
+        self.mode = env.get("OS_BACKEND_CLOCKS")
+        fd = int(env.get("OS_BACKEND_EVENT_FD", "-1"))
+        stamp = fingerprint(ids)
+        n = len(ids)
+        require(fd > 2 and self.mode in ("forced","natural") and
+                env.get("OS_CORE_QUEUE")==env.get("OS_LOCAL_M5_QUEUE")=="1" and
+                count==64 and step=={8192:2048,32704:512}.get(n) and
+                {@INPUTS@}.get(stamp)==n, "Clock options or input")
+        self.fd = fd
+        self.send(f"R mlx {self.mode} {n} {stamp}")
+        require(os.read(fd,1)==b"G", "No clock permission")
+
+    def send(self,line):
+        raw = (line+"\n").encode("ascii")
+        require(os.write(self.fd,raw)==len(raw),"Clock output")
+
+    def emit(self,seq,token,elapsed):
+        self.send(f"I {seq} {token} {elapsed}")
+        return self.mode=="natural" and token in STOPS
+
+    def finish(self,count,elapsed,offset):
+        self.send(f"D {count} {elapsed} {offset}")
+        os.close(self.fd)

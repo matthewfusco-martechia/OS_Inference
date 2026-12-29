@@ -110,6 +110,11 @@ def load(pin,base=ROOT):
                 raise ValueError("Independent prefix timing check disagrees")
             summary=dict(summary,host_control=analysis)
         if kind=="projections":
+            screens=runpy.run_path(str(HERE.parent/"ProjectPackedDecision/decision.py"))
+            decision=screens["review"](path,summary["n"],meta["study"]["evidence"])
+            if decision["advance"] is not summary["advance"] or decision["release_qualified"] is not False:
+                raise ValueError("changed projection decision")
+            summary=dict(summary,interval_review=decision)
             clean = []
             for i in range(2,14):
                 f=f"{i:02}.json"
@@ -553,6 +558,22 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def launch_rehearsal():
+    x=checked(HERE.parent/"ProjectAdaptiveLaunch/results.json",
+              "73c979606b612419a41f6a79c3f25d66c841fc83360461cc60a3aaa5223e5c03")
+    if x["launch_live"] is not False or sum(x["counts"].values())!=x["stub_launches"] or x["stub_launches"]!=x["timed_slots"]:
+        raise ValueError("unexpected launch authority")
+    a=x["counts"]
+    return ('<details><summary>Which reader would the M5 choose?</summary>'
+            f'<p>In a CPU rehearsal, {x["stub_launches"]} stand-in commands exercised the real selection check. '
+            f'The original reader accounted for {a["ref"]} controls, the 8K path for {a["m5extended"]} and '
+            f'the 32K path for {a["m5attnl"]}. The review matched {x["archived_prediction_ids"]:,} archived '
+            f'predictions and kept {x["separate_archived_dictionary_audits"]} separate dictionary state checks.</p>'
+            '<p>Keep the ordinary reader. The command loads the model after launch. It cannot yet establish '
+            'the required resident session, separate memory reservations or a state check on the same timed '
+            'request. No measured gain or permission to switch readers follows from these fixtures.</p></details>')
+
+
 def census(name,r):
     B["activation_check"](r,r["pin"],r["evidence"],not r["complete"])
     rows=[]
@@ -722,6 +743,7 @@ def fresh(bank):
                    'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
         out.append(arithmetic_cost(s["timings"]))
+        out.append(launch_rehearsal())
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:
@@ -785,6 +807,33 @@ def transfer_check(name,r):
             'IDs on success and four before cancellation. Both cancellations left the chat slot empty. '
             'A still failed its original question in every process. The synchronized arrivals test '
             'logical isolation only. Speed and physical erasure remain unverified. '+link(name)+'</p>')
+
+
+def packed_project(name,r):
+    c=r["comparison"]
+    if (r["timing_eligible"] or r["release_qualified"] or r["complete"]!=c["evaluated"] or
+        r["complete"]!=r["contract_verified"] or r["complete"]==bool(r["failures"])):
+        raise ValueError("invalid packed project scope")
+    title='<h3>Can packed projections help both agents at 32K?</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return title+f'<p>Hold at process {f["index"]+1}. '+escape(f["reason"])+'. '+link(name)+'</p>'
+    if (r["total_delivered_ids"],r["matched_predictions"],r["matched_active_caches"])!=(394,252,12):
+        raise ValueError("missing shared packed controls")
+    rows=[]
+    for k,label in (("fresh_ttft_ns","Fresh agents · first ID"),
+                    ("fresh_correct_stop_ns","Fresh agents · correct stop"),
+                    ("loaded_service_ns","Both directions · last response"),
+                    ("loaded_correct_stop_ns","Both directions · last correct stop")):
+        x=c["totals"][k]
+        rows.append([label,f'{x["stock"]/1e9:.3f}',f'{x["packed"]/1e9:.3f}',f'{x["delta"]/1e9:+.3f}'])
+    verdict="Eligible for a larger comparison" if c["followup_warranted"] else "Hold"
+    reasons=" · ".join(escape(x) for x in c["misses"])
+    return (title+table(["Paired sum","Stock s","Packed s","Added s"],rows,
+                        "One seen project. The last response includes cancellation and retry. "
+                        "The fresh pair has zero reuse. The two service directions share public history.")+
+            '<p>'+verdict+'. '+reasons+' Both paths use K32. All 252 loaded predictions and 12 active states '
+            'matched. Sixteen cancelled IDs get no answer credit. No formal speed or release credit. '+link(name)+'</p>')
 
 
 def receiver_check(name,r):
@@ -910,6 +959,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(packed_project(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-packed")
     out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
@@ -951,6 +1001,37 @@ def sensitivity(record):
             f'<p>Assuming a proportional effect leaves {record["overall"]["scaled_pct"]:.3f}% less wait '
             'on average. This assumption is unverified and the adjusted result changes sign by order. '
             'The screen earned a new comparison. The speedup attributable to the kernel remains unknown.</p>')
+
+
+def packed_intervals(s):
+    trial=s["interval_review"]
+    data=trial["all_clean"]
+    means=data["mean_ms"]
+    pairs=trial["clean_pairs"]
+    if (len(pairs)!=data["pairs"] or len(pairs)!=6 or len(trial["interrupt_pairs"])!=2 or
+        trial["n"]!=s["n"] or trial["advance"] is not s["advance"] or
+        abs(data["first_saved_pct"]-s["fresh"]["saved_pct"])>1e-8 or
+        any(p["gap_swap_pages"]<0 for p in pairs)):
+        raise ValueError("projection pair mismatch")
+    clocks=[("Start to first poll","start_to_poll1"),("Within chunks","within_chunks"),
+            ("Between chunks","between_chunks"),("Final poll to prediction","last_poll_to_prediction"),
+            ("Prediction to callback","handoff")]
+    for arm in ("stock","packed"):
+        if abs(sum(means[k][arm] for _,k in clocks)-means["first"][arm])>1e-5:
+            raise ValueError("missing projection interval")
+    rows=[[label,wait(means[k]["stock"]),wait(means[k]["packed"]),
+           f'{means[k]["saved"]:+,.2f} ms'] for label,k in clocks]
+    pages=sum(p["gap_swap_pages"] for p in pairs)
+    omitted=trial["omit_pair_min_max_pct"]
+    return (table(["Interval","Original","Packed","Time saved"],rows,
+                  "Six uninterrupted reads per arm. Polls include synchronization and other work. "
+                  "A positive saving means the packed path spent less time in that interval.")+
+            '<p>Including process startup changes the measured wait by '+
+            delta(data["process_to_first_saved_pct"])+'. Omitting one pair at a time leaves savings of '
+            f'{omitted[0]:+.2f}% to {omitted[1]:+.2f}%. The largest gap within a pair was '
+            f'{max(p["gap_s"] for p in pairs):,.1f} s. The system swap-out counter advanced by '
+            f'{pages:,} pages between launches in these pairs. The change cannot be attributed to either arm. '
+            'The original inequalities still use every registered pair.</p>')
 
 
 def packed(bank):
@@ -1026,7 +1107,7 @@ def packed(bank):
                    f'{min(s["pair_gaps_s"]):,.1f}–{max(s["pair_gaps_s"]):,.1f} seconds. '
                    f'{s["predictions"]:,} predictions and {s["caches"]:,} active states matched. '
                    f'The maximum memory sample was {s["sampled_peak_gib"]:.3f} GiB. '
-                   f'{link(name)}</p></details>')
+                   f'{link(name)}</p>'+packed_intervals(s)+'</details>')
     return "".join(out)
 
 
@@ -1229,6 +1310,39 @@ def warm_stops(s):
             '<p>Failures consume time. Service counts overlapping work once. Process includes loading and private '
             'warmup. Both rates count only correct, naturally stopped replies under a 2,560 MiB KV allowance. '
             'The visible-text target is evaluated separately.</p></details>')
+
+
+def handoff_costs():
+    gate=checked(HERE.parent/"ProjectWidthAdmission/results.json",
+                 "53290fc6a530391731da738b750731474c49b7a124032cba89870aabc058b51b")
+    host=runpy.run_path(str(HERE.parent/"ProjectChatHandoff/baseline.py"))
+    r=gate["shared_receiver"]
+    mib=lambda x:f'{x/2**20:,.2f}'
+    rows=[]
+    for k,label in (("naive","Stock charges"),("correct_reserve_only","Only reserve changed"),
+                    ("required_k32","Both charges changed")):
+        rows.append([label,mib(r[k]),mib(r["cap"]-r[k]),"Defer" if r[k]>r["cap"] else "False fit"])
+    clocks=[]
+    for n in (8192,32704):
+        p=host["profile"](n)
+        s=p["recheck_decode"]
+        clocks.append([LENGTH[n],f'{s["after_discard_to_drain"]:.3f}',f'{s["private"]:.3f}',
+                       f'{s["intended"]:.3f}',f'{p["recheck_alone"]["intended"]:.3f}'])
+    return ('<details><summary>32K receiver · a 1,800 MiB cache budget can admit too much</summary>'+
+            table(["Charges for agent B","Total MiB","Remaining MiB","Decision"],rows,
+                  "Synthetic admission. Keep A, the public mapping and the previous chat charged. "
+                  "Add a new private tail and reserve space for another chat.")+
+            f'<p>The CPU guard checked {gate["simulated_admissions"]} admissions. Key groups of 32 instead of '
+            '64 need more metadata. Both the tail and reserve must reflect this. A lower budget may allow '
+            'a new independent original reader. An existing history cannot change format in place. Temporary '
+            'device memory remains unknown, so no route is enabled by this check.</p></details>'
+            '<details><summary>How much time is available at the chat handoff?</summary>'+
+            table(["Context","Discard to drain","Chat service","Loaded","Idle"],clocks,
+                  "Mean milliseconds on four precommit interruptions per length. Loaded and idle measure "
+                  "signal to visible text. Service starts at chat admission.")+
+            '<p>The earlier runs include a missed 32K agent response and failed memory checks. A new CPU '
+            'fixture keeps read-only bindings alive across one drained boundary. The short discard interval '
+            'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
 
 
 def warmed(bank):
@@ -1959,8 +2073,67 @@ def order_attribution(detail):
             link("schema-01","Inspect the separate assisted result")+'</p>')
 
 
+def answer_service_rows(review):
+    if review["timing_eligible"] or review["release_qualified"]:
+        raise ValueError("unsupported scorecard claim")
+    rows=[]
+    for label,group in (("Shared","sharedk32"),("Reversed","receiver"),("Fused trial","sharedpacked")):
+        entry=review["k32_service"][group]
+        if entry is None:
+            continue
+        for arm,log in sorted(entry["arms"].items()):
+            row=[label+" · "+arm]
+            for policy in ("natural","forced"):
+                count=log.get(policy)
+                if count and count["correct_stop"]!=count["turns"]:
+                    raise ValueError("lost completed K32 answer")
+                row.append(f'{count["correct_stop"]} / {count["turns"]}' if count else "—")
+            row.extend(str(log["aborted"].get(k,0)) for k in ("cancelled_ids","deferred","retries"))
+            rows.append(row)
+    return (table(["K32 path","Natural","Forced","Cancelled IDs","Deferrals","Retries"],rows,
+                  "Correct through stop. Count retries once and exclude cancelled prefixes from answer credit. "
+                  "Forced predictions after the first stop earn no credit.") if rows else
+            '<p>No complete K32 shared condition has qualified for this comparison.</p>')
+
+
+def answer_service(bank):
+    reader=runpy.run_path(str(HERE.parent/"ProjectSharedAnswers/review.py"))
+    links={}
+    for kind,key in (("shared-k32","shared"),("receiver","receiver"),("shared-packed","packed")):
+        ok=[(name,r) for name,(k,_,r) in bank.items() if k==kind and r["complete"]]
+        if len(ok)>1:
+            raise ValueError("ambiguous shared answer control")
+        if ok:
+            name,r=ok[0]
+            if not B["NAME"].fullmatch(name) or r["failures"] or not r["contract_verified"]:
+                raise ValueError("unsafe shared answer evidence")
+            links[key]=(ROOT/"evidence"/name/"data",r["pin"],r["stamp"])
+    audit=reader["review"](**links)
+    rows=[]
+    for name,label in (("agent_a","Agent A"),("agent_b","Agent B"),("chat_short","Private chat")):
+        row=[label]
+        for policy in ("natural","forced"):
+            c=audit["g64_by_task"][policy][name]
+            row.append(f'{c["correct_stop"]} / {c["turns"]}')
+        natural=audit["g64_by_task"]["natural"][name]
+        row.extend(str(natural[k]) for k in ("prefix_hits","empty_last_slots","absent_final_codes"))
+        rows.append(row)
+    return ('<details><summary>32K · did the last code disappear?</summary>'+
+            table(["G64","Natural","Forced","Prefix hits","Last slot empty","Last code absent"],rows,
+                  "Correct answers through stop on three repeated requests. The last three columns cover natural "
+                  "replies only. These counts include controls, shared service and interruptions.")+
+            '<p>Agent A mistyped the first code, omitted the middle one and gave the last two one position early. '
+            'Both standalone K32 agent answers were correct, with first tokens 0.453 s and 0.693 s later. '
+            'K32 ran first in both pairs. The separate logbook test still has two misses across three question orders.</p>'+
+            answer_service_rows(audit)+'<p>See the '+link("k32-02","precision controls")+', '+
+            link("c-smoke-32704-01","sharing controls")+', '+link("w-screen-32704-01","warm trials")+
+            ' and '+link("transfer-32704-01","handoff trials")+'.</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
+    if {"k32-02","c-smoke-32704-01","w-screen-32704-01","transfer-32704-01","order-01"}<=set(bank):
+        out.append(answer_service(bank))
     out.append('<details><summary>Question-only intervention · retired</summary>'
                '<p>The first dictionary miss persisted and the ninth request changed a previously wrong '
                'Elm response into another wrong response. The next launch stopped during a resource check. '
@@ -2341,7 +2514,7 @@ def render(bank,pin):
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+handoff_costs()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 
