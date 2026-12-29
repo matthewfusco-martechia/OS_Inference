@@ -124,6 +124,8 @@ RestoreFit/test_stage.py
 RestoreFitCheck/test_study.py
 RestoreService/test_service.py
 RouteEvidence/test_generate.py
+RouteBudget/test_budget.py
+RouteBudget/test_host.py
 SharedAnswers/test_review.py
 SharedAttribution/test_review.py
 SharedKeys/test_ledger.py
@@ -174,6 +176,7 @@ def manifest(engine,tokenizer):
         ("AdaptiveLaunch/replay.py","results.json"),
         ("FreshStrategy/prefix.py","report.json"),
         ("SpeedFrontier/frontier.py","report.json"),
+        ("RouteBudget/counterexample.py","result.json"),
         ("GateWork/gate.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):

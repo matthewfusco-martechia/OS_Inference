@@ -145,6 +145,39 @@ void rejectRequests(const Profile& p) {
 #undef NO
 }
 
+void mappingFloor(const Profile& p) {
+    // The checkpoint identity and the two 16 KiB-rounded shard lengths
+    // are independently verified by ProjectRouteBudget.
+    constexpr uint64_t floor = 5354389504ULL + 2953527296ULL;
+    for (bool dictionary : {false,true}) {
+        Trial t(p,dictionary);
+        const Decision before = advise(t.r);
+        CHECK(before.action == Disposition::Compare);
+        const auto originalScratch = t.costs[0][3].bytes;
+        const auto alternativeScratch = t.costs[1][0].bytes;
+        auto split = [&](uint64_t model) {
+            t.costs[0][0].bytes = t.costs[1][3].bytes = model;
+            t.costs[0][3].bytes = originalScratch + 8*GiB - model;
+            t.costs[1][0].bytes = alternativeScratch + 8*GiB - model;
+        };
+        split(floor);
+        const auto edge = advise(t.r);
+        CHECK(edge.action == Disposition::Compare && edge.evidence == &p);
+        for (uint64_t missing : {1ULL,16384ULL}) {
+            split(floor-missing);
+            const auto shortfall = advise(t.r);
+            CHECK(shortfall.action==Disposition::Denied && shortfall.cause==Cause::InsufficientBound);
+            CHECK(!shortfall.evidence);
+            CHECK(shortfall.original.total==before.original.total &&
+                  shortfall.alternative.total==before.alternative.total);
+            for (auto arm : {Arm::Original,Arm::Alternative})
+                CHECK(!audit(t.r,arm,t.event(arm)).consistent);
+        }
+        split(floor+16384);
+        CHECK(advise(t.r).action==Disposition::Compare);
+    }
+}
+
 void caps(const Profile& p) {
     Trial t(p);
     auto& l = t.r.live;
@@ -273,6 +306,7 @@ int main() {
     CHECK(advise({}).action==Disposition::Denied);
     for (const auto& p : profiles) {
         rejectRequests(p);
+        mappingFloor(p);
         caps(p);
         receipts(p,true);
         receipts(p,false);

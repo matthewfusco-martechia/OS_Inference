@@ -1,0 +1,60 @@
+{
+  "before_at_floor": "Compare",
+  "before_short": "Compare",
+  "candidate_policy_sha256": "6ac35d2fb0051d042394a67137eb9a44b98f7e0af00c808ba9ed2ca0d5710bc7",
+  "consumed": 0,
+  "identical_limits": {
+    "32704": {
+      "current": {
+        "kv": 1675100160,
+        "process": 12026118144,
+        "total": 12278300672
+      },
+      "original": {
+        "kv": 1675100160,
+        "process": 11757682688,
+        "total": 12009865216
+      }
+    },
+    "8192": {
+      "current": {
+        "kv": 566231040,
+        "process": 10917249024,
+        "total": 11169431552
+      },
+      "original": {
+        "kv": 566231040,
+        "process": 10648813568,
+        "total": 10900996096
+      }
+    }
+  },
+  "mapping_charge": 8307916800,
+  "patch_sha256": "d291a3579d5a424f5d0ac7d3032bbeb78875409b120ddd4ea16549ef260e844d",
+  "process_attempts": 0,
+  "proof": {
+    "ac_plan": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+    "admission": "f8ecf5a035b0a6fb73a146c7c2be39daa6b72731f1f9ab980777b6f9f52aa5bd",
+    "charged_rounding_bytes": 18284,
+    "checkpoint": "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754",
+    "dispatch_allowed": false,
+    "mapped_bytes": [
+      5354389504,
+      2953527296
+    ],
+    "matched_receipts": 3,
+    "required_model_bytes": 8307916800,
+    "schema": 1,
+    "seal": "52fb78bcea0e9740fac7d252fe8a65ebf3838c8454502390346dbf1268c54746",
+    "shard_bytes": [
+      5354381380,
+      2953517136
+    ],
+    "whole_device_bound_bytes": null
+  },
+  "proposed_at_floor": "Compare",
+  "proposed_short": "Denied/InsufficientBound",
+  "short_charge": 8307900416,
+  "slots": 16,
+  "synthetic_ledger": true
+}

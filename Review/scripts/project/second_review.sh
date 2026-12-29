@@ -216,6 +216,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectHalfExact/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_budget.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/test_host.py
+  "$PYTHON" -I -B -S Research/ProjectRouteBudget/counterexample.py | cmp - Research/ProjectRouteBudget/result.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
   "$PYTHON" -I -B -S Research/ProjectBoundedRoute/test_route.py
