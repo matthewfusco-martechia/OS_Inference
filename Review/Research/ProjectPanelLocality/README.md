@@ -1,5 +1,14 @@
 # Test the layout of the compressed weights before changing the reader
 
+**[Decision on the M5 Pro](../../docs/prefill/project-cycle2/evidence/locality-01/verified.json) · retire both lengths.** All 84 FP32 products and 1,200 BF16 results matched. Mean weighted savings were below both minima. The reverse order lost at both lengths. No application or whole-request speedup was measured.
+
+| Input | Resident change in time | Original first | Tiles first | One reorder | Decision |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 8K | −0.75% | −2.67% | +1.02% | 307.20 ms | Retire |
+| 32K | −1.23% | −3.05% | +0.43% | 315.36 ms | Retire |
+
+Both orders are included. The pooled medians won all six shapes at each length. None of the 120 allocation-growth readings per length was below the nominal output size. A single observation block cannot distinguish order effects from changes in load or clock rate.
+
 This is a single isolated M5 Pro test of the [panel locality hypothesis](../ProjectFreshArchitecture/README.md). A is the frozen packed 8K and fused 32K path. B places 64 rows of 32 code bytes beside their 64 scale/bias pairs for each K64 step. At 32K the gate and up panels contain 32 rows each. Every tile is 2,304 bytes. No dequantized tensor is stored and no product changes its reduction order.
 
 The stager reads the five frozen Swift sources from private pbench and checks that the short and long packed headers agree. It derives the candidate only there. Both original decode bodies, the two 64 × 72 scratch banks, K16 steps, tails, thread barriers, activation and grid order remain identical. The two lanes per source row still load the same metadata twice. Their addresses change. No request, attention, logits, KV or fallback path is installed.
