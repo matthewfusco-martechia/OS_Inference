@@ -68,6 +68,29 @@ caption{text-align:left;color:var(--quiet);caption-side:bottom;font-size:.81rem;
 .list{display:flex;gap:9px 18px;flex-wrap:wrap}
 .list a{font-size:.85rem}
 .kicker{margin:10px 0 13px;line-height:1.45;font-size:.9rem}
+.status-line{margin:22px 0 12px}
+.readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.readout{min-width:0;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:19px}
+.readout .line{gap:5px 12px}
+.readout h3{margin:0}
+.readout .line span,.scale{font-size:.8rem;color:var(--quiet)}
+.readout .value{color:var(--point);margin:12px 0 9px}
+.readout .value span{font-size:1.03rem;font-weight:500;color:var(--ink);letter-spacing:normal}
+.readout p{font-size:.94rem;margin:7px 0 10px}
+.goal-track{height:12px;position:relative;background:var(--rail);border-radius:3px}
+.goal-track span{display:block;height:100%;background:var(--point);border-radius:3px}
+.goal-track:after{content:"";position:absolute;left:50%;top:-3px;height:18px;border-left:2px solid var(--ink)}
+.scale{display:grid;grid-template-columns:1fr 1fr 1fr;margin:4px 0 12px}
+.scale span:nth-child(2){text-align:center}
+.scale span:last-child{text-align:right}
+.readout details{border-top:1px solid var(--rule);padding:0;margin:14px 0 0;border-radius:0}
+.readout summary{padding:13px 0 1px;font-size:.89rem;color:var(--point)}
+.readout details[open] summary{padding-bottom:12px}
+.readout table{font-size:.82rem}
+.readout td,.readout th{padding:.47rem .29rem}
+.readout tbody td:last-child{white-space:normal}
+.readouts:has(details[open]){grid-template-columns:minmax(0,1fr)}
+@media(max-width:790px){.readouts{grid-template-columns:minmax(0,1fr)}}
 footer{padding-top:20px;overflow-wrap:anywhere}
 code{font-size:.83em;overflow-wrap:anywhere}
 @media(max-width:650px){
@@ -88,5 +111,5 @@ code{font-size:.83em;overflow-wrap:anywhere}
  nav{display:none}
  section{padding-block:14px}
  a{color:inherit}
- .track{print-color-adjust:exact}
+ .track,.goal-track{print-color-adjust:exact}
 }

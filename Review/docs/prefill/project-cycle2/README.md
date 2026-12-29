@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+The [opening comparison](index.html) shows the four matched runs per length. Expand each length to check the document, which reader went first, both first-token clocks, requested fields and strict outcome. Both readers answered one of two 8K documents and neither 32K document correctly. The 32K logbook reached its output limit. Every speedup includes those failed answers.
+
 The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.
 
 The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
