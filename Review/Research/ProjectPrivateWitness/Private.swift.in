@@ -1,0 +1,160 @@
+private let activeDigest = "PLAIN_SHA"
+private let changedDigest = "CHANGED_SHA"
+
+private final class ViewToken {
+    let token: UnsafeMutableRawPointer
+    let base: UnsafeMutableRawPointer
+    let bytes: Int
+    init(_ token: UnsafeMutableRawPointer, _ base: UnsafeMutableRawPointer, _ bytes: Int) {
+        self.token=token
+        self.base=base
+        self.bytes=bytes
+    }
+    func returned() { pw_return(token, base, bytes) }
+    deinit { pw_dispose(token) }
+}
+
+private final class Chat {
+    private var committed: [MaterializedArray] = []
+    private var delayed: MaterializedArray?
+    private var views: [MLXArray] = []
+    private var buffers: UnsafeMutableRawPointer?
+
+    // Each native .ctx is borrowed for just the synchronous actor operation.
+    @inline(never)
+    private func binding(_ arrays: [MLXArray], enroll: Bool = false,
+                         _ body: () throws -> Void) throws {
+        try need(arrays.count == 240, "private handles")
+        let ctx: [UnsafeMutableRawPointer?] = arrays.map { $0.ctx.ctx }
+        try withExtendedLifetime(arrays) {
+            try ctx.withUnsafeBufferPointer { p in
+                let ok = enroll ? pw_start(p.baseAddress, p.count) : pw_bind(p.baseAddress, p.count)
+                try need(ok, "private admission or binding")
+                defer { pw_unbind() }
+                try body()
+            }
+        }
+    }
+    @inline(never)
+    func prepare() throws {
+        var arrays: [MLXArray] = []
+        for i in 0..<240 {
+            let (words, dtype) = rowLayout[i % rowLayout.count]
+            let zeros = Data(count: 8 * 512 * projectStride(i))
+            arrays.append(MLXArray(zeros, [1,8,512,words], dtype: dtype))
+        }
+        eval(arrays)
+        try binding(arrays, enroll: true) {
+            guard let b = pw_buffers() else { throw Failure.failed("private Metal initialization") }
+            buffers = b
+        }
+        committed = materialize(arrays)
+    }
+    @inline(never)
+    func bound(_ body: () throws -> Void) throws {
+        try binding(committed.map { $0 as MLXArray }, body)
+    }
+    @inline(never)
+    func publish() throws {
+        try need(pw_publish(), "private publication")
+        for i in 0..<240 {
+            var base: UnsafeMutableRawPointer?
+            var size = 0
+            guard let raw = pw_borrow(i, false, &base, &size), let base else {
+                throw Failure.failed("private view")
+            }
+            let ticket = ViewToken(raw, base, size)
+            let (words, dtype) = rowLayout[i % rowLayout.count]
+            let alias = MLXArray(rawPointer: base, [1,8,512,words], dtype: dtype) { [ticket] in
+                ticket.returned()
+            }
+            // A rejected no-copy constructor may run or release its closure
+            // synchronously. Keep the token owned through the result check.
+            try withExtendedLifetime(ticket) {
+                try need(pw_wrapped(ticket.token, alias.ctx.ctx != nil), "MLX alias")
+            }
+            views.append(alias)
+        }
+        print("publish", 2, 160, 7, 166, 512, row * 512)
+        try audit("committed", expected: activeDigest)
+    }
+    @inline(never)
+    private func digest(_ arrays: [MLXArray]) throws -> String {
+        try need(arrays.count == 240, "plane count")
+        var hash = SHA256()
+        for (i, tensor) in arrays.enumerated() {
+            let width = projectStride(i)
+            let view = tensor.asData(access: .noCopy)
+            try withExtendedLifetime(tensor) {
+                try view.data.withUnsafeBytes { (p: UnsafeRawBufferPointer) in
+                    try need(p.count == 512*8*width && pw_address(i, p.baseAddress, p.count),
+                             "private alias changed")
+                    for h in 0..<8 {
+                        let offset = 512*h*width
+                        let end = offset+166*width
+                        hash.update(bufferPointer: UnsafeRawBufferPointer(rebasing: p[offset..<end]))
+                        try need(p[end..<(offset+512*width)].allSatisfy { $0 == 0 }, "private padding")
+                    }
+                }
+            }
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+    @discardableResult
+    func audit(_ name: String, expected: String) throws -> String {
+        try need(pw_identity(), "private identity")
+        let original = try digest(committed.map { $0 as MLXArray })
+        let alias = try digest(views)
+        try need(original == alias && original == expected, "active bytes")
+        print("audit", name, row * 166, original, alias)
+        return original
+    }
+    @inline(never)
+    func challenge(_ mutation: Bool) throws -> Bool {
+        try need(pw_blit(buffers, mutation), "private device read")
+        let result = try audit("before_ack", expected: mutation ? changedDigest : activeDigest)
+        return result != activeDigest
+    }
+    private func awaitState(_ ml: Int, _ gpu: Int, _ phase: Int32, _ mutation: Bool) throws {
+        let until = DispatchTime.now().uptimeNanoseconds + 2_000_000_000
+        repeat {
+            let observed = pw_poll(UInt32(ml), UInt32(gpu), mutation)
+            if observed == phase {
+                print("private", ml, gpu, observed)
+                return
+            }
+            try need(observed == 0, "private phase")
+            Thread.sleep(forTimeInterval: 0.002)
+        } while DispatchTime.now().uptimeNanoseconds < until
+        throw Failure.failed("private finalizer timeout")
+    }
+    @inline(never)
+    func release(_ order: String, _ mutation: Bool) throws {
+        delayed = committed.last
+        committed.removeAll()
+        let first = order == "mlx_first"
+        try awaitState(0, 0, mutation ? 5 : 1, mutation)
+        if first {
+            autoreleasepool { views.removeFirst(239) }
+            try awaitState(239, 0, 1, false)
+            autoreleasepool { views.removeAll() }
+            try awaitState(240, 0, 1, false)
+        }
+        autoreleasepool { pw_trim(buffers) }
+        try awaitState(first ? 240 : 0, 239, mutation ? 5 : 1, mutation)
+        autoreleasepool { pw_free(buffers); buffers = nil }
+        if !first {
+            try awaitState(0, 240, mutation ? 5 : 2, mutation)
+            autoreleasepool { views.removeFirst(239) }
+            try awaitState(239, 240, mutation ? 5 : 2, mutation)
+            autoreleasepool { views.removeAll() }
+        }
+        try awaitState(240, 240, mutation ? 5 : 3, mutation)
+        try need(delayed != nil, "late owner")
+        autoreleasepool { delayed = nil }
+        try awaitState(240, 240, mutation ? 5 : 4, mutation)
+        try need(pw_end(mutation), "private teardown")
+        print("terminal", 240, 240, 240, mutation ? 1 : 0, (mutation ? 33_792 : 512) * row, 0)
+    }
+    deinit { if let buffers { pw_free(buffers) } }
+}

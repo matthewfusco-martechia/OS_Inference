@@ -82,6 +82,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrivateWitness/test_sources.py ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectCreatorRollback/stage.py --combined ../project-combined
@@ -261,6 +262,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectLoadBound/test_load.py
+  "$PYTHON" -I -B -S Research/ProjectPrivateWitness/test_receipt.py
+  "$PYTHON" -I -B -S Research/ProjectPrivateDrain/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectLoadBound/load.py | cmp - Research/ProjectLoadBound/report.json
   "$PYTHON" -I -B -S Research/ProjectClockPreflight/test_init.py
   "$PYTHON" -I -B -S Research/ProjectOverlapCeiling/test_ceiling.py
   "$PYTHON" -I -B -S Research/ProjectPipelinePriming/test_gate.py

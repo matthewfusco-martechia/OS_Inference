@@ -1,5 +1,7 @@
 # Can an agent yield during one prediction?
 
+The [32K timing screen](../../docs/prefill/project-cycle2/evidence/y-screen-32704-01/verified.json) passed all four pairs with 18.49 ms saved on average. It recomputed 100 layers across the four partial interruptions. The [8K screen](../../docs/prefill/project-cycle2/evidence/y-screen-8192-01/verified.json) met the paired win test only at ordinal eight and recomputed 40 layers. Keep full predictions as the fallback. Both screens preserve every expected answer including A’s 32K error.
+
 The [32K warm screen](../../docs/prefill/project-cycle2/evidence/w-screen-32704-01/verified.json) showed a remaining delay even with just one outstanding step. The four decode arrivals at depth one waited 49–73 ms from submission until the private request began. That includes host scheduling. It cannot identify GPU time.
 
 ## One change on the native path

@@ -1,0 +1,292 @@
+#if !defined(OS_PROJECT_PRIVATE_WITNESS) || OS_PROJECT_PRIVATE_WITNESS != 1
+#error "PrivateWitness is an isolated fixture"
+#endif
+#include "TensorCustody.h"
+#include "Harness.h"
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <unistd.h>
+#include <vector>
+
+struct OscModel {};
+static OscModel metadata;
+#include "GateFixture.inc"
+
+namespace {
+namespace tc=osc::research::tensor;
+using Data=mlx::core::array::Data;
+constexpr unsigned planes=240;
+constexpr uint32_t pitch=30720, active=30660, span=2044, n=32704;
+constexpr uint64_t row=TEST_ROW, extent=row*pitch, reserved=row*33280;
+constexpr bool keys=row==48640;
+constexpr char scope[]="public-test";
+const OscPrefixWatch *borrowed=nullptr;
+OscPrefixKey observed{};
+bool attempted=false;
+
+// 0 unopened, 1 offered, 2 wrapped, 3 callback with exact span,
+// 4 final owner of the callback token gone. No actor pointer crosses threads.
+struct Returns {
+    std::array<std::atomic<unsigned>,2*planes> mark{};
+    std::atomic<bool> error{false};
+    bool move(size_t i,unsigned prior,unsigned next) noexcept {
+        if (!mark[i].compare_exchange_strong(prior,next)) error.store(true);
+        return !error.load();
+    }
+    int check(unsigned ml,unsigned gpu) const noexcept {
+        if (error.load()) return -1;
+        unsigned done[2]={};
+        for (size_t i=0;i<2*planes;++i) {
+            const auto m=mark[i].load();
+            if (m<2 || m>4) return -1;
+            if (m==4) ++done[i/planes];
+            if (i%planes>=(i<planes?ml:gpu) && m!=2) return -1;
+        }
+        if (done[0]>ml || done[1]>gpu) return -1;
+        return done[0]==ml && done[1]==gpu ? 1:0;
+    }
+};
+struct Ticket {
+    std::shared_ptr<Returns> result;
+    const size_t index;
+    const tc::Range region;
+    std::shared_ptr<tc::Wrapper> metal;
+    std::shared_ptr<const void> view;
+    ~Ticket() {
+        view.reset();
+        metal.reset();
+        result->move(index,3,4);
+    }
+};
+struct Run {
+    Reader reader{row,limit,(4ULL<<30)-1,6};
+    Owner& owner=reader.owner;
+    OscLiveGate& gate=reader.gate;
+    OscLiveTicket creator{},chat{};
+    OscLiveRequest request{};
+    std::array<mlx_array,planes> handles{};
+    std::array<tc::Range,planes> ranges{};
+    std::array<std::weak_ptr<Data>,planes> observers{};
+    std::shared_ptr<Returns> callbacks=std::make_shared<Returns>();
+    bool enrolled=false,published=false,aborted=false,ended=false,negative=false;
+    bool bind(void *const *ctx,size_t length) {
+        if (!ctx || length!=planes || owner.handles || ended) return false;
+        for (unsigned i=0;i<planes;++i) {
+            if (!ctx[i]) return false;
+            handles[i].ctx=ctx[i];
+        }
+        owner.handles=handles.data();
+        return true;
+    }
+    unsigned expired() const {
+        unsigned count=0;
+        for (const auto& ptr:observers) if (ptr.expired()) ++count;
+        return count;
+    }
+    bool attached() {
+        return published && owner.handles && owner.held.chat.id==chat.tail &&
+            owner.held.chat.active==166 && owner.held.chat.bytes==512*row &&
+            owner.offered.child->current() && !callbacks->error.load() && !expired() && owner.present();
+    }
+};
+std::unique_ptr<Run> actor;
+// JOINT_PATTERN
+} // namespace
+
+// JOINT_FORWARDER
+
+extern "C" OscProjectPrefix *joint_create() {
+    if (attempted || getpagesize()!=16384) return nullptr;
+    attempted=true;
+    try {
+        actor=std::make_unique<Run>();
+        auto& h=*actor;
+        auto& o=h.owner;
+        const auto req=o.incoming(0);
+        if (req.budget.required_bytes!=35840*row ||
+            h.reader.begin(req,h.creator)!=OSC_LIVE_BEGIN || o.debits!=1) return nullptr;
+        auto *p=osc_prefix_bridge_create(&o,&h.gate,h.creator,&metadata,scope,o.prompt.data(),active,span);
+        std::unique_ptr<OscProjectPrefix,decltype(&osc_project_destroy)> guard(p,osc_project_destroy);
+        if (!p || !borrowed || observed.bytes!=extent || observed.prefix!=h.creator.prefix ||
+            observed.serial!=h.creator.serial || observed.scope!=h.creator.scope ||
+            observed.reader!=h.creator.reader || observed.generation!=h.creator.generation ||
+            !fill(p)) return nullptr;
+        return guard.release();
+    } catch (...) { return nullptr; }
+}
+
+// JOINT_VERIFY
+
+extern "C" bool pw_start(void *const *ctx,size_t length) {
+    if (!actor || actor->enrolled) return false;
+    try {
+        auto& h=*actor;
+        auto& o=h.owner;
+        h.enrolled=true;
+        h.reader.pause();
+        h.request=o.incoming(2);
+        if (h.request.budget.required_bytes!=33792*row ||
+            h.reader.begin(h.request,h.chat)!=OSC_LIVE_BEGIN ||
+            o.debits!=2 || h.chat.serial!=2 || !h.bind(ctx,length)) return false;
+        for (unsigned i=0;i<planes;++i) {
+            const auto& a=mlx_array_get_(h.handles[i]);
+            if (!a.is_available() || !a.data_shared_ptr() || !a.data_shared_ptr()->is_owned() ||
+                !a.buffer().ptr() || a.offset()!=0 || a.nbytes()!=512*8*stride(i)) return false;
+            h.ranges[i]={a.data<uint8_t>(),a.nbytes()};
+            h.observers[i]=a.data_shared_ptr();
+        }
+        return o.tensors.start(h.chat,h.handles.data(),planes,h.ranges.data(),planes);
+    } catch (...) { return false; }
+}
+extern "C" bool pw_bind(void *const *ctx,size_t length) {
+    return actor && actor->enrolled && actor->bind(ctx,length);
+}
+extern "C" void pw_unbind() {
+    if (!actor || !actor->owner.handles) std::abort();
+    actor->owner.handles=nullptr;
+    actor->handles={};
+}
+extern "C" void *pw_borrow(size_t i,bool metal,void **base,size_t *bytes) {
+    if (!actor || !actor->enrolled || actor->ended || i>=planes || !base || !bytes) return nullptr;
+    auto& h=*actor;
+    auto& o=h.owner;
+    const auto index=i+(metal?planes:0);
+    if (metal==h.published || !h.callbacks->move(index,0,1)) return nullptr;
+    try {
+        auto r=h.ranges[i];
+        std::unique_ptr<Ticket> t(new Ticket{h.callbacks,index,r,{},{}});
+        if (metal) {
+            t->metal=o.tensors.borrow(i,r);
+            if (!t->metal) return nullptr;
+        } else {
+            if (!h.attached()) return nullptr;
+            t->view=o.offered.planes[i].data;
+            if (t->view.get()!=r.data) return nullptr;
+        }
+        *base=const_cast<void*>(r.data);
+        *bytes=r.bytes;
+        return t.release();
+    } catch (...) { return nullptr; }
+}
+extern "C" bool pw_wrapped(void *raw,bool ok) {
+    auto& t=*static_cast<Ticket*>(raw);
+    if (t.metal && !t.metal->wrapped(ok)) ok=false;
+    if (!ok) t.result->error.store(true);
+    return t.result->move(t.index,1,2);
+}
+extern "C" void pw_return(void *raw,void *pointer,size_t bytes) {
+    auto& t=*static_cast<Ticket*>(raw);
+    if (t.metal) t.metal->returned(pointer,bytes);
+    if (pointer!=t.region.data || bytes!=t.region.bytes) t.result->error.store(true);
+    t.result->move(t.index,2,3);
+}
+extern "C" void pw_dispose(void *raw) { delete static_cast<Ticket*>(raw); }
+extern "C" bool pw_address(size_t i,const void *data,size_t bytes) {
+    return actor && i<planes && actor->enrolled && actor->ranges[i].data==data &&
+           actor->ranges[i].bytes==bytes && !actor->observers[i].expired();
+}
+
+extern "C" bool pw_publish() {
+    auto& h=*actor;
+    auto& o=h.owner;
+    if (h.published || !o.handles || h.callbacks->error.load() ||
+        !o.tensors.seal(h.handles.data(),planes,true)) return false;
+    o.offered.slot=o.proposed(h.chat,h.request,7).chat;
+    o.offered.serial=h.chat.serial;
+    o.offered.generation=h.chat.generation;
+    o.offered.emitted=7;
+    if (!o.present() || !o.custody.prepare(o.offered,o.s,h.chat)) return false;
+    h.reader.publish(h.chat,h.request,7);
+    o.s.paused.reset();
+    h.published=true;
+    return h.attached() && o.custody.committed(o.offered,o.s);
+}
+extern "C" bool pw_identity() { return actor && actor->attached(); }
+extern "C" bool joint_abort() {
+    auto& h=*actor;
+    auto& o=h.owner;
+    if (h.aborted || !h.attached() || h.callbacks->check(0,0)!=1 ||
+        o.offered.creator->cancel(h.chat) || !o.offered.creator->cancel(h.creator) ||
+        o.offered.creator->cancel(h.creator) || !o.present() ||
+        !o.custody.abortCreator(o.offered,o.s,h.creator)) return false;
+    h.aborted=true;
+    o.proofRequired=true;
+    o.stuck=true;
+    return h.attached() && !osc_live_abort(&h.gate,h.creator) && !h.gate.settle() &&
+           h.gate.pending().pendingBytes==reserved && !o.acknowledgements;
+}
+// JOINT_RECORD
+extern "C" bool joint_progress(const OscBridgeCursor *c,OscBridgeReport *out) {
+    if (!actor || !actor->aborted || !actor->attached() || actor->gate.settle()) return false;
+    auto& o=actor->owner;
+    return osc_prefix_bridge_progress(&o,&actor->gate,&o.held,c,out);
+}
+extern "C" bool joint_allow_reconcile() {
+    auto& h=*actor;
+    auto& o=h.owner;
+    if (!h.aborted || !h.attached() || !o.stuck || o.acknowledgements!=1 || o.certified ||
+        h.gate.pending().pendingBytes!=reserved || o.s.ledger!=7) return false;
+    o.stuck=false;
+    return true;
+}
+extern "C" bool pw_finish(bool mutation,const OscBridgeCursor *proof) {
+    auto& h=*actor;
+    auto& o=h.owner;
+    if (!proof || !h.aborted || h.ended || !h.attached() || o.debits!=2 ||
+        !o.confirms || o.stuck) return false;
+    if (mutation) {
+        // Only after the independent active digest veto. Never pay or retry.
+        o.tensors.invalidate();
+        OscBridgeReport r{};
+        if (!osc_prefix_bridge_progress(&o,&h.gate,&o.held,proof,&r) ||
+            r.status!=OSC_BRIDGE_STOPPED || o.certified || o.acknowledgements!=1 ||
+            h.gate.pending().pendingBytes!=33792*row || h.gate.pending().after.chat.id ||
+            o.held.chat.id!=h.chat.tail ||
+            o.s.ledger!=7 || o.tensors.state()!=tc::State::Quarantine || o.clear()) return false;
+    } else {
+        if (o.certified!=1 || o.acknowledgements!=2 || o.s.ledger!=8 ||
+            !o.custody.settled(o.offered,o.s) ||
+            !o.tensors.detach(o.offered,h.handles.data(),planes,o.s,o.held)) return false;
+        o.held=h.gate.pending().after;
+        o.update();
+        if (o.held.chat.id || h.gate.pending().pendingBytes!=512*row || o.clear()) return false;
+        o.offered={};
+    }
+    h.negative=mutation;
+    h.ended=true;
+    borrowed=nullptr;
+    return true;
+}
+extern "C" int pw_poll(unsigned ml,unsigned gpu,bool mutation) {
+    if (!actor || !actor->ended || actor->negative!=mutation || actor->owner.handles) return -1;
+    auto& h=*actor;
+    auto& o=h.owner;
+    auto result=h.callbacks->check(ml,gpu);
+    if (result!=1) return result;
+    if (mutation)
+        return o.tensors.state()==tc::State::Quarantine && !h.expired() &&
+               h.gate.pending().pendingBytes==33792*row ? 5:-1;
+    if (h.gate.pending().pendingBytes!=512*row || o.clear()) return -1;
+    switch (o.tensors.poll()) {
+        case tc::State::MetalPending: return 1;
+        case tc::State::ViewsPending: return 2;
+        case tc::State::ArraysPending: return 3;
+        case tc::State::LocalDrop: return h.expired()==planes?4:-1;
+        default: return -1;
+    }
+}
+extern "C" bool pw_end(bool mutation) {
+    if (pw_poll(240,240,mutation)!=(mutation?5:4)) return false;
+    auto& h=*actor;
+    if (!mutation && !osc_prefix_bridge_stop(&h.owner,&h.gate)) return false;
+    if (h.owner.clear() || h.gate.pending().pendingBytes!=(mutation?33792:512)*row ||
+        osc_live_current(&h.gate,h.creator) || osc_live_current(&h.gate,h.chat)) return false;
+    auto observers=h.observers;
+    auto signals=h.callbacks;
+    actor.reset(); // terminal fixture teardown carries no authority
+    for (const auto& w:observers) if (!w.expired()) return false;
+    return signals->check(240,240)==1;
+}

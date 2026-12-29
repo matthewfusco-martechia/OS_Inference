@@ -14,11 +14,15 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Preserve the [32K restore service stop](evidence/rs-32704-01/verified.json) at stock unchanged process 06. Six controls verified, then the sampled peak exceeded 12 GiB by 54.46 MiB. The smaller mapping did not run. Measure phase boundaries separately before changing admission. Record fresh A and both edited agent errors. Keep the [input payload bound](../../../Research/ProjectLoadBound/README.md) separate from process memory.
+
+Advance the [32K generation interruption](evidence/y-screen-32704-01/verified.json) to further study only. Check matched idle and continued background progress. Keep the [8K miss](evidence/y-screen-8192-01/verified.json) and existing fallback. The [private cancellation supervisor](../../../Research/ProjectPrivateDrain/README.md) still needs verified device and joint parent archives before a separate physical check. Keep the full private charge.
+
 Close the [grouped generation pass](evidence/g5-01/verified.json) at 3.15% slower despite exact arithmetic. The [two-lane estimate](../../../Research/ProjectOverlapCeiling/README.md) misses the paired hurdle at 32K. Do not launch either engine variant. The [timing rank](../../../Research/ProjectRouteRegret/README.md) cannot certify the held-order memory cap. Keep live selection disabled.
 
 The [compiler gate](../../../Research/ProjectPipelinePriming/README.md) needs a complete follow-up timing replay before a separate priming study. Classify a new [clock initialization error](../../../Research/ProjectClockPreflight/README.md) only from its own evidence. The original bare exception remains unclassified. Preserve the frozen runner, speed controls and reserved inputs.
 
-The [32K restore comparison](evidence/fit-32704-01/verified.json) preserved all six caches and saved 630 MiB of mapped capacity after a midpoint edit. The [short compound control](evidence/rs-8192-01/verified.json) passed ten processes. For the 32K extension retain maximum chat, require the expected deferral on the original mapping, and verify all agent answers on the reduced mapping. No fresh-read credit applies.
+The [32K restore comparison](evidence/fit-32704-01/verified.json) preserved all six caches and saved 630 MiB of mapped capacity after a midpoint edit. The [short compound control](evidence/rs-8192-01/verified.json) passed ten processes. The first loaded 32K restore exceeded the process limit before reaching the edited mapping. Keep maximum chat and the original deferral requirements for any follow-up. No fresh-read credit applies.
 
 The [unrelated timing repeat](evidence/unrelated-32704-01/verified.json) met the 10% check in both orders. It leaves the original failure and all answer misses in place. The [owner](../../../Research/ProjectCreatorOwner/README.md) and [tensor](../../../Research/ProjectTensorCustody/README.md) tests require both independent byte checks and storage custody through cancellation. A final visible wrapper can disappear before the storage is free. Keep the full private debit and prohibit automatic credit.
 

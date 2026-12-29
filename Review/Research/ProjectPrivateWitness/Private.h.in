@@ -1,0 +1,20 @@
+// PrivateWitness: metadata-only owner and two independent deallocator families.
+bool pw_start(void *const *handles, size_t count);
+bool pw_bind(void *const *handles, size_t count);
+void pw_unbind(void);
+bool pw_publish(void);
+bool pw_identity(void);
+bool pw_finish(bool mutation, const OscBridgeCursor *proof);
+int pw_poll(unsigned mlx, unsigned metal, bool mutation);
+bool pw_end(bool mutation);
+
+void *pw_borrow(size_t i, bool metal, void **base, size_t *size);
+bool pw_wrapped(void *ticket, bool success);
+void pw_return(void *ticket, void *base, size_t size);
+void pw_dispose(void *ticket);
+bool pw_address(size_t i, const void *data, size_t size);
+
+void *pw_buffers(void);
+bool pw_blit(void *buffers, bool mutation);
+void pw_trim(void *buffers);
+void pw_free(void *buffers);
