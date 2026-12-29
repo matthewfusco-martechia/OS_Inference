@@ -6,6 +6,21 @@
 
 ## User-visible results
 
+**All 300 loaded jobs at 8K finished correctly. Chat still waited too long.** The [prompt interruption study](evidence/w-prompt-8192-01/verified.json) completed 100 paired idle and loaded trials. All 400 active states matched. Background generation made progress after chat in all 100 trials. Only 17 loaded groups also met both of their own matched timing limits. Correct loaded jobs averaged 12.14 per service minute on repeated questions.
+
+| Endpoint at p95 | Idle | Loaded from schedule | Limit |
+| --- | ---: | ---: | ---: |
+| First visible text | 183.50 ms | 235.10 ms | 201.85 ms |
+| Stop delivery | 384.99 ms | 505.55 ms | Diagnostic only |
+
+Actual submission to visible text took 225.45 ms at p95. Sampled usage reached 9.383 GiB with zero missed polls and zero in-process swapouts. Forty-seven short intervals fell between samples. The maximum sampled value cannot bound every transient.
+
+Across the [four paired studies](index.html), no row met the 1.10× idle p95 requirement. Each 8K row got all 300 loaded jobs right. In both 32K rows agent A repeated a wrong answer 100 times. The new table holds measured service and sender cost fixed while shortening queue waits. At 8K during reading, even a zero queue leaves seven scheduled waits above the limit, two too many. This diagnostic cannot certify a scheduling change.
+
+**K32 recovered three numbers on the [32K name and position diagnostic](evidence/diag-k32-02/verified.json).** The 16 fresh G64 answers reproduced all 1,024 control predictions. K32 kept every correct answer and improved from 12 to 15 correct without assistance. Four documents contributed four related edits each. Both Elm placements in document 0 and late Elm in document 3 improved at the first prediction. Early Elm in document 1 still produced a valid six-digit answer with the first digit wrong. In the twelve already correct cases the first difference came after the stop.
+
+Mean first-token time rose from 49.888 s to 50.073 s. K32 won five of 16 comparisons. Peak samples were 10.755 and 10.848 GiB, with one possible missed exit sample per arm. These are forced 64-prediction diagnostics. They do not establish equal internal state, natural completion latency or release eligibility.
+
 **Fast chat at 8K still missed a completion limit.** A [fresh 42-process screen](evidence/c-screen-8192-02/verified.json) started from its own first control. All 96 answers across the 32 loaded groups were correct. The 2,016 delivered predictions and 96 active states matched their isolated controls. In four scenarios with compatible histories, average wait for visible chat fell from 17.510 s in serial service to 0.737 s with sharing and priority. Mean time until the last output fell from 23.896 s to 16.256 s. Peak sampled usage was 11.021 GiB with no missed polls or swapouts.
 
 One long chat arrived after prediction eight. With both features enabled, that group finished in 20.895 s versus 15.659 s with sharing alone, a 33.44% increase against a 10% limit. Keep the combined setting on hold. These are scheduled examples with repeated inputs. No tail percentile or first-read benefit follows.
