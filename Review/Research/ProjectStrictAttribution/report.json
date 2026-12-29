@@ -1,0 +1,410 @@
+{
+  "affected_demands": 8,
+  "coverage": {
+    "service_forced": 16,
+    "service_natural": 24,
+    "solo_forced": 54,
+    "solo_natural": 4
+  },
+  "dedup": "prompt_file_sha256",
+  "diagnostic_context": {
+    "equal_history_at_48": false,
+    "original_value_width_first_change": 43,
+    "sham_final_key_first_change": null,
+    "sham_final_value_first_change": 63,
+    "sham_stop": 48
+  },
+  "excluded": [
+    "assisted",
+    "supplied_history",
+    "deferred",
+    "aborted",
+    "short"
+  ],
+  "failures": [
+    {
+      "anywhere": 7,
+      "final": "absent",
+      "first_canonical_difference": 4,
+      "forced": 5,
+      "labels": false,
+      "malformed": [
+        1
+      ],
+      "missing_slot": false,
+      "name": "archive_dictionary",
+      "natural": 0,
+      "official": 0,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "05cc91505cbdbc8eefd908023cd56bf20d99f31c1b14151d63fc11845f406d69",
+      "raw": 6,
+      "slots": 8,
+      "sources": [
+        "ac-current",
+        "ac-original",
+        "k32-02"
+      ],
+      "status": "malformed",
+      "stop_index": 56
+    },
+    {
+      "anywhere": 7,
+      "final": "absent",
+      "first_canonical_difference": 48,
+      "forced": 6,
+      "labels": false,
+      "malformed": [],
+      "missing_slot": true,
+      "name": "archive_logbook",
+      "natural": 0,
+      "official": 7,
+      "other_literal": [],
+      "profile": "k32",
+      "prompt_sha256": "229f084a4246613c7c7df4507b2611fca60e984d61174e853deb91239f88b1b8",
+      "raw": 7,
+      "slots": 8,
+      "sources": [
+        "fast-native",
+        "fast-reference",
+        "k32-02",
+        "order-01"
+      ],
+      "status": "last_only",
+      "stop_index": 48
+    },
+    {
+      "anywhere": 4,
+      "final": "absent",
+      "first_canonical_difference": 0,
+      "forced": 6,
+      "labels": true,
+      "malformed": [
+        6
+      ],
+      "missing_slot": true,
+      "name": "archive_logbook",
+      "natural": 0,
+      "official": 4,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "229f084a4246613c7c7df4507b2611fca60e984d61174e853deb91239f88b1b8",
+      "raw": 4,
+      "slots": 8,
+      "sources": [
+        "ac-current",
+        "ac-original",
+        "k32-02",
+        "order-01"
+      ],
+      "status": "cap",
+      "stop_index": null
+    },
+    {
+      "anywhere": 2,
+      "final": "earlier",
+      "first_canonical_difference": 4,
+      "forced": 7,
+      "labels": false,
+      "malformed": [],
+      "missing_slot": true,
+      "name": "agent_a",
+      "natural": 7,
+      "official": 0,
+      "other_literal": [
+        1
+      ],
+      "profile": "g64",
+      "prompt_sha256": "52558da3ef355969ae5cbf86b9425cb0d6677e839a7cc6b01dd4362805ac1e23",
+      "raw": 0,
+      "slots": 4,
+      "sources": [
+        "c-smoke-32704-01",
+        "k32-02",
+        "rc-32704-01"
+      ],
+      "status": "other_literal",
+      "stop_index": 20
+    },
+    {
+      "anywhere": 3,
+      "final": "on_slot",
+      "first_canonical_difference": 0,
+      "forced": 1,
+      "labels": true,
+      "malformed": [
+        1
+      ],
+      "missing_slot": false,
+      "name": "chat",
+      "natural": 0,
+      "official": 0,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "5d5f8b004688db62f2d94f61cdefe2ece88b6c0dada3a72519e6c03425ec31c0",
+      "raw": 3,
+      "slots": 4,
+      "sources": [
+        "k32-02"
+      ],
+      "status": "malformed",
+      "stop_index": 30
+    },
+    {
+      "anywhere": 5,
+      "final": "earlier",
+      "first_canonical_difference": 0,
+      "forced": 1,
+      "labels": true,
+      "malformed": [
+        6
+      ],
+      "missing_slot": true,
+      "name": "exchange",
+      "natural": 0,
+      "official": 4,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "72f8f8c00ef7c0a03bc0e7aa47fb6d9db2ee79955b79ae263f12fea897ca3ac1",
+      "raw": 4,
+      "slots": 8,
+      "sources": [
+        "order-01"
+      ],
+      "status": "cap",
+      "stop_index": null
+    },
+    {
+      "anywhere": 5,
+      "final": "absent",
+      "first_canonical_difference": 0,
+      "forced": 1,
+      "labels": true,
+      "malformed": [],
+      "missing_slot": true,
+      "name": "sham",
+      "natural": 0,
+      "official": 4,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "12e989659d4f8da91b0b97d3625a492036c0928dca5872118bbdf24bc30ee5af",
+      "raw": 4,
+      "slots": 8,
+      "sources": [
+        "order-01"
+      ],
+      "status": "cap",
+      "stop_index": null
+    },
+    {
+      "anywhere": 7,
+      "final": "earlier",
+      "first_canonical_difference": 42,
+      "forced": 1,
+      "labels": false,
+      "malformed": [],
+      "missing_slot": true,
+      "name": "sham",
+      "natural": 0,
+      "official": 6,
+      "other_literal": [],
+      "profile": "k32",
+      "prompt_sha256": "12e989659d4f8da91b0b97d3625a492036c0928dca5872118bbdf24bc30ee5af",
+      "raw": 6,
+      "slots": 8,
+      "sources": [
+        "order-01"
+      ],
+      "status": "identity_or_order",
+      "stop_index": 48
+    },
+    {
+      "anywhere": 2,
+      "final": "earlier",
+      "first_canonical_difference": 5,
+      "forced": 3,
+      "labels": false,
+      "malformed": [
+        1
+      ],
+      "missing_slot": true,
+      "name": "edited_agent_a",
+      "natural": 0,
+      "official": 0,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "76c3272e4aa31a14e0e47fd7f2439d3af8f65dae83bf6657806cb88272d81b66",
+      "raw": 1,
+      "slots": 4,
+      "sources": [
+        "rc-32704-01"
+      ],
+      "status": "malformed",
+      "stop_index": 19
+    },
+    {
+      "anywhere": 3,
+      "final": "on_slot",
+      "first_canonical_difference": 5,
+      "forced": 2,
+      "labels": false,
+      "malformed": [
+        1
+      ],
+      "missing_slot": false,
+      "name": "edited_agent_b",
+      "natural": 0,
+      "official": 0,
+      "other_literal": [],
+      "profile": "g64",
+      "prompt_sha256": "16f514dceb9e181ea8ef2fbab818dedb9dc05c53b005962e53926351b9bb06d4",
+      "raw": 3,
+      "slots": 4,
+      "sources": [
+        "rc-32704-01"
+      ],
+      "status": "malformed",
+      "stop_index": 26
+    }
+  ],
+  "forced_replies": 70,
+  "natural_replies": 28,
+  "observed": {
+    "g64": {
+      "anywhere": 55,
+      "demands": 12,
+      "exact": 4,
+      "exact_stopped": 4,
+      "failures": {
+        "cap": 3,
+        "malformed": 4,
+        "other_literal": 1
+      },
+      "final_code_in_failures": {
+        "absent": 3,
+        "earlier": 3,
+        "on_slot": 2
+      },
+      "lost_position": {
+        "absent": 17,
+        "elsewhere": 6,
+        "filtered": 13
+      },
+      "official": 36,
+      "raw": 49,
+      "shorter_than_requested": 5,
+      "slots": 72,
+      "stopped": 9
+    },
+    "k32": {
+      "anywhere": 62,
+      "demands": 10,
+      "exact": 8,
+      "exact_stopped": 8,
+      "failures": {
+        "identity_or_order": 1,
+        "last_only": 1
+      },
+      "final_code_in_failures": {
+        "absent": 1,
+        "earlier": 1
+      },
+      "lost_position": {
+        "absent": 2,
+        "elsewhere": 1,
+        "filtered": 0
+      },
+      "official": 61,
+      "raw": 61,
+      "shorter_than_requested": 2,
+      "slots": 64,
+      "stopped": 10
+    }
+  },
+  "paired": {
+    "g64": {
+      "anywhere": 50,
+      "demands": 10,
+      "exact": 4,
+      "exact_stopped": 4,
+      "failures": {
+        "cap": 3,
+        "malformed": 2,
+        "other_literal": 1
+      },
+      "final_code_in_failures": {
+        "absent": 3,
+        "earlier": 2,
+        "on_slot": 1
+      },
+      "lost_position": {
+        "absent": 14,
+        "elsewhere": 5,
+        "filtered": 9
+      },
+      "official": 36,
+      "raw": 45,
+      "shorter_than_requested": 4,
+      "slots": 64,
+      "stopped": 7
+    },
+    "k32": {
+      "anywhere": 62,
+      "demands": 10,
+      "exact": 8,
+      "exact_stopped": 8,
+      "failures": {
+        "identity_or_order": 1,
+        "last_only": 1
+      },
+      "final_code_in_failures": {
+        "absent": 1,
+        "earlier": 1
+      },
+      "lost_position": {
+        "absent": 2,
+        "elsewhere": 1,
+        "filtered": 0
+      },
+      "official": 61,
+      "raw": 61,
+      "shorter_than_requested": 2,
+      "slots": 64,
+      "stopped": 10
+    }
+  },
+  "paired_outcomes": {
+    "gain": [
+      "archive_dictionary",
+      "agent_a",
+      "chat",
+      "exchange"
+    ],
+    "loss": [],
+    "missed_both": [
+      "archive_logbook",
+      "sham"
+    ],
+    "retained": [
+      "baseline",
+      "agent_b",
+      "held_out_dictionary",
+      "held_out_logbook"
+    ]
+  },
+  "release_qualified": false,
+  "schema": 1,
+  "scope": "32K public development controls",
+  "sources": {
+    "ac-current": 4,
+    "ac-original": 4,
+    "c-smoke-32704-01": 20,
+    "fast-native": 8,
+    "fast-reference": 8,
+    "k32-02": 16,
+    "order-01": 6,
+    "rc-32704-01": 12,
+    "sharedk32-32704-01": 20
+  },
+  "unique_demands": 12
+}
