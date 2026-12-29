@@ -1,0 +1,175 @@
+// Isolated synthetic numerical gate. The default reader has no link to this file.
+import Darwin
+import Foundation
+import Metal
+import MLX
+
+private struct AttentionFailure: Error {
+    let code: String
+    init(_ code: String) { self.code = code }
+}
+
+private enum ShortBand {
+    // Tails are 511 rows. The additional row is an audit canary, one
+    // channel per thread of each head's final group. No valid store hits it.
+    static let kernel = MLXFast.metalKernel(
+        name: "osc_exact_short_band_v1",
+        inputNames: ["q", "keyDense", "valDense", "scaleIn", "baseTileIn"],
+        outputNames: ["resultRows"],
+        source: """
+            const uint ordinal = threadgroup_position_in_grid.x;
+            const uint baseTile = uint(baseTileIn[0]);
+            const uint bandLocal = ordinal % 8u;
+            const uint queryHead = ordinal / 8u;
+            if (bandLocal == 7u) {
+                const uint validRows = min(512u, uint(q_shape[2]) - baseTile * 64u);
+                const uint channel = simdgroup_index_in_threadgroup * 32u + thread_index_in_simdgroup;
+                resultRows[validRows * 5120u + queryHead * 128u + channel] = bfloat16_t(-13.0f);
+                threadgroup_barrier(mem_flags::mem_device);
+            }
+            osc_short_band<bfloat16_t>(q, keyDense, valDense, resultRows,
+                q_shape[2], keyDense_shape[2], scaleIn[0], q_strides,
+                uint3(baseTile + bandLocal, queryHead, 0u),
+                simdgroup_index_in_threadgroup, baseTile);
+            """,
+        header: ShortSources.band, ensureRowContiguous: false)
+
+    // Only called on materialized synthetic arrays in this probe.
+    static func eligible(_ q: MLXArray, _ dense: [MLXArray], _ start: Int,
+                         _ band: Int, _ scale: Float) -> Bool {
+        guard [2048, 4096, 6144].contains(start), (0..<4).contains(band),
+              scale.bitPattern == 0x3db504f3, dense.count == 2,
+              M5AttentionNext.modes.contains("resident"),
+              MLX.Device.defaultDevice().deviceType == .gpu else { return false }
+        let m = min(2048, 8191 - start)
+        guard q.dtype == .bfloat16, q.shape == [1,40,m,128],
+              Array(q.asData(access: .noCopy).strides.suffix(3)) == [128,5120,1] else { return false }
+        return dense.allSatisfy { x in
+            x.dtype == .bfloat16 && x.shape == [1,8,start+m,128] &&
+            Array(x.asData(access: .noCopy).strides.suffix(3)) == [(start+m)*128,128,1]
+        }
+    }
+
+    static func run(_ q: MLXArray, _ dense: [MLXArray], _ start: Int,
+                    _ band: Int, _ scale: Float) -> MLXArray? {
+        guard eligible(q, dense, start, band, scale) else { return nil }
+        let rows = min(512, q.dim(2) - band*512)
+        return kernel([q, dense[0], dense[1], MLXArray([scale]), MLXArray([Int32(band*8)])],
+                      grid: (320*32,4,1), threadGroup: (32,4,1),
+                      outputShapes: [[1,rows+1,40,128]], outputDTypes: [.bfloat16])[0]
+    }
+}
+
+@main
+private enum ShortProbe {
+    static func emit(_ event: [String:Any]) throws {
+        var data = try JSONSerialization.data(withJSONObject: event, options: [.sortedKeys])
+        data.append(10)
+        FileHandle.standardOutput.write(data)
+    }
+
+    static func measure(_ start: Int) throws {
+        let n = 8192, m = min(2048, 8191-start)
+        let scale = pow(Float(128), -0.5)
+        Memory.peakMemory = 0
+        try emit(["event":"shape", "start":start, "m":m])
+        // @SYNTHETIC
+        // @DIFFERENCES
+        let expanded = [dense(0, k), dense(3, v)]
+        eval(expanded)
+        guard expanded.allSatisfy({ isFinite($0).all().item(Bool.self) }),
+              isFinite(q).all().item(Bool.self), capacity == 9728,
+              ShortBand.eligible(q, expanded, start, 3, scale),
+              !ShortBand.eligible(q, expanded, start, 4, scale),
+              !ShortBand.eligible(q, expanded, start, -1, scale),
+              !ShortBand.eligible(q, expanded, start+1, 0, scale),
+              !ShortBand.eligible(q, expanded, 0, 0, scale),
+              !ShortBand.eligible(q, expanded, start, 0, .nan),
+              !ShortBand.eligible(q, [expanded[0]], start, 0, scale),
+              !ShortBand.eligible(q.asType(.float32), expanded, start, 0, scale),
+              !ShortBand.eligible(q, [expanded[0], v], start, 0, scale)
+        else { throw AttentionFailure("geometry") }
+        // Exactly one original, unshortened causal operator per shape.
+        let ref = MLXFast.scaledDotProductAttention(queries: q, keys: expanded[0],
+            values: expanded[1], scale: scale, mask: .causal)
+        eval(ref)
+        guard ref.shape == q.shape, ref.dtype == .bfloat16,
+              isFinite(ref).all().item(Bool.self) else { throw AttentionFailure("reference") }
+        guard Array(ref.asData(access: .noCopy).strides.suffix(3)) == [128,5120,1]
+        else { throw AttentionFailure("reference pitch") }
+        guard let token = M5AttentionNext.convert("resident", state, k, v, start),
+              token.count == 2 else { throw AttentionFailure("converter") }
+        eval(token)
+        guard !ShortBand.eligible(q, [token[0].transposed(0,2,1,3), expanded[1]], start, 0, scale)
+        else { throw AttentionFailure("dense pitch") }
+        var different = 0
+        for i in 0..<2 {
+            guard token[i].shape == [1,end,8,128],
+                  Array(token[i].asData(access: .noCopy).strides.suffix(3)) == [1024,128,1]
+            else { throw AttentionFailure("token pitch") }
+            different += try differences(token[i].transposed(0,2,1,3), expanded[i])
+        }
+        try emit(["event":"dense", "start":start, "words":end*2048, "guards":9,
+                  "diff":different, "peak":Memory.peakMemory])
+        guard different == 0, Memory.peakMemory < 12 << 30 else { throw AttentionFailure("dense") }
+
+        // Reject at the first 511-row band before the more expensive FP32 audit.
+        for band in [3,0,1,2] {
+            try autoreleasepool {
+                let first = band*512, rows = min(512,m-first)
+                guard let out = ShortBand.run(q, expanded, start, band, scale)
+                else { throw AttentionFailure("unsupported") }
+                eval(out)
+                let view = out.asData(access: .noCopy)
+                guard view.shape == [1,rows+1,40,128], view.dType == .bfloat16,
+                      Array(view.strides.suffix(3)) == [5120,128,1],
+                      view.data.count == 2*5120*(rows+1) else { throw AttentionFailure("layout") }
+                let damaged = view.data.withUnsafeBytes { (p: UnsafeRawBufferPointer) -> Int in
+                    var errors = 0
+                    for i in rows*5120..<(rows+1)*5120 {
+                        if p.loadUnaligned(fromByteOffset: 2*i, as: UInt16.self) != 0xc150 { errors += 1 }
+                    }
+                    return errors
+                }
+                let y = out[.ellipsis, ..<rows, 0..., 0...].transposed(0,2,1,3)
+                let expected = ref[.ellipsis, first..<(first+rows), 0...]
+                let mismatch = try differences(y,expected)
+                let bad = y.size - isFinite(y).asType(.int32).sum().item(Int.self)
+                try emit(["event":"band", "start":start, "band":band, "rows":rows,
+                          "words":rows*5120, "diff":mismatch, "bad":bad,
+                          "guard_diff":damaged, "peak":Memory.peakMemory])
+                guard mismatch == 0, bad == 0, damaged == 0, Memory.peakMemory < 12 << 30
+                else { throw AttentionFailure("band") }
+                let trace = try ShortAudit.observe(q, token, expanded, start, band, scale, ref, differences)
+                try emit(trace)
+                for name in ["resident_diff","band_diff","bad32","nonfinite","bad_route"] {
+                    guard trace[name] as? Int == 0 else { throw AttentionFailure("arithmetic") }
+                }
+                guard Memory.peakMemory < 12 << 30 else { throw AttentionFailure("audit") }
+            }
+        }
+    }
+
+    static func main() {
+        do {
+            let env = ProcessInfo.processInfo.environment
+            guard CommandLine.arguments.count == 1, env["OS_CORE_QUEUE"] == "1",
+                  env["OS_LOCAL_M5_QUEUE"] == "1", env["OS_REQUIRE_POWER"] == "1",
+                  env["OS_SHORT_ATTENTION_GATE"] == "1", M5AttentionNext.modes.contains("resident"),
+                  M5AttentionNext.device == "Apple M5 Pro",
+                  ProcessInfo.processInfo.physicalMemory == UInt64(48) << 30,
+                  MLX.Device.defaultDevice().deviceType == .gpu
+            else { throw AttentionFailure("host") }
+            try emit(["event":"begin", "source":"@IDENTITY@", "device":"Apple M5 Pro",
+                      "ram":ProcessInfo.processInfo.physicalMemory])
+            for start in [6144,2048,4096] {
+                try autoreleasepool { try measure(start) }
+                Memory.clearCache()
+            }
+            try emit(["event":"done"])
+        } catch {
+            try? emit(["event":"stop", "reason":(error as? AttentionFailure)?.code ?? "internal"])
+            exit(EXIT_FAILURE)
+        }
+    }
+}

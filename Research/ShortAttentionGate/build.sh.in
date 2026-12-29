@@ -1,0 +1,36 @@
+#!/bin/bash
+# For the coordinator only, using the reviewed 22-object operator kit.
+set -euo pipefail
+umask 077
+test "$OS_CORE_QUEUE" = 1 && test "$OS_LOCAL_M5_QUEUE" = 1 && test "$OS_REQUIRE_POWER" = 1 || exit 1
+test "$#" = 2
+bin=$(cd "$(dirname "$0")" && pwd -P)
+kit=$(cd "$1" && pwd -P)
+bundles=$(cd "$2" && pwd -P)
+cd "$bin"
+test ! -e bench && test ! -L bench || exit 1
+/usr/bin/shasum -a 256 -c <<'CHECK'
+@SOURCES@
+CHECK
+(
+    cd "$kit/lib"
+    objects=(*.o)
+    test "${#objects[@]}" = 22
+    /usr/bin/shasum -a 256 -c <<'CHECK'
+@OBJECTS@
+CHECK
+)
+mkdir tmp modules
+export TMPDIR="$bin/tmp"
+export CLANG_MODULE_CACHE_PATH="$bin/modules"
+for b in mlx-swift_Cmlx.bundle swift-crypto_Crypto.bundle swift-transformers_Hub.bundle; do
+    test -d "$bundles/$b"
+    test ! -e "$b" && test ! -L "$b" || exit 1
+    ln -s "$bundles/$b" "$b"
+done
+swiftc -module-cache-path "$bin/modules" -O -whole-module-optimization -parse-as-library -swift-version 5 \
+    -package-name BaselineBench -target arm64-apple-macos14.0 \
+    -I "$kit/lib" -I "$kit/headers/Cmlx" -I "$kit/headers/shims" -I "$kit/headers/c" \
+    M5AttentionNextSource.swift M5AttentionNext.swift ShortSources.swift ShortAudit.swift Probe.swift \
+    "$kit"/lib/*.o -Xlinker -dead_strip -Xlinker -rpath -Xlinker /usr/lib/swift \
+    -lc++ -framework Accelerate -framework Metal -o "$bin/bench"
