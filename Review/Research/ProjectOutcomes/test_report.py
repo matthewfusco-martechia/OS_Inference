@@ -115,6 +115,19 @@ class Report(unittest.TestCase):
             s["advance"]=False
             self.assertIn("Hold",R["warmed"]({"sample":("veto",s,{})}))
 
+    def test_projection_intervals_reject_missing_time_and_wrong_pair_scopes(self):
+        screen=runpy.run_path(str(R["HERE"].parent/"ProjectPackedDecision/decision.py"))
+        plan,raw,report=screen["load"](screen["SHORT"],8192,screen["STAMPS"][8192])
+        trial=screen["analyze"](plan,raw,report)
+        evidence=dict(report["summary"],interval_review=trial)
+        self.assertIn("Within chunks",R["packed_intervals"](evidence))
+        trial["all_clean"]["mean_ms"]["within_chunks"]["stock"]-=1
+        with self.assertRaisesRegex(ValueError,"missing projection"):
+            R["packed_intervals"](evidence)
+        trial["clean_pairs"].pop()
+        with self.assertRaisesRegex(ValueError,"pair mismatch"):
+            R["packed_intervals"](evidence)
+
     def test_negative_control(self):
         self.assertIn("0.014% less wait",self.output)
         self.assertIn("B full adjustment",self.output)
