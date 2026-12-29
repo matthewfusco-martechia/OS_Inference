@@ -123,3 +123,9 @@ The [accounting check](../Review/Research/ProjectMemoryObservations/README.md) e
 The [experimental restore overlay](../Review/Research/ProjectRestoreFit/README.md) reads the digest records on the open project archive and limits the reservation to matching chunks. The ordinary sequential checks and ownership requirements remain in force. Seventy-nine fixture checks cover cancellation, corruption and byte-for-byte restoration. This code is confined to an opt-in research build.
 
 The [registered pilot](../Review/Research/ProjectRestoreFitCheck/README.md) compares the stock and fitted routes on synthetic midpoint edits and unchanged projects. The predicted 90 MiB and 630 MiB reductions apply to reserved KV at 8K and 32K. The staged pilot must verify the actual allocation, every prediction and active digest, and report the sampled process peak separately. A concurrent 2.5 GiB admission check requires its own test.
+
+## Late chat, correct replies and cache admission
+
+The [32K precommit screen](../Review/docs/prefill/project-cycle2/evidence/v-screen-32704-01/verified.json) saved 46.03 ms on average over four loaded arrivals. All 504 predictions and 32 active states matched. The 16 chats were correct, while A missed all eight requests. Two idle and three busy memory maxima rose. Keep the change off despite four timing wins and a 10.898 GiB maximum process sample.
+
+The [prior depth screens](../Review/Research/ProjectWarmCompletion/README.md) now include stop delivery and correct work per minute with failures visible. The [planner test](../Review/Research/ProjectRestoreAdmission/README.md) verifies near-limit decisions for eight synthetic cases, including deferral of the original 32K midpoint reservation and a later replacement. Loaded admission at that budget remains unproven.

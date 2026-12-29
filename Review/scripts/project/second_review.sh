@@ -34,6 +34,8 @@ if [[ $# == 1 ]]; then
     restore_parent=(--parent ../project-admission)
     "$PYTHON" -I -B -S Research/ProjectRestoreFit/offline.py "${restore_parent[@]}"
     "$PYTHON" -I -B -S Research/ProjectRestoreBudget/budget.py --engine Sources/OscillaEngine >/dev/null
+    "$PYTHON" -I -B -S Research/ProjectRestoreAdmission/check.py --readers ../project-admission ../project-warm-interactive |
+        cmp - Research/ProjectRestoreAdmission/results.json
     producer=(--parent "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
@@ -114,6 +116,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectShuffleReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWidthReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectWarmReview/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectWarmCompletion/test_review.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/test_attention.py
   "$PYTHON" -I -B -S Research/ProjectAttentionBudget/attention.py | cmp - Research/ProjectAttentionBudget/report.json
   "$PYTHON" -I -B -S Research/ProjectMaxima/test_maxima.py

@@ -604,6 +604,19 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"accounting claim"):
                 R["admission_table"]("synthetic",obj)
 
+    def test_terminal_wait_display_and_attempts(self):
+        sample=runpy.run_path(str(R["HERE"].parent/"ProjectWarmCompletion/test_review.py"))
+        for n in (8192,32704):
+            obj=sample["REVIEW"](*sample["screen"](n))
+            s=dict(profile="screen",n=n,correct_stop=obj)
+            html=R["warm_stops"](s)
+            self.assertIn("Process/min",html)
+            self.assertEqual("no success" in html,n==32704)
+            self.assertIn("528.0 ms" if n==32704 else "456.9 ms",html)
+            obj["panels"][-1]["attempts"]-=1
+            with self.assertRaises(ValueError):
+                R["warm_stops"](s)
+
     def test_warm_peak_offsets_keep_the_original_gate(self):
         _,s,r = self.bank["v-screen-8192-02"]
         self.assertFalse(r["summary"]["advance"])

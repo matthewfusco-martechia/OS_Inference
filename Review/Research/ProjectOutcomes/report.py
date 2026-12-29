@@ -114,12 +114,19 @@ def load(pin,base=ROOT):
         if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
             parts = []
             markers = []
+            arrivals = []
             for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
                 f=f"{i:02}.json"
                 item=checked(path/"data"/f,meta["files"][f])
                 parts.append((item["started_ns"],item["ended_ns"]))
+                if kind=="warm":
+                    arrivals.append(item)
                 if kind in PEAKS["ARMS"]:
                     markers.append(item["marker"])
+            if kind=="warm":
+                plan=checked(path/"data"/"plan.json",meta["files"]["plan.json"])
+                complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
+                summary=dict(summary,correct_stop=complete(plan,full,arrivals))
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -1125,6 +1132,42 @@ def admission_table(name,doc):
             +extra+'No certified scratch bound, dispatch permission or p95 estimate. '+link(name)+'</p></details>')
 
 
+def warm_stops(s):
+    review=s["correct_stop"]
+    if (review["n"]!=s["n"] or review["profile"]!=s["profile"] or review["release_qualified"] is not False
+        or review["kv_bytes"]!=2560<<20 or review["process_limit_exclusive"]!=12<<30):
+        raise ValueError("changed completion scope")
+    rows=[]
+    for item in review["panels"]:
+        roles=item["roles"]
+        status=item["correct"]+item["incorrect"]+item["truncated"]
+        if status!=item["attempts"] or status!=sum(v["attempts"] for v in roles.values()):
+            raise ValueError("missing completion")
+        def result(slot):
+            if slot not in roles:
+                return "—"
+            v=roles[slot]
+            t=v["scheduled"]["mean_ms"]
+            return f'{v["correct"]}/{v["attempts"]} · '+(wait(t) if t is not None else "no success")
+        def times(key):
+            v=roles["chat"][key]
+            avg=wait(v["mean_ms"]) if v["mean_ms"] is not None else "—"
+            return avg+(" · "+wait(v["p95_ms"]) if v["p95_ms"] is not None else "")
+        label={"alone":"Idle","deadline":"Reading","decode":"Generating"}[item["mode"]]
+        rows.append([label,"1" if item["depth"]=="one" else "2",times("scheduled"),times("submitted"),
+                     result("agent_a"),result("agent_b"),
+                     f'{item["correct"]}/{status}',str(item["truncated"]),f'{item["service_per_minute"]:.2f}',
+                     f'{item["process_per_minute"]:.2f}'])
+    return ('<details><summary>'+LENGTH[s["n"]]+' · correct completed answers · '+
+            {"prompt":"reading","generation":"generation","screen":"depth screen"}[s["profile"]]+'</summary>'+
+            table(["Chat","Depth","Scheduled","Submitted","A","B","All","Truncated","Service/min","Process/min"],
+                  rows,"Mean wait through the stop callback, with p95 only for 100 correct chats. Agent counts "
+                  "and times start at enqueue. All counts correct tasks over attempts.")+
+            '<p>Failures consume time. Service counts overlapping work once. Process includes loading and private '
+            'warmup. Both rates count only correct, naturally stopped replies under a 2,560 MiB KV allowance. '
+            'The visible-text target is evaluated separately.</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -1191,6 +1234,8 @@ def warmed(bank):
             continue
         if kind not in ("warm","boundaries"):
             continue
+        if kind=="warm":
+            out.append(warm_stops(s))
         length = LENGTH[s["n"]]+(" · more frequent polls" if kind=="boundaries" else "")
         if kind=="boundaries" and s["profile"]=="screen":
             columns=[]
