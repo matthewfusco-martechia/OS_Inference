@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
+
 | Question | Evidence | Decision |
 | --- | --- | --- |
 | How soon does an answer start on an unfamiliar document? | The [AC comparison](evidence/ac-02/verified.json) reduced the mean from 10.32 to 8.25 s at 8K and 54.26 to 45.09 s at 32K. Both settings won all four pairs. Earlier battery controls reduced the wait by 11.2% at 8K and 10.9% at 32K. | Keep the existing device settings. The target is a 60% reduction against the original for each power source and length. |
@@ -55,6 +57,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**Bind predictions and cache state to one request.** The [fresh-read audit](../../../Research/ProjectTimedState/README.md) uses the same empty G64 cache for timing and the post-drain check. Compare all 64 predictions to the original streams, including incorrect answers, and hash only initialized bytes. The dictionary also has a historical prompt digest. The logbook compares the two new builds. All four 8K requests must pass before the four 32K requests. A single pair per document cannot certify speed or enable automatic dispatch.
 
 **Retire the repeated-row shortcut.** The M5 Pro [activation count](evidence/count-01/verified.json) covered 624 projection inputs at 8K and 2,496 at 32K. Only the inputs to the first group of projections had even potential matches. With 64-row tiles and free checks and copies, the modeled upper bounds are 0.2514% and 0.2182% of the current wait. The screen required 3% at either length. The two probes matched the original 64 predictions and active prompt bytes at each length. The reference dictionary scores remain 8/8 and 0/8. No timed speedup or reuse follows from a partial word match.
 
@@ -127,6 +131,10 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**Separate sender delay from an actual interruption.** The [8K clock analysis](../../../Research/ProjectInterruptionBudget/README.md) shows that both later tickets arrived after the last check and both paths delivered prediction 17. Of the apparent 53.43 ms gain in one pair, 44.14 ms came from chat service after admission. A new isolated reader checks after layers 20 and 40. Require an observed interruption during the target command and shorter waits to drain from both the deadline and actual submission. Keep the original policy in regular use.
+
+**Can the reader explain every admission?** The [five-process observation](../../../Research/ProjectWidthInventory/README.md) keeps the existing scheduler and requires a complete 32K K32 service parent. Check the eleven admissions and thirty snapshots against the CPU planner. Distinguish active tokens from stored rows. Keep old allocations charged through deferral, cancellation, release and retry. While the public mapping is still being built, report the reservation and keep its unpublished backing unobserved. These records cannot establish a whole-device memory bound.
 
 **Eight thousand tokens, chat during a prediction.** In the [ten-layer interruption screen](evidence/y-screen-8192-01/verified.json) mean scheduled wait under load fell from 211.03 to 187.98 ms. Queueing fell from 18.77 to 5.68 ms. All 32 replies were correct. The two paths matched all 560 delivered IDs and 32 active states with 9.507 GiB maximum sampled memory, no missed polls and no swap-outs. Only two of four pairs met the timing and interruption rules, both at callback eight. The rule required three wins covering both signal points. Keep the original policy. These pairs cannot establish a p95.
 
@@ -211,6 +219,12 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Keep a model’s own reply distinct from a supplied prefix.** The [generated-history test](../../../Research/ProjectGeneratedHistory/README.md) is conditional on three replayed negative tests of higher precision on the prompt. The diagnostic keeps up to 63 prior generated rows in BF16. It charges a 9.84 MiB payload plus 10 MiB of measurement buffers and checks the original prompt state. Each order requires eight exact fields and an observed stop at prediction 55. Any loss ends the test. These rules apply to a previously seen logbook.
+
+**An empty last slot can hide an earlier omission.** The [independent service review](../../../Research/ProjectSharedAnswers/README.md) checked the same two 32K questions and one private chat. Under natural stopping, agent A was correct 0/22 times, B 22/22 and chat 24/24 on the original paths. A mistyped the first code and omitted the middle code. The private code was present a position early. Smaller key groups corrected A in a standalone comparison. The first token arrived 0.453 s later for A and 0.693 s later for B. K32 ran first in both pairs. Score shared service and the separate order-sensitive logbook only against their own controls.
+
+The [backend event adapters](../../../Research/ProjectBackendClocks/README.md) separate input readiness, host delivery, first decoded text, stop, drain and process exit. The optional Mac check validates the staged Swift types and the C++ and Python syntax. Replay includes failures and timeouts. The harness has no measured cross-backend completion or energy result yet.
 
 **Check the last prompt token separately.** The [question precision protocol](../../../Research/ProjectQuestionPrecision/README.md) holds 63 previous rows of keys and values in BF16 for the final query only. It requires two valid negative controls and runs on one previously scored document. The payload is 9.84 MiB. Overall peak memory, changed attention output and strict unassisted answers require device evidence. No additional prompt, supplied answer or change to original scores is allowed.
 

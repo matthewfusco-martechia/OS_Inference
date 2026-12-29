@@ -1,0 +1,46 @@
+
+// The source buffers are exactly those that just entered osc_cache_append4.
+// One head per SIMD group. Row order is [step, K or V, head, channel].
+kernel void osc_history_capture(
+    device const ushort4 *k [[buffer(0)]], device const ushort4 *v [[buffer(1)]],
+    device const uint *inputToken [[buffer(2)]], constant uint& position [[buffer(3)]],
+    device ushort4 *saved [[buffer(4)]], device uint2 *visits [[buffer(5)]],
+    uint h [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    uint step = position - 32704u;
+    uint j = h * 32u + lane;
+    saved[step * 512u + j] = k[j];
+    saved[step * 512u + 256u + j] = v[j];
+    if (lane == 0)
+        visits[63u * 512u + h * 64u + step] = uint2(0xd0600000u | position, inputToken[0]);
+}
+
+@ATTENTION@
+        if (t >= 32703u) {
+            const uint step = length - 32705u;
+            const uint col = t - 32703u;
+            const uint trace = step * 512u + group.x * 64u + col;
+            const uint ch = step / 32u;
+            if (t >= 32704u && t + 1u < length) {
+                const uint row = (t - 32704u) * 2048u + group.x * 128u + lane * 4u;
+                float oldK = key[ch], oldV = val[ch];
+                if (applyHistory) {
+                    for (uint z = 0; z < 4; ++z) {
+                        key[z] = as_type<float>(uint(saved[row + z]) << 16u);
+                        val[z] = as_type<float>(uint(saved[row + 1024u + z]) << 16u);
+                    }
+                }
+                if (lane == step % 32u) {
+                    uint tag = applyHistory ? 0xd0200000u : 0xd0100000u;
+                    uint kWord = applyHistory ? as_type<uint>(key[ch]) >> 16u : uint(saved[row + ch]);
+                    uint vWord = applyHistory ? as_type<uint>(val[ch]) >> 16u : uint(saved[row + 1024u + ch]);
+                    uint kDiff = as_type<uint>(oldK) != as_type<uint>(key[ch]) ? 0x10000u : 0u;
+                    uint vDiff = as_type<uint>(oldV) != as_type<uint>(val[ch]) ? 0x10000u : 0u;
+                    visits[trace] = uint2(tag | kDiff | kWord, tag | 0x20000u | vDiff | vWord);
+                }
+            } else if (lane == step % 32u) {
+                // Both boundaries still use their unmodified affine4 operands.
+                uint tag = col == 0 ? 0xd0400000u : 0xd0500000u;
+                visits[trace] = uint2(tag | (as_type<uint>(key[ch]) >> 16u),
+                                      tag | 0x20000u | (as_type<uint>(val[ch]) >> 16u));
+            }
+        }

@@ -2,16 +2,16 @@
 
 [Engineering review](docs/prefill/project-cycle2/README.md) · [Interactive report](docs/prefill/project-cycle2/index.html) · [Excluded attempts](docs/prefill/project-cycle2/OPERATIONS.md) · [Catalog](docs/prefill/project-cycle2/catalog.json) · [Development roadmap](docs/prefill/project-cycle2/ROADMAP.md) · [Milestone workflow](docs/prefill/project-cycle2/HANDOFF.md)
 
-Open the HTML file locally after cloning to use its tables and links. The evidence covers 51 studies, including stopped comparisons. The standard acceptance results and excluded attempts are recorded separately. All prompts in this checkpoint are synthetic.
+Open the HTML file locally after cloning to use its tables and links. The evidence covers 52 studies, including stopped comparisons. The standard acceptance results and excluded attempts are recorded separately. All prompts in this checkpoint are synthetic.
 
 ## Reproduce the evidence
 
 From the repository root, set PYTHON to a Python 3.11 or later interpreter with tokenizers 0.22.2 installed. Set TOKENIZER to the local tokenizer.json for the registered Qwen3-14B-4bit-128K profile. The replay checks the file hashes, parent studies, measured outcomes, exclusions and generated report. It requires neither model weights nor GPU execution.
 
 ~~~bash
-bash Review/scripts/project/second_review.sh 8746f00cac9a9a64d31940295707bdb39ede094122c9535eb9b9d023d4d703c1
+bash Review/scripts/project/second_review.sh 132796b1b7ed76184a09eb71aeb210233682d0ab0e675730095d2684920e53de
 ~~~
 
-This directory preserves an offline snapshot through research revision 21d1dcf75838b003b8c63eed4848b4340f1c33a4. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
+This directory preserves an offline snapshot through research revision 9c595c7c75773973a463cfa727d70bac5579ca22. The original research checkout has separate Git ancestry. Its local revisions and sibling checkout paths appear in provenance records. Full native rebuilds and the optional source test suite require the original build dependencies, pinned Git history and fixtures. Two synthetic rejection tests construct mock paths from adjacent string literals to comply with repository hygiene checks. The supplied benchmark records retain their original bytes.
 
 Use the root package for native development. The files here provide independent verification and experimental source snapshots. The recorded numbers describe the individual binaries and profiles named in the studies. No result certifies the merged development tree or the Oscilla application.

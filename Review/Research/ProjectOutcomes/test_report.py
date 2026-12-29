@@ -61,6 +61,17 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_service_missing_code_and_empty_slot_differ(self):
+        panel=R["answer_service"]({})
+        for part in ("0 / 22","22 / 22","24 / 24","0 / 3","3 / 3","22</td><td>0",
+                     "0.453 s","0.693 s","No complete K32 shared condition"):
+            self.assertIn(part,panel)
+        self.assertIn("did the last code disappear?",self.output)
+        with self.assertRaisesRegex(ValueError,"unsafe"):
+            R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
+        with self.assertRaisesRegex(ValueError,"ambiguous"):
+            R["answer_service"]({k:("receiver",{},dict(complete=True)) for k in ("one","two")})
+
     def test_stand_in_commands_have_no_live_authority(self):
         panel=R["launch_rehearsal"]()
         self.assertIn(panel,self.output)
@@ -767,13 +778,62 @@ class Report(unittest.TestCase):
         bad[0]=dict(bad[0],before=dict(bad[0]["before"],peak_footprint_bytes=2**40))
         with self.assertRaisesRegex(ValueError,"lifetime peak"):
             compare("veto",runs,bad)
-        for kind in ("service","yield"):
+        for kind in ("service","yield","postnorm"):
             arms=R["PEAKS"]["ARMS"][kind]
             changed=[dict(item,arm=arms[int(item["arm"]=="recheck")]) for item in runs]
             updated=[dict(item,arm=r["arm"]) for item,r in zip(markers,changed,strict=True)]
             self.assertEqual(compare(kind,changed,updated),compare("veto",runs,markers))
             with self.assertRaisesRegex(ValueError,"unmatched"):
                 compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
+
+    def test_service_report_shows_measured_centers_without_rescaling(self):
+        name="s-screen-8192-01"
+        kind,summary,verified=self.bank[name]
+        self.assertEqual(kind,"service")
+        self.assertEqual((summary["all_correct"],summary["matched_active_states"]),(32,32))
+        self.assertFalse(summary["advance"])
+        panel=R["warmed"]({name:(kind,summary,verified)})
+        for word in ("private chat evaluation","193.4 ms","193.7 ms","174.1 ms","+0.61 ms",
+                     "3 memory checks regressed","Hold",name):
+            self.assertIn(word,panel)
+
+    def test_timed_state_requires_both_digests_and_scored_answers(self):
+        from tempfile import TemporaryDirectory
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
+        with TemporaryDirectory() as folder:
+            data=Path(folder).resolve()/"receipts"
+            f["records"](data)
+            self.assertEqual(len(R["B"]["entries"](data,"timed-state")),17)
+            doc=f["review"](data,f["PIN"])[2]
+            html=R["timed_state"]("sample",doc)
+            for word in ("512 predictions","4 complete cache pairs","0 / 8","Audit after drain"):
+                self.assertIn(word,html)
+            for key,bad in (("correct_positions",8),("matched_ids",63),("active_sha256","c"*64),
+                            ("prompt_after_sha256","f"*64),("allocated_bytes",1)):
+                old=doc["rows"][7][key]
+                doc["rows"][7][key]=bad
+                with self.assertRaises(ValueError):
+                    R["timed_state"]("sample",doc)
+                doc["rows"][7][key]=old
+            stop=dict(doc,complete=False,failure=dict(phase="sampling"),rows=[],verified=0)
+            self.assertIn("Stopped at request 1 of eight",R["timed_state"]("sample",stop))
+
+    def test_own_history_preserves_negative_and_payload(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectGeneratedHistory/test_study.py"))
+        for passed in (True,False):
+            sim=f["Test"]()
+            self.addCleanup(sim.doCleanups)
+            sim.setUp()
+            c=sim.start()
+            for i in range(9 if passed else 3):
+                c.emit(i,None if passed else f["V"]["anchors"]("sham"))
+            r=c.study.seal(c.root,c.pin,sim.root/"sealed")
+            txt=R["history_precision"]("history",r)
+            self.assertIn("All three orders" if passed else "Stopped at request 3 of nine",txt)
+            self.assertEqual(len(R["B"]["entries"](sim.root/"sealed","generated-history")),28 if passed else 10)
+            r["triplets"][0]["observations"][1]["witness_bytes"]-=1
+            with self.assertRaisesRegex(ValueError,"accounting"):
+                R["history_precision"]("history",r)
 
     def test_panel_links_exact_control_and_clips_unsafe_results(self):
         base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])

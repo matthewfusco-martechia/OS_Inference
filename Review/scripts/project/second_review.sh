@@ -21,6 +21,7 @@ if [[ $# == 1 ]]; then
   stage=()
   producer=()
   counts=()
+  timed_state=()
   short_rows=()
   controls=()
   early_parent=()
@@ -30,7 +31,10 @@ if [[ $# == 1 ]]; then
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     "$PYTHON" -I -B -S Research/ProjectChatHandoff/offline.py --base ../project-sender-fault
+    "$PYTHON" -I -B -S Research/ProjectInterruptionBudget/test.py --base ../project-before-commit --native
     swift=(--swift)
+    "$PYTHON" -I -B -S Research/ProjectBackendClocks/test_wire.py --source .
+    "$PYTHON" -I -B -S Research/ProjectBackendClocks/check_types.py --source . --pbench "$PB"
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
     restore_parent=(--parent ../project-admission)
@@ -40,6 +44,7 @@ if [[ $# == 1 ]]; then
         cmp - Research/ProjectRestoreAdmission/results.json
     producer=(--parent "$PB")
     counts=(--pbench "$PB")
+    timed_state=(--sources "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
     short_rows=(--native)
@@ -56,6 +61,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_stage.py --combined ../project-combined --native
     "$PYTHON" -I -B -S Research/ProjectSharedReceiver/test_stage.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectSharedPacked/test_stage.py --combined ../project-combined --pbench "$PB"
+    "$PYTHON" -I -B Research/ProjectWidthInventory/test_study.py --combined ../project-combined --tokenizer "$TOKENIZER"
     "$PYTHON" -I -B -S Research/ProjectTransferCancel/test_stage.py --base ../project-safe-transition
     "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_stage.py --base ../project-before-commit --native
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
@@ -117,12 +123,14 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFreshElision/test_elision.py
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
   "$PYTHON" -I -B -S Research/ProjectChatHandoff/test_study.py
   "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
+  "$PYTHON" -I -B -S Research/ProjectWidthInventory/check_native.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
   "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
@@ -142,6 +150,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
@@ -189,6 +198,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
