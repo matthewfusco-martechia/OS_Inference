@@ -1,0 +1,110 @@
+        // Primary activation in BOTH arms comes directly from fused affine4.
+        // Independent auxiliary projections cannot supply any downstream value.
+        let g = product(w[1]), u = product(w[2])
+        let fused = split ? LongFusion.run(post,g,u) : M5UnifiedFusion.run(post,g,u)
+        guard let active = fused, active.shape == [1,m,17408], active.dtype == .bfloat16
+        else { throw AttentionFailure("fusion") }
+        let down = project(3,active)
+        let out = residual + down
+        eval(out)
+        let gate = project(1,post), up = project(2,post)
+        let ordinary = compiledSiluProduct(gate,up)
+        guard ordinary.shape == active.shape, ordinary.dtype == .bfloat16,
+              isFinite(ordinary).all().item(Bool.self),
+              (ordinary.view(dtype:.uint16) .!= active.view(dtype:.uint16))
+                  .asType(.int32).sum().item(Int.self) == 0
+        else { throw AttentionFailure("separate activation") }
+    // @TOTALS
+    private static func product(_ p: Pack) -> M5UnifiedPair.Product {
+        M5UnifiedPair.Product(weight:p.codes,scales:p.scales,biases:p.biases)
+    }
+
+    // Repeat the fused dispatch with both final FP32 tiles copied before
+    // the ordinary BF16 stores and SiLU. Its activation must match too.
+    private static func beforeCast(_ values: [MLXArray], _ w: [Pack]) throws -> [MLXArray] {
+        guard let audit = LongCapture.run(values[3],product(w[1]),product(w[2])),
+              audit.count == 3, audit[0].shape == values[6].shape, audit[0].dtype == .bfloat16,
+              (audit[0].view(dtype:.uint16) .!= values[6].view(dtype:.uint16))
+                  .asType(.int32).sum().item(Int.self) == 0
+        else { throw AttentionFailure("captured activation") }
+        let o = BandTotals.run("nax64",values[0],w[0].codes,w[0].scales,w[0].biases)
+        let d = BandTotals.run("naxlocal64",values[6],w[3].codes,w[3].scales,w[3].biases)
+        let sums = [o,audit[1],audit[2],d]
+        for i in products.indices {
+            guard sums[i].shape == values[products[i]].shape, sums[i].dtype == .float32,
+                  isFinite(sums[i]).all().item(Bool.self)
+            else { throw AttentionFailure("accumulator") }
+        }
+        return sums
+    }
+
+    // Only this fixture supplies six physically complete affine4 G64 planes.
+    private static func physical(_ state: [MLXArray], _ cap: Int) -> Bool {
+        guard state.count == 6, cap == 33792 else { return false }
+        return state.indices.allSatisfy { i in
+            let x = state[i], code = i % 3 == 0, pitch = code ? 16 : 2
+            guard x.shape == [1,8,cap,pitch], x.dtype == (code ? .uint32 : .bfloat16)
+            else { return false }
+            let view = x.asData(access:.noCopy)
+            return Array(view.strides.suffix(3)) == [cap*pitch,pitch,1]
+                && view.data.count == 8*cap*pitch*(code ? 4 : 2)
+        }
+    }
+
+    // @CACHE
+        guard physical(state,capacity), !physical(Array(state.dropLast()),capacity),
+              !physical(state,end), !physical(state,32768),
+              !physical([state[0],concatenated([state[1],state[1]],axis:3)] + Array(state.dropFirst(2)),capacity)
+        else { throw AttentionFailure("cache") }
+        let expanded = [dense(0,k),dense(3,v)]
+        eval(expanded)
+        guard expanded.allSatisfy({ isFinite($0).all().item(Bool.self) }),
+              isFinite(q).all().item(Bool.self),
+              let token = M5AttentionNext.convert("resident",state,k,v,start),token.count == 2
+        else { throw AttentionFailure("converter") }
+        eval(token)
+        guard LongBand.eligible(q,token,start,3,scale),
+              !LongBand.eligible(q,token,start,4,scale),
+              !LongBand.eligible(q,token,start,-1,scale),
+              !LongBand.eligible(q,token,start+1,0,scale),
+              !LongBand.eligible(q,token,0,0,scale),
+              !LongBand.eligible(q,token,start,0,.nan),
+              !LongBand.eligible(q,[token[0]],start,0,scale),
+              !LongBand.eligible(q.asType(.float32),token,start,0,scale),
+              !LongBand.eligible(q,expanded,start,0,scale),
+              !LongBand.eligible(q,expanded.map { $0.transposed(0,2,1,3) },start,0,scale)
+        else { throw AttentionFailure("geometry") }
+        var different = 0
+        for i in 0..<2 {
+            different += try differences(token[i].transposed(0,2,1,3),expanded[i])
+        }
+        try emit(["event":"dense","start":start,"words":end*2048,
+                  "capacity":capacity,"guards":13,"diff":different,"peak":Memory.peakMemory])
+        guard different == 0, Memory.peakMemory < 12 << 30 else { throw AttentionFailure("dense") }
+
+        // The full-width resident control performs its own original conversion.
+        // Independently expanded MLX serves solely as the causal oracle.
+        guard let ref = M5AttentionNext.run("resident",q,state,k,v,start,scale)
+        else { throw AttentionFailure("reference") }
+        eval(ref)
+        guard ref.shape == q.shape, ref.dtype == .bfloat16,
+              Array(ref.asData(access:.noCopy).strides.suffix(3)) == [128,5120,1],
+              isFinite(ref).all().item(Bool.self)
+        else { throw AttentionFailure("reference pitch") }
+        let stock = MLXFast.scaledDotProductAttention(queries:q,keys:expanded[0],values:expanded[1],
+                                                      scale:scale,mask:.causal)
+        let divergence = try differences(stock,ref)
+        try emit(["event":"oracle","start":start,"words":m*5120,"diff":divergence,
+                  "peak":Memory.peakMemory])
+        guard divergence == 0, Memory.peakMemory < 12 << 30 else { throw AttentionFailure("oracle") }
+        try autoreleasepool {
+            let trace = try LongTrace.observe(q,token,token,start,3,scale,ref,differences)
+            try emit(trace)
+            for key in ["resident_diff","band_diff","bad32","nonfinite","bad_route"] {
+                guard trace[key] as? Int == 0 else { throw AttentionFailure("trace") }
+            }
+            guard let extra = trace["extra"] as? [Int], extra.count == 2,
+                  let count = trace["fp32_words"] as? Int,
+                  extra[0] == extra[1], extra[0] > 0, extra[0] <= count,
+                  Memory.peakMemory < 12 << 30 else { throw AttentionFailure("trace") }
+        }
