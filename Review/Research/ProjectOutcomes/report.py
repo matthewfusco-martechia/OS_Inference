@@ -1639,6 +1639,28 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def early_keys(name,r):
+    B["early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    cases={"sham":"Oak second","original":"Original","exchange":"Elm second"}
+    for t in r["triplets"]:
+        a,_,b=[r["cases"][i] for i in t["indices"]]
+        v=t["comparison"]
+        diff="Unchecked" if not v else ("None" if v["first_difference"] is None else str(v["first_difference"]))
+        rows.append([cases[t["name"]],f'{a["correct_positions"]} / 8',f'{b["correct_positions"]} / 8',
+                     diff,"Unchecked" if not v else ("Yes" if v["same_prefix_to_42"] else "No"),
+                     "Yes" if b["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders cleared this diagnostic." if r["complete"] else
+              "Stopped at launch "+str(r["failures"][0]["index"]+1)+" of nine. "+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Does preserving the last 64 prompt keys help?</h3>'+
+            (table(["Order","K32","BF16 tail","First change","Same before 42","Strict","Decision"],rows,
+                   "The question and decoder limits stay fixed. A different history before index 42 prevents "
+                   "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
+            '<p>'+decision+' One previously seen document. No timing or deployment credit. '+
+            link(name,"Inspect all attempts and pending work")+'</p>')
+
+
 def order_attribution(detail):
     rows=[]
     for key in ("g64","k32"):
@@ -1710,6 +1732,8 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+        if kind=="early-keys":
+            out.append(early_keys(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

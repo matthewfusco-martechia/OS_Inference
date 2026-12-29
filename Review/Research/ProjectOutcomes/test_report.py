@@ -479,6 +479,25 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"evidence scope"):
             R["correct_work"](dict(a,p95_established=True))
 
+    def test_early_keys_keep_the_first_stop_and_exact_trajectory(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectEarlyRetrievalCheck/test_study.py"))
+        for full in (False,True):
+            sample=test["Records"]("test_complete_chain")
+            self.addCleanup(sample.doCleanups)
+            sample.setUp()
+            sample.through(9 if full else 2)
+            if not full:
+                sample.emit(2,test["V"]["anchors"]("sham"))
+            doc=sample.replay()
+            html=R["early_keys"]("synthetic",doc)
+            self.assertIn("Oak second",html)
+            self.assertIn("All three orders" if full else "Stopped at launch 3",html)
+            self.assertIn("No timing or deployment credit",html)
+            self.assertEqual("Elm second" in html,full)
+            doc["cases"][2]["comparison"]["first_difference"]=999
+            with self.assertRaisesRegex(ValueError,"divergence"):
+                R["early_keys"]("synthetic",doc)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
