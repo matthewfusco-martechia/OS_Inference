@@ -1,0 +1,94 @@
+// 128 groups x 32 lanes. One observer seal per group. No exported raw operands.
+// Verify the two alternate encodings against the live ordinary K32 buffers
+// while every one of these buffers still designates this particular layer.
+inline uint cast_kv(device const uint* a, device const uint* b,
+                    uint id, uint step, uint width, bool meta) {
+    uint flags=0;
+    for(uint i=id;i<4096u*width;i+=4096u) {
+        uint row=(i/width)%512u, l=a[i], r=b[i];
+        if(l!=r) flags |= row==step ? 1u : 64u;
+        if(row<=step && meta &&
+           ((l&0x7f80u)==0x7f80u || (r&0x7f80u)==0x7f80u ||
+            (l&0x7f800000u)==0x7f800000u || (r&0x7f800000u)==0x7f800000u)) flags |= 128u;
+    }
+    return flags;
+}
+kernel void cast_verify(
+    device const ushort* aQ [[buffer(0)]], device const ushort* bQ [[buffer(1)]],
+    device const uint* aSum [[buffer(2)]], device const uint* bSum [[buffer(3)]],
+    device const uint* aMax [[buffer(4)]], device const uint* bMax [[buffer(5)]],
+    device const ushort* aPartial [[buffer(6)]], device const uint* bPartial [[buffer(7)]],
+    device const uint* shadow [[buffer(8)]], device uint* used [[buffer(9)]],
+    device const uint* a0 [[buffer(10)]], device const uint* a1 [[buffer(11)]],
+    device const uint* a2 [[buffer(12)]], device const uint* a3 [[buffer(13)]],
+    device const uint* a4 [[buffer(14)]], device const uint* a5 [[buffer(15)]],
+    device const uint* b0 [[buffer(16)]], device const uint* b1 [[buffer(17)]],
+    device const uint* b2 [[buffer(18)]], device const uint* b3 [[buffer(19)]],
+    device const uint* b4 [[buffer(20)]], device const uint* b5 [[buffer(21)]],
+    device const ushort* aOut [[buffer(22)]], device const ushort* bOut [[buffer(23)]],
+    device uint4* proof [[buffer(24)]], device ushort* raw [[buffer(25)]],
+    constant uint& step [[buffer(26)]], constant uint& keep [[buffer(27)]],
+    constant uint& layer [[buffer(28)]],
+    uint id [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    uint flag=cast_kv(a0,b0,id,step,16,false)|cast_kv(a1,b1,id,step,2,true)|
+              cast_kv(a2,b2,id,step,2,true)|cast_kv(a3,b3,id,step,16,false)|
+              cast_kv(a4,b4,id,step,1,true)|cast_kv(a5,b5,id,step,1,true);
+    uint n=0, first=5120, round=0;
+    for(uint i=id;i<5120u;i+=4096u) {
+        ushort a=aOut[i], b=bOut[i];
+        raw[i]=a;
+        raw[5120+i]=b;
+        if(a!=b) { ++n; first=min(first,i); }
+        if(aQ[i]!=bQ[i]) flag|=2u;
+        if((aQ[i]&0x7f80u)==0x7f80u || (bQ[i]&0x7f80u)==0x7f80u ||
+           (a&0x7f80u)==0x7f80u || (b&0x7f80u)==0x7f80u) flag|=128u;
+    }
+    for(uint i=id;i<10240u;i+=4096u) {
+        if(aSum[i]!=bSum[i] || aMax[i]!=bMax[i]) flag|=4u;
+        if((bSum[i]&0x7f800000u)==0x7f800000u || (bMax[i]&0x7f800000u)==0x7f800000u ||
+           bSum[i]==0u || (bSum[i]>>31)!=0u) flag|=128u;
+    }
+    for(uint i=id;i<1310720u;i+=4096u) {
+        const uint v=bPartial[i];
+        // Independent BF16 round to nearest with ties to even.
+        const uint rounded=(v+0x7fffu+((v>>16)&1u))&0xffff0000u;
+        if(rounded!=(uint(aPartial[i])<<16)) flag|=8u;
+        if(v!=shadow[i]) flag|=16u;
+        if((v&0x7f800000u)==0x7f800000u || (rounded&0x7f800000u)==0x7f800000u) flag|=128u;
+        if(used[i]!=(keep ? v : rounded)) flag|=32u;
+        used[i]=0xffffffffu;
+        round+=uint(rounded!=v);
+    }
+    for(ushort off=16; off>0; off/=2) {
+        flag |= simd_shuffle_down(flag,off);
+        n += simd_shuffle_down(n,off);
+        first = min(first,simd_shuffle_down(first,off));
+        round += simd_shuffle_down(round,off);
+    }
+    uint4 result=uint4(0x80000000u|(layer<<25)|(keep<<24)|(step<<16)|((id>>5)<<8)|flag,n,first,round);
+    if(lane==0) proof[id>>5]=result;
+}
+
+// Compare every incoming residual and normalized input before the stock
+// scratch is reused. At the final head only the normalized vector is live.
+kernel void cast_input(device const ushort* a [[buffer(0)]],
+                       device const ushort* b [[buffer(1)]],
+                       device const ushort* c [[buffer(2)]],
+                       device const ushort* an [[buffer(3)]],
+                       device const ushort* bn [[buffer(4)]],
+                       device const ushort* cn [[buffer(5)]],
+                       constant uint& step [[buffer(6)]],
+                       constant uint& layer [[buffer(7)]],
+                       device uint* proof [[buffer(8)]],
+                       uint lane [[thread_index_in_simdgroup]]) {
+    uint bad = 0;
+    for (uint j=lane;j<5120u;j+=32) {
+        if (a[j]!=b[j] || an[j]!=bn[j]) bad |= 1u;
+        if (a[j]!=c[j] || an[j]!=cn[j]) bad |= 2u;
+        if ((a[j]&0x7f80u)==0x7f80u || (an[j]&0x7f80u)==0x7f80u ||
+            (b[j]&0x7f80u)==0x7f80u || (bn[j]&0x7f80u)==0x7f80u ||
+            (c[j]&0x7f80u)==0x7f80u || (cn[j]&0x7f80u)==0x7f80u) bad |= 4u;
+    }
+    for (ushort off=16;off>0;off/=2) bad |= simd_shuffle_down(bad,off);
+    if (lane==0) proof[0]=0x53000000u|(step<<16)|(layer<<8)|bad;
+}
