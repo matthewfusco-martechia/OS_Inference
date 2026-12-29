@@ -1,0 +1,135 @@
+// Compiled only in the isolated experiment. No pointer, digest or operand leaves these checks.
+private final class SelectedWriteProof {
+    static let chunks = Array(repeating: 2044, count: 15) + [2043, 1]
+    struct Seal {
+        let markers: [UInt32]
+        let largestCopy: Int
+    }
+    private var markers = [UInt32]()
+    private var sourceHash = SHA256()
+    private var rows = 0
+    private var largestCopy = 0
+    private var failed = false
+
+    init() { markers.reserveCapacity(34) }
+
+    private func bytes(_ plane: MLXArray) -> Data? {
+        let view = plane.asData(access: .noCopy)
+        guard plane.dtype == .bfloat16, view.shape == [1,8,33792,128],
+              Array(view.strides.suffix(3)) == [33792*128,128,1], view.data.count == 69206016,
+              let owner = mlx_array_data_uint8(plane.ctx),
+              view.data.withUnsafeBytes({ (b: UnsafeRawBufferPointer) in
+                  b.baseAddress == UnsafeRawPointer(owner)
+              }) else { return nil }
+        return view.data
+    }
+
+    // The cache hook has no throwing variant. Finish its ordinary store on all paths.
+    // A failed or incomplete witness blocks entry into native decoding.
+    func checkedStore(_ values: MLXArray, _ dest: MLXArray, _ start: Int, _ store: () -> Void) {
+        let index = markers.count/2
+        guard !failed, Self.chunks.indices.contains(index), rows == start,
+              values.shape == [1,8,Self.chunks[index],128], values.dtype == .bfloat16,
+              values !== dest else { failed = true; store(); return }
+        let n = Self.chunks[index]
+        let before = values.asData(access: .copy)
+        let strides = Array(before.strides.suffix(3))
+        guard before.shape == [1,8,n,128], before.data.count == n*2048,
+              strides.count == 3, strides[0] == n*128, n == 1 || strides[1] == 128,
+              strides[2] == 1 else { failed = true; store(); return }
+        largestCopy = max(largestCopy, before.data.count)
+        sourceHash.update(data: before.data)
+        store()
+        guard let after = bytes(dest) else { failed = true; return }
+        let errors = before.data.withUnsafeBytes { (src: UnsafeRawBufferPointer) -> Int in
+            after.withUnsafeBytes { (dst: UnsafeRawBufferPointer) -> Int in
+                guard let a = src.baseAddress, let b = dst.baseAddress else { return -1 }
+                let l = UInt(bitPattern:a), r = UInt(bitPattern:b)
+                guard l <= UInt.max-UInt(src.count), r <= UInt.max-UInt(dst.count),
+                      l + UInt(src.count) <= r || r + UInt(dst.count) <= l else { return -1 }
+                var mismatches = 0
+                for head in 0..<8 {
+                    let x = a.advanced(by:head*n*256)
+                    let y = b.advanced(by:(head*33792 + start)*256)
+                    if memcmp(x,y,n*256) != 0 {
+                        for j in stride(from:0,to:n*256,by:2) {
+                            if x.loadUnaligned(fromByteOffset:j,as:UInt16.self) !=
+                               y.loadUnaligned(fromByteOffset:j,as:UInt16.self) { mismatches += 1 }
+                        }
+                        if mismatches == 0 { return -1 }
+                    }
+                }
+                return mismatches
+            }
+        }
+        guard errors >= 0 else { failed = true; return }
+        markers.append(UInt32(n*1024))
+        markers.append(UInt32(errors))
+        if errors != 0 { failed = true }
+        rows += n
+    }
+
+    // Later slice assignments may replace a plane's backing. Check the final live
+    // tensor against the original input sequence again, in the original chunk order.
+    func seal(_ plane: MLXArray) throws -> Seal {
+        guard !failed, rows == 32704, markers.count == 34, largestCopy == 2044*2048,
+              let live = bytes(plane) else { throw MixedState.Failure.write }
+        var finalHash = SHA256()
+        live.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+            var start = 0
+            for n in Self.chunks {
+                for h in 0..<8 {
+                    let off = (h*33792 + start)*256
+                    finalHash.update(bufferPointer:UnsafeRawBufferPointer(rebasing:b[off..<(off+n*256)]))
+                }
+                start += n
+            }
+        }
+        guard finalHash.finalize() == sourceHash.finalize() else { throw MixedState.Failure.write }
+        return Seal(markers:markers,largestCopy:largestCopy)
+    }
+}
+
+private extension NativeTail {
+    // 60,480 bytes of parent taps, 4,032 of GPU checks, 136 of host checks, 888 poison.
+    func prepareWrites(_ seals: [SelectedWriteProof.Seal]) throws {
+        guard seals.count == (observe && mixed ? 4 : 0), let base = taps.data,
+              taps.bytes == 262144 else { throw MixedState.Failure.mapping }
+        for (section,seal) in seals.enumerated() {
+            guard seal.markers.count == 34 else { throw MixedState.Failure.write }
+            let offset = section*65536 + 64512
+            for (i,x) in seal.markers.enumerated() {
+                base.storeBytes(of:x, toByteOffset:offset+4*i, as:UInt32.self)
+            }
+        }
+    }
+
+    func checkedWrites(_ seals: [SelectedWriteProof.Seal]) throws -> [String:Int] {
+        let raw = UnsafeRawBufferPointer(start:taps.data,count:taps.bytes)
+        var prefill = 0, heads = 0, peak = 0
+        for (section,seal) in seals.enumerated() {
+            let base = section*65536
+            peak = max(peak,seal.largestCopy)
+            for i in 0..<504 {
+                let off = base+60480+8*i
+                let words = raw.loadUnaligned(fromByteOffset:off,as:UInt32.self)
+                let bad = raw.loadUnaligned(fromByteOffset:off+4,as:UInt32.self)
+                guard words == 128, bad == 0 else { throw MixedState.Failure.write }
+                heads += 1
+            }
+            for (i,n) in SelectedWriteProof.chunks.enumerated() {
+                let off = base+64512+8*i
+                let words = raw.loadUnaligned(fromByteOffset:off,as:UInt32.self)
+                let bad = raw.loadUnaligned(fromByteOffset:off+4,as:UInt32.self)
+                guard words == UInt32(n*1024), bad == 0,
+                      words == seal.markers[2*i], bad == seal.markers[2*i+1]
+                else { throw MixedState.Failure.write }
+                prefill += Int(words)
+            }
+        }
+        return ["prefill_chunks":seals.count*17, "prefill_words":prefill,
+                "sealed_layers":seals.count, "prefill_mismatches":0,
+                "decode_heads":heads, "decode_words":heads*128, "decode_mismatches":0,
+                "source_copy_bytes":peak, "marker_bytes":seals.count*136]
+    }
+}
