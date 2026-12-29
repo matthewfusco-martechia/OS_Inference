@@ -1,7 +1,7 @@
 """Compare host high-water marks around matched warm requests. Keep absolute gates intact."""
 
 ARMS = {"veto": ("old", "recheck"), "service": ("conventional", "coalesced"),
-        "yield": ("full", "quarters")}
+        "yield": ("full", "quarters"), "postnorm": ("full", "postnorm")}
 
 
 def delta(first, second, key):

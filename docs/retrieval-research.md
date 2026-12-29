@@ -109,3 +109,9 @@ These single attempts used different cache and weight configurations. The 32K ML
 The [independent service review](../Review/Research/ProjectSharedAnswers/README.md) keeps natural answers separate from forced predictions. Agent A failed 22 of 22 completions on the same G64 question. Its first code was wrong and its second was missing. Both later codes moved forward one slot. B passed 22 of 22 and chat passed 24 of 24. The K32 solo controls resolved both agent questions, at an extra 0.453 s and 0.693 s to first token in two fixed-order observations. Shared K32 verification and the separate order-sensitive retrieval task remain open.
 
 The [clock adapters](../Review/Research/ProjectBackendClocks/README.md) distinguish a first ID, visible text, a correct stopped answer and device drain. The source check covered Swift, Python and C++ and the offline tests covered fragmented records and unsuccessful answers. No new backend timing or promotion is claimed.
+
+## Which answer tokens can change a later decision?
+
+The [generated-history probe](../Review/Research/ProjectGeneratedHistory/README.md) starts only after three independently replayed negatives. Its window contains the model's own generated tokens. The control and shadow must match all 64 archived predictions and the original active states. All three orders require a strict eight-code answer with a stop at prediction 55, preserving the correct prefix and prompt bytes. The 9.84 MiB payload and 10 MiB verification data count separately.
+
+Twenty synthetic tests exercised successful and terminal paths, and an additional report test rejected incorrect byte totals. No physical result or permission to inspect reserved examples follows from those checks.

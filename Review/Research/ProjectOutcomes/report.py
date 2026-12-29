@@ -124,7 +124,7 @@ def load(pin,base=ROOT):
             if min(gaps)<0:
                 raise ValueError("overlap between paired readers")
             summary=dict(summary,pair_gaps_s=gaps)
-        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
+        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","postnorm","prefix-check") and summary["profile"]!="audit":
             parts = []
             markers = []
             arrivals = []
@@ -1312,6 +1312,26 @@ def warm_stops(s):
             'The visible-text target is evaluated separately.</p></details>')
 
 
+def width_inventory(name,r):
+    B["inventory_check"](r,r["pin"],r["stamp"],not r["complete"],r["parent"])
+    heading='<details><summary>32K · checked cache layouts at admission</summary>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return heading+f'<p>Hold at process {f["index"]+1}. '+escape(f["reason"])+'. '+link(name)+'</p></details>'
+    rows=[]
+    for label,cmd in zip(("Agent A","Agent B","Private chat","Shared retry","Private retry"),r["runs"],strict=True):
+        x=cmd["inventory"]
+        rows.append([label,f'{x["stored_rows"]:,}',f'{x["active_rows"]:,}',
+                     f'{x["retained_bytes"]/2**20:,.2f}',f'{x["max_accepted_kv_bytes"]/2**20:,.2f}',
+                     "—" if x["denied_required_bytes"] is None else f'{x["denied_required_bytes"]/2**20:,.2f}'])
+    return (heading+table(["Case","Stored rows","Active rows","Held MiB","Max admitted MiB","Deferred MiB"],rows,
+                          "Eleven admissions, thirty observations. Deferred rows show the rejected requirement. "
+                          "The private retry followed release of the first agent. Fewer sessions remained live.")+
+            '<p>All 126 loaded predictions and six active states matched their private controls. Four cancelled '
+            'IDs were excluded. The public allocation was reserved during interruption. Its unpublished backing '
+            'was never inspected. No claim of whole-device capacity, speed or automatic selection. '+link(name)+'</p></details>')
+
+
 def handoff_costs():
     gate=checked(HERE.parent/"ProjectWidthAdmission/results.json",
                  "53290fc6a530391731da738b750731474c49b7a124032cba89870aabc058b51b")
@@ -1345,9 +1365,39 @@ def handoff_costs():
             'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
 
 
+def interruption_windows(name,s):
+    pairs=s["pairs"]
+    wins=[p["signal"] for p in pairs if p["win"]]
+    if (not s["complete"] or s["n"]!=8192 or s["release_qualified"] or s["paired_p95_established"] or
+        [p["signal"] for p in pairs]!=[8,16,16,8] or wins!=s["winning_ordinals"] or
+        sum(p["signal"]==16 and p["layer"]==40 for p in pairs)!=s["layer40_inflight"] or
+        any(p["win"] and {8:20,16:40}[p["signal"]]!=p["layer"] for p in pairs)):
+        raise ValueError("invalid delayed arrival result")
+    rows=[]
+    for p in pairs:
+        pair=[str(p["signal"]),str(p["layer"]) if p["layer"] else "Missed"]
+        for k in ("due_to_submit_ns","submit_to_drain_ns","due_to_drain_ns","claim_to_visible_ns","due_to_visible_ns"):
+            saved=p["full"][k]-p["postnorm"][k]
+            pair.append(f'{saved/1e6:+.2f}')
+        rows.append(pair+["Yes" if p["win"] else "No"])
+    loaded=s["by_arm"]["postnorm"]["decode"]
+    return ('<details><summary>8K · check for chat after layers 20 and 40 · '+
+            ("Retest" if s["advance"] else "Hold")+'</summary>'+
+            table(["Signal","Layer","Send","Submit to drain","Due to drain","Chat service","Visible","Win"],rows,
+                  "Milliseconds saved compared with a whole prediction. Negative values mean longer waits. "
+                  "Only an interruption during the specified command can win. The clock columns overlap.")+
+            f'<p>{len(wins)} of four pairs passed. The later signal landed during the layer 40 command '
+            f'{s["layer40_inflight"]} of two times. The candidate issued {loaded["agent_commands"]} agent commands '
+            f'and repeated {loaded["recomputed_layers"]} layers. {s["all_correct"]} of 32 answers were correct. '
+            'The test is too small for a tail percentile. '+link(name)+'</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="width-inventory":
+            out.append(width_inventory(name,r))
+            continue
         if kind=="restore-service":
             out.append(service_table(name,r))
             continue
@@ -1356,6 +1406,9 @@ def warmed(bank):
             continue
         if kind=="admission":
             out.append(admission_table(name,r))
+            continue
+        if kind=="postnorm":
+            out.append(interruption_windows(name,s))
             continue
         if kind=="yield":
             rows=[]
@@ -1400,8 +1453,8 @@ def warmed(bank):
                 for mode,work in (("alone","Idle"),("deadline","Busy")):
                     item=s["by_arm"][k][mode]
                     row=item["means_ms"]
-                    rows.append([label,work,wait(row["queue_ns"]),wait(row["private_ns"]),
-                                 wait(item["stages_ms"]["eval"]),wait(row["intended_ns"])])
+                    rows.append([label,work,wait(row["queue"]),wait(row["private"]),
+                                 wait(item["stages_ms"]["eval"]),wait(row["intended"])])
             out.append('<details><summary>'+LENGTH[s["n"]]+' · private chat evaluation · '+
                        ("Advance" if s["advance"] else "Hold")+'</summary>'+
                        table(["Schedule","Load","In queue","Service","Evaluation","Chat visible"],rows,
@@ -1989,6 +2042,26 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def history_precision(name,r):
+    B["history_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        a,_,c=[r["cases"][i] for i in t["indices"]]
+        diff=c["first_difference_through_stop"]
+        stop=c["state"]["stop_index"]
+        rows.append([escape(t["name"].title()),f'{a["correct_positions"]} / 8',f'{c["correct_positions"]} / 8',
+                     "None" if diff is None else str(diff),"No stop" if stop is None else str(stop),
+                     "Yes" if c["exact"] else "No","Pass" if t["accepted"] else "Hold"])
+    decision=("All three orders passed." if r["complete"] else
+              f'Stopped at request {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Does precision on the model’s own reply change retrieval?</h3>'+
+            (table(["Order","Control","BF16 history","First difference","Stop","Strict","Check"],rows,
+                   "Zero-based predictions up to the first stop. No supplied answers.") if rows else "")+
+            '<p>'+decision+' The registered window adds 9.84 MiB of history and 10 MiB of diagnostic data. '
+            'One seen logbook. No latency or release credit. '+link(name)+'</p>')
+
+
 def question_precision(name,r):
     B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -2179,6 +2252,8 @@ def quality(bank):
             out.append(early_keys(name,r,values=True))
         if kind=="question-precision":
             out.append(question_precision(name,r))
+        if kind=="generated-history":
+            out.append(history_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

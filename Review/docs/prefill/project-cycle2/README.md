@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Keep the separate private evaluations.** In the [8K service screen](evidence/s-screen-8192-01/verified.json) the mean scheduled wait under load was 193.45 ms with the current path and 193.67 ms with one wait. Combining the two evaluations increased the busy minus idle service difference by 0.61 ms. The target was a 20 ms reduction. All 32 answers and active states matched, with a 9.44 GiB sampled peak and zero swap-outs. Three idle memory maxima rose. Four blocks per arm cannot establish p95.
+
 | Question | Evidence | Decision |
 | --- | --- | --- |
 | How soon does an answer start on an unfamiliar document? | The [AC comparison](evidence/ac-02/verified.json) reduced the mean from 10.32 to 8.25 s at 8K and 54.26 to 45.09 s at 32K. Both settings won all four pairs. Earlier battery controls reduced the wait by 11.2% at 8K and 10.9% at 32K. | Keep the existing device settings. The target is a 60% reduction against the original for each power source and length. |
@@ -128,6 +130,10 @@ The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) s
 
 ## Memory and cancellation
 
+**Separate sender delay from an actual interruption.** The [8K clock analysis](../../../Research/ProjectInterruptionBudget/README.md) shows that both later tickets arrived after the last check and both paths delivered prediction 17. Of the apparent 53.43 ms gain in one pair, 44.14 ms came from chat service after admission. A new isolated reader checks after layers 20 and 40. Require an observed interruption during the target command and shorter waits to drain from both the deadline and actual submission. Keep the original policy in regular use.
+
+**Can the reader explain every admission?** The [five-process observation](../../../Research/ProjectWidthInventory/README.md) keeps the existing scheduler and requires a complete 32K K32 service parent. Check the eleven admissions and thirty snapshots against the CPU planner. Distinguish active tokens from stored rows. Keep old allocations charged through deferral, cancellation, release and retry. While the public mapping is still being built, report the reservation and keep its unpublished backing unobserved. These records cannot establish a whole-device memory bound.
+
 **Eight thousand tokens, chat during a prediction.** In the [ten-layer interruption screen](evidence/y-screen-8192-01/verified.json) mean scheduled wait under load fell from 211.03 to 187.98 ms. Queueing fell from 18.77 to 5.68 ms. All 32 replies were correct. The two paths matched all 560 delivered IDs and 32 active states with 9.507 GiB maximum sampled memory, no missed polls and no swap-outs. Only two of four pairs met the timing and interruption rules, both at callback eight. The rule required three wins covering both signal points. Keep the original policy. These pairs cannot establish a p95.
 
 The [CPU admission check](../../../Research/ProjectWidthAdmission/README.md) tested 44 simulated requests. Under a 1,800 MiB cache cap a shared K32 receiver with a retained chat would appear to fit at 1,792.50 MiB using the old formula. Changing the chat reserve alone still predicts 1,798.75 MiB. The actual planner needs **1,805 MiB**. Keep the receiver deferred. The guard checks the new allocation and the reserve without changing the retained state. A live scratch bound remains unavailable.
@@ -211,6 +217,8 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Keep a model’s own reply distinct from a supplied prefix.** The [generated-history test](../../../Research/ProjectGeneratedHistory/README.md) is conditional on three replayed negative tests of higher precision on the prompt. The diagnostic keeps up to 63 prior generated rows in BF16. It charges a 9.84 MiB payload plus 10 MiB of measurement buffers and checks the original prompt state. Each order requires eight exact fields and an observed stop at prediction 55. Any loss ends the test. These rules apply to a previously seen logbook.
 
 **An empty last slot can hide an earlier omission.** The [independent service review](../../../Research/ProjectSharedAnswers/README.md) checked the same two 32K questions and one private chat. Under natural stopping, agent A was correct 0/22 times, B 22/22 and chat 24/24 on the original paths. A mistyped the first code and omitted the middle code. The private code was present a position early. Smaller key groups corrected A in a standalone comparison. The first token arrived 0.453 s later for A and 0.693 s later for B. K32 ran first in both pairs. Score shared service and the separate order-sensitive logbook only against their own controls.
 
