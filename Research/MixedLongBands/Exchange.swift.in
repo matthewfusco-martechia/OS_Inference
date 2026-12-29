@@ -1,0 +1,89 @@
+    private static func mixedKernel(_ observe: Bool) -> MLXFast.MLXFastKernel {
+        MLXFast.metalKernel(
+            name: observe ? "osc_adj32_observe_v1" : "osc_adj32_plain_v1",
+            inputNames: ["q","keyDense","valDense","activations","gateCodes","gateScales","gateBias",
+                         "upCodes","upScales","upBias","scaleIn","baseTileIn"],
+            outputNames: observe ? ["resultRows","activeRows","gateCheck","upCheck","owners"]
+                                 : ["resultRows","activeRows"],
+            source: observe ? AdjacentSource.observed : AdjacentSource.plain,
+            header: M5PackedSource.vector + (observe ? capture : M5UnifiedFusionSource.helper)
+                    + "\n" + AdjacentSource.header,
+            ensureRowContiguous: false)
+    }
+    private static let observedGrid = mixedKernel(true)
+    private static let plainGrid = mixedKernel(false)
+
+    // @COMMON
+
+    private static func exchange(_ q: MLXArray, _ kv: [MLXArray], _ post: MLXArray,
+                                 _ w: [Pack], _ scale: Float, _ start: Int, _ band: Int,
+                                 _ oracle: MLXArray) throws -> ([MLXArray],[MLXArray]) {
+        let a = [q,kv[0],kv[1],post,w[1].codes,w[1].scales,w[1].biases,
+                 w[2].codes,w[2].scales,w[2].biases]
+        eval(a)
+        guard !capture.isEmpty, accepts(a,start,band,scale), isFinite(post).all().item(Bool.self),
+              !accepts(a,start,3,scale), !accepts(a,start,-1,scale),
+              !accepts(a,start+1,band,scale), !accepts(a,start,band,.nan),
+              !accepts(Array(a.dropLast()),start,band,scale),
+              !accepts(Array(a.prefix(7))+Array(a[4...6]),start,band,scale),
+              let expected = AdjacentSource.hashes[start]?[band]
+        else { throw AttentionFailure("mixed inputs") }
+        let base = (band+1)*8
+        let first = base*64, rows = min(512,q.dim(2)-first)
+        guard rows == (band == 2 ? (start == 30660 ? 507 : 508) : 512)
+        else { throw AttentionFailure("wave tail") }
+        let args = a + [MLXArray([scale]),MLXArray([Int32(base)])]
+        let shapes = [[1,rows+1,40,128],[1,513,17408],[1,513,17408],[1,513,17408],[4672,7]]
+        let types: [DType] = [.bfloat16,.bfloat16,.float32,.float32,.uint32]
+        let result = observedGrid(args,grid:(4672*32,4,1),threadGroup:(32,4,1),
+                                  outputShapes:shapes,outputDTypes:types)
+        eval(result)
+        guard result.count == 5, disjoint(a+result), Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("mixed span") }
+        let pitches = [[5120,128,1],[17408,1],[17408,1],[17408,1],[7,1]]
+        for i in result.indices {
+            guard result[i].dtype == types[i], result[i].shape == shapes[i],
+                  Array(result[i].asData(access:.noCopy).strides.suffix(pitches[i].count)) == pitches[i]
+            else { throw AttentionFailure("mixed result") }
+        }
+        let salt = UInt32(start) ^ (UInt32(base) << 20) ^ UInt32(0x32000000)
+        let hash = observed(result[4],salt)
+        let canaries = (0..<4).map { guardRow(result[$0],$0 == 0 ? 5120 : 17408) }
+        guard hash == expected, canaries.allSatisfy({$0==0}) else { throw AttentionFailure("mixed stores") }
+
+        // Both downstream tensors and BOTH FP32 planes belong to this same
+        // dispatch. No value from the compact control is used downstream.
+        let next = result[0][.ellipsis, ..<rows, 0..., 0...].transposed(0,2,1,3)
+        let active = result[1][0..., ..<512, 0...]
+        let totals = [result[2][0..., ..<512, 0...],result[3][0..., ..<512, 0...]]
+        let goal = oracle[.ellipsis,first..<(first+rows),0...]
+        func delta(_ x: MLXArray, _ y: MLXArray) throws -> Int {
+            guard x.shape == y.shape, x.dtype == .bfloat16, y.dtype == .bfloat16
+            else { throw AttentionFailure("mixed shape") }
+            return (x.view(dtype:.uint16) .!= y.view(dtype:.uint16)).asType(.int32).sum().item(Int.self)
+        }
+        eval([next,active]+totals)
+        guard ([next,active]+totals).allSatisfy({isFinite($0).all().item(Bool.self)}),
+              try delta(next,goal) == 0, Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("mixed live") }
+
+        // The compact witness has no tag, poison, trailing row or diagnostic
+        // stores. It receives the same inputs, preserving the original helper.
+        let compact = [[1,rows,40,128],[1,512,17408]]
+        let plain = plainGrid(args,grid:(4672*32,4,1),threadGroup:(32,4,1),
+                              outputShapes:compact,outputDTypes:[.bfloat16,.bfloat16])
+        eval(plain)
+        guard plain.count == 2, disjoint(a+result+plain) else { throw AttentionFailure("plain span") }
+        for i in plain.indices {
+            guard plain[i].dtype == .bfloat16, plain[i].shape == compact[i],
+                  Array(plain[i].asData(access:.noCopy).strides.suffix(pitches[i].count)) == pitches[i]
+            else { throw AttentionFailure("plain shape") }
+        }
+        let diff = try [delta(plain[0].transposed(0,2,1,3),next),delta(plain[1],active)]
+        try emit(["event":"wave","start":start,"band":band,"base":base,"post":512,"rows":rows,
+                  "owner":hash,"guards":canaries,"plain":diff,"totals":2*512*17408,
+                  "peak":Memory.peakMemory])
+        guard diff.allSatisfy({$0==0}), Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("plain mismatch") }
+        return ([next,active],totals)
+    }
