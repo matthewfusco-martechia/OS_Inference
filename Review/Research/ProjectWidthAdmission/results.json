@@ -1,0 +1,27 @@
+{
+  "assertions": 321,
+  "cpu_only": true,
+  "dispatch_authorized": false,
+  "fresh_private": {
+    "g64": 1627914240,
+    "k32": 1718353920
+  },
+  "live_scratch_bound": null,
+  "measured_memory": false,
+  "receiver_commands": 5,
+  "replacement": {
+    "required_g64": 1911029760,
+    "required_k32": 2017198080
+  },
+  "shared_commands": 14,
+  "shared_receiver": {
+    "cap": 1887436800,
+    "correct_reserve_only": 1886126080,
+    "held_k32": 1643642880,
+    "naive": 1879572480,
+    "required_g64": 1793064960,
+    "required_k32": 1892679680
+  },
+  "simulated_admissions": 44,
+  "units": "bytes"
+}
