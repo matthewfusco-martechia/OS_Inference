@@ -2262,6 +2262,41 @@ def decode_probe(bank):
     return "".join(out)
 
 
+def backend_answers():
+    reader=runpy.run_path(str(HERE.parent/"ProjectBackendQuality/review.py"))
+    bank=reader["review"]()
+    raw=(json.dumps(bank,sort_keys=True,allow_nan=False,indent=2)+"\n").encode()
+    if raw!=(ROOT/"backend-scorecard.json").read_bytes():
+        raise ValueError("Changed backend scorecard")
+    rows=[]
+    for n in (8192,32704):
+        for key,name in (("original","Original OS"),("os","M4 settings on M5"),
+                         ("mlx","MLX-LM"),("llama","llama.cpp")):
+            x=bank["lengths"][str(n)][key]
+            support="Over 12" if x["under_12_observed_correct_per_forced_engine_min"] is None else "Below 12"
+            rows.append([LENGTH[n]+" · "+name,f'{x["mean_ttft_s"]:.2f} s',
+                         f'{x["median_decode_tps"]:.2f}',f'{x["sampled_peak_gib"]:.2f} · {support}',
+                         str(x["correct_stopped"]),str(x["wrong_stopped"]),str(x["no_stop"]),
+                         f'{x["legacy"]} → {x["positional"]}',f'{x["correct_per_forced_engine_min"]:.3f}',
+                         f'{x["leave_one_out"]["logbook"]["correct_per_forced_engine_min"]:.3f}'])
+    return ('<h3>Which requests finished correctly?</h3>'
+            '<p>On eight previously measured M5 Pro documents the original OS path returned the first ID '
+            'fastest each time. It finished 2 of 8 answers correctly. llama.cpp finished 4 and MLX-LM finished 0. '
+            'Both extra wins came from the logbook. Removing that task reverses the correct answers per minute '
+            'comparison between OS and llama.cpp at both lengths.</p>'+
+            table(["Four tries per row","Mean first ID","Median ID/s","Peak GiB","Right","Wrong","No stop",
+                   "Fields of 21","Right/min","Without logbook"],rows,
+                  "Right and wrong require a stop. A missing stop counts separately. The field score shows "
+                  "the original rule then whitespace positions. Both rates include all failures and charge "
+                  "64 generated IDs per attempt, including IDs after the stop. The last column uses three tries.")+
+            '<p>The original OS and MLX-LM runs used aligned 4-bit weights. MLX-LM reduced prompt chunks from '
+            '2,048 to 512 at 32K. llama.cpp used Q4_K_M weights and a q4_0 cache. These single runs used '
+            'prepared inputs and loaded models. The sampled 12 GiB screen cannot establish sustained throughput '
+            'under an enforced budget. All four 32K MLX-LM runs exceeded it. We lack natural completion clocks, '
+            'first visible text and energy for this archive. The 60% fresh-document goal has a separate baseline. '
+            '<a href="backend-scorecard.json">Review all 32 attempts and the recorded timing bounds</a>.</p>')
+
+
 def fallback():
     record=checked(ROOT/"stock/verified.json","14f8e886e8cba765e68bbae9f64578f32898b4001fa4a516dea54563af170643")
     tests,tiles=record["checks"],record["tiles"]
@@ -2300,7 +2335,7 @@ def render(bank,pin):
                    'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
-                   'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
+                   'cannot establish the 95th percentile.</p>'+fallback()+backend_answers()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
                    "".join(link(name,name) for name in bank)+'</div>'+
                    '<p><a href="OPERATIONS.md">Interrupted runs and preflight failures</a> have a '
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
