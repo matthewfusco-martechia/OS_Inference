@@ -262,6 +262,24 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectOlderValues/test_study.py --source ../qwen-prefill
+  "$PYTHON" -I -B -S Research/ProjectStrictAttribution/test_review.py
+  "$PYTHON" -I -B Research/ProjectStrictAttribution/test_panel.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectStrictAttribution/review.py | cmp - Research/ProjectStrictAttribution/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreKeys/test_stage.py --parent ../project-admission --combined ../project-combined
+  "$PYTHON" -I -B -S Research/ProjectRestoreKeyQuality/test_quality.py
+  "$PYTHON" -I -B Research/ProjectRestoreKeyCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectPanelReader/test_refusal.py
+  "$PYTHON" -I -B -S Research/ProjectFollowUpSubmission/test_bound.py
+  "$PYTHON" -I -B -S Research/ProjectFollowUpSubmission/bound.py | cmp - Research/ProjectFollowUpSubmission/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestorePitch/test_pitch.py --parent ../project-admission
+  "$PYTHON" -I -B -S Research/ProjectRestorePitch/pitch.py | cmp - Research/ProjectRestorePitch/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreChunkMarks/test_marks.py --parent ../project-admission --reference docs/prefill/project-cycle2/evidence/rc-32704-01/data/09.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreTile/test_tile.py --parent ../project-admission
+  "$PYTHON" -I -B -S Research/ProjectRestoreWitness/test_witness.py
+  "$PYTHON" -I -B Research/ProjectRestoreChunkProbe/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectForegroundReserve/test_reserve.py
+  "$PYTHON" -I -B -S Research/ProjectForegroundReserve/reserve.py | cmp - Research/ProjectForegroundReserve/report.json
   "$PYTHON" -I -B -S Research/ProjectKeyCorrection/test_check.py
   "$PYTHON" -I -B -S Research/ProjectKeyCorrection/check.py | cmp - Research/ProjectKeyCorrection/report.json
   "$PYTHON" -I -B -S Research/ProjectLaunchAccounting/test_account.py --parents

@@ -141,6 +141,20 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+OlderValues/test_study.py
+StrictAttribution/test_review.py
+StrictAttribution/test_panel.py
+RestoreKeys/test_stage.py
+RestoreKeyQuality/test_quality.py
+RestoreKeyCheck/test_study.py
+PanelReader/test_refusal.py
+FollowUpSubmission/test_bound.py
+RestorePitch/test_pitch.py
+RestoreChunkMarks/test_marks.py
+RestoreTile/test_tile.py
+RestoreWitness/test_witness.py
+RestoreChunkProbe/test_study.py
+ForegroundReserve/test_reserve.py
 KeyCorrection/test_check.py
 LaunchAccounting/test_account.py
 ReceiverDrain/test_refusal.py
@@ -232,6 +246,10 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("StrictAttribution/review.py","report.json"),
+        ("FollowUpSubmission/bound.py","report.json"),
+        ("RestorePitch/pitch.py","report.json"),
+        ("ForegroundReserve/reserve.py","report.json"),
         ("KeyCorrection/check.py","report.json"),
         ("LaunchAccounting/account.py","report.json"),
         ("RestoreOverlap/review.py","report.json"),

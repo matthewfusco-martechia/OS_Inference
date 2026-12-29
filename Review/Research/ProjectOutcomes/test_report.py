@@ -852,6 +852,29 @@ class Report(unittest.TestCase):
             self.assertIn("6 of 6",html)
             self.assertIn("original visibility failure",html)
 
+    def test_repeated_answers_do_not_inflate_the_cohort(self):
+        html=R["quality"](self.bank)
+        for value in ("Which 32K questions improved?", "12 requests in 70 fixed-length and 28 natural",
+                      "4/10","8/10","36/64","61/64","7 failed combinations","Only 1 ended"):
+            self.assertIn(value,html)
+
+    def test_panel_cost_and_stopped_turn_are_separate(self):
+        _,_,panel=self.bank["matrix-plan-01"]
+        page=R["matrix_plan"]("matrix-plan-01",panel)
+        for s in ("180.5 ms","270.7 ms","+49.97%","+46.86%","Modeled saving","0 / 6"):
+            self.assertIn(s,page)
+        for k in ("eligible_for_release","reader_test_authorized","ttft_measured"):
+            with self.assertRaises(ValueError):
+                R["matrix_plan"]("bad",dict(panel,**{k:True}))
+        _,_,row=self.bank["turn-window-01"]
+        display=R["turn_window"]("turn-window-01",row)
+        for s in ("12 of 15","Process 13","26 samples","exit status unavailable","No timing credit"):
+            self.assertIn(s,display)
+        for change in (dict(verified=13),dict(expected=12),dict(timed_mean_ms={}),
+                       dict(service_signal=False),dict(original_gate_pass=True)):
+            with self.assertRaises(ValueError):
+                R["turn_window"]("bad",dict(row,**change))
+
     def test_first_different_digit_remains_separate_from_assisted_continuation(self):
         s=R["stop_comparison"]()
         self.assertIn("3.375 logit units",s)
@@ -2176,6 +2199,18 @@ class Report(unittest.TestCase):
             self.assertEqual(compare(kind,changed,updated),compare("veto",runs,markers))
             with self.assertRaisesRegex(ValueError,"unmatched"):
                 compare(kind,[changed[0]]+changed[:-1],[updated[0]]+updated[:-1])
+
+    def test_layer_checks_hold_for_both_shortfall_and_memory(self):
+        name="post-screen-8192-01"
+        kind,summary,r=self.bank[name]
+        self.assertEqual(kind,"postnorm")
+        page=R["interruption_windows"](name,summary,r)
+        for word in ("Hold","197.31","189.97","7.34 ms against a 10 ms minimum",
+                     "Standalone lifetime RSS","6.59% against a 2% ceiling","32 of 32"):
+            self.assertIn(word,page)
+        for update in (dict(advance=True),dict(memory_regressions=[]),dict(mean_arrival_saved_ms=10.01)):
+            with self.assertRaisesRegex(ValueError,"changed interruption decision"):
+                R["interruption_windows"](name,dict(summary,**update),r)
 
     def test_service_report_shows_measured_centers_without_rescaling(self):
         name="s-screen-8192-01"

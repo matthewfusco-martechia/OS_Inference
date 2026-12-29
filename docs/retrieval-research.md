@@ -189,3 +189,11 @@ The [single-operand checks](../Review/Research/ProjectHistorySplit/README.md) re
 Restoring one exact key coordinate decreased aggregate native squared error by 10.76% in the [synthetic replay](../Review/Research/ProjectKeyCorrection/README.md). It worsened 457 of 1,280 dot products. A controlled pair reversed the ranking in all three arithmetic paths. The pitched correction requires 165 MiB. Keep it out of device selection. This gives no model accuracy result.
 
 The [paired dictionary display](../Review/Research/ProjectSplitPanel/README.md) now distinguishes the source of the first answer, six literal opening IDs plus delimiter, agreement to stop and the complete 64 predictions. Preserve the original question, scoring, historical loss and attempt markers. The independent key and value runs remain separate.
+
+## Reading earlier keys at BF16 reproduced the first error
+
+On one previously scored 32K dictionary, both controls got 8/8. The [key-only experiment](../Review/docs/prefill/project-cycle2/evidence/hsk-01/verified.json) got 6/8. It returned Elm's code where Maple belonged. It matched the first six digits and delimiter of the earlier joint mistake and diverged from that answer at zero-based ID 42. The answer contained eight complete codes and stopped normally. Keep the current arithmetic.
+
+The [deduplicated review](../Review/Research/ProjectStrictAttribution/README.md) binds 98 repeated replies to 12 requests. K32 retained four strict answers and added four on ten paired demands. One of ten failed profile and question combinations ended after a perfect prefix with only the final code omitted. This cohort excludes the new [edited K32 controls](../Review/Research/ProjectRestoreKeyCheck/README.md). Those are fresh-only and cannot authorize project restoration.
+
+The [engineering backlog](../Review/docs/prefill/project-cycle2/ROADMAP.md#engineering-backlog) assigns 25% each to accuracy and native architecture, 20% to memory, 15% to concurrency, 10% to hardware selection and 5% to competitive work. Record each decision at handoff.

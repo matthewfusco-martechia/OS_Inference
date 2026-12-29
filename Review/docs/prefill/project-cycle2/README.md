@@ -6,6 +6,18 @@
 
 ## User-visible results
 
+**Increasing key precision made one previously correct 32K answer worse.** Both controls scored 8/8. In the [key-only test](evidence/hsk-01/verified.json) all eight codes were present, but Elm and Maple were out of position. The result was 6/8 with valid formatting and a normal stop. It repeated the first wrong code of the earlier joint change. Keep the standard arithmetic.
+
+[98 recorded replies covered 12 distinct requests](../../../Research/ProjectStrictAttribution/README.md). On the ten requests tested with both cache formats, G64 gave 4 strict answers through stop and K32/V64 gave 8. K32 preserved all four G64 successes. With the two G64-only edits, seven failed combinations returned fewer numbers than requested. Four of these included the last code earlier. Only one of ten failures was an otherwise perfect answer ending one field early. This is a closed comparison on seen requests.
+
+**The larger matrix operation was slower at both lengths.** On the M5 Pro the [K64 panel](evidence/matrix-plan-01/verified.json) preserved all checked arithmetic on the selected checkpoint weights and synthetic activations. It increased weighted projection time by **49.97% at 8K and 46.86% at 32K**. It won zero of six comparisons at each length. Keep the current K16 implementation. These are synchronized kernel measurements, with no new time to first token.
+
+A separate [16K follow-up](evidence/turn-window-01/verified.json) stopped after 12 of 15 verified processes. The sampler lost the thirteenth process before it could establish the exit status. The first 12 retained the original outputs and both active state fingerprints. No pair average or speed credit survives the interruption. Switching the first decode window can affect work after stop. The original 424.07 ms first text remains a miss.
+
+**Earlier chat pickup helped at 8K, with two limits missed.** [Sixteen processes](evidence/post-screen-8192-01/verified.json) delivered 560 predictions and 32 matching active states. All 32 replies were correct. While agents generated text, checking for chat after layers 20 and 40 reduced mean scheduled wait from 197.31 to 189.97 ms. Three of four pairs won, but the 7.34 ms average saving fell short of 10 ms. Maximum standalone lifetime RSS rose from 142.45 to 151.84 MiB, up 6.59% against a 2% ceiling. Peak sampled process memory across all arms was 9.508 GiB with zero additional swap-outs. Keep the normal scheduler.
+
+The [edited-project capacity calculation](../../../Research/ProjectRestorePitch/README.md) projects **2,565 MiB** for K32/V64 with both agents, the full chat and a second chat reserve. That is 5 MiB too much. A 2,304-row chat with padded temporary value metadata would fit exactly in the calculation. Actual restored service and accuracy remain untested for this layout.
+
 **More accurate cache entries can still send attention to the wrong key.** A [synthetic test](../../../Research/ProjectKeyCorrection/README.md) restored one coordinate per group of 32. Native squared reconstruction error fell 10.76% with no individual coordinate getting worse. Yet the dot product got worse for 457 of 1,280 queries. One example reversed the order of two keys. Hold the 165 MiB addition. These are CPU arithmetic checks. They measure no change in model accuracy.
 
 **Direct scheduling of 32K attention was slower in both orders.** The latest [direct scheduling test](evidence/slabs-01/verified.json) preserved the checked arithmetic across 18 shapes and took 1.12% longer on the long synthetic work. Keep the existing path for real documents.

@@ -1,0 +1,106 @@
+// Isolated serial probe only. No logits, tokens, buffers or keys survive this callback.
+final class RestoreTile {
+    private enum Arm: String { case full, tail64 }
+    private let arm: Arm
+    private let entry: UInt64
+    private let vocab = 151936
+    private var rows: Int { arm == .full ? 2048 : 64 }
+    private var issued = false
+    private var mark: [String: Any]?
+
+    private init(_ arm: Arm, _ entry: UInt64) {
+        self.arm = arm
+        self.entry = entry
+    }
+
+    static func select(_ value: String?, n: Int, index: Int, origin: UInt64) throws -> RestoreTile? {
+        guard let value else { return nil }
+        guard let choice = Arm(rawValue: value), n == 32704, index == 6,
+              ProcessInfo.processInfo.environment["MLX_METAL_GPU_ARCH"] == nil,
+              ProcessInfo.processInfo.physicalMemory == UInt64(48) << 30,
+              MTLCreateSystemDefaultDevice()?.name == "Apple M5 Pro"
+        else { throw EngineError("Unsupported projection trial") }
+        return RestoreTile(choice, origin)
+    }
+
+    func project(_ input: LMInput.Text, _ cache: [BaseKVCache], _ source: any LanguageModel,
+                 _ handle: NativeHandle, original: () -> LMOutput) throws -> LMOutput {
+        let c = handle.config
+        guard !issued, mark == nil,
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              !c.tied, c.vocab == 151936, c.hidden == 5120, c.intermediate == 17408,
+              c.heads == 40, c.kv_heads == 8, c.layers == 40, c.yarn_factor == 4,
+              input.tokens.shape == [1,2048], input.mask == nil,
+              cache.count == 40, cache.allSatisfy({ $0 is QuantizedKVCache && $0.offset == 0 }),
+              let qwen = source as? Qwen3Model, type(of: qwen) == Qwen3Model.self,
+              qwen.vocabularySize == vocab
+        else { throw EngineError("Wrong projection inputs") }
+        // Resolve and check the actual untied projection in both arms.
+        let leaves = source.leafModules().flattened().filter { $0.0 == "lm_head" }
+        guard leaves.count == 1, let head = leaves.first?.1 as? QuantizedLinear,
+              type(of: head) == QuantizedLinear.self, head.mode == .affine,
+              head.groupSize == 64, head.bits == 4, head.bias == nil, head.globalScale == nil,
+              head.weight.shape == [vocab,640], head.weight.dtype == .uint32,
+              head.scales.shape == [vocab,80], head.scales.dtype == .bfloat16,
+              let bias = head.biases, bias.shape == head.scales.shape, bias.dtype == .bfloat16
+        else { throw EngineError("Wrong projection weights") }
+        issued = true
+        let result: LMOutput
+        switch arm {
+        case .full:
+            result = original()
+        case .tail64:
+            // Match Qwen3Model.hiddenStates exactly, including the final full RMS norm.
+            let hidden = qwen.model(input.tokens, cache: cache)
+            guard hidden.dtype == .bfloat16, hidden.shape == [1,2048,5120]
+            else { throw EngineError("Wrong final state") }
+            let last = hidden[0..., 1984..<2048, 0...]
+            guard last.shape == [1,64,5120] else { throw EngineError("Wrong final tile") }
+            result = LMOutput(logits: head(last))
+        }
+        guard result.logits.dtype == .bfloat16, result.logits.shape == [1,rows,vocab],
+              cache.allSatisfy({ $0.offset == 2048 })
+        else { throw EngineError("Wrong projection output") }
+        return result
+    }
+
+    func confirm(_ row: MLXArray) throws {
+        // Deliberate shared synchronization before the word check. Both costs
+        // remain on the offer-to-first-ID clock. Only the latter is bracketed.
+        eval(row)
+        let begin = DispatchTime.now().uptimeNanoseconds - entry
+        guard issued, mark == nil, row.shape == [vocab], row.dtype == .bfloat16
+        else { throw EngineError("Wrong final row") }
+        let bytes = row.asData(access: .copy).data
+        guard bytes.count == 2 * vocab else { throw EngineError("Truncated final row") }
+        try bytes.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for i in 0..<vocab {
+                let bits = UInt16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: UInt16.self))
+                guard bits & 0x7f80 != 0x7f80 else { throw EngineError("Nonfinite final row") }
+            }
+        }
+        let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        let end = DispatchTime.now().uptimeNanoseconds - entry
+        guard begin > 0, end > begin else { throw EngineError("Invalid witness clock") }
+        mark = ["arm":arm.rawValue, "slot":2, "input_rows":2048, "head_rows":rows,
+                "offset":2048-rows, "vocab":vocab, "bf16_words":vocab, "sha256":hash,
+                "check_start_ns":begin, "check_end_ns":end]
+    }
+
+    func witness() throws -> [String: Any] {
+        guard issued, let mark else { throw EngineError("Missing projection proof") }
+        return mark
+    }
+}
+
+extension ProjectReader {
+    func armTile(_ tile: RestoreTile, scope: String) throws {
+        try enter(scope)
+        defer { lane.unlock() }
+        guard restoreTile == nil, branches.isEmpty, let authorization, let project,
+              project.ids.count == 30660, project.width == 2044, project.capacity == 30720
+        else { throw EngineError("Wrong projection scope") }
+        try authorization.requireActive(owner: owner)
+        restoreTile = tile
+    }
+}
