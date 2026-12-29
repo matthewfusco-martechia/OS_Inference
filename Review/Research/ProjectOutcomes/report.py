@@ -558,6 +558,22 @@ def probes(bank):
                  "adjacent attention and feed-forward work. The remaining tests time feed-forward blocks.")
 
 
+def launch_rehearsal():
+    x=checked(HERE.parent/"ProjectAdaptiveLaunch/results.json",
+              "73c979606b612419a41f6a79c3f25d66c841fc83360461cc60a3aaa5223e5c03")
+    if x["launch_live"] is not False or sum(x["counts"].values())!=x["stub_launches"] or x["stub_launches"]!=x["timed_slots"]:
+        raise ValueError("unexpected launch authority")
+    a=x["counts"]
+    return ('<details><summary>Which reader would the M5 choose?</summary>'
+            f'<p>In a CPU rehearsal, {x["stub_launches"]} stand-in commands exercised the real selection check. '
+            f'The original reader accounted for {a["ref"]} controls, the 8K path for {a["m5extended"]} and '
+            f'the 32K path for {a["m5attnl"]}. The review matched {x["archived_prediction_ids"]:,} archived '
+            f'predictions and kept {x["separate_archived_dictionary_audits"]} separate dictionary state checks.</p>'
+            '<p>Keep the ordinary reader. The command loads the model after launch. It cannot yet establish '
+            'the required resident session, separate memory reservations or a state check on the same timed '
+            'request. No measured gain or permission to switch readers follows from these fixtures.</p></details>')
+
+
 def census(name,r):
     B["activation_check"](r,r["pin"],r["evidence"],not r["complete"])
     rows=[]
@@ -727,6 +743,7 @@ def fresh(bank):
                    'as errors. Two of the eight long prompts in the key precision study match these questions.</p></details>')
         out.append(resident_cost(s["timings"]["32704"]))
         out.append(arithmetic_cost(s["timings"]))
+        out.append(launch_rehearsal())
         out.append('<p class="caption">Each mean covers four observations from two documents, tested in both orders. '
                    'The omission range shows sensitivity to one pair. It is not a confidence interval.</p>')
     if not found:

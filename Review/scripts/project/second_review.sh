@@ -124,6 +124,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectChatHandoff/test_study.py
   "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
+  "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/test_launch.py
+  "$PYTHON" -I -B -S Research/ProjectAdaptiveLaunch/replay.py | cmp - Research/ProjectAdaptiveLaunch/results.json
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
