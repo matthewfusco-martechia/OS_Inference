@@ -29,6 +29,7 @@ if [[ $# == 1 ]]; then
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
+    "$PYTHON" -I -B -S Research/ProjectChatHandoff/offline.py --base ../project-sender-fault
     swift=(--swift)
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
@@ -116,6 +117,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
+  "$PYTHON" -I -B -S Research/ProjectChatHandoff/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectWidthAdmission/check.py | cmp - Research/ProjectWidthAdmission/results.json
   "$PYTHON" -I -B -S Research/ProjectAdaptiveDispatch/check.py
   "$PYTHON" -I -B -S Research/ProjectDecodeYield/test_study.py
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -132,6 +135,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py

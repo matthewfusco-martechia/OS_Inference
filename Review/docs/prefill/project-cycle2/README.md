@@ -18,6 +18,14 @@ First-read timing starts with a loaded model and prepared IDs. It ends at the fi
 
 ## Standard command and fallback
 
+### First ID and correct answers on the same documents
+
+The [backend scorecard](backend-scorecard.json) independently checks 32 archived requests on eight M5 Pro documents. Original OS returned the first ID fastest on all eight and finished two answers correctly. llama.cpp solved four and MLX-LM solved none. The two additional successes were both logbooks. Excluding the logbook reverses the ordering of OS and llama.cpp for correct answers per forced engine-minute at each length. Preserve the eight-document scores and the original field scorer. Record the first natural stop and first visible text before making an end-to-end claim.
+
+Each request generated 64 IDs. Charge all attempts, including missed stops, errors and the four 32K MLX-LM cases above 12 GiB sampled memory. MLX-LM reduced its prompt step at 32K and llama.cpp used different weight and cache formats. These settings, clock limits, score sensitivity and the reproduction command are in the [independent review](../../../Research/ProjectBackendQuality/README.md).
+
+### Standard build
+
 **Hold the standard build.** The [ordinary aligned 14B comparison](aligned/verified.json) at `a21dc7f` preserved 2,890 of 2,890 paired greedy IDs. A follow-up reused 16,388 prompt IDs and matched the one-ID answer from a new conversation. Its first text took 424 ms, above the 300 ms gate. The first ID accounted for 424.05 ms and visible text followed about 0.02 ms later. At 16K the generation ratio was 0.9682 against a minimum of 0.9700. Two of five individual pairs reached the minimum, as did three of five four-pair subsets. All five pairs count. These two failures block acceptance.
 
 | Input | Median first ID, MLX → OS | Median generation, MLX → OS | Peak process footprint, MLX → OS |
@@ -109,6 +117,12 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**Eight thousand tokens, chat during a prediction.** In the [ten-layer interruption screen](evidence/y-screen-8192-01/verified.json) mean scheduled wait under load fell from 211.03 to 187.98 ms. Queueing fell from 18.77 to 5.68 ms. All 32 replies were correct. The two paths matched all 560 delivered IDs and 32 active states with 9.507 GiB maximum sampled memory, no missed polls and no swap-outs. Only two of four pairs met the timing and interruption rules, both at callback eight. The rule required three wins covering both signal points. Keep the original policy. These pairs cannot establish a p95.
+
+The [CPU admission check](../../../Research/ProjectWidthAdmission/README.md) tested 44 simulated requests. Under a 1,800 MiB cache cap a shared K32 receiver with a retained chat would appear to fit at 1,792.50 MiB using the old formula. Changing the chat reserve alone still predicts 1,798.75 MiB. The actual planner needs **1,805 MiB**. Keep the receiver deferred. The guard checks the new allocation and the reserve without changing the retained state. A live scratch bound remains unavailable.
+
+The [chat handoff fixture](../../../Research/ProjectChatHandoff/README.md) held 240 immutable bindings across one drained boundary in an isolated CPU simulation. The earlier measured discard-to-drain interval averaged 1.68 ms at 8K and 4.06 ms at 32K. That interval includes unrelated work. Keep this intervention experimental until a paired run can isolate its benefit.
 
 **32K chat cancellation preserved the two active agent histories.** The [handoff study](evidence/transfer-32704-01/verified.json) covered one completed chat, one cancellation before pickup and one after four callbacks. The successful chat published seven IDs. Neither cancellation committed the private chat. All 147 agent IDs and seven final cache states matched their controls. Peak sampled residency was 11.095 GiB with zero swap-outs and no missed polls. Agent B answered correctly and A repeated its original error in all three runs. This is a logical isolation result on the original G64 reader. It cannot establish physical erasure, tail latency or improved retrieval.
 

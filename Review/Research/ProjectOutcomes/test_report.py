@@ -61,6 +61,24 @@ class Report(unittest.TestCase):
             self.assertIn(term,self.output)
         self.assertNotIn("/Users/",self.output)
 
+    def test_handoff_budget_and_measured_intervals(self):
+        panel=R["handoff_costs"]()
+        self.assertIn(panel,self.output)
+        self.assertEqual(panel.count("False fit"),2)
+        for item in ("1,792.50","1,798.75","1,805.00","-5.00","44 admissions","1.682","4.064",
+                     "237.324","232.988","No measured speedup"):
+            self.assertIn(item,panel)
+
+    def test_backend_clocks_and_different_outcomes(self):
+        panel=R["backend_answers"]()
+        self.assertIn(panel,self.output)
+        self.assertEqual(panel.count("<tr>"),9)
+        self.assertEqual(panel.count("Over 12"),1)
+        for item in ("14.97 · Over 12","9 → 14","10 → 13","2 of 8","No stop",
+                     "49.14 s","0.289</td><td>0.384","0.336</td><td>0.224",
+                     "including IDs after the stop","Q4_K_M","backend-scorecard.json"):
+            self.assertIn(item,panel)
+
     def test_three_prompts(self):
         measured=dict(advance=True,b=dict(original_ms=4600,resident_ms=4370,saved_pct=5,wins=6))
         by={str(j):1.0 for j in range(3)}

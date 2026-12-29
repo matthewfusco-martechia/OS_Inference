@@ -1231,6 +1231,39 @@ def warm_stops(s):
             'The visible-text target is evaluated separately.</p></details>')
 
 
+def handoff_costs():
+    gate=checked(HERE.parent/"ProjectWidthAdmission/results.json",
+                 "53290fc6a530391731da738b750731474c49b7a124032cba89870aabc058b51b")
+    host=runpy.run_path(str(HERE.parent/"ProjectChatHandoff/baseline.py"))
+    r=gate["shared_receiver"]
+    mib=lambda x:f'{x/2**20:,.2f}'
+    rows=[]
+    for k,label in (("naive","Stock charges"),("correct_reserve_only","Only reserve changed"),
+                    ("required_k32","Both charges changed")):
+        rows.append([label,mib(r[k]),mib(r["cap"]-r[k]),"Defer" if r[k]>r["cap"] else "False fit"])
+    clocks=[]
+    for n in (8192,32704):
+        p=host["profile"](n)
+        s=p["recheck_decode"]
+        clocks.append([LENGTH[n],f'{s["after_discard_to_drain"]:.3f}',f'{s["private"]:.3f}',
+                       f'{s["intended"]:.3f}',f'{p["recheck_alone"]["intended"]:.3f}'])
+    return ('<details><summary>32K receiver · a 1,800 MiB cache budget can admit too much</summary>'+
+            table(["Charges for agent B","Total MiB","Remaining MiB","Decision"],rows,
+                  "Synthetic admission. Keep A, the public mapping and the previous chat charged. "
+                  "Add a new private tail and reserve space for another chat.")+
+            f'<p>The CPU guard checked {gate["simulated_admissions"]} admissions. Key groups of 32 instead of '
+            '64 need more metadata. Both the tail and reserve must reflect this. A lower budget may allow '
+            'a new independent original reader. An existing history cannot change format in place. Temporary '
+            'device memory remains unknown, so no route is enabled by this check.</p></details>'
+            '<details><summary>How much time is available at the chat handoff?</summary>'+
+            table(["Context","Discard to drain","Chat service","Loaded","Idle"],clocks,
+                  "Mean milliseconds on four precommit interruptions per length. Loaded and idle measure "
+                  "signal to visible text. Service starts at chat admission.")+
+            '<p>The earlier runs include a missed 32K agent response and failed memory checks. A new CPU '
+            'fixture keeps read-only bindings alive across one drained boundary. The short discard interval '
+            'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -2262,6 +2295,41 @@ def decode_probe(bank):
     return "".join(out)
 
 
+def backend_answers():
+    reader=runpy.run_path(str(HERE.parent/"ProjectBackendQuality/review.py"))
+    bank=reader["review"]()
+    raw=(json.dumps(bank,sort_keys=True,allow_nan=False,indent=2)+"\n").encode()
+    if raw!=(ROOT/"backend-scorecard.json").read_bytes():
+        raise ValueError("Changed backend scorecard")
+    rows=[]
+    for n in (8192,32704):
+        for key,name in (("original","Original OS"),("os","M4 settings on M5"),
+                         ("mlx","MLX-LM"),("llama","llama.cpp")):
+            x=bank["lengths"][str(n)][key]
+            support="Over 12" if x["under_12_observed_correct_per_forced_engine_min"] is None else "Below 12"
+            rows.append([LENGTH[n]+" · "+name,f'{x["mean_ttft_s"]:.2f} s',
+                         f'{x["median_decode_tps"]:.2f}',f'{x["sampled_peak_gib"]:.2f} · {support}',
+                         str(x["correct_stopped"]),str(x["wrong_stopped"]),str(x["no_stop"]),
+                         f'{x["legacy"]} → {x["positional"]}',f'{x["correct_per_forced_engine_min"]:.3f}',
+                         f'{x["leave_one_out"]["logbook"]["correct_per_forced_engine_min"]:.3f}'])
+    return ('<h3>Which requests finished correctly?</h3>'
+            '<p>On eight previously measured M5 Pro documents the original OS path returned the first ID '
+            'fastest each time. It finished 2 of 8 answers correctly. llama.cpp finished 4 and MLX-LM finished 0. '
+            'Both extra wins came from the logbook. Removing that task reverses the correct answers per minute '
+            'comparison between OS and llama.cpp at both lengths.</p>'+
+            table(["Four tries per row","Mean first ID","Median ID/s","Peak GiB","Right","Wrong","No stop",
+                   "Fields of 21","Right/min","Without logbook"],rows,
+                  "Right and wrong require a stop. A missing stop counts separately. The field score shows "
+                  "the original rule then whitespace positions. Both rates include all failures and charge "
+                  "64 generated IDs per attempt, including IDs after the stop. The last column uses three tries.")+
+            '<p>The original OS and MLX-LM runs used aligned 4-bit weights. MLX-LM reduced prompt chunks from '
+            '2,048 to 512 at 32K. llama.cpp used Q4_K_M weights and a q4_0 cache. These single runs used '
+            'prepared inputs and loaded models. The sampled 12 GiB screen cannot establish sustained throughput '
+            'under an enforced budget. All four 32K MLX-LM runs exceeded it. We lack natural completion clocks, '
+            'first visible text and energy for this archive. The 60% fresh-document goal has a separate baseline. '
+            '<a href="backend-scorecard.json">Review all 32 attempts and the recorded timing bounds</a>.</p>')
+
+
 def fallback():
     record=checked(ROOT/"stock/verified.json","14f8e886e8cba765e68bbae9f64578f32898b4001fa4a516dea54563af170643")
     tests,tiles=record["checks"],record["tiles"]
@@ -2300,13 +2368,13 @@ def render(bank,pin):
                    'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
-                   'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
+                   'cannot establish the 95th percentile.</p>'+fallback()+backend_answers()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
                    "".join(link(name,name) for name in bank)+'</div>'+
                    '<p><a href="OPERATIONS.md">Interrupted runs and preflight failures</a> have a '
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+handoff_costs()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 
