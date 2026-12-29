@@ -135,3 +135,9 @@ The [decision observer](../Review/Research/ProjectChoiceMargin/README.md) preser
 The [independent answer check](../Review/Research/ProjectOrderGuard/README.md) confirms six K32 fields and two G64 fields correct in all three orders. K32 scored 7/8, 8/8 and 6/8. Its first list omitted Elm. Omitting Birch reproduces the sham output and shifts Elm one place early. Both slot errors count. G64 produced 4/8 in all three orders while changing which fields were right. Keep both order effects inconclusive.
 
 The [regional diagnostic](../Review/Research/ProjectKeyRegions/README.md) separately tests public and private key precision on two shared-project inputs. Every stopped and full control must match before any mixed setting. Synthetic swapped stop witnesses and repeated choice payloads now fail. Device evidence is pending. No new prompt, latency or release claim.
+
+## Where the eighth field went
+
+The [six measured runs](../Review/docs/prefill/project-cycle2/evidence/choice-01/verified.json) replayed three orders of one known document. Each matched all 64 predictions and 240 active cache planes per snapshot with the observer on and off. After seven correct fields the original order favored stopping over a space by 3.375 raw score units. Exchanging Cedar and Elm yielded 8/8 and favored continuing by 30.75. A different exchange left Elm last. The model chose a wrong seventh digit by 4.50 and scored 6/8. These scores describe the decisions. They do not establish a cause or a fix.
+
+The [independent warmed answer check](../Review/Research/ProjectWarmAnswers/README.md) grades three distinct requests at 32K. G64 returned two correct replies and 5/9 correct positions. The same answers repeated across 28/40 successful service checks. Exclude all 16 preloads. Additional tests reject partial digit matches, altered stop comparisons and duplicate vector identities. The warmed K32 comparison is pending.

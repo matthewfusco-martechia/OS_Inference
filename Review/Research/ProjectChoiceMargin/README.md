@@ -12,6 +12,8 @@ Indices start at zero. Each invocation starts a fresh process. Both modes must m
 
 ## Interpreting the numbers
 
+The [six measured processes](../../docs/prefill/project-cycle2/evidence/choice-01/verified.json) reproduced every pinned prediction and active cache check. In the original order, stop led space by 3.375 after seven correct fields. With Elm moved to second, space led the strongest stop by 30.75. The separate control already preferred the wrong seventh digit by 4.50 before it stopped. These gaps exceed a single adjacent BF16 step. A leading 2 is compatible with both Birch and Cedar. Count full codes under the original scoring rule. Keep all three questions in the seen set.
+
 Use the replay's pairs array. At index 42, expected_minus_alternative is the first digit of Birch minus the first digit of Elm (IDs 17 and 22). At 48 it is space minus the ordinary observed stop (220 and 151645). Space_minus_best_stop also accounts for the other stop ID. A negative difference favors the competing choice. Winner_minus_runner_up uses the entire vocabulary. Values are raw, rounded BF16 logit differences before greedy reduction. There is no softmax or confidence estimate. Separation describes equality, one adjacent representable step, or multiple BF16 steps with signed zeros folded together. It is a precision diagnostic. Even a close pair does not establish that changing arithmetic will fix a task.
 
 The 48 decision on sham is conditional on an already incorrect prefix. Only original provides the missed-field contrast after a correct seven-field prefix. Exchange changes the requested order and the generated history. No comparison isolates a cause, estimates unseen quality, changes prior failures or earns speed credit.

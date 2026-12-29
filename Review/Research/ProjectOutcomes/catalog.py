@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -637,6 +638,22 @@ def choice_check(doc,p,s,stopped):
             payloads[key]=observation
             a,b=(17,22) if j==42 else (220,151645)
             tokens={x["id"]:x for x in d["selected"]}
+            check(len(tokens)==len(d["selected"])==13 and set(tokens)=={*range(15,25),220,151643,151645},
+                  "choice token coverage")
+            def word(t):
+                w=tokens[t]["bf16"]
+                check(type(w) is int and 0<=w<65536 and w&0x7f80!=0x7f80 and
+                      struct.unpack(">f",(w<<16).to_bytes(4,"big"))[0]==tokens[t]["score"],
+                      "choice BF16 word")
+                return -(w&32767) if w&32768 else w
+            ordered={token:word(token) for token in tokens}
+            strongest=max((151643,151645),key=ordered.__getitem__)
+            check(d["best_stop"]==strongest,"choice best stop")
+            for label,left,right in (("expected_minus_alternative",a,b),("space_minus_best_stop",220,strongest)):
+                steps=ordered[left]-ordered[right]
+                check(d[label]==dict(raw=tokens[left]["score"]-tokens[right]["score"],bf16_steps=steps,
+                                      separation="tie" if steps==0 else "adjacent" if abs(steps)==1 else "multiple"),
+                      "choice contrast")
             check(d["eligible"] is True and d["prefix"]==("already_wrong" if i==0 and j==48 else "correct")
                   and (d["expected"],d["alternative"])==(a,b) and d["emitted"]==on["token_ids"][j]
                   and d["expected_minus_alternative"]["raw"]==tokens[a]["score"]-tokens[b]["score"]
