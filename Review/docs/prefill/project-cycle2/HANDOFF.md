@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**32K K32 admission.** The [third fresh control](evidence/rk-32704-03/verified.json) stopped at index zero when GPU use reached 99% after the outer queue check. There were no model samples or predictions. Keep that attempt closed. The three completed controls in [the earlier study](evidence/rk-32704-02/verified.json) stay separate. Wait for a sustained idle window before a new registration. Require five complete requests, all four stopped agent answers and the original state checks before testing restoration.
+
 **Do not enable the 32-row private head.** The [8K screen](evidence/priv-head-8192-01/verified.json) matched all 16 final vectors before the callback. The last idle pair accounted for 219.87 ms of the 235.41 ms total idle saving. Loaded service won two pairs of four, averaging 4.30 ms more after pickup. Idle lifetime footprint rose 16,456 bytes and loaded sampled peak rose 3,325,928 bytes. Keep both failures and all four paired differences. Safety permits a separate 160-ID test at 32K. No p95, release or general speedup follows.
 
 **32K memory control.** Keep [chunk-02](evidence/chunk-02/verified.json) closed. The dictionary control stopped on the swap guard after 17 samples. Its observed peak of 11,268,392,040 bytes provides no allocation bound. The candidate never ran. No speed, memory, quality or attribution claim follows. A new decision needs all eight processes under the original limits and fresh registration. Do not combine attempts.

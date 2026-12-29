@@ -225,3 +225,9 @@ The [registered precision screen](../Review/docs/prefill/project-cycle2/evidence
 Keep the original scores, leave reserved inputs closed and retain this failure. Use a separate registration with observability for the resource checks before retrying. Validate the stock and K32 controls, all recorded plane hashes and the independent [answer readback](../Review/Research/ProjectRecallReadback/README.md) before interpreting any K16 difference.
 
 The separate [write audit](../Research/MixedWriteProof/README.md) rejects a wrong write that passes all 6,048 later read checks. Its planned comparisons cover 68 prefill slices and 2,016 decode head rows. The [isolated probe host](../Research/MixedProbeHost/README.md) reproduces the 13-file source manifest. The operator matched 77 Release inputs and rejected the other object inventory. Eleven write-audit and 16 builder tests passed offline. Both components remain experimental and disabled. Compilation, model behavior and measured memory are pending.
+
+## Fresh 32K key precision still needs a complete comparison
+
+The [third K32 control](../Review/docs/prefill/project-cycle2/evidence/rk-32704-03/verified.json) registered the original and edited requests for both agents, followed by a separate private chat control. The inner check saw 99% GPU use at index zero. The first attempt closed with no model sample or prediction. All five requests remain unmeasured in this registration. It contributes no timing, score or memory comparison.
+
+The [second control](../Review/docs/prefill/project-cycle2/evidence/rk-32704-02/verified.json) keeps its three completed requests. Combining partial registrations would break the paired comparison. Keep K32 restoration disabled. Check that the device stays idle before opening any independent registration and require all five requests, all four exact stopped answers and the original state checks.
