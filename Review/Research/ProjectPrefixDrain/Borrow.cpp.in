@@ -1,0 +1,17 @@
+// In the prefix translation unit only, while the original caller owns p.
+extern "C" OscPrefixBorrow *osc_prefix_borrow_mlx(const OscProjectPrefix *p,const char *scope,
+                                                   size_t index,const void *actual) {
+    const auto view=osc_project_plane(p,scope,index);
+    if (!view.data || view.data!=actual) return nullptr;
+    return p->drain.borrow(false,view.data,view.bytes);
+}
+
+std::shared_ptr<OscPrefixBorrow> osc::drain::metal(const OscProjectPrefix *p,size_t index,
+                                                   const void *address,size_t bytes) {
+    require(p && p->sealed && index<p->views.size() &&
+            p->views[index].data==address && p->views[index].bytes==bytes,
+            "Invalid observed Metal prefix");
+    auto *token=p->drain.borrow(true,address,bytes);
+    if (!token) throw std::runtime_error("Cannot retain observed prefix");
+    return std::shared_ptr<OscPrefixBorrow>(token,osc_prefix_dispose);
+}

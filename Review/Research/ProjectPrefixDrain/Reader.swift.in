@@ -1,0 +1,31 @@
+// One record per pre-authorized issue. The registry retains the watcher,
+// never ProjectMapping, an MLX view or the native lifetime owner.
+package protocol ProjectPrefixAuthority: ProjectAdmissionAuthority {
+    func observePrefix(_ key: OscPrefixKey) throws -> ProjectPrefixWitness
+}
+
+package final class ProjectPrefixWitness {
+    fileprivate let raw: OpaquePointer
+    package init(_ key: OscPrefixKey) throws {
+        guard let raw = osc_prefix_watch(key) else { throw ProjectAccessError.mismatched }
+        self.raw = raw
+    }
+    deinit { osc_prefix_unwatch(raw) }
+
+    package func inspect(_ key: OscPrefixKey) -> (Int32, OscPrefixRecord) {
+        var record = OscPrefixRecord()
+        let result = osc_prefix_inspect(raw, key, &record)
+        return (result, record)
+    }
+    package func take(_ key: OscPrefixKey) -> (Int32, OscPrefixRecord) {
+        var record = OscPrefixRecord()
+        let result = osc_prefix_take(raw, key, &record)
+        return (result, record)
+    }
+}
+
+private final class ProjectPlaneBorrow {
+    let raw: OpaquePointer
+    init(_ pointer: OpaquePointer) { self.raw = pointer }
+    deinit { osc_prefix_dispose(raw) }
+}

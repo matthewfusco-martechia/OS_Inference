@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
+
 The [warm comparisons](../../../Research/ProjectWarmCompletion/README.md) separate time to the first visible digit from time to a correct completed reply. A full comparison uses 100 matched idle and loaded pairs. Even a favorable latency ratio misses the target if chat reaches the wrong interruption point. The report counts deferred retries, native resumptions, individual tasks and groups with all three answers correct separately. Missing memory samples or a peak at or above 12 GiB hold the whole comparison. The underlying scores and elapsed time stay available.
 
 The [opening comparison](index.html) shows the four matched runs per length. Expand each length to check the document, which reader went first, both first-token clocks, requested fields and strict outcome. Both readers answered one of two 8K documents and neither 32K document correctly. The 32K logbook reached its output limit. Every speedup includes those failed answers.
