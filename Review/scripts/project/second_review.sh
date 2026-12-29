@@ -92,6 +92,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
   "$PYTHON" -I -B -S Research/ProjectAgentQuality/join.py | cmp - Research/ProjectAgentQuality/report.json
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/review.py --check
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
