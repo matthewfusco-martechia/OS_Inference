@@ -1,0 +1,38 @@
+
+// A second dispatch in the same command encoder reads the projected V and
+// independently verifies every packed nibble and both stored BF16 coefficients.
+// Exactly one SIMD group. No atomics or shared state across layers or steps.
+kernel void vp_verify(device const bfloat *raw [[buffer(0)]],
+                      device const uchar *codes [[buffer(1)]],
+                      device const bfloat *scales [[buffer(2)]],
+                      device const bfloat *biases [[buffer(3)]],
+                      constant uint& step [[buffer(4)]], constant uint& pitch [[buffer(5)]],
+                      device uint *result [[buffer(6)]], constant uint& width [[buffer(7)]],
+                      uint lane [[thread_index_in_simdgroup]]) {
+    if (step >= 63 || pitch != 512 || (width != 32 && width != 64)) return;
+    uint invalid = 0, done = 0;
+    for (uint chunk=0; chunk<1024/width; ++chunk) {
+        const uint c = lane * (width/32u);
+        const uint pos = chunk*width+c, dst = (pos/128u)*pitch + step;
+        const uint zoff = dst*(128u/width)+chunk%(128u/width);
+        const float x = float(raw[pos]), y = float(raw[pos+(width==64u ? 1u : 0u)]);
+        const float lo = simd_min(min(x,y)), hi = simd_max(max(0.0f,max(x,y)));
+        const bool up = abs(lo)>abs(hi);
+        const float s = max((hi-lo)/15.0f,1.e-7f)*(up ? 1.0f : -1.0f);
+        const float edge = up ? lo : hi, z = round(edge/s);
+        const float delta = z==0 ? s : edge/z, origin = z==0 ? 0 : edge;
+        const bool wrong = as_type<ushort>(bfloat(delta)) != as_type<ushort>(scales[zoff]) ||
+                           as_type<ushort>(bfloat(origin)) != as_type<ushort>(biases[zoff]);
+        for (uint sub=0; sub<width/32u; ++sub) {
+            const uint col = (pos+sub)%128u;
+            const uint code = (codes[64u*dst+col/2u]>>(4u*(col&1u)))&15u;
+            const float f = sub==0 ? x : y;
+            const uint bits = as_type<ushort>(raw[pos+sub]);
+            invalid += (wrong || (bits & 0x7f80u)==0x7f80u ||
+                        code!=uint(clamp(round((f-origin)/delta),0.0f,15.0f))) ? 1u : 0u;
+            ++done;
+        }
+    }
+    const uint seal = (simd_sum(done)<<16u) | simd_sum(invalid);
+    if (lane==0) result[6048u + step] = seal;
+}

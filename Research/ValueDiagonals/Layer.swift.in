@@ -1,0 +1,194 @@
+
+// The same frozen chunk projections as the rounded-history control, followed
+// immediately by that layer's 32703 singleton. No tokens are supplied by the observer.
+private final class ValueLayer {
+    typealias Failure = MixedState.Failure
+    private static let scale = pow(Float(128), -0.5)
+@BLOCKS@
+    private var steps = 0, initial = 0, later = 0, singles = 0
+    private var earlierHeads = 0, singleHeads = 0, writes = 0
+    private var samples = [0,0]
+    private var planes = [String]()
+    private var source = SHA256()
+    private var outputs = SHA256()
+    private var tapePeak = 0
+
+    private func bytes(_ a: MLXArray) throws -> Data {
+        let data = a.asData(access:.copy).data
+        guard a.dtype == .bfloat16, data.count == a.size * 2,
+              data.withUnsafeBytes({ (b: UnsafeRawBufferPointer) in
+                  b.bindMemory(to:UInt16.self).allSatisfy({ $0 & 0x7f80 != 0x7f80 })
+              }) else { throw Failure.finite }
+        return data
+    }
+
+    // This third pack starts from an independent contiguous copy of the
+    // projected V, and observes each newly written P and D nibble and scale.
+    private func verifyAppend(_ data: Data, _ range: Range<Int>, _ p: [MLXArray],
+                              _ d: [MLXArray], _ width: Int) throws {
+        let raw = MLXArray(data,[1,8,range.count,128],dtype:.bfloat16)
+        let q = quantized(raw,groupSize:width,bits:4)
+        guard let bias = q.biases else { throw Failure.write }
+        for (j,expected) in [q.wq,q.scales,bias].enumerated() {
+            let check = expected.asData(access:.copy).data
+            for tape in [p,d] {
+                let slice = tape[j][.ellipsis,range,0...]
+                guard slice.dtype == expected.dtype, slice.shape == expected.shape,
+                      slice.asData(access:.copy).data == check else { throw Failure.write }
+            }
+        }
+        writes += range.count * 1024
+    }
+
+    // Observe four channels in each of eight heads on the exact SDPA operand.
+    private func sample(_ sv: MLXArray, _ rv: MLXArray, _ layer: Int,
+                        _ j: Int, _ start: Int) throws {
+        let at = (503*layer + j*131) % start
+        let col = 4*((13*layer+j)%32)
+        let a = try bytes(sv[.ellipsis,at..<(at+1),col..<(col+4)])
+        let b = try bytes(rv[.ellipsis,at..<(at+1),col..<(col+4)])
+        guard a.count == 64, a == b else { throw Failure.prefix }
+        samples[j == 16 ? 1 : 0] += 32
+    }
+
+    // Capture the actual ephemeral P coefficients before this layer releases
+    // ownership. Domain and head order are those of the published active KV.
+    private func record(_ index: Int, _ tape: [MLXArray], _ state: [MLXArray],
+                        _ layout: MixedState) throws {
+        guard state.count == 6, tape.count == 3, planes.count == index*6 else { throw Failure.mapping }
+        let all = state + tape
+        var spans = [(UInt,UInt)]()
+        for (j, a) in all.enumerated() {
+            let role = j < 6 ? j : j-3
+            let slot = layout.real[index*6+role]
+            let cols = slot.width / (slot.dtype == "u32" ? 4 : 2)
+            let data = a.asData(access:.noCopy)
+            guard let ptr = mlx_array_data_uint8(a.ctx), data.shape == [1,8,33792,cols],
+                  Array(data.strides.suffix(3)) == [33792*cols,cols,1],
+                  a.dtype == (slot.dtype == "u32" ? .uint32 : .bfloat16),
+                  data.data.count == 8*33792*slot.width, data.data.count == a.nbytes,
+                  UInt(bitPattern:ptr)%16384 == 0 else { throw Failure.owner }
+            let addr = UInt(bitPattern:ptr)
+            spans.append((addr,addr+UInt(a.nbytes)))
+            try data.data.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+                guard b.baseAddress == UnsafeRawPointer(ptr) else { throw Failure.owner }
+                if j >= 3 && j < 6 { return }
+                var h = SHA256()
+                let frame = layout.header(32704) + "\(index)|\(slot.role)|\(slot.width)\n"
+                h.update(data: Data(frame.utf8))
+                for head in 0..<8 {
+                    let first = head*33792*slot.width
+                    h.update(bufferPointer: UnsafeRawBufferPointer(rebasing:b[first..<(first+32704*slot.width)]))
+                }
+                planes.append(MixedState.hex(h.finalize()))
+            }
+        }
+        spans.sort { $0.0 < $1.0 }
+        guard zip(spans,spans.dropFirst()).allSatisfy({ pair in pair.0.1 <= pair.1.0 }) else { throw Failure.overlap }
+        withExtendedLifetime(all) {}
+    }
+
+    private func pass(_ index: Int, _ hidden: inout [MLXArray], _ cache: ChunkKVCache,
+                      _ layout: MixedState, _ observe: Bool) throws {
+        let width = layout.promptWidth
+        let block = blocks[index]
+        let tape = [MLXArray.zeros([1,8,33792,16],dtype:.uint32),
+                    MLXArray.zeros([1,8,33792,128/width],dtype:.bfloat16),
+                    MLXArray.zeros([1,8,33792,128/width],dtype:.bfloat16)]
+        eval(tape)
+        tapePeak = max(tapePeak,tape.reduce(0,{ $0+$1.nbytes }))
+        for j in 0..<17 {
+            try Task.checkCancellation()
+            let h = hidden[j]
+            let next: MLXArray = try autoreleasepool {
+                let one = j == 16
+                let start = one ? 32703 : j*2044
+                let m = one ? 1 : (j == 15 ? 2043 : 2044)
+                let end = start + m
+                guard cache.offset == start, h.shape == [1,m,5120], h.dtype == .bfloat16
+                else { throw Failure.shape }
+@PROJECT@
+                guard k.dtype == .bfloat16, v.dtype == .bfloat16,
+                      k.shape == [1,8,m,128], v.shape == k.shape else { throw Failure.shape }
+                let (rk,rv) = cache.update(keys:k,values:v)
+                let p = quantized(v,groupSize:width,bits:4)
+                guard let bias = p.biases else { throw Failure.write }
+                for (slot,array) in [p.wq,p.scales,bias].enumerated() {
+                    tape[slot][.ellipsis,start..<end,0...] = array
+                }
+                eval(cache.innerState() + tape + [v])
+                guard cache.offset == end else { throw Failure.cursor }
+                let raw = try bytes(v)
+                source.update(data:raw)
+                if observe {
+                    try verifyAppend(raw,start..<end,tape,Array(cache.innerState().suffix(3)),width)
+                }
+                steps += 1
+                if index == 39 && !one { return h }
+@QUERY@
+                let sv: MLXArray
+                if start == 0 {
+                    sv = v
+                    initial += 1
+                } else {
+                    let z = tape.map { $0[.ellipsis,..<end,0...] }
+                    sv = dequantized(z[0],scales:z[1],biases:z[2],groupSize:width,bits:4,dtype:.bfloat16)
+                    sv[.ellipsis,start..<end,0...] = v
+                    if one { singles += 1; singleHeads += start*8 }
+                    else { later += 1; earlierHeads += start*8 }
+                }
+                guard rk.shape == [1,8,end,128], sv.shape == rk.shape, sv.dtype == .bfloat16,
+                      q.shape == [1,40,m,128], q.dtype == .bfloat16 else { throw Failure.shape }
+                let y = MLXFast.scaledDotProductAttention(queries:q,keys:rk,values:sv,
+                                                         scale:Self.scale,mask:one ? .none : .causal)
+@FFN@
+                eval([out,sv])
+                if observe {
+                    guard try bytes(sv[.ellipsis,start..<end,0...]) == raw else { throw Failure.prefix }
+                    if start != 0 { try sample(sv,rv,index,j,start) }
+                }
+                if one { outputs.update(data:try bytes(out)) }
+                return out
+            }
+            hidden[j] = next
+        }
+        try record(index,tape,cache.innerState(),layout)
+    }
+
+    func first(_ input: LMInput, _ cache: [BaseKVCache], _ layout: MixedState,
+               _ observe: Bool) throws -> UInt32 {
+        guard layout.promptWidth == layout.decoderWidth, input.text.tokens.shape == [32704], input.text.mask == nil,
+              MLX.Device.defaultDevice().deviceType == .gpu,
+              let layers = cache as? [ChunkKVCache], layers.count == 40,
+              layers.allSatisfy({ $0.offset == 0 }), steps == 0 else { throw Failure.request }
+        let old = Memory.cacheLimit
+        Memory.cacheLimit = min(old,192 << 20)
+        defer { Memory.cacheLimit = old }
+        return try withPreparedCache(cache,lengths:input.text.sequenceLengths) {
+            var hidden = (0..<17).map { j in
+                let span = j == 16 ? (32703..<32704) : ((j*2044)..<min((j+1)*2044,32703))
+                return embedding(input.text[.newAxis,span].tokens)
+            }
+            eval(hidden)
+            for i in blocks.indices {
+                try autoreleasepool { try pass(i,&hidden,layers[i],layout,observe) }
+                guard layers[i].offset == 32704 else { throw Failure.cursor }
+            }
+            guard steps == 680, initial == 39, later == 585, singles == 40,
+                  planes.count == 240, writes == (observe ? 40*32704*1024 : 0),
+                  samples == (observe ? [585*32,40*32] : [0,0]) else { throw Failure.write }
+            let logits = head(norm(hidden[16]))
+            guard logits.shape == [1,1,151936], logits.dtype == .bfloat16 else { throw Failure.shape }
+            _ = try bytes(logits)
+            return argMax(logits[0,-1],axis:-1).item(UInt32.self)
+        }
+    }
+
+    func receipt(_ layout: MixedState) -> [String:Any] {
+        ["p":layout.promptWidth,"d":layout.decoderWidth,"appends":steps,"first":initial,"earlier":later,"singleton":singles,
+         "earlier_heads":earlierHeads,"singleton_heads":singleHeads,"samples":samples,
+         "writes":writes,"p_planes":planes,"source":MixedState.hex(source.finalize()),
+         "singleton_output":MixedState.hex(outputs.finalize()),"tape_peak":tapePeak,
+         "mlx_peak":Int(Memory.peakMemory)]
+    }
+}
