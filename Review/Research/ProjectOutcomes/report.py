@@ -158,6 +158,8 @@ def load(pin,base=ROOT):
                 plan=checked(path/"data"/"plan.json",meta["files"]["plan.json"])
                 complete=runpy.run_path(str(HERE.parent/"ProjectWarmCompletion/review.py"))["review"]
                 summary=dict(summary,correct_stop=complete(plan,full,arrivals))
+                visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
+                summary["callback_guard"]=visible(plan,full,arrivals)
             if kind in PEAKS["ARMS"]:
                 summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
@@ -174,6 +176,10 @@ def load(pin,base=ROOT):
                 return list(map(json.loads,raw.splitlines()))
             return checked(path/"data"/key,meta["files"][key])
         account=ACCOUNT["summarize"](kind,meta["files"],read_clock)
+        if kind=="sustained-chat":
+            visible=runpy.run_path(str(HERE.parent/"ProjectVisibleCallback/review.py"))["review"]
+            records=[read_clock(f"{i:02}.json") for i in range(len(full["runs"]))]
+            summary=dict(summary,callback_guard=visible(read_clock("plan.json"),full,records))
         bank[name]=(kind,dict(summary,occupancy=account),full)
     diagnostic={name:(s,r) for name,(kind,s,r) in bank.items() if kind=="panel" and r["phase"]=="diagnostic"}
     if diagnostic:
@@ -1625,9 +1631,31 @@ def repeated_chat(name,r):
     return '<h3>Four private interruptions on a loaded 8K reader</h3>'+detail+'<p>'+link(name)+'</p>'
 
 
+def first_digit_guard(name,detail):
+    if detail is None:
+        return False,'<p>Timing withheld. First visible digit checks are unavailable. '+link(name)+'</p>'
+    count=detail["checked_jobs"]
+    expected=detail["expected_jobs"]
+    usable=(detail["latency_usable"] is detail["visibility_valid"] is detail["complete"] is True
+            and count==expected and expected>0 and not detail["issues"] and not detail["pending_indices"])
+    note=f'First visible digit verified for {count}/{expected} jobs by the second prediction.'
+    if not usable:
+        outcome=detail["original_target_met"]
+        if outcome is None:
+            outcome=detail["original_functional_screen"]
+        decision={None:"unavailable",True:"passed",False:"missed"}[outcome]
+        note+=f' Original gate {decision}. Timing withheld pending a complete valid comparison. '+link(name)
+    return usable,'<p>'+note+'</p>'
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind in ("warm","sustained-chat"):
+            usable,explanation=first_digit_guard(name,s.get("callback_guard"))
+            out.append(explanation)
+            if not usable:
+                continue
         if kind=="sustained-chat":
             out.append(repeated_chat(name,r))
             continue
