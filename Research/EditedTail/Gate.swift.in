@@ -1,0 +1,30 @@
+// Deliberately no conformers. A scope string, a successful geometry estimate
+// or the current G64 ProjectArchive cannot satisfy the future host contract.
+private let editedExecution =
+    "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-k32v64-edited-tail-lab-v1"
+
+private protocol EditedK32Archive: ProjectRecords {
+    // Values must come from authenticated records and the current grant.
+    var authenticatedExecution: String { get }
+    var authenticatedLayerBytes: Int { get }
+    func fittedRows(_ prompt: [UInt32], width: Int, authorized: Int,
+                    lease: any ProjectAuthorization, owner: String) throws -> Int
+    func confirmFit(_ complete: Int) throws
+}
+
+private protocol EditedLease: ProjectAuthorization {
+    var eligibleExecution: String { get }
+    // Require independent fresh/edited controls, exact execution identity,
+    // single-use grant, fitted archive, current ledger, bounded allocator,
+    // and process/driver limits. Fail if any bound or identity is missing.
+    func requireRestore(_ disk: any EditedK32Archive, _ prompt: [UInt32]) throws
+    func requireTurn(_ slot: Int, _ prompt: [UInt32], prefix: OpaquePointer,
+                     held: Set<Int>, paused: UInt64) throws -> UInt32
+    func requireCurrent() throws
+    func otherOutstandingKV() throws -> UInt64
+}
+
+private struct PausedA {
+    let roots: ChatOwners
+    let tensors: [MLXArray]
+}
