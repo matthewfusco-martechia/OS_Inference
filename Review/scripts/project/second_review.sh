@@ -42,6 +42,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_stage.py --combined ../project-combined --native
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/test_retained.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectRetainedChat/fixture.py --combined ../project-combined |
         swift -swift-version 5 -package-name BaselineBench -module-cache-path "$PWD/.build/retained-module-cache" \
@@ -75,6 +76,9 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectBackgroundCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectDistinctChatCheck/test_chain.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectSharedKeys/test_ledger.py
+  "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectRetainedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectReleaseReview/test_review.py
   "$PYTHON" -I -B -S Research/ProjectBackgroundRelease/test_check.py
