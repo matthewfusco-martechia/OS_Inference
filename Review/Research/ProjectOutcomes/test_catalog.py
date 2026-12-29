@@ -129,6 +129,20 @@ class Book(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"dictionary audit inventory"):
             M["entries"](data,"dictionary")
 
+    def test_spent_launch_inventory(self):
+        for k,n in M["ATTEMPTS"].items():
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp).resolve()
+                for p in ("plan.json","00.started",f"{n-1:02}.failure.json"):
+                    (folder/p).write_bytes(b"{}")
+                self.assertEqual(len(M["entries"](folder,k)),3)
+                for p in ("00.stderr","0.started",f"{n:02}.json","outside"):
+                    with self.subTest(kind=k,filename=p):
+                        (folder/p).write_bytes(b"{}")
+                        with self.assertRaises(ValueError):
+                            M["entries"](folder,k)
+                        (folder/p).unlink()
+
     def test_panel_stop_on_loss_in_both_orders(self):
         check = M["panel_endpoint"]
         for order in (["g64","k32"],["k32","g64"]):
