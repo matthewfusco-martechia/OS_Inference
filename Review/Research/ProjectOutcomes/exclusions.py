@@ -18,6 +18,7 @@ STOPS={
     "mtx-01":("setup",0,"cb353bb71cc16446d444846fbcc22bf01396a38addd9d33f749e1aa4bd3bc6a9"),
     "w-screen-8192-01":("warm",4,"30d4d100b17b228cbeb8f660738c26ecd329d0275975daa3538ce137fe380e8c"),
     "t-edge-32704-01":("transition",8,"3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae"),
+    "reverse-k32-03":("repeat",3,"904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582"),
     "reverse-k32-02":("repeat",2,"904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582"),
     "reverse-k32-01":("repeat",3,"904d4659d0c369b03d378fdb7f5f50503a6ee7bc95087878f8b27a2ddd5e7582"),
 }
