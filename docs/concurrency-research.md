@@ -207,3 +207,9 @@ The test owner supplies simulated capacity. No model ran in this study. Device-l
 The [completion review](../Review/Research/ProjectWarmCompletion/README.md) now preserves counts and charged durations on a complete resource failure. A peak of 12 GiB or higher, or an unobserved memory poll, withholds the comparison's timing and rates. Both existing depth screens kept their original scores. A simulated 200-process panel confirmed that a single limit sample holds both arms, even if the loaded and idle observations otherwise match.
 
 The report checks the first visible digit before invoking the completion review. The 100-pair panels separate missed interruptions, deferred retry, native resumption, individual task accuracy and groups in which all three replies were correct. The first-visible target requires both p95 ratios at or below 1.10 and zero missed service points. The synthetic panels provide no speed or quality evidence.
+
+## Follow shared mappings through the final buffer release
+
+The [optional prefix witness](../Review/Research/ProjectPrefixDrain/README.md) tracks a single allocation across MLX views, Metal no-copy buffers and its native owner. A clean release needs every matching callback, final token disposal and one successful virtual unmap. An incompatible key, a failed release or a second claim cannot supply credit.
+
+In each of two CPU fixtures, 579 assertions passed per layout, including simulated late callbacks. Both full readers, across G64 and K32 with the feature on and off, passed [Swift and Objective-C++ source checks](../Review/Research/ProjectPrefixDrain/typecheck.json). These tests grant zero live bytes. The next check must use real device views and buffers. Private allocations, scratch and total physical memory remain separate.
