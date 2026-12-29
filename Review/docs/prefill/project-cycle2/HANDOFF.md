@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Keep shared-prefix collection experimental.** [pj-01](evidence/pj-01/verified.json) rejected four stale and four duplicate cursors, withheld all four acknowledgments and completed all 960 MLX finalizers and 960 Metal finalizers. All 960 Metal reads matched. Four single unmaps and registry takes left zero unclaimed witnesses. The observed Metal and task peaks are different counters and cannot establish a combined memory saving. Require model-backed cancellation, a matched idle comparison and continued background service before changing defaults.
+
 **Keep the Metal accumulator.** The [synthetic CPU screen](evidence/parity-01/verified.json) matched mapping, layout and carry before failing both cancellation panels. The first cell changed from 0 on Metal to 12 on SME, with 448 of 512 different words in that first panel. Preserve both captured blocks and all six unattempted cases. Reject this implementation for exact CPU overlap. This decision covers the tested worker only.
 
 The [first K32 natural answer](evidence/k32-completion-01/verified.json) matched 28/28 predictions through stop and all four fields. The paired native process stopped as busy before an answer. Keep the failure and 14 deferred slots. Require a separately registered complete series for any latency or throughput comparison. Hold the standard and MLX fallbacks.
