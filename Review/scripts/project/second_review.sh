@@ -205,6 +205,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
   "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorOwner/check.py
+  "$PYTHON" -I -B -S Research/ProjectTensorCustody/check.py
   "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then
@@ -259,6 +261,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectClockPreflight/test_init.py
+  "$PYTHON" -I -B -S Research/ProjectOverlapCeiling/test_ceiling.py
+  "$PYTHON" -I -B -S Research/ProjectPipelinePriming/test_gate.py
+  "$PYTHON" -I -B -S Research/ProjectRouteRegret/test_regret.py
+  "$PYTHON" -I -B -S Research/ProjectOverlapCeiling/ceiling.py | cmp - Research/ProjectOverlapCeiling/report.json
+  "$PYTHON" -I -B -S Research/ProjectRouteRegret/regret.py | cmp - Research/ProjectRouteRegret/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectNextProjection/proof.py | cmp - Research/ProjectNextProjection/report.json
   "$PYTHON" -I -B -S Research/ProjectExactCodes/test_proof.py
@@ -298,6 +306,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectLayerHistory/test_study.py --tokenizer "$TOKENIZER" ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectOlderKeys/test_study.py ${layer_source[@]+"${layer_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/test_criteria.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectFieldStability/review.py | cmp - Research/ProjectFieldStability/report.json
+  "$PYTHON" -I -B -S Research/ProjectRecoveryCriteria/criteria.py | cmp - Research/ProjectRecoveryCriteria/report.json
+  "$PYTHON" -I -B -S Research/ProjectFitOperand/test_fit_operand.py
   "$PYTHON" -I -B -S Research/ProjectQuestionPrecision/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectGeneratedHistory/test_study.py ${early_parent[@]+"${early_parent[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTailValues/test_study.py ${early_parent[@]+"${early_parent[@]}"}

@@ -86,6 +86,10 @@ LateReceiver/test_study.py
 LateWarm/test_study.py
 LaunchFootprint/test_footprint.py
 LayerHistory/test_study.py
+OlderKeys/test_study.py
+RecoveryCriteria/test_criteria.py
+FieldStability/test_review.py
+FitOperand/test_fit_operand.py
 LayerTurnover/check.py
 LossIsolation/test_review.py
 MatrixContiguous/test_probe.py
@@ -137,6 +141,10 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+ClockPreflight/test_init.py
+OverlapCeiling/test_ceiling.py
+PipelinePriming/test_gate.py
+RouteRegret/test_regret.py
 StableScreen/test_release.py
 StableScreen/test_step.py
 CombinedSafety/test_guard.py
@@ -177,7 +185,11 @@ def manifest(engine,tokenizer):
         ("FreshStrategy/prefix.py","report.json"),
         ("SpeedFrontier/frontier.py","report.json"),
         ("RouteBudget/counterexample.py","result.json"),
+        ("RecoveryCriteria/criteria.py","report.json"),
+        ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("OverlapCeiling/ceiling.py","report.json"),
+        ("RouteRegret/regret.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):
         yield source,(),target,False,False
@@ -188,6 +200,7 @@ def manifest(engine,tokenizer):
         yield name,("--check",),None,False,False
     for source in ("MemoryEnvelope/check.py","AdmissionMetrics/check.py","AdaptiveDispatch/check.py",
                    "CreatorRollback/check.py",
+                   "CreatorOwner/check.py","TensorCustody/check.py",
                    "RestoreBudget/budget.py","LiveAdmission/check.py","PrefixDrain/check.py",
                    "WidthInventory/check_native.py","PrefixRegistry/check.py","PrefixBridge/check.py"):
         yield source,(),None,False,False

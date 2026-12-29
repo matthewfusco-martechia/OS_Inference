@@ -24,6 +24,7 @@ KINDS = {
     "natural-state":"ProjectNaturalState/study.py",
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
+    "older-keys":"ProjectOlderKeys/study.py",
     "question-precision":"ProjectQuestionPrecision/study.py",
     "generated-history":"ProjectGeneratedHistory/study.py",
     "unrelated-repeat":"ProjectUnrelatedRepeat/study.py",
@@ -46,6 +47,7 @@ KINDS = {
     "follow-up":"ProjectFollowUpReview/replay.py",
     "follow-compile":"ProjectFollowUpCompile/follow.py",
     "prefix-device":"ProjectPrefixDevice/probe.py",
+    "fit-operand":"ProjectFitOperand/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
@@ -109,7 +111,7 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
-QUALITY = ("layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("older-keys","layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -215,12 +217,18 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
     elif kind in ("prefix-device","prefix-joint"):
         check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
+    elif kind=="fit-operand":
+        check(names=={"plan.json","attempt.json","result.json"},"fit arithmetic inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="control8k":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="older-keys":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[0-2]\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "older key inventory")
     elif kind=="layer-history":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -998,6 +1006,129 @@ def history_check(doc,p,s,stopped):
                   "unsupported generated history improvement")
 
 
+def older_parents(root,plan):
+    """Resolve each prerequisite using its data receipt, without taking paths from the plan."""
+    study=runpy.run_path(str(SRC/KINDS["older-keys"]))
+    v=study["R"]
+    _,active=v["anchors"]()
+    keys,values=plan["keys"],plan["values"]
+    study["qualify"](keys,values,active)
+    check(plan["study"]=="older-keys" and plan["stager"]==study["STAGER"] and
+          plan["review"]==study["REVIEW"] and plan["stage"]==study["STAGE"] and
+          plan["runner"]==receipt(read(SRC/KINDS["older-keys"])) and
+          plan["swift"]==study["SWIFT"] and plan["reuse"]==[v["BASE"],study["QUESTION"]] and
+          plan["choice_index"]==v["CHOICE"] and plan["order_index"]==v["V"]["INDEX"] and
+          (plan["order_pin"],plan["order_evidence"])==(v["E"]["PIN"],v["E"]["EVIDENCE"]) and
+          (plan["parent_pin"],plan["parent_evidence"])==(values["pin"],values["evidence"]) and
+          plan["layers"]==v["LAYERS"] and plan["interval"]==[0,32640] and plan["cut"]==32746 and
+          plan["visits"]==387072 and plan["first_difference"]==42 and plan["required_stop_index"]==55 and
+          plan["require_exact"] is plan["halt_on_first_failure"] is True and
+          plan["supplied_history"] is plan["assisted"] is False and
+          plan["max_gpu_pct"]==15 and plan["cap_exclusive"]==12<<30 and
+          plan["timing_eligible"] is plan["release_qualified"] is plan["eligible_for_unseen"] is False and
+          len(plan["jobs"])==3,"older key registration")
+    for i,job in enumerate(plan["jobs"]):
+        check((job["index"],job["name"],job["mode"],job["group"],job["n"])==
+              (i,"sham",v["SCHEDULE"][i][1],"k32",32704) and
+              job["prompt_file_sha256"]==v["PROMPT"] and
+              job["command"]==["probe","sham.ids.json","--kv-bits","4","--max-tokens","64"] and
+              plan["budgets"][job["mode"]]==v["budget"](job["mode"]),"older key job")
+    for name,kind,stamp in (("choice-01","choice-margin",v["CHOICE"]),("order-01","list-order",v["V"]["INDEX"])):
+        raw=read(root/name/"index.json")
+        check(receipt(raw)==stamp,"changed older key anchor")
+        x=parse(raw)["study"]
+        origin=prior(root,x["pin"],x["evidence"],(kind,))
+        check(Path(origin[0])==root/name/"data","wrong older key anchor")
+    args=[]
+    for name,kind in (("keys","early-keys"),("values","tail-values")):
+        link=plan[name]
+        parent=prior(root,link["pin"],link["evidence"],(kind,),allow_stopped=True)
+        path=Path(parent[0])
+        source=parse(read(path/"plan.json"))
+        check(parse(read(path.parent/"index.json"))["study"]["stopped"] is True and
+              source["stage"]==link["stage"] and source["registered_cli"]["k32"]==link["binary"] and
+              (path==root/"early-02/data" if name=="keys" else source["keys"]==keys),
+              "wrong older key negative")
+        args.extend(["--"+name,*parent])
+    return args
+
+
+def older_check(doc,p,s,stopped):
+    v=runpy.run_path(str(SRC/"ProjectOlderKeys/review.py"))
+    ids,active=v["anchors"]()
+    rows=doc["cases"]
+    issues=[dict(index=i,codes=r["failures"]) for i,r in enumerate(rows) if r["failures"]]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is doc["within_document_review_only"] is (not stopped) and
+          doc["assisted"] is doc["supplied_history"] is doc["timing_eligible"] is
+          doc["release_qualified"] is doc["eligible_for_unseen"] is doc["independently_qualified"] is False
+          and doc["original_gate_unchanged"] is True and doc["documents"]==1 and
+          (doc["keys"]["pin"],doc["keys"]["evidence"])==v["KEY_PINS"] and
+          doc["choice_index"]==v["CHOICE"] and (doc["order_pin"],doc["order_evidence"])==
+          (v["E"]["PIN"],v["E"]["EVIDENCE"]) and
+          1<=len(rows)<=3 and (stopped or len(rows)==3) and doc["pending"]==list(range(len(rows),3))
+          and len(issues)==int(stopped) and doc["failures"]==issues and
+          doc["first_failure"]==(issues[0] if issues else None),"older key scope")
+    triplets=[]
+    for i,r in enumerate(rows):
+        mode=v["SCHEDULE"][i][1]
+        check((r["index"],r["name"],r["arm"],r["mode"])==(i,"sham","k32",mode) and
+              (not r["failures"] or i==len(rows)-1),"older key attempt")
+        if "token_ids" not in r:
+            check(r["failures"],"unrecorded older key attempt")
+            continue
+        stream,z=r["token_ids"],r["state"]
+        stop=next((j for j,t in enumerate(stream) if t in (151643,151645)),None)
+        changed=[j for j,(x,y) in enumerate(zip(ids,stream,strict=True)) if x!=y]
+        check(v["O"]["lib"]["valid_ids"](stream,64) and
+              r["predictions_sha256"]==z["predictions_sha256"]==v["O"]["stamp"](stream) and
+              r["differences_vs_anchor"]==changed and z["stop_index"]==stop and
+              z["stop_callback_ns"]==(r["callback_ns"][stop] if stop is not None else None) and
+              r["visible_ids"]==(64 if stop is None else stop) and
+              r["stop"]==(None if stop is None else stream[stop]) and len(r["slots"])==8 and
+              r["correct_positions"]==sum(a["official"] for a in r["slots"].values()) and
+              z["ledger"]==v["budget"](mode) and z["visits"]==(387072 if i else 0) and
+              (z["prompt_rows"],z["final_rows"])==(32704,32767),"older key accounting")
+        if i:
+            comp=r["comparison"]
+            diff=[j for j,(a,b) in enumerate(zip(rows[0]["token_ids"],stream,strict=True)) if a!=b]
+            check(comp["first_difference"]==(diff[0] if diff else None) and
+                  comp["same_consumed_63"] is (not any(k<63 for k in diff)) and
+                  all(comp[f"same_first_{cut}_ids"] is (not any(k<cut for k in diff)) for cut in (42,48)) and
+                  comp["comparable_cut"] is (comp["same_first_42_ids"] and "prefill_drift" not in comp["state_holds"]),
+                  "older key first difference")
+        if i==2:
+            triplets.append(dict(name="sham",indices=[0,1,2],comparison=comp,quality=r["quality"],
+                                 accepted=not r["failures"]))
+        if r["failures"]:
+            continue
+        check(z["prefill_sha256"]==active["prefill"]["sha256"] and r["swapouts"]==0 and r["power"]=="AC Power" and
+              max(r["peak_bytes"],r["resident_bytes"],r["phys_footprint_peak_bytes"],z["mlx_peak_bytes"])<12<<30
+              and r["stop"]==151645,"older key controls or memory")
+        if i<2:
+            check(not changed and not r["exact"] and r["correct_positions"]==6 and stop==48 and
+                  z["final_sha256"]==active["final"]["sha256"],"lost original sham miss")
+        if i:
+            check(not comp["state_holds"] and len(z["sampled_differences_to_predict_42"])==6 and
+                  min(z["sampled_differences_to_predict_42"])>0,"older key operands")
+        if i==1:
+            check(comp["changed_cut_planes"]==comp["changed_final_planes"]==z["changed_samples"]==0 and
+                  z["cut_sha256"]==rows[0]["state"]["cut_sha256"],"changed older key shadow")
+        if i==2:
+            b=rows[1]["state"]
+            check(comp["first_difference"]==42 and comp["comparable_cut"] and
+                  comp["changed_final_planes"]>=comp["changed_cut_planes"]>0 and
+                  24<=comp["first_changed_cut_plane"]<240 and z["cut_sha256"]!=b["cut_sha256"] and
+                  z["samples_sha256"]!=b["samples_sha256"] and
+                  all(z[k]==b[k] for k in ("sidecar_sha256","inputs_sha256","sampled_differences",
+                                             "sampled_differences_to_predict_42")) and
+                  0<z["changed_samples"]==sum(z["sampled_differences"])<=387072 and
+                  r["exact"] and r["format_ok"] and r["correct_positions"]==8 and stop==55 and
+                  not r["quality"]["quality_holds"] and all(a[k] for a in r["slots"].values()
+                  for k in ("official","raw_slot","anywhere")),"unsupported older key recovery")
+    check(doc["triplets"]==triplets,"older key contrast drift")
+
+
 def question_parents(root,plan):
     check(plan["history"]==[32640,32703] and plan["query_row"]==32703 and
           plan["required_exact"] is plan["required_attention_change"] is True,
@@ -1637,9 +1768,28 @@ def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
     check(encode(doc)==encode(want),"incorrect joint mapping witness")
 
 
+def fit_operand_replay(folder,meta):
+    """Reconstruct synthetic operand words before interpreting the rounding rule."""
+    validate_meta(meta)
+    check(meta["kind"]=="fit-operand" and not meta["stopped"],"incomplete arithmetic probe")
+    entries(folder,meta["kind"])
+    raw=runpy.run_path(str(SRC/KINDS["fit-operand"]))
+    doc=raw["replay"](folder,meta["pin"],meta["evidence"])
+    check(doc["prefill_order"] in ("prefill_split_round","prefill_one_round")
+          and doc["modes"]==["off","shadow","fit"] and doc["verified_synthetic_operands"] is True
+          and doc["model_executed"] is doc["timing_eligible"] is doc["release_qualified"] is False
+          and doc["accepted_groups"]==31 and doc["groups_per_mode"]==64
+          and doc["compared_mlx_key_words"]==6144 and doc["compared_native_key_words"]==12288
+          and doc["changed_shadow_coefficients"]==doc["changed_nibbles"]==0,
+          "arithmetic scope or coverage changed")
+    return doc
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k=="fit-operand":
+        return fit_operand_replay(folder,meta)
     if k=="receiver-drain":
         return receiver_replay(folder,meta,EVIDENCE,tokenizer=tokenizer)
     flags = ["--pin",p]
@@ -1692,6 +1842,9 @@ def replay(folder,meta,tokenizer):
         flags.extend(history_parents(EVIDENCE,plan))
         order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
         check(Path(order[0])==EVIDENCE/"order-01/data","wrong history order parent")
+    if k=="older-keys":
+        plan=parse(read(folder/"plan.json"))
+        flags.extend(older_parents(EVIDENCE,plan))
     if k=="question-precision":
         plan=parse(read(folder/"plan.json"))
         flags.extend(question_parents(EVIDENCE,plan))
@@ -1929,6 +2082,11 @@ def replay(folder,meta,tokenizer):
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys","values","question")),
                   "history dependency mismatch")
             history_check(doc,p,s,meta["stopped"])
+        if k=="older-keys":
+            check(proc.returncode==int(meta["stopped"]) and all(plan[key]==doc[key] for key in
+                  ("order_pin","order_evidence","parent_pin","parent_evidence","keys","choice_index","stage")),
+                  "older key dependency or status mismatch")
+            older_check(doc,p,s,meta["stopped"])
         if k=="question-precision":
             check(all(plan[key]==doc[key] for key in
                       ("order_pin","order_evidence","parent_pin","parent_evidence","keys")) and
@@ -1957,7 +2115,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
@@ -1966,6 +2124,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="fit-operand":
+        return {k:v for k,v in result.items() if k not in ("stage","binary","pin","evidence")}
     if kind=="receiver-drain":
         return receiver_summary(result)
     if kind=="unrelated-repeat":

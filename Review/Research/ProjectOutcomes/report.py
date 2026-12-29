@@ -65,6 +65,14 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="fit-operand":
+            items=B["entries"](path/"data",kind)
+            encode=B["encode"]
+            if (registration["registration"]!=meta["study"]["pin"] or registration["stopped"] is not False
+                    or registration["measurements"]!=3 or {k:B["receipt"](v) for k,v in items.items()}!=meta["files"]
+                    or encode(B["fit_operand_replay"](path/"data",meta["study"]))!=encode(full)
+                    or encode(B["derived"](kind,full))!=encode(summary)):
+                raise ValueError("changed synthetic operand study")
         if kind=="unrelated-repeat":
             m=meta["study"]
             B["validate_meta"](m)
@@ -151,6 +159,16 @@ def load(pin,base=ROOT):
             B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("changed mapping proof")
+        if kind=="older-keys":
+            p,s=meta["study"]["pin"],meta["study"]["evidence"]
+            plan=checked(path/"data"/"plan.json",p)
+            args=B["older_parents"](base/"evidence",plan)
+            parents=["choice-01","order-01",Path(args[1]).parent.name,Path(args[5]).parent.name]
+            if (registration["registration"]!=p or any(k not in catalog for k in parents) or
+                    any(plan[k]!=full[k] for k in ("order_pin","order_evidence","parent_pin","parent_evidence",
+                                                    "keys","choice_index","stage")) or B["derived"](kind,full)!=summary):
+                raise ValueError("Changed older key registration")
+            B["older_check"](full,p,s,registration["stopped"])
         if kind=="layer-history":
             B["layer_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -3425,6 +3443,34 @@ def shared_retrieval(bank):
             'before the replies diverge. It cannot prove erasure of the cancelled state.'+note+'</p></details>')
 
 
+def older_keys(name,r):
+    B["older_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    rows=[]
+    for a in r["cases"]:
+        mode={"reference":"Regular K32","shadow":"Shadow","bf16":"Older BF16 keys"}[a["mode"]]
+        issue=", ".join(escape(x.replace("_"," ")) for x in a["failures"])
+        if "token_ids" not in a:
+            rows.append([mode,"—","—","—","—",issue])
+            continue
+        c=a.get("comparison")
+        first="—" if not c or c["first_difference"] is None else str(c["first_difference"])
+        cut="Reference" if not c else (str(c["changed_cut_planes"])+"/240" if c["comparable_cut"] else "Confounded")
+        stop=a["state"]["stop_index"]
+        rows.append([mode,f'{a["correct_positions"]}/8',"None" if stop is None else str(stop),first,cut,
+                     issue or ("Exact" if a["exact"] else "Reproduced miss")])
+    result="Sham recovered" if r["complete"] else "Stopped at first failed check"
+    return ('<details><summary>32K · Older prompt keys · '+result+'</summary>'+
+            table(["Path","Fields","Stop index","First change","Changed cut planes","Outcome"],rows,
+                  "One seen question. Only IDs before the first stop score. Indices start at zero.")+
+            f'<p>{len(rows)} of 3 attempts. Each instrumented process maps 382.5 MiB of keys and '
+            '5.90625 MiB of witness data from prefill through verification. The mapping ends with the request. '
+            'The 2,489.03125 MiB charge includes the chat reserve and workspace allowances. '
+            'It cannot bound every process transient.</p>'
+            '<p>The cut rehashes 32,746 rows of the final cache. Its first 42 generated inputs must match. '
+            'A correction at 42 changes the history by 48, so a later stop does not independently identify '
+            'a stopping mechanism. No speed, release or unseen credit. '+link(name)+'</p></details>')
+
+
 def layer_history(name,r):
     B["layer_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
     rows=[]
@@ -3451,8 +3497,64 @@ def layer_history(name,r):
             'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
 
 
+def fit_operand_view(name,doc):
+    order={"prefill_one_round":"one final BF16 rounding",
+           "prefill_split_round":"BF16 rounding after the product and after the addition"}[doc["prefill_order"]]
+    return ('<details><summary>How did MLX round these 4-bit keys?</summary>'
+            '<p>The synthetic history matched '+order+'. The check covered 6,144 MLX words and '
+            '12,288 native key words across the original, shadow and fitted paths. The shadow '
+            'left all coefficients intact. The fit changed 31 of 64 groups while preserving '
+            'the packed codes. Both native attention kernels matched the scalar calculation.</p>'
+            '<p>No model or question was used. These measurements cannot establish a retrieval '
+            'gain, speedup or permission to reuse a fitted cache. '+link(name,"Check the arithmetic")+'</p></details>')
+
+
+def field_stability(bank):
+    path=HERE.parent/"ProjectFieldStability"
+    v=runpy.run_path(str(path/"review.py"))
+    parents=v["INDEX"]|v["DIAGNOSTICS"]
+    if not parents.keys()<=bank.keys():
+        return ""
+    for name,pin in parents.items():
+        ix=checked(ROOT/"evidence"/name/"index.json",pin)
+        k,_,full=bank[name]
+        if k!=ix["study"]["kind"] or B["receipt"](B["encode"](full))!=ix["report_sha256"]:
+            raise ValueError("field study parent mismatch")
+    r=v["review"](ROOT.parent)
+    if (B["encode"](r)!=B["encode"](checked(path/"report.json",
+            "34aa46880833f0e9672d611a67a803f2bb50dfb39ed37f38ad7b824b839b8240"))
+            or r["complete_seen_no_loss_improvements_vs_g64"]!=["K32"]
+            or any(r[k] for k in ("release_qualified","eligible_for_unseen","timing_eligible"))):
+        raise ValueError("invalid field audit")
+    rows=[]
+    for key,label in (("G64","K64 / V64"),("K32","K32 / V64"),("G32","K32 / V32"),("BF16","BF16")):
+        d=r["policies"][key]
+        if (d["core_fields"],d["core_answers"])!=(48,8):
+            raise ValueError("partial field comparison")
+        a=r["original_logbook"][key]
+        rows.append([label,f'{d["core_right"]}/48',f'{d["core_strict_stopped"]}/8',
+                     escape(a["seventh_source"] or "Absent"),escape(a["eighth_source"] or "Absent"),
+                     str(a["stop_index"]) if a["stop_index"] is not None else "At cap"])
+    return ('<details><summary>Same 47 fields, different answers at 32K</summary>'
+            '<p>K32 / V64 got seven answers exactly right. K32 / V32 got five. '
+            'Changing value groups brought back Elm, but the model had already repeated '
+            'Cedar in place of Birch. The first different digit came at index 43, '
+            'before the earlier stop at 48. Two other replies included all four requested '
+            'codes and still failed the exact format and stop check.</p>'+
+            table(["Cache","Correct fields","Exact replies","Slot 7","Slot 8","Stop index"],rows,
+                  "Eight previously scored questions. The last three columns describe the original logbook. "
+                  "Indices start at zero. A repeated code keeps its source name.",chosen=1)+
+            '<p>Of 68 archived streams, only 43 prompt and profile combinations were distinct. '
+            'Two order variations on one document are separate diagnostics. Only K32 / V64 '
+            'improved on the original while keeping its successes across all measured orders. '
+            'No profile solved every question. Keep the original reader as the fallback. '+
+            link("order-01","Compare question orders")+' · '+
+            link("choice-01","Inspect the observed decisions at 42 and 48")+'</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
+    out.append(field_stability(bank))
     if "k32-02" in bank:
         out.append(precision_decision(bank))
         out.append(cache_crossover(bank["k32-02"][1].get("crossover")))
@@ -3507,6 +3609,8 @@ def quality(bank):
             out.append(key_regions(name,r))
         if kind=="choice-margin":
             out.append(choices(name,r))
+        if kind=="fit-operand":
+            out.append(fit_operand_view(name,r))
         if kind=="early-keys":
             out.append(early_keys(name,r))
         if kind=="tail-values":
@@ -3515,6 +3619,8 @@ def quality(bank):
             out.append(question_precision(name,r))
         if kind=="generated-history":
             out.append(history_precision(name,r))
+        if kind=="older-keys":
+            out.append(older_keys(name,r))
         if kind=="layer-history":
             out.append(layer_history(name,r))
         if kind=="native-width":

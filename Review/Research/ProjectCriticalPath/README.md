@@ -1,5 +1,7 @@
 # One BF16 K/V load for five query heads
 
+**Retain the standard decoder.** The [device replay](../../docs/prefill/project-cycle2/evidence/g5-01/verified.json) matched 59,686,502,400 BF16 and 928,972,800 FP32 words. Sharing the pass across five heads took 11.468 ms against 11.117 ms per measured section. Only 7 of 504 pairs improved and none of the 63 position medians improved. The 3.15% penalty rules out the proposed engine trial. The isolated pass cannot establish end-to-end generation speed.
+
 This is an isolated M5 Pro experiment for **standard 16K generation after the first ID**. A positive result would justify a new paired engine trial. The prompt reader and the 424.07 ms follow-up do not run this decoder while producing their first text. This change offers zero direct credit toward either first-read goal.
 
 ## Why this operator

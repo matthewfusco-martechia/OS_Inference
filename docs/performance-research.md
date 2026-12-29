@@ -195,3 +195,9 @@ The [16-ticket native replay](../Review/Research/ProjectRouteBudget/README.md) f
 The [M5 Pro operator test](../Review/docs/prefill/project-cycle2/evidence/stag-01/verified.json) compared two four-group schedules across 18 shapes. The 15 long G64 shapes took 404.017 ms in total for the original and 404.029 ms for staggered softmax, including conversion. Exact output and unchanged peak growth passed. The two orders disagree in sign and neither saved 10%. Stop before any reader timing.
 
 The first [follow-up latency build](../Review/Research/ProjectFollowUpCompile/README.md) stopped before registration. The verifier now checks the 195 Release objects and distinguishes the Metal source among three matching basenames. There was no request timing in the failed slot.
+
+## A slower grouped decoder and an unchanged device profile
+
+In the [16K decoder experiment](../Review/docs/prefill/project-cycle2/evidence/g5-01/verified.json) the grouped pass reproduced every checked value, including 59,686,502,400 BF16 words and 928,972,800 FP32 words. It took 11.468 ms versus 11.117 ms on average. Only 7 of 504 pairs improved, with no improvement in any position median. Retain the standard decoder. These are isolated generation timings after the first token.
+
+The [adjacent chunk model](../Review/Research/ProjectOverlapCeiling/README.md) projects at most 3.047% and 1.053% under fixed durations and ideal two-lane scheduling. The [offline timing ranker](../Review/Research/ProjectRouteRegret/README.md) never improved on the fixed profile and underestimated the held-order peaks. Do not select it automatically. Preserve the [follow-up gate](../Review/Research/ProjectPipelinePriming/README.md) and [uncertain observer startup](../Review/Research/ProjectClockPreflight/README.md) until separate measurements are available.

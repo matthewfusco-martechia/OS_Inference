@@ -14,6 +14,18 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+Close the [grouped generation pass](evidence/g5-01/verified.json) at 3.15% slower despite exact arithmetic. The [two-lane estimate](../../../Research/ProjectOverlapCeiling/README.md) misses the paired hurdle at 32K. Do not launch either engine variant. The [timing rank](../../../Research/ProjectRouteRegret/README.md) cannot certify the held-order memory cap. Keep live selection disabled.
+
+The [compiler gate](../../../Research/ProjectPipelinePriming/README.md) needs a complete follow-up timing replay before a separate priming study. Classify a new [clock initialization error](../../../Research/ProjectClockPreflight/README.md) only from its own evidence. The original bare exception remains unclassified. Preserve the frozen runner, speed controls and reserved inputs.
+
+The [32K restore comparison](evidence/fit-32704-01/verified.json) preserved all six caches and saved 630 MiB of mapped capacity after a midpoint edit. The [short compound control](evidence/rs-8192-01/verified.json) passed ten processes. For the 32K extension retain maximum chat, require the expected deferral on the original mapping, and verify all agent answers on the reduced mapping. No fresh-read credit applies.
+
+The [unrelated timing repeat](evidence/unrelated-32704-01/verified.json) met the 10% check in both orders. It leaves the original failure and all answer misses in place. The [owner](../../../Research/ProjectCreatorOwner/README.md) and [tensor](../../../Research/ProjectTensorCustody/README.md) tests require both independent byte checks and storage custody through cancellation. A final visible wrapper can disappear before the storage is free. Keep the full private debit and prohibit automatic credit.
+
+Use the [field comparison](../../../Research/ProjectFieldStability/README.md) to keep the first differing digit at zero-based index 43 separate from the later stop at 48. The original logbook and second dictionary together show at least one strict failure for each of the four fully measured profiles. Add the project baseline when considering the two partial profiles. Keep K32/V64 as a comparator. Require exact results on the controls before scoring any intervention.
+
+Run the [older-key contrast](../../../Research/ProjectOlderKeys/README.md) on the already scored reordered question only if the earlier key and value interventions independently reproduce both controls and miss Birch. An unfinished study earns no comparison. The [coefficient fit](../../../Research/ProjectRecoveryCriteria/README.md) needs a separately registered [synthetic operand check](../../../Research/ProjectFitOperand/README.md) before any reader experiment. Keep reserved inputs sealed, including after a positive arithmetic result.
+
 The [route budget replay](../../../Research/ProjectRouteBudget/README.md) reproduced the one-page transfer defect on 16 tickets and confirmed both revised decisions and audits. Keep the resource evidence hypothetical. The floor applies only to the registered AC-02 checkpoint and mapping geometry. Preserve the standard engine, independent memory checks and MLX fallback.
 
 The first [follow-up compilation probe](../../../Research/ProjectFollowUpCompile/README.md) stopped before registration because Swift Build changed the object layout. No timing or hardware result belongs to slot 01. Require an exact Release object list and its Metal source identity in a fresh slot before measuring.

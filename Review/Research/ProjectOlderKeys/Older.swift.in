@@ -1,0 +1,155 @@
+// Synchronous, inference-local copy. Never passed into a subsequent request.
+private final class EarlyKeys {
+    let mode: String
+    let keys, witness: OscBuffer
+    let chunks = Array(repeating: 2044, count: 15) + [2043, 1]
+    private let layers = @LAYERS@
+    private var seen = Array(repeating: 0, count: 40)
+    private var copies = 0
+    private var readyBytes = 0
+    private var invalid = false
+    private var snapshot: String?
+
+    init() throws {
+        guard let mode = ProcessInfo.processInfo.environment["OS_OLDER_KEYS"],
+              ["reference", "shadow", "bf16"].contains(mode)
+        else { throw ActiveKV.Failure.layout }
+        self.mode = mode
+        if mode == "reference" {
+            keys = OscBuffer(data: nil, bytes: 0)
+            witness = OscBuffer(data: nil, bytes: 0)
+            return
+        }
+        let count = 6 * 8 * 32640 * 128 * 2
+        let log = 6 * 63 * 8 * 128 * 16
+        guard getpagesize() == 16384, count % 16384 == 0, log % 16384 == 0,
+              let base = mmap(nil, count + log, PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANON, -1, 0), base != MAP_FAILED
+        else { throw ActiveKV.Failure.extent }
+        keys = OscBuffer(data: base, bytes: count)
+        witness = OscBuffer(data: base.advanced(by: count), bytes: log)
+    }
+
+    deinit {
+        if let base = keys.data { _ = munmap(base, keys.bytes + witness.bytes) }
+    }
+
+    func capture(layer: Int, start: Int, input: MLXArray) {
+        let i = seen[layer]
+        guard i < chunks.count, start == (i == 16 ? 32703 : i * 2044),
+              input.shape == [1, 8, chunks[i], 128], input.dtype == .bfloat16
+        else { invalid = true; return }
+        seen[layer] += 1
+        guard let dest = keys.data, let g = layers.firstIndex(of: layer), start < 32640 else { return }
+        autoreleasepool {
+            let count = min(chunks[i], 32640 - start)
+            let slice = input[.ellipsis, 0..<count, 0...].asData(access: .copy)
+            guard slice.shape == [1, 8, count, 128], slice.data.count == 8 * count * 256,
+                  Array(slice.strides.suffix(3)) == [count * 128, 128, 1]
+            else { invalid = true; return }
+            slice.data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                for h in 0..<8 {
+                    let row = (g * 8 + h) * 32640 + start
+                    dest.advanced(by: row * 256).copyMemory(
+                        from: raw.baseAddress!.advanced(by: h * count * 256), byteCount: count * 256)
+                }
+            }
+            copies += 1
+        }
+    }
+
+    private func hash(_ buffer: OscBuffer) -> String {
+        var h = SHA256()
+        h.update(bufferPointer: UnsafeRawBufferPointer(start: buffer.data, count: buffer.bytes))
+        return ActiveKV.hex(h.finalize())
+    }
+
+    func ready() throws {
+        guard !invalid, seen.allSatisfy({ $0 == chunks.count }),
+              copies == (mode == "reference" ? 0 : 96)
+        else { throw ActiveKV.Failure.layout }
+        readyBytes = Int(Memory.activeMemory)
+        if let p = keys.data {
+            for i in stride(from: 0, to: keys.bytes, by: 2) {
+                let word = p.load(fromByteOffset: i, as: UInt16.self)
+                guard word & 0x7f80 != 0x7f80 else { throw ActiveKV.Failure.history }
+            }
+            snapshot = hash(keys)
+        }
+    }
+
+    // The cache reader has already checked pitch, plane sizes, ownership and prefix stability.
+    private func verify(_ group: Int, _ p: UnsafeMutableRawPointer, _ w: UnsafeMutableRawPointer,
+                        _ codes: UnsafeRawBufferPointer, _ scales: UnsafeRawBufferPointer,
+                        _ biases: UnsafeRawBufferPointer) throws -> [Int] {
+        let select = mode == "bf16"
+        let tag: UInt32 = select ? 0xd4000000 : 0xd2000000
+        var changes = Array(repeating: 0, count: 63)
+        for step in 0..<63 {
+            for head in 0..<8 {
+                for stripe in 0..<128 {
+                    let t = stripe * 255 + 4 * step + 2
+                    let channel = ((stripe + step) % 32) * 4 + (stripe + step / 32) % 4
+                    let offset = (head * 32640 + t) * 128 + channel
+                    let byte = (group * 8 * 32640 * 128 + offset) * 2
+                    let raw = UInt32(p.load(fromByteOffset: byte, as: UInt16.self)) << 16
+                    let row = head * 33792 + t
+                    let code = (codes[row * 64 + channel / 2] >> (4 * (channel % 2))) & 15
+                    let param = (row * 4 + channel / 32) * 2
+                    let s = scales.load(fromByteOffset: param, as: UInt16.self)
+                    let b = biases.load(fromByteOffset: param, as: UInt16.self)
+                    let scale = Float(bitPattern: UInt32(s) << 16)
+                    let bias = Float(bitPattern: UInt32(b) << 16)
+                    let rounded = Float(code) * scale + bias
+                    let word = (((group * 63 + step) * 8 + head) * 128 + stripe) * 16
+                    let dest = w.advanced(by: word)
+                    let old = dest.load(fromByteOffset: 8, as: UInt32.self)
+                    let actual = dest.load(fromByteOffset: 12, as: UInt32.self)
+                    guard dest.load(as: UInt32.self) == (tag | UInt32(offset)),
+                          dest.load(fromByteOffset: 4, as: UInt32.self) == raw,
+                          rounded.isFinite, Float(bitPattern: old) == rounded,
+                          actual == (select ? raw : old)
+                    else { throw ActiveKV.Failure.history }
+                    if Float(bitPattern: raw) != rounded { changes[step] += 1 }
+                    // Normalize only two verified words for a cross-mode input digest.
+                    dest.storeBytes(of: UInt32(offset), as: UInt32.self)
+                    dest.storeBytes(of: UInt32(0), toByteOffset: 12, as: UInt32.self)
+                }
+            }
+        }
+        return changes
+    }
+
+    func proof(_ audit: ActiveKV, read: (Int) throws -> Data) throws -> [String: Any] {
+        guard audit.pitch == 33792, audit.k == 32, audit.v == 64 else { throw ActiveKV.Failure.layout }
+        let cut = try audit.snapshot(rows: 32746, read: read)
+        var sample, checked: String?
+        var differences: [[Int]] = []
+        if let p = keys.data, let w = witness.data {
+            guard hash(keys) == snapshot else { throw ActiveKV.Failure.history }
+            sample = hash(witness)
+            for g in layers.indices {
+                let changed: [Int] = try autoreleasepool {
+                    let i = layers[g] * 6
+                    let c = try read(i), s = try read(i + 1), b = try read(i + 2)
+                    return try c.withUnsafeBytes { (kc: UnsafeRawBufferPointer) in
+                        try s.withUnsafeBytes { (ks: UnsafeRawBufferPointer) in
+                            try b.withUnsafeBytes { (kb: UnsafeRawBufferPointer) in
+                                try verify(g, p, w, kc, ks, kb)
+                            }
+                        }
+                    }
+                }
+                differences.append(changed)
+            }
+            checked = hash(witness)
+        }
+        return ["schema": 1, "mode": mode, "prompt_sha256": audit.promptSHA, "cut": cut.record,
+                "layers": layers, "chunks": chunks, "copies": copies, "sidecar_bytes": keys.bytes, "witness_bytes": witness.bytes,
+                "mapping_bytes": keys.bytes + witness.bytes, "sidecar_sha256": snapshot as Any, "samples_sha256": sample as Any,
+                "inputs_sha256": checked as Any, "differences": differences,
+                "changed": mode == "bf16" ? differences.flatMap { $0 }.reduce(0, +) : 0,
+                "visits": witness.bytes / 16, "first_decode": 32704, "last_decode": 32766,
+                "ready_active_bytes": readyBytes, "mlx_peak_bytes": Int(Memory.peakMemory)]
+    }
+}
