@@ -59,3 +59,9 @@ The [paid restart review](../Review/Research/ProjectReopenCost/README.md) charge
 [Reversed K32 ownership](../Review/Research/ProjectSharedReceiverCheck/README.md) requires the complete shared-reader result before either agent receives the other's public rows. A and B begin their answers with the same four IDs. Slot identity, the producer and chat digests, and a correct complete retry must also match.
 
 The [delayed chat test](../Review/Research/ProjectDecodeYield/README.md) compares two single-step G64 decoders in an isolated build. The candidate drains work after every ten layers and can yield to chat before producing the next ID. To count a win, both receipts must fall within the corresponding interval from observed submission to completion. Keep late arrivals in the averages. The mock verified 54 schedules, six aborted continuations, six device failures and six invalid boundaries. These source checks grant no device speed, quality or release credit.
+
+## 8K agent generation with private chat
+
+The [complete 16-process repeat](../Review/docs/prefill/project-cycle2/evidence/w-screen-8192-02/verified.json) matched 784 delivered predictions, 40 active histories and all 40 correct turns. Peak sampled memory was 9.51 GiB with no swap-outs or missed polls. The first attempt stopped on a swap-out and remains excluded.
+
+One pending step won all four generation pairs. Visible chat averaged 238.09 ms against 346.30 ms at depth two. Queueing accounted for 60.79 ms of the 108.21 ms difference. The remaining interval varied after pickup. Keep depth two for prompt arrivals and use depth one for generation in the larger matched comparisons. The small screen does not establish the p95 target.
