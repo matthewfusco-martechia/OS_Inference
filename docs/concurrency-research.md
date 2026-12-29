@@ -169,3 +169,9 @@ The [host admission review](../Review/Research/ProjectColdAdmission/README.md) c
 ## Separate waits on the 32K private path
 
 The [16-process comparison](../Review/docs/prefill/project-cycle2/evidence/s-screen-32704-01/verified.json) reduced mean busy wait from 260.08 to 259.96 ms. All 16 private chats were correct and 32 states matched, but A missed its question eight times. Both idle and loaded sampled, RSS and footprint peaks rose. Keep separate waits. Hold the [priority study](../Review/Research/ProjectChatPriority/README.md) at the source stage. Next checks are earlier pickup and verifying every last projection word before private delivery. These screens have no p95 credit.
+
+## Smaller one-shot reservations at both lengths
+
+The [eight runs](../Review/docs/prefill/project-cycle2/evidence/tight-01/verified.json) saved 45 MiB of reserved cache per single request. Sampled peaks fell in four pairs by 37.22 to 74.70 MiB. All 256 paired predictions and the four active histories matched. The first 8K lifetime RSS peak rose 3.06 MiB. Both arms kept the same 15/16 and 4/16 field totals. These are known inputs with one pair per document. No first-token claim.
+
+The [fallback check](../Review/Research/ProjectReservationTransition/README.md) covers the full allocation including protected chat. A 32K one-shot result with a 512-ID follow-up could need 3,060 MiB to preserve the original cache during a copy. Use stock for likely continuations. Keep smaller reservations in research.

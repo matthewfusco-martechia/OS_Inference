@@ -135,8 +135,17 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFFNSkip/test_proof.py
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
+  matrices=()
+  panels=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    matrices=(--parent "$PB")
+    panels=(--parent "$PB/sourcem5attnl")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectMixedOperands/test_probe.py ${matrices[@]+"${matrices[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPairedPanels/test_panels.py ${panels[@]+"${panels[@]}"}
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectReservationTransition/check.py
   priority=()
   head_options=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then

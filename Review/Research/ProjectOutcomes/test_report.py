@@ -147,6 +147,24 @@ class Report(unittest.TestCase):
             with self.assertRaises(ValueError):
                 R["B"]["private_check"](kind,doc)
 
+    def test_larger_product_and_attention_screen_scopes(self):
+        base=R["HERE"].parent
+        m=runpy.run_path(str(base/"ProjectPairedPanels/test_panels.py"))
+        x=runpy.run_path(str(base/"ProjectMixedOperands/test_probe.py"))
+        pin="3"*64
+        r=dict(m["study"]["summarize"](*m["pack"](m["fixture"](),pin),pin),
+               registration=pin,evidence_sha256="d"*64)
+        self.assertIn("188,426,240",R["paired_panels"]("sample",r))
+        r["advance_to_first_reads"]=not r["advance_to_first_reads"]
+        with self.assertRaisesRegex(ValueError,"advancement"):
+            R["paired_panels"]("sample",r)
+        q=dict(x["p"]["summarize"](*x["trial"](x["rows"](),pin)),
+               registration=pin,evidence_sha256="d"*64)
+        self.assertIn("16,384",R["mixed_operands"]("sample",q))
+        q["mixed_basis_sha256"]="d"*64
+        with self.assertRaisesRegex(ValueError,"witness"):
+            R["mixed_operands"]("sample",q)
+
     def test_host_scenario_is_not_dispatch_authority(self):
         h=R["launch_budget"]()
         self.assertIn(h,self.output)
