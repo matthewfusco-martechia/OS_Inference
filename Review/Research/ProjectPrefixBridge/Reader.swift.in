@@ -1,0 +1,30 @@
+// Private host boundary for a single original ProjectReader. The C++ owner
+// retains one gate plus one registry throughout the reader's lifetime.
+package protocol ProjectBridgeAuthority: ProjectAdmissionAuthority {
+    func bindPrefixBridge(owner: String) throws -> OpaquePointer
+}
+
+extension ProjectReader {
+    // Synchronous on the same owner lane as release and generate. The caller
+    // may persist a cursor only inside this process and this actor. There is
+    // no callback from an MLX or Metal finalizer into the actor or its ledger.
+    package func progressPrefix(scope: String,
+                                cursor: OscBridgeCursor? = nil) throws -> OscBridgeReport {
+        try enter(scope)
+        defer { lane.unlock() }
+        try Task.checkCancellation()
+        try authorization?.requireActive(owner: owner)
+        var held = liveHeld(mapping: project)
+        var report = OscBridgeReport()
+        let valid: Bool
+        if var expected = cursor {
+            valid = osc_prefix_bridge_progress(prefixBridge, liveGate, &held, &expected, &report)
+        } else {
+            valid = osc_prefix_bridge_progress(prefixBridge, liveGate, &held, nil, &report)
+        }
+        guard valid else { throw ProjectAccessError.mismatched }
+        // Do not throw away a one-time retirement observation due to a
+        // cancellation that arrived during the synchronous step.
+        return report
+    }
+}

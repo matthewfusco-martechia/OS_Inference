@@ -20,6 +20,7 @@ KINDS = {
     "activation-counts":"ProjectActivationCheck/study.py",
     "launch-footprint":"ProjectLaunchFootprint/study.py",
     "tight-cache":"ProjectTightCache/study.py",
+    "chunk-drain":"ProjectChunkDrain/study.py",
     "natural-state":"ProjectNaturalState/study.py",
     "timed-state":"ProjectTimedState/study.py",
     "backend-clocks":"ProjectBackendObserver/observer.py",
@@ -169,7 +170,7 @@ def entries(folder,kind,importing=False):
         fixed={"plan.json","seal.json","00.started"}
         check(fixed<=names<=fixed|{f"{i:02}.{ext}" for i in range(48) for ext in ("started","json")},
               "backend clock inventory")
-    elif kind in ("timed-state","launch-footprint","tight-cache"):
+    elif kind in ("timed-state","launch-footprint","tight-cache","chunk-drain"):
         check({"plan.json","00.started","00.json"}<=names<={"plan.json"}|{
               f"0{i}.{ext}" for i in range(8) for ext in ("started","json")},
               "timed state inventory")
@@ -246,7 +247,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -259,7 +260,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,*ATTEMPTS,"restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1085,7 +1086,7 @@ def natural_check(doc,p,s,stopped):
     check(doc["groups"]==helper["summary"](rows),"natural cost or stopped outcome")
 
 
-def state_check(doc,pin,evidence,stopped,*,tight=False):
+def state_check(doc,pin,evidence,stopped,*,tight=False,chunks=False):
     rows=doc["rows"]
     count=doc["verified"]
     check(doc["pin"]==pin and doc["evidence"]==evidence and doc["complete"] is (not stopped)
@@ -1100,7 +1101,7 @@ def state_check(doc,pin,evidence,stopped,*,tight=False):
         else:
             check("phase" in doc["failure"],"missing terminal step")
     for i,r in enumerate(rows):
-        n=8192 if i<4 else 32704
+        n=8192 if i<4 and not chunks else 32704
         docname="dictionary" if i%4<2 else "logbook"
         arm="original" if not tight and i in (0,3,5,6) else "current"
         route="ref" if arm=="original" else "m5extended" if n==8192 else "m5attnl"
@@ -1108,20 +1109,55 @@ def state_check(doc,pin,evidence,stopped,*,tight=False):
         assigned=(448266240 if n==8192 else 1557135360)
         if tight and r["tight_decision"]==1:
             assigned-=45<<20
-        check(r["index"]==i and r["job"]==f"{docname}-{arm}-{n}-{1+i//4}" and r["route"]==route and
+        repeat=2 if chunks else 1+i//4
+        check(r["index"]==i and r["job"]==f"{docname}-{arm}-{n}-{repeat}" and r["route"]==route and
               r["active_bytes"]==(n+63)*46080 and r["allocated_bytes"]==assigned
               and 0<r["first_ns"]<=r["visible_ns"]<=r["last_ns"] and r["audit_ns"]>0
               and proc["power"]=="AC Power" and proc["swapouts"]==0 and 0<proc["sampled_peak_bytes"]<12<<30
               and r["max_poll_gap_s"]<=1.5 and all(HEX.fullmatch(r[k]) for k in ("prompt_after_sha256","active_sha256")),
               "timed state geometry or clocks")
         if i<count:
-            check(not r["issues"] and r["matched_ids"]==64 and r["correct_positions"]==(8,7,0,4)[i//2],
+            scores=(0,4,0,4) if chunks else (8,7,0,4)
+            check(not r["issues"] and r["matched_ids"]==64 and r["correct_positions"]==scores[i//2],
                   "timed prediction drift")
             if i%2:
                 check(all(rows[i-1][k]==r[k] for k in ("prompt_after_sha256","active_sha256","exact_answer")),
                       "timed cache or answer drift")
     return dict(predictions=count*64,pairs=count//2,verified=count,
                 peak=max((r["process"]["sampled_peak_bytes"] for r in rows),default=None))
+
+
+def chunk_check(doc,pin,evidence,stopped):
+    count=state_check(doc,pin,evidence,stopped,tight=True,chunks=True)["verified"]
+    check(doc["allocation_bound_bytes"] is None and doc["persistent_use"] is False,
+          "late wait cannot grant memory")
+    helper=runpy.run_path(str(SRC/KINDS["chunk-drain"]))
+    refs=helper["history"]()
+    rows=doc["rows"]
+    expected=[0,1,1,0,2,0,0,2]
+    for i,r in enumerate(rows):
+        arm=expected[i]
+        c=r["chunks"]
+        check(r["cadence"]==arm and r["waits"]==(0,9,161)[arm] and len(c)==16 and
+              r["wait_ns"]==sum(v["wait_ns"] for v in c) and
+              [v["chunk"] for v in c]==list(range(1,17)) and 0<=r["wait_ns"]<r["first_ns"] and
+              c[-1]["end_ns"]<r["first_ns"] and r["sampled_peak_bytes"]==r["process"]["sampled_peak_bytes"],
+              "late wait schedule")
+        if i>=count:
+            continue
+        ref=refs[r["job"]][1]
+        check(r["tight_request"]==r["tight_decision"]==1 and r["pitch"]==32768 and
+              r["aligned_planes"]==240 and r["projected_kv_bytes"]==1627914240 and
+              max(r[k] for k in helper["HIGH"])<12<<30 and
+              all(r[k]==ref[k] for k in ("prompt_after_sha256","active_sha256","exact_answer")),
+              "late wait baseline")
+    check(len(doc["pairs"])==count//2,"late wait pair coverage")
+    for i in range(count//2):
+        a,b=sorted(rows[2*i:2*i+2],key=lambda r:r["cadence"])
+        check(encode(doc["pairs"][i])==encode(helper["compare"](a,b)),"late wait delta")
+    passed=[n for n in (1,2) if not stopped and
+            all(not p["holds"] for p in doc["pairs"] if p["cadence"]==n)]
+    check(doc["first_passing_cadence"]==next(iter(passed),None),"late wait early adoption")
 
 
 def fresh_memory_check(kind,doc,pin,evidence,stopped):
@@ -1369,7 +1405,7 @@ def replay(folder,meta,tokenizer):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks",*ATTEMPTS):
+    if meta["stopped"] and k not in ("dictionary","restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks",*ATTEMPTS):
         flags.append("--partial")
     if k=="natural-state":
         parent=parse(read(folder/"plan.json"))["timed"]
@@ -1448,7 +1484,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1461,6 +1497,11 @@ def replay(folder,meta,tokenizer):
         follow_compile_check(doc,p,s)
     if k=="prefix-device":
         prefix_device_check(doc,p,s)
+    if k=="chunk-drain":
+        plan=parse(read(folder/"plan.json"))
+        path,_,_=prior(EVIDENCE,plan["parent_plan"],plan["parent_evidence"],("tight-cache",))
+        check(Path(path)==EVIDENCE/"tight-01/data","tight anchor")
+        chunk_check(doc,p,s,meta["stopped"])
     if k=="half-exact":
         half_check(doc,p,s)
     if k=="backend-clocks":
@@ -1655,7 +1696,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
