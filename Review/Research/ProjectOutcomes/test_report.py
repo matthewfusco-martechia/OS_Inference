@@ -2599,6 +2599,40 @@ class Report(unittest.TestCase):
         with self.assertRaises(ValueError):
             api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
 
+    def test_earlier_pickup_preserves_the_absolute_memory_veto(self):
+        from copy import deepcopy
+        name="interrupt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,r["pin"]),("generation-interrupt",
+                          "a227be08afc22d2447c9665dfe8e1d2de04702d88571d1c9377a1493d7154974"))
+        self.assertEqual((s["delivered_ids"],s["matched_active_states"],s["correct_chats"],s["all_correct"]),
+                         (504,32,16,24))
+        self.assertEqual(s["early_win_blocks"],[0,1,2,3])
+        self.assertEqual(s["memory_regressions"],[["decode","lifetime_rss_bytes"],
+                                                   ["decode","lifetime_footprint_bytes"]])
+        self.assertFalse(s["advance"] or s["release_qualified"] or s["paired_p95_established"])
+        self.assertTrue(s["progress_guard"] and s["completion_guard"] and s["complete"])
+        page=R["interruption_panel"](name,s,r)
+        for word in ("+45.36 ms","5.24 ms","11 → 10","44.495","0.061","283.427","238.067",
+                     "+7.938","+7.891","+7.859","+7.812","-0.047","absolute peak veto","Hold"):
+            self.assertIn(word,page)
+        for key,mode in (("sampled",None),("resident",0),("footprint",2)):
+            altered=deepcopy(s)
+            p=altered["peak_pairs"][5]
+            if mode is None:
+                p[key]+=1
+            else:
+                x=list(p[key])
+                x[mode]+=1
+                p[key]=x
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](r["runs"],altered)
+        for key in ("private_ns","intended_ns","initial_rss_bytes"):
+            rows=deepcopy(r["runs"])
+            rows[10][key]+=1
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](rows,s)
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
