@@ -112,6 +112,7 @@ if [[ $# == 1 ]]; then
     choices=(--parent ../project-quality2/.build/project/select-k32)
   fi
   "$PYTHON" -I -B Research/ProjectLateReceiver/test_study.py --tokenizer "$TOKENIZER" ${receivers[@]+"${receivers[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectKeyRegions/test_regions.py ${receivers[@]+"${receivers[@]}"}
   "$PYTHON" -I -B -S Research/ProjectChoiceMargin/test_study.py ${choices[@]+"${choices[@]}"}
   "$PYTHON" -I -B Research/ProjectSharedPackedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -146,6 +147,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
   "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
   "$PYTHON" -I -B -S Research/ProjectReservationTransition/check.py
+  "$PYTHON" -I -B -S Research/ProjectOrderGuard/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectLayerTurnover/check.py
   priority=()
   head_options=()

@@ -93,7 +93,7 @@ def combine(bank):
                     "timed-state","launch-footprint","tight-cache") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
-                    "early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history")
+                    "key-regions","early-keys","tail-values","cross-history","question-precision","choice-margin","generated-history")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))

@@ -1,0 +1,76 @@
+// Fixed fresh 32K synthetic route. No retained tensors or serialized KV payloads.
+private let regionMode = String(CommandLine.arguments[4].suffix(2))
+private let regionCut = 30_660
+private let regionN = 32_704
+private let regionPublicG = regionMode.first == "G"
+private let regionPrivateG = regionMode.last == "G"
+
+private func regionSnapshot(_ tensors: [MLXArray], _ buffers: [OscBuffer],
+                            _ count: Int) throws -> [String: Any] {
+    guard (regionCut...32_767).contains(count), tensors.count == 240, buffers.count == 240 else {
+        throw EngineError("Invalid key region extent")
+    }
+    // Emit the actual resident-layout SHA and a logical SHA with each G pair
+    // collapsed bit-for-bit. Canonical segments are adjacent within each head.
+    let pitch = 32_768
+    var physical = SHA256(), canonical = SHA256(), liveValues = SHA256()
+    var rawCount = 0, logicalCount = 0
+    var differing = [0, 0, 0] // public, private prompt, generated feedback
+    var packed = [UInt16](repeating: 0, count: 2 * count)
+    for (i,tensor) in tensors.enumerated() {
+        let stride = projectStride(i)
+        let keyMetadata = i % 6 == 1 || i % 6 == 2
+        let view = tensor.asData(access: .noCopy)
+        try view.data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+            guard let start = bytes.baseAddress, buffers[i].data == UnsafeMutableRawPointer(mutating: start),
+                  bytes.count == 8 * pitch * stride, buffers[i].bytes == bytes.count else {
+                throw EngineError("Unverified borrowed cache")
+            }
+            for h in 0..<8 {
+                let base = start.advanced(by: h * pitch * stride)
+                physical.update(bufferPointer: UnsafeRawBufferPointer(start: base, count: count*stride))
+                rawCount += count * stride
+                // These private V rows saw only current BF16 private keys. The
+                // separate last prompt query can read quantized private keys.
+                if i % 6 >= 3 && count >= regionN {
+                    let first = base.advanced(by: regionCut * stride)
+                    liveValues.update(bufferPointer: UnsafeRawBufferPointer(
+                        start: first, count: (regionN - 1 - regionCut) * stride))
+                }
+                for part in 0..<3 {
+                    let lo = [0,regionCut,regionN][part]
+                    let hi = min(count, [regionCut,regionN,count][part])
+                    if lo >= hi { continue }
+                    let ptr = base.advanced(by: lo * stride)
+                    let collapse = keyMetadata && (part == 0 ? regionPublicG : regionPrivateG)
+                    if keyMetadata {
+                        let words = ptr.assumingMemoryBound(to: UInt16.self)
+                        for j in 0..<(2 * (hi-lo)) {
+                            let same = words[2*j] == words[2*j+1]
+                            if collapse {
+                                guard same else { throw EngineError("Inexact G64 coefficient expansion") }
+                                packed[j] = words[2*j]
+                            } else if !same { differing[part] += 1 }
+                        }
+                    }
+                    let size = (hi-lo) * (collapse ? 4 : stride)
+                    if collapse {
+                        packed.withUnsafeBytes {
+                            canonical.update(bufferPointer: UnsafeRawBufferPointer(start: $0.baseAddress, count: size))
+                        }
+                    } else {
+                        canonical.update(bufferPointer: UnsafeRawBufferPointer(start: ptr, count: size))
+                    }
+                    logicalCount += size
+                }
+            }
+        }
+    }
+    var result: [String: Any] = ["rows": count, "physical": physical.finalize().map { String(format: "%02x", $0) }.joined(),
+            "canonical": canonical.finalize().map { String(format: "%02x", $0) }.joined(),
+            "physical_bytes": rawCount, "canonical_bytes": logicalCount, "unequal_pairs": differing]
+    if count >= regionN {
+        result["live_private_v"] = liveValues.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+    return result
+}
