@@ -1,0 +1,26 @@
+{
+  "ac_binary_equivalence_attested": false,
+  "ac_plan": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+  "actual_header_sizes": null,
+  "checkpoint": "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754",
+  "conditional_untied_layout": {
+    "mapping_plus_one_full_copy": 16615700480,
+    "max_extra_whole_layer_copies_before_12gib_ignoring_all_else": 24,
+    "max_header_if_all_disjoint": 114820,
+    "one_copy_bytes": 8307783680,
+    "one_layer_copy_bytes": 185815552,
+    "required_tensors": 1007
+  },
+  "dispatch_allowed": false,
+  "model_mapping_bytes": 8307916800,
+  "reviewed_source_with_bounded_metadata": {
+    "dispatch_allowed": false,
+    "header_copy_requests": 200000000,
+    "native_metadata_inputs": 204194304,
+    "no_release_input_sum": 206291456,
+    "swift_config_input": 2097152,
+    "whole_device_bound_bytes": null
+  },
+  "schema": 1,
+  "whole_device_bound_bytes": null
+}

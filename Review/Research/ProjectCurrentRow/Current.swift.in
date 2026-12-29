@@ -1,0 +1,91 @@
+
+// The private pages are inspected only after the synchronous decode has drained.
+// The exported record contains counts and commitments, never activation vectors.
+private extension ChoiceMargin {
+    func current(_ audit: ActiveKV, read: (Int) throws -> Data) throws -> [String: Any] {
+        guard let index = ["off","shadow","bf16"].firstIndex(of: mode), let base = pages.data,
+              pages.bytes == 4259840, audit.n == 32704, audit.pitch == 33792
+        else { throw ActiveKV.Failure.layout }
+        let selector = base.advanced(by: 4243456)
+        func clean(_ p: UnsafeRawPointer, _ count: Int) -> Bool {
+            UnsafeRawBufferPointer(start: p, count: count).allSatisfy { $0 == 255 }
+        }
+        guard selector.load(as: UInt32.self) == UInt32(index),
+              clean(selector.advanced(by: 4), 16380) else { throw ActiveKV.Failure.extent }
+        let position = 32751
+        let prior = try audit.snapshot(rows: position, read: read)
+        var frames: [[String: Any]] = []
+        var blocks = 0, consumed: UInt32 = 0
+        for layer in 0..<40 {
+            let p = base.advanced(by: Self.strideBytes + layer * 98304)
+            func word(_ i: Int) -> UInt32 { p.load(fromByteOffset: 4*i, as: UInt32.self) }
+            func untouched(_ first: Int, _ end: Int) -> Bool {
+                clean(p.advanced(by: first*4), (end-first)*4)
+            }
+            func signature(_ start: Int, _ words: Int) -> String {
+                var h = SHA256()
+                h.update(bufferPointer: UnsafeRawBufferPointer(start: p.advanced(by: 4*start), count: 4*words))
+                return ActiveKV.hex(h.finalize())
+            }
+            if layer == 0 { blocks = Int(word(3)); consumed = word(4) }
+            guard [64,128,256].contains(blocks), word(0) == (0xc0470000 | UInt32(index)),
+                  word(1) == UInt32(position+1), word(2) == 33792, Int(word(3)) == blocks,
+                  word(4) == consumed, consumed < 151936, untouched(5,64),
+                  index != 0 || untouched(6208,8256), index == 2 || untouched(8256,10304),
+                  untouched(10304+40*blocks,24576) else { throw ActiveKV.Failure.history }
+            for i in (64*2)..<(6208*2) {
+                guard p.load(fromByteOffset: 2*i, as: UInt16.self) & 0x7f80 != 0x7f80
+                else { throw ActiveKV.Failure.extent }
+            }
+            var changed = 0, different = 0
+            for slot in 0..<(40*blocks) {
+                let receipt = word(10304+slot)
+                let delta = Int(receipt & 255)
+                // Upper 8 comparison bits, the entire stock-vs-shadow check, must be zero.
+                guard receipt >> 8 == 0xc04700, delta <= 130,
+                      delta == 0 || (index == 2 && slot % blocks == position % blocks)
+                else { throw ActiveKV.Failure.history }
+                changed += delta == 0 ? 0 : 1
+                different += delta
+            }
+            var packed: [[UInt8]] = []
+            for part in 0..<6 {
+                let i = layer*6 + part, width = audit.stride(i)
+                let plane = try read(i)
+                guard plane.count == width * 8 * audit.pitch else { throw ActiveKV.Failure.extent }
+                var bytes = [UInt8]()
+                plane.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+                    for h in 0..<8 {
+                        let at = (h*audit.pitch + position)*width
+                        bytes.append(contentsOf: raw[at..<(at+width)])
+                    }
+                }
+                packed.append(bytes)
+            }
+            func meta(_ plane: Int, _ j: Int) -> Float {
+                let lo = UInt32(packed[plane][j*2]) << 16
+                return Float(bitPattern: lo | (UInt32(packed[plane][j*2+1]) << 24))
+            }
+            var delta = [0,0]
+            for t in 0..<2048 {
+                let kind = t / 1024, col = t % 1024, plane = kind * 3
+                let m = col / (kind == 0 ? 32 : 64)
+                let code = (packed[plane][col/2] >> (4*(col%2))) & 15
+                let old = meta(plane+2,m).addingProduct(Float(code),meta(plane+1,m))
+                let raw = UInt32(p.load(fromByteOffset: 256+2*t, as: UInt16.self)) << 16
+                guard old.isFinite, (index == 0 || word(6208+t) == old.bitPattern),
+                      (index < 2 || word(8256+t) == raw) else { throw ActiveKV.Failure.history }
+                if old.bitPattern != raw { delta[kind] += 1 }
+            }
+            let packedHash = ActiveKV.hex(SHA256.hash(data: Data(packed.flatMap { $0 })))
+            frames.append(["packed": packedHash, "live": signature(64,1024),
+                           "query": signature(1088,2560), "attention": signature(3648,2560),
+                           "distinct": delta, "changed_slots": changed, "changed_words": different])
+        }
+        return ["mode": mode, "selector": index, "position": position, "consumed": consumed,
+                "blocks": blocks, "prefix": prior.record, "layers": frames,
+                "checked_slots": index == 0 ? 0 : 40*40*blocks, "shadow_diffs": 0,
+                "observed_shadow": index == 0 ? 0 : 40*2048,
+                "observed_bf16": index == 2 ? 40*2048 : 0]
+    }
+}

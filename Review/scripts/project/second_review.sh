@@ -82,6 +82,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectPrefixDrain/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixDrain/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixDevice/stage.py | cmp - Research/ProjectPrefixDevice/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixJoint/stage.py | cmp - Research/ProjectPrefixJoint/typecheck.json
+    "$PYTHON" -I -B -S Research/ProjectPrivateWitness/test_sources.py ../project-combined
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/typecheck.py --combined ../project-combined --xcode "$XCODE" | cmp - Research/ProjectPrefixBridge/typecheck.json
     "$PYTHON" -I -B -S Research/ProjectPrefixBridge/check.py --combined ../project-combined
     "$PYTHON" -I -B -S Research/ProjectCreatorRollback/stage.py --combined ../project-combined
@@ -261,6 +262,68 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  point_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    point_source=(--source "$PB/sourcem5attnl")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectPointwise/test_probe.py ${point_source[@]+"${point_source[@]}"}
+  scheduled_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    scheduled_source=(--parent "$PB")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectAttentionSchedule/test_schedule.py ${scheduled_source[@]+"${scheduled_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/test_decision.py
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/decision.py | cmp - Research/ProjectDeviceDecision/report.json
+  device_matrix_parent=()
+  follow_commit_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    device_matrix_parent=(--parent "$PB")
+    follow_commit_source=(--source ../project-interactive-check)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_probe.py ${device_matrix_parent[@]+"${device_matrix_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_view.py
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/test_adjacent.py
+  "$PYTHON" -I -B -S Research/ProjectTurnCommit/test_window.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectTurnCommitTrial/test_trial.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/adjacent.py | cmp - Research/ProjectCrossChunkFFN/report.json
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py --source
+  else
+    "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectSessionPanels/test_check.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py --base ../project-before-commit
+  else
+    "$PYTHON" -I -B -S Research/ProjectSustainedLong/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectLiveBudget/test_budget.py
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py --source ../qwen-prefill
+  else
+    "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_study.py
+  fi
+  "$PYTHON" -I -B -S Research/ProjectOrderRobustness/test_check.py
+  split_check=()
+  fit_read_check=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    split_check=(--check-source)
+    fit_read_check=(--source ../qwen-prefill --swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectDigitChoice/test_study.py ${split_check[@]+"${split_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDigitChoice/test_catalog.py
+  "$PYTHON" -I -B -S Research/ProjectDigitAudit/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectCurrentRow/test_study.py ${split_check[@]+"${split_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectFitRead/test_stage.py ${fit_read_check[@]+"${fit_read_check[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectFitTrial/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectRecoveryPanels/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectWarmContinuity/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectRestoreCap/test_stage.py ${restore_parent[@]+"${restore_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRestoreCapCheck/test_study.py
+  "$PYTHON" -I -B -S Research/ProjectLoadBound/test_load.py
+  "$PYTHON" -I -B -S Research/ProjectPrivateWitness/test_receipt.py
+  "$PYTHON" -I -B -S Research/ProjectPrivateDrain/test_probe.py
+  "$PYTHON" -I -B -S Research/ProjectLoadBound/load.py | cmp - Research/ProjectLoadBound/report.json
   "$PYTHON" -I -B -S Research/ProjectClockPreflight/test_init.py
   "$PYTHON" -I -B -S Research/ProjectOverlapCeiling/test_ceiling.py
   "$PYTHON" -I -B -S Research/ProjectPipelinePriming/test_gate.py
