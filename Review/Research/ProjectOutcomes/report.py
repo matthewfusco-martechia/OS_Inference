@@ -16,6 +16,7 @@ LABEL = {"00":"Serial","10":"Share history","01":"Prioritize chat","11":"Both en
 LENGTH = {8192:"8K",32704:"32K"}
 PREFIX = runpy.run_path(str(HERE.parent/"ProjectPrefixSensitivity/sensitivity.py"))
 ACCOUNT = runpy.run_path(str(HERE/"occupancy.py"))
+PEAKS = runpy.run_path(str(HERE/"peak_pairs.py"))
 HANDOFF = {"live":"After generation","dynamic":"During generation"}
 
 
@@ -63,6 +64,11 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="ac" and name=="ac-02":
+            latency=runpy.run_path(str(HERE.parent/"ProjectCorrectLatency/latency.py"))["review"]()
+            if latency["index_sha256"]!=registration["stamp"] or latency["plan"]!=full["plan"]:
+                raise ValueError("wrong AC completion evidence")
+            summary=dict(summary,correct_latency=latency)
         if kind=="selective" and full["plan_sha256"]==RECOVERY["PLAN"]:
             def raw(key):
                 return checked(path/"data"/key,meta["files"][key])
@@ -96,10 +102,15 @@ def load(pin,base=ROOT):
             summary=dict(summary,pair_gaps_s=gaps)
         if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","prefix-check") and summary["profile"]!="audit":
             parts = []
+            markers = []
             for i in range(6 if kind=="prefix-check" else 0,len(full["runs"])):
                 f=f"{i:02}.json"
                 item=checked(path/"data"/f,meta["files"][f])
                 parts.append((item["started_ns"],item["ended_ns"]))
+                if kind in PEAKS["ARMS"]:
+                    markers.append(item["marker"])
+            if kind in PEAKS["ARMS"]:
+                summary=dict(summary,peak_pairs=PEAKS["compare"](kind,full["runs"],markers))
             if len(parts)%2:
                 raise ValueError("sender trial has an unpaired process")
             gaps=[(c-b)/1e9 for (a,b),(c,d) in zip(parts[::2],parts[1::2],strict=True)]
@@ -159,6 +170,11 @@ def load(pin,base=ROOT):
             inputs[label]=(base/"evidence"/key,catalog[key]["stamp"])
         verifier=runpy.run_path(str(HERE.parent/"ProjectWidthReview/review.py"))["review"]
         bank["k32-02"][1]["width_check"]=verifier(base/"evidence/k32-02",**inputs)
+    if {"order-01","k32-02","schema-01"} <= bank.keys():
+        order_review=runpy.run_path(str(HERE.parent/"ProjectOrderAttribution/review.py"))
+        if any(catalog[key]["stamp"]!=pin for key,(pin,_,_) in order_review["PINS"].items()):
+            raise ValueError("order attribution needs all three registered packages")
+        bank["order-01"][1]["order_attribution"]=order_review["review"](base/"evidence")
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -505,6 +521,34 @@ def arithmetic_cost(times):
             'each real operation, then preserve the answers and active history in the full reader.</p></details>')
 
 
+def correct_latency(detail):
+    if detail["natural_stop_clocks"] or detail["full_visible_answer_clocks"]:
+        raise ValueError("AC-02 lacks individual completion timestamps")
+    rows=[]
+    for size in ("8192","32704"):
+        for arm in ("original","current"):
+            entry=detail["lengths"][size][arm]
+            counts=[entry[k] for k in ("correct","wrong","truncated")]
+            if sum(counts)!=entry["requests"] or entry["requests"]!=len(entry["records"]):
+                raise ValueError("not all fresh requests are scored")
+            bounds=entry["mean_correct_stop_bounds_s"]
+            interval=f'{bounds[0]:.3f}–{bounds[1]:.3f} s' if bounds else "No success"
+            rate=median(r["forced_decode_tps"] for r in entry["records"])
+            rows.append([LENGTH[int(size)]+" "+arm,*(str(n) for n in counts),
+                         f'{entry["mean_first_text_s"]:.3f} s',f'{entry["mean_forced64_s"]:.3f} s',
+                         f'{rate:.2f}',interval])
+    return ('<h3>How long did a correct answer take?</h3>'+
+            table(["Route","Correct","Wrong at stop","Truncated","First text","Forced ID 64",
+                   "Forced tok/s","Correct stop bounds"],rows,
+                  "Four requests per row. Each document ran twice. Times are means. "
+                  "Generation speed is the median over 63 forced intervals per request.")+
+            '<p>Only the 8K dictionary was answered correctly. These runs recorded first text '
+            'and forced output but missed the clock at the natural stop. The ranges bound the '
+            'mean stop time for the two successful replies per 8K arm. They overlap. No correct '
+            '32K answer was available to time. An earlier first token alone cannot establish '
+            'a faster correct answer.</p>')
+
+
 def fresh(bank):
     out = ['<p>These comparisons start from prepared token IDs and an empty history. The first generated ID ends '
            'the timer. The goal is 60% less time than the original route at each length.</p>']
@@ -537,6 +581,8 @@ def fresh(bank):
                        f'{v["peak_gib"]["original"]:.2f} GiB and {v["peak_gib"]["current"]:.2f} GiB respectively. '
                        f'The two documents scored {v["correct_fields"]} of {v["total_fields_per_panel"]} '
                        f'fields. {link(name)}</p>')
+        if "correct_latency" in s:
+            out.append(correct_latency(s["correct_latency"]))
         out.append('<details><summary>Which work has to get faster?</summary>'+
                    table(["Length","Goal","Target","Still to save","Cut remaining wait","Projections only",
                           "Projections + attention"],speeds,
@@ -585,6 +631,27 @@ def shared_keys_check(name,r):
                 ["Peak process sample",f'{peak:.2f} GiB']])
             +'<p>Two known questions on one project. A never received a prefix produced by B here. '
              'This check cannot establish speed or release readiness. '+link(name)+'</p>')
+
+
+def transfer_check(name,r):
+    B["transfer_check"](r,r["pin"],r["stamp"],not r["complete"],r["parent"])
+    title='<h3>Cancelling private chat between 32K agents</h3>'
+    if not r["complete"]:
+        f=r["failures"][0]
+        return (title+f'<p>Hold at process {f["index"]+1}. '+escape(f["reason"])+'. '
+                'The three cases must pass together. '+link(name)+'</p>')
+    rows=[]
+    for label,run in zip(("No cancellation","Before B","After four IDs"),r["runs"],strict=True):
+        rows.append([label,"Yes" if run["transferred"] else "No",str(run["chat_ids"]),
+                     "Yes" if run["committed"] else "No",f'{run["retained"]/2**20:,.1f} MiB',
+                     f'{run["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    return (title+table(["Cancel","Transferred","Chat IDs","Published","Retained","Peak sample"],
+                        rows,"Three independent processes. Retained counts the logical cache allocation "
+                        "at the end of B. The final column samples the process.")+
+            '<p>All 147 agent IDs and seven committed cache states matched. Chat delivered seven '
+            'IDs on success and four before cancellation. Both cancellations left the chat slot empty. '
+            'A still failed its original question in every process. The synchronized arrivals test '
+            'logical isolation only. Speed and physical erasure remain unverified. '+link(name)+'</p>')
 
 
 def receiver_check(name,r):
@@ -710,6 +777,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
     faults=[]
     for name,(kind,s,r) in bank.items():
@@ -852,7 +920,10 @@ def transition(bank):
                          "Four repeated late triggers per arm. A stops before token 64. "
                          "The sender then submits in the gap or while B runs.")+
                    f'<p>{passed}. {s["ordinary_on_time"]} of {s["ordinary"]} ordinary requests arrived in '
-                   'the intended stage. This comparison covers successful, authorized requests. '
+                   f'the intended stage. {s["correct_chats"]} of {s["processes"]} chats and '
+                   f'{s["all_correct"]} of {3*s["processes"]} total answers were correct. '
+                   f'{s["delivered_ids"]} IDs and {s["matched_active_states"]} active states matched. '
+                   'The screen covers four authorized late arrivals per arm. '
                    'Cancellation during the transition requires separate checks. '+link(name)+'</p>')
     return "".join(out)
 
@@ -881,6 +952,26 @@ def warm_breakdown(r):
             'A correct chat can coincide with an incorrect agent answer.</p></details>')
 
 
+def peak_table(s):
+    if "peak_pairs" not in s:
+        return ""
+    rows=[]
+    for p in s["peak_pairs"]:
+        deltas=(*p["resident"], *p["footprint"], p["sampled"], p["mlx"])
+        rows.append([f'{p["control"]:02} → {p["candidate"]:02}',
+                     "Idle" if p["mode"]=="alone" else "Busy",
+                     *(f'{d/2**20:+.3f}' for d in deltas)])
+    return ('<details><summary>Did the processes start at the same memory peak?</summary>'+
+            table(["Control → test","Load","RSS before","RSS after","RSS growth",
+                   "Footprint before","Footprint after","Footprint growth","Sampled","MLX"],rows,
+                  "Candidate minus control in MiB. Process numbers identify the original records. "
+                  "Before and after are lifetime peaks at warm reset and after the request. "
+                  "Growth compares the increases in those peaks. Sampled and MLX are differences "
+                  "in absolute maxima. Neither a retained allocation nor its cause can be inferred "
+                  "from these differences. The qualification rules still use absolute peaks.")+
+            '</details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -902,7 +993,7 @@ def warmed(bank):
                        f'whole and {s["partial_step_receipts"]}/4 partial commands. '
                        f'The interrupted command met the timing rule on {len(s["winning_ordinals"])} of four pairs. '
                        f'{s["all_correct"]} of 32 answers were correct. The schedule tests two fixed offsets. '
-                       'It cannot establish a 95th percentile. '+link(name)+'</p></details>')
+                       'It cannot establish a 95th percentile. '+link(name)+'</p>'+peak_table(s)+'</details>')
         if kind=="veto":
             rows=[]
             for key,label in (("old","After token"),("recheck","Also before submission")):
@@ -919,7 +1010,7 @@ def warmed(bank):
                        f'<p>The additional check saved {s["mean_scheduled_saved_ms"]:+.2f} ms on average '
                        f'from the signal. It won {len(s["winning_ordinals"])} of four paired arrivals with a '
                        f'verified interruption window. {len(s["memory_regressions"])} memory checks regressed. '
-                       f'{link(name)}</p></details>')
+                       f'{link(name)}</p>'+peak_table(s)+'</details>')
             continue
         if kind=="service":
             rows=[]
@@ -936,7 +1027,8 @@ def warmed(bank):
                              "These means do not estimate a 95th percentile.")+
                        f'<p>The difference in service time between busy and idle changed by '
                        f'{-s["mean_service_excess_saved_ms"]:+.2f} ms. '
-                       f'{len(s["memory_regressions"])} memory checks regressed. {link(name)}</p></details>')
+                       f'{len(s["memory_regressions"])} memory checks regressed. {link(name)}</p>'+
+                       peak_table(s)+'</details>')
             continue
         if kind not in ("warm","boundaries"):
             continue
@@ -1463,6 +1555,39 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def order_attribution(detail):
+    rows=[]
+    for key in ("g64","k32"):
+        p=detail["by_arm"][key]
+        cases=p["cases"]
+        if (detail["ordered_documents"]!=1 or set(cases)!={"original","exchange","sham"} or
+                p["orders"]!=3 or p["fields"]!=24 or p["order_pattern"]!="inconclusive" or
+                any(p[k]!=sum(v[k] for v in cases.values()) for k in
+                    ("correct_slots","present_anywhere","strict","eligible")) or
+                any((v["schema"] is not None)!=(name=="original") for name,v in cases.items())):
+            raise ValueError("unassisted order totals or controls changed")
+        rows.append([key.upper(),f'{p["correct_slots"]} / 24',f'{p["present_anywhere"]} / 24',
+                     f'{p["strict"]} / 3',f'{p["eligible"]} / 3'])
+    cases=detail["by_arm"]["k32"]["cases"]
+    original,sham=cases["original"],cases["sham"]
+    if (original["stop_index"]!=48 or sham["stop_index"]!=48 or
+            not original["schema"]["recovered"] or not original["schema"]["strict"] or
+            original["schema"]["first_change"]!=48 or sham["first_wrong_prefix_id_index"]!=42 or
+            sham["slots"][6]["requested"]!="Birch" or sham["slots"][6]["emitted_source"]!="Elm" or
+            any(p["remaining_strict_opportunities"] for p in detail["by_arm"].values())):
+        raise ValueError("one-space bound changed")
+    return ('<h3>Which omissions could a space repair?</h3>'+
+            table(["Profile","Correct slot","Present anywhere","Strict lists","Eligible stops"],rows,
+                  "One seen document, three question orders. All scores here are unassisted. "
+                  "A complete code counts once per question even if repeated.")+
+            '<p>Both short K32 lists stopped at index 48. The original seven fields were correct. '
+            'In a separate assisted run one space let the model finish the list. With Oak second, '
+            'the first wrong digit was already at index 42. Elm took Birch’s place. '
+            'Any continuation that keeps those seven fields must fail the strict list. '
+            'No assisted run was made for that order. Indices start at zero. '+
+            link("schema-01","Inspect the separate assisted result")+'</p>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     out.append('<details><summary>Question-only intervention · retired</summary>'
@@ -1499,6 +1624,8 @@ def quality(bank):
             out.append(control8k(name,r))
         if kind=="list-order":
             out.append(list_order(name,r))
+            if "order_attribution" in s:
+                out.append(order_attribution(s["order_attribution"]))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
@@ -1789,7 +1916,8 @@ def render(bank,pin):
             '<nav aria-label="Experiments"><a href="#queue">Busy project</a><a href="#fresh">First read</a>'
             '<a href="#safety">Interruption</a><a href="#quality">Answer quality</a><a href="#evidence">Evidence</a></nav>')
     foot = section("evidence","05  /  Method","What these measurements cover",
-                   '<p>All measurements come from a local research host on external power. The user interface and '
+                   '<p><a href="ROADMAP.md">See the approved roadmap and competitive scorecard</a>. '
+                   'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
                    'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
