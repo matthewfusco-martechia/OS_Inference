@@ -86,6 +86,10 @@ LateReceiver/test_study.py
 LateWarm/test_study.py
 LaunchFootprint/test_footprint.py
 LayerHistory/test_study.py
+OlderKeys/test_study.py
+RecoveryCriteria/test_criteria.py
+FieldStability/test_review.py
+FitOperand/test_fit_operand.py
 LayerTurnover/check.py
 LossIsolation/test_review.py
 MatrixContiguous/test_probe.py
@@ -177,6 +181,8 @@ def manifest(engine,tokenizer):
         ("FreshStrategy/prefix.py","report.json"),
         ("SpeedFrontier/frontier.py","report.json"),
         ("RouteBudget/counterexample.py","result.json"),
+        ("RecoveryCriteria/criteria.py","report.json"),
+        ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
         ("BoundedRoute/route.py","report.json"),
     ):
