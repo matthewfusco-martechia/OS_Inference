@@ -54,6 +54,7 @@ KINDS = {
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
+    "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
@@ -72,7 +73,7 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
@@ -149,7 +150,7 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
-    elif kind=="early-keys":
+    elif kind in ("early-keys","tail-values"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "early key inventory")
@@ -395,6 +396,19 @@ def early_check(doc,p,s,stopped):
     check(doc["triplets"]==seen,"early key triplet status")
 
 
+def value_check(doc,p,s,stopped):
+    # Same order, stopping, scoring, prefix and shadow gates as the key probe.
+    early_check(doc,p,s,stopped)
+    cases=doc["cases"]
+    comparable=(len(cases)>=3 and cases[2].get("comparison",{}).get("candidate_checked") is True and
+                cases[2]["failures"]==cases[2]["quality"]["quality_holds"])
+    check(doc["plane"]=="value" and "birch_not_recovered" in doc["key_sham_holds"] and
+          doc["sham_comparable"] is comparable and doc["independently_qualified"] is False and
+          (stopped or comparable) and HEX.fullmatch(doc["key_sham_ids_sha256"]) and
+          all(c["value_tag"]==(0,0xb610,0xb611)[i%3] for i,c in enumerate(cases) if "token_ids" in c),
+          "incorrect value witness, decision or parent")
+
+
 def admission_check(doc):
     """An observation never certifies headroom or authorizes a route."""
     rows,s=doc["runs"],doc["summary"]
@@ -449,6 +463,14 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
+    if k=="tail-values":
+        plan=parse(read(folder/"plan.json"))
+        parent=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("early-keys",),allow_stopped=True)
+        check(parse(read(Path(parent[0]).parent/"index.json"))["study"]["stopped"] is True,
+              "value comparison requires a stopped key screen")
+        order=prior(EVIDENCE,plan["order_pin"],plan["order_evidence"],("list-order",))
+        check(Path(order[0])==EVIDENCE/"order-01/data","different value order control")
+        flags.extend(["--keys",*parent])
     if k=="dictionary":
         plan = parse(read(folder/"plan.json"))
         fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
@@ -589,6 +611,12 @@ def replay(folder,meta,tokenizer):
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "early key anchor drift")
             early_check(doc,p,s,meta["stopped"])
+        if k=="tail-values":
+            check(all(plan[key]==doc[key] for key in
+                      ("order_pin","order_evidence","parent_pin","parent_evidence","plane")) and
+                  plan["keys"]["key_ids"]==doc["key_sham_ids_sha256"] and
+                  plan["keys"]["holds"]==doc["key_sham_holds"],"value comparison anchor drift")
+            value_check(doc,p,s,meta["stopped"])
         if k=="panel":
             panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
@@ -603,7 +631,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","early-keys","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","tail-values","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

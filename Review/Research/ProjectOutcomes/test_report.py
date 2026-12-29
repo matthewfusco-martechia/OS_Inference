@@ -498,6 +498,27 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"divergence"):
                 R["early_keys"]("synthetic",doc)
 
+    def test_value_comparison_requires_its_own_witness_and_negative_parent(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectTailValues/test_study.py"))
+        for full in (False,True):
+            fixture=test["Test"]("test_complete_series")
+            self.addCleanup(fixture.doCleanups)
+            fixture.setUp()
+            trial=fixture.fresh()
+            for i in range(9 if full else 2):
+                trial.emit(i)
+            if not full:
+                trial.emit(2,test["V"]["anchors"]("sham"))
+            doc=trial.replay()
+            html=R["early_keys"]("synthetic",doc,values=True)
+            self.assertIn("prompt values",html)
+            self.assertIn("key-only trial did not recover",html)
+            self.assertIn("All three orders" if full else "Stopped at launch 3",html)
+            self.assertNotIn("prompt keys help",html)
+            doc["cases"][2]["value_tag"]=0xa511
+            with self.assertRaisesRegex(ValueError,"value witness"):
+                R["early_keys"]("synthetic",doc,values=True)
+
     def test_order_totals_never_include_assisted_success(self):
         import copy
         data=self.bank["order-01"][1]["order_attribution"]
