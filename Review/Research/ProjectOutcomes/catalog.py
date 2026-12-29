@@ -91,6 +91,10 @@ KINDS = {
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "layer-history":"ProjectLayerHistory/study.py",
+    "digit-choice":"ProjectDigitChoice/study.py",
+    "current-row":"ProjectCurrentRow/study.py",
+    "order-robustness":"ProjectOrderRobustness/study.py",
+    "fit-trial":"ProjectFitTrial/study.py",
     "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
@@ -112,7 +116,7 @@ KINDS = {
     "half-exact":"ProjectHalfExact/probe.py",
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
-QUALITY = ("older-keys","layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+QUALITY = ("older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -230,6 +234,11 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-2]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "older key inventory")
+    elif kind in ("digit-choice","current-row","fit-trial","order-robustness"):
+        n={"digit-choice":4,"current-row":3,"fit-trial":12,"order-robustness":8}[kind]
+        allowed={"plan.json"} | {f"{i:02}.{suffix}.json" for i in range(n)
+                                for suffix in ("attempt","result","trace","failure")}
+        check({"plan.json","00.attempt.json"}<=names<=allowed,"quality probe inventory")
     elif kind=="layer-history":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -1809,6 +1818,21 @@ def fit_operand_replay(folder,meta):
     return doc
 
 
+def recovery_check(folder,kind,doc,pin,evidence,stopped):
+    plan=parse(read(folder/"plan.json"))
+    if kind=="order-robustness":
+        check(all(plan[a]==doc[b] for a,b in (("parent_pin","order_pin"),("parent_evidence","order_evidence"),
+                  ("k32_pin","k32_pin"),("k32_evidence","k32_evidence"),("stage","stage"))),
+              "decoding scale parent drift")
+        return runpy.run_path(str(SRC/"ProjectOrderRobustness/check.py"))["validate"](kind,doc,pin,evidence,stopped)
+    field="operand" if kind=="fit-trial" else "parents"
+    check(encode(plan[field])==encode(doc[field]),"different quality probe control")
+    if kind=="digit-choice":
+        runpy.run_path(str(SRC/"ProjectDigitChoice/catalog_check.py"))["validate"](doc,pin,evidence,stopped)
+        return runpy.run_path(str(SRC/"ProjectDigitAudit/review.py"))["audit"](folder,pin,evidence,doc)
+    return runpy.run_path(str(SRC/"ProjectRecoveryPanels/check.py"))["validate"](kind,doc,pin,evidence,stopped)
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -1841,15 +1865,18 @@ def replay(folder,meta,tokenizer):
         if plan["size"]==32704:
             parent=plan["short"]
             flags.extend(["--short",*prior(EVIDENCE,parent["pin"],parent["evidence"],("restore-fit",))])
+    if k=="fit-trial":
+        operand=parse(read(folder/"plan.json"))["operand"]
+        flags.extend(["--operand",*prior(EVIDENCE,operand["pin"],operand["evidence"],("fit-operand",))])
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k=="layer-history":
+    if k in ("layer-history","order-robustness"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
-    if k in ("early-keys","choice-margin","layer-history"):
+    if k in ("early-keys","choice-margin","layer-history","order-robustness"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -2080,6 +2107,8 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k in ("digit-choice","current-row","fit-trial","order-robustness"):
+            recovery_check(folder,k,doc,p,s,meta["stopped"])
         if k=="cross-history":
             cross_check(doc,p,s,meta["stopped"])
         if k=="layer-history":
@@ -2139,7 +2168,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

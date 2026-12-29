@@ -1,0 +1,221 @@
+// Discard after one request. No hidden values, cache bytes or coefficients go into the receipt.
+// This observer performs synchronized reads. A separate build is required for performance.
+import Metal
+import Darwin
+
+private enum FitError: Error { case invalid }
+private func fitRequire(_ okay: Bool) throws {
+    if !okay { throw FitError.invalid }
+}
+
+@CHECKED_BUFFER@
+
+// Compare exactly the first row of the first KV head, never a field chosen from a prompt.
+private struct FitTap {
+    let originalNative, chosenNative: [UInt32]
+    let originalPrefill, chosenPrefill: [UInt16]
+    init(codes: Data, stock: (Data, Data), used: (Data, Data), split: Bool) throws {
+        func decode(_ pair: (Data, Data)) throws -> ([UInt32],[UInt16]) {
+            var decodeWords = [UInt32](), prefillWords = [UInt16]()
+            for j in 0..<128 {
+                let x = codes[j/2]
+                let q = Float((x >> (4*(j%2))) & 15)
+                func f(_ d: Data) -> Float {
+                    let k = 2*(j/32)
+                    return Float(bitPattern: UInt32(d[k])<<16 | UInt32(d[k+1])<<24)
+                }
+                let product = q*f(pair.0), add = f(pair.1)
+                let value = product + add
+                try fitRequire(product.isFinite && add.isFinite && value.isFinite)
+                func round16(_ y: Float) -> UInt16 {
+                    let u = y.bitPattern
+                    return UInt16((u &+ 0x7fff &+ ((u >> 16) & 1)) >> 16)
+                }
+                let p = Float(bitPattern:UInt32(round16(product)) << 16)
+                let h = round16(split ? p+add : value)
+                try fitRequire(h & 0x7f80 != 0x7f80)
+                decodeWords.append(value.bitPattern)
+                prefillWords.append(h)
+            }
+            return (decodeWords,prefillWords)
+        }
+        (originalNative,originalPrefill) = try decode(stock)
+        (chosenNative,chosenPrefill) = try decode(used)
+    }
+}
+
+private final class FitLane {
+    let mode, order: String
+    let pages: OscBuffer
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private let pipeline: MTLComputePipelineState?
+    private var failures = 0
+    private var taps = [Int:FitTap]()
+    private var historical = Set<Int>()
+    private var steps = Array(repeating:0,count:40)
+    private var starts = Array(repeating:0,count:40)
+    private var histogram = [Int](repeating:0,count:6)
+    private var changedPrompt = 0
+    private var proposals = 0
+    private var guardsChecked = 0
+    private var scratchHigh = 0
+    private let sentinel: UInt8 = 255
+
+    init() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let m = env["OS_FIT_MODE"], ["off","shadow","fit"].contains(m),
+              let p = env["OS_FIT_PREFILL"], ["prefill_split_round","prefill_one_round"].contains(p),
+              env["OS_REQUIRE_POWER"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1", env["OS_CORE_QUEUE"] == "1",
+              let d = MTLCreateSystemDefaultDevice(), d.name == "Apple M5 Pro",
+              ProcessInfo.processInfo.physicalMemory == UInt64(48)<<30,
+              MLX.Device.defaultDevice().deviceType == .gpu, let q = d.makeCommandQueue()
+        else { throw FitError.invalid }
+        mode = m
+        order = p
+        device = d
+        queue = q
+        if m == "off" { pipeline = nil }
+        else {
+            guard #available(macOS 15.0, *) else { throw FitError.invalid }
+            let a = MTLCompileOptions()
+            a.languageVersion = .version3_1
+            a.mathMode = .safe
+            let lib = try d.makeLibrary(source: fitSource, options: a)
+            guard let f = lib.makeFunction(name: "fit_coefficients") else { throw FitError.invalid }
+            let pipe = try d.makeComputePipelineState(function:f)
+            try fitRequire(pipe.threadExecutionWidth == 32 && pipe.maxTotalThreadsPerThreadgroup >= 32)
+            pipeline = pipe
+        }
+        let raw = UnsafeMutableRawPointer.allocate(byteCount:32768,alignment:16384)
+        memset(raw,255,32768)
+        pages = OscBuffer(data:raw,bytes:32768)
+    }
+
+    deinit { pages.data?.deallocate() }
+
+    private func fit(_ inputs: [Data], _ groups: Int) throws -> [Data] {
+        guard let pipe = pipeline, let cb = queue.makeCommandBuffer(), let enc = cb.makeComputeCommandEncoder()
+        else { throw FitError.invalid }
+        try fitRequire(groups > 0 && groups <= 2044*8*4)
+        let widths = [2*groups,2*groups,4*groups]
+        let b = try inputs.map { try FitBuffer(device,$0.count,$0) } + widths.map { try FitBuffer(device,$0) }
+        scratchHigh = max(scratchHigh,b.reduce(0) { $0 + $1.storage.allocatedSize })
+        try fitRequire(scratchHigh <= 8<<20)
+        enc.setComputePipelineState(pipe)
+        for (i,buf) in b.enumerated() {
+            enc.setBuffer(buf.storage,offset:256,index:i)
+        }
+        enc.dispatchThreadgroups(MTLSize(width:groups,height:1,depth:1),
+                                 threadsPerThreadgroup:MTLSize(width:32,height:1,depth:1))
+        enc.endEncoding()
+        cb.commit()
+        cb.waitUntilCompleted()
+        try fitRequire(cb.status == .completed && cb.error == nil)
+        let data = try b.map { try $0.read() }
+        guardsChecked += b.count
+        return Array(data.dropFirst(inputs.count))
+    }
+
+    private func checkedFields(_ layer: Int, _ start: Int, _ x: MLXArray, _ w: MLXArray,
+                               _ s: MLXArray, _ b: MLXArray) throws -> (MLXArray,MLXArray) {
+        try fitRequire((0..<40).contains(layer) && steps[layer] < 17 && starts[layer] == start)
+        let n = steps[layer] == 16 ? 1 : min(2044,32703-start)
+        let groups = 32*n
+        func layout(_ a: MLXArray, _ dt: DType, _ width: Int) throws {
+            try fitRequire(a.dtype == dt && a.shape == [1,8,n,width])
+        }
+        try layout(x,.bfloat16,128)
+        try layout(w,.uint32,16)
+        try layout(s,.bfloat16,4)
+        try layout(b,.bfloat16,4)
+        steps[layer] += 1
+        starts[layer] += n
+        if n == 1 || (start > 0 && mode == "off") { return (s,b) }
+        let codes = w.asData(access:.copy).data
+        let sa = s.asData(access:.copy).data
+        let ba = b.asData(access:.copy).data
+        try fitRequire(codes.count == 16*groups && sa.count == 2*groups && ba.count == 2*groups)
+        var selected = (sa,ba)
+        if mode != "off" {
+            let src = x.asData(access:.copy).data
+            try fitRequire(src.count == 64*groups)
+            let out = try fit([src,codes,sa,ba],groups)
+            try fitRequire(out.count == 3 && out[2].count == groups*4)
+            try out[2].withUnsafeBytes { (raw:UnsafeRawBufferPointer) in
+                for (i,why) in raw.bindMemory(to:UInt32.self).enumerated() {
+                    try fitRequire((1...5).contains(why))
+                    histogram[Int(why)] += 1
+                    let k = 2*i
+                    let different = sa[k] != out[0][k] || sa[k+1] != out[0][k+1] ||
+                                    ba[k] != out[1][k] || ba[k+1] != out[1][k+1]
+                    try fitRequire(different == (why == 1))
+                    if different { proposals += 1 }
+                }
+            }
+            if mode == "fit" { selected = (out[0],out[1]) }
+        }
+        if start == 0 {
+            try fitRequire(taps[layer] == nil)
+            taps[layer] = try FitTap(codes:codes,stock:(sa,ba),used:selected,
+                                     split:order == "prefill_split_round")
+        }
+        if mode != "fit" { return (s,b) }
+        // Reuse the unmodified writer's code tensor. Only K scales and biases are replaced.
+        return (MLXArray(selected.0,s.shape,dtype:s.dtype),MLXArray(selected.1,b.shape,dtype:b.dtype))
+    }
+
+    func fields(_ layer: Int, _ start: Int, _ x: MLXArray, _ w: MLXArray,
+                _ s: MLXArray, _ b: MLXArray) -> (MLXArray,MLXArray) {
+        if failures != 0 { return (s,b) }
+        do { return try autoreleasepool { try checkedFields(layer,start,x,w,s,b) } }
+        catch { failures += 1; return (s,b) }
+    }
+
+    func checkHistory(_ layer:Int, _ start:Int, _ history: MLXArray) {
+        if failures != 0 || start != 2044 { return }
+        guard let t = taps[layer], historical.insert(layer).inserted,
+              history.dtype == .bfloat16, history.shape == [1,8,4088,128]
+        else { failures += 1; return }
+        let row = history[0,0,0,0...].asData(access:.copy).data
+        let words = row.withUnsafeBytes { Array($0.bindMemory(to:UInt16.self)) }
+        if words != t.chosenPrefill { failures += 1; return }
+        changedPrompt += zip(words,t.originalPrefill).filter { $0.0 != $0.1 }.count
+    }
+
+    func validate() throws {
+        try fitRequire(failures == 0 && taps.count == 40 && historical.count == 40 &&
+                       starts.allSatisfy { $0 == 32704 } && steps.allSatisfy { $0 == 17 })
+        try fitRequire(guardsChecked == (mode == "off" ? 0 : 640*7))
+        try fitRequire(histogram.dropFirst().reduce(0,+) == (mode == "off" ? 0 : 41859840))
+        try fitRequire(proposals == histogram[1] && (mode == "off" ? proposals == 0 : proposals > 0))
+        try fitRequire(mode == "fit" ? changedPrompt > 0 : changedPrompt == 0)
+    }
+
+    func finish(_ promptSHA:String) throws -> [String:Any] {
+        try validate()
+        guard let raw = pages.data else { throw FitError.invalid }
+        let p = UnsafeRawBufferPointer(start:raw,count:32768)
+        try fitRequire(p.prefix(256).allSatisfy { $0 == sentinel } &&
+                       p.dropFirst(256+40*512).allSatisfy { $0 == sentinel })
+        var changedNative = 0
+        for i in 0..<40 {
+            guard let t = taps[i] else { throw FitError.invalid }
+            let data = UnsafeRawBufferPointer(rebasing:p[(256+i*512)..<(256+(i+1)*512)])
+            let words = Array(data.bindMemory(to:UInt32.self))
+            try fitRequire(words == t.chosenNative)
+            changedNative += zip(words,t.originalNative).filter { $0.0 != $0.1 }.count
+        }
+        try fitRequire(mode == "fit" ? changedNative > 0 : changedNative == 0)
+        return ["mode":mode,"prompt_sha256":promptSHA,"order":order,"steps":steps,
+                "end":starts,"outcomes":histogram,"proposals":proposals,
+                "selected":mode == "fit" ? proposals : 0,"changed_history":changedPrompt,
+                "changed_decode":changedNative,"checked_prefill":5120,"checked_decode":5120,
+                "guards":guardsChecked,"metal_high":scratchHigh,"witness_bytes":32768,
+                "mlx_peak_bytes":Int(Memory.peakMemory)]
+    }
+}
+
+private let fitSource = #"""
+@FITTER@
+"""#

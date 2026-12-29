@@ -1,0 +1,59 @@
+        // Inserted immediately after the two stock unpack calls.
+        if (t + 1u == length) {
+            const uint j = group.x * 32u + lane;
+            if (useLive) {
+                for (uint z = 0; z < 4; ++z) {
+                    key[z] = as_type<float>(uint(liveK[j][z]) << 16u);
+                    val[z] = as_type<float>(uint(liveV[j][z]) << 16u);
+                }
+            }
+            observed[j] = as_type<uint4>(key);
+            observed[256u + j] = as_type<uint4>(val);
+        }
+@AUDIT@
+// One SIMD group per head/partition. The original pass two consumes bank 0.
+// Stock reference uses bank 1, masked-off clone uses bank 0 or 2.
+kernel void osc_current_proof(
+    device const uint *token [[buffer(0)]],
+    device const uint *liveK [[buffer(1)]], device const uint *liveV [[buffer(2)]],
+    device const uint *query [[buffer(3)]], device const uint *attention [[buffer(4)]],
+    device const ushort *parts [[buffer(5)]], device const uint *s [[buffer(6)]],
+    device const uint *m [[buffer(7)]],
+    constant uint& length [[buffer(8)]], constant uint& capacity [[buffer(9)]],
+    constant uint& blocks [[buffer(10)]], constant uint& mode [[buffer(11)]],
+    device uint *dst [[buffer(12)]],
+    uint3 gid [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    const uint slot = gid.x, j = slot * 32u + lane;
+    if (j == 0u) {
+        dst[0] = 0xc0470000u | mode;
+        dst[1] = length;
+        dst[2] = capacity;
+        dst[3] = blocks;
+        dst[4] = token[0];
+    }
+    if (j < 512u) {
+        dst[64u+j] = liveK[j];
+        dst[576u+j] = liveV[j];
+    }
+    if (j < 2560u) {
+        dst[1088u+j] = query[j];
+        dst[3648u+j] = attention[j];
+    }
+    uint d = 0, e = 0;
+    if (mode != 0u) {
+        const uint stock = slot + 10240u;
+        const uint shadow = mode == 1u ? slot : slot + 20480u;
+        for (uint k = 0; k < 4; ++k) {
+            uint x = lane * 4u + k;
+            ushort a = parts[stock * 128u + x];
+            d += uint(a != parts[shadow * 128u + x]);
+            e += uint(a != parts[slot * 128u + x]);
+        }
+        if (lane == 0u) {
+            d += uint(s[stock] != s[shadow]) + uint(m[stock] != m[shadow]);
+            e += uint(s[stock] != s[slot]) + uint(m[stock] != m[slot]);
+        }
+    }
+    uint a = simd_sum(d), b = simd_sum(e);
+    if (lane == 0u) dst[10304u+slot] = 0xc0470000u | (a << 8u) | b;
+}
