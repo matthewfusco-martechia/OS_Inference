@@ -70,6 +70,10 @@ def load(pin,base=ROOT):
                                          registration["stopped"])
             if B["encode"](secondary)!=B["encode"](full["scorecard"]) or B["derived"](kind,full)!=summary:
                 raise ValueError("backend score drift")
+        if kind in ("private-service","prompt-polling"):
+            B["private_check"](kind,full)
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed private service summary")
         if kind=="restore-service":
             B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -228,6 +232,9 @@ def load(pin,base=ROOT):
         bank["order-01"][1]["order_attribution"]=order_review["review"](base/"evidence")
         isolate=runpy.run_path(str(HERE.parent/"ProjectLossIsolation/review.py"))
         bank["order-01"][1]["loss_check"]=isolate["review"](base/"evidence")
+        if "panel-01" in catalog:
+            guard=runpy.run_path(str(HERE.parent/"ProjectOrderGuard/guard.py"))
+            bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -377,6 +384,50 @@ def queues(bank):
         if kind=="combined" and "correct_work" in s:
             out.append(correct_work(s["correct_work"])+link(name,"Inspect the complete queue records"))
     return section("queue","01  /  Busy project","How long does chat wait?","".join(out))
+
+
+def private_view(name,kind,s):
+    labels=["Sample","MLX","RSS","Footprint"]
+    metrics=("sampled_peak_bytes","peak_mlx_bytes","lifetime_rss_bytes","lifetime_footprint_bytes")
+    outcome="Review" if s["advance"] else "Hold"
+    if kind=="prompt-polling":
+        rows=[]
+        for pair in s["pairs"]:
+            saved=pair["saved"]
+            rows.append([str(pair["deadline_ms"]),"Yes" if pair["new_claim"] else "No",
+                         *[f'{saved[k]/1e6:+.2f}' for k in ("queue_ns","submit_ns","intended_ns","private_ns")]])
+        summary=table(["Target ms","Earlier pickup","Queue","Since submit","Since target","Service"],
+                      rows,"Milliseconds saved with four checks per layer. A negative value is a slower response.")
+        progress=s["progress_totals_ns_fine_four"]
+        detail=", ".join(label+f' {100*(progress[k][1]/progress[k][0]-1):+.2f}%'
+                        for label,k in (("A","first_ns"),("B","hit_ns"),("finish","finish_ns")))
+        deltas=[["Busy",*[f'{s["change_bytes"][k]:+,}' for k in metrics]]]
+        summary+=f'<p>{s["scheduled_wins"]} of 8 arrivals improved from the deadline. '
+        summary+=f'{s["new_opportunity_wins"]} used an extra check and won on both clocks. Background times changed by '
+        summary+=detail+'. The limit was 3% longer for each.</p>'
+        title="More chances to interrupt a prompt"
+    else:
+        rows=[]
+        deltas=[]
+        for mode,label in (("alone","Idle"),("deadline","Busy")):
+            x,y=[s["by_arm"][a][mode] for a in ("full","tail32")]
+            for arm,g in (("Full",x),("Last 32",y)):
+                v=g["means_ms"]
+                rows.append([label,arm,str(g["projected_rows"]),f'{g["nominal_logits_bytes"]/2**20:.2f}',
+                             wait(v["private"]),wait(v["submit"]),wait(v["intended"]),wait(g["mean_check_ms"])])
+            deltas.append([label,*[f'{y["max_bytes"][k]-x["max_bytes"][k]:+,}' for k in metrics]])
+        summary=table(["Load","Projection","Rows","Output MiB","Service","Since submit","Since target","Verification"],
+                      rows,"Four matched blocks. Output size is arithmetic. Service includes the final vector check.")
+        summary+='<p>All 151,936 BF16 words in the selected row were checked against a full projection before delivery. '
+        summary+=('Agent A still missed its 32K question. ' if s["known_agent_a_miss"] else '')
+        summary+='The two agents kept the full projection.</p>'
+        title="Project only the last 32 rows for private chat"
+    return ('<details><summary>'+LENGTH[s["n"]]+' · '+title+' · '+outcome+'</summary>'+summary+
+            table(["Load",*labels],deltas,
+                  "Change in observed maxima in bytes. One byte more holds the candidate. Counters overlap.")+
+            f'<p>{s["all_correct"]} of {s["matched_active_states"]} answers correct. '
+            f'{s["matched_active_states"]} states matched. {s["peak_gib"]:.2f} GiB peak sample. '
+            'These screens cannot qualify p95 latency or a release. '+link(name)+'</p></details>')
 
 
 def launch_budget():
@@ -677,6 +728,44 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def mixed_operands(name,r):
+    B["operands_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for n in ("8192","32704"):
+        x=r["lengths"][n]
+        m=x["all_roles"]
+        rows.append([LENGTH[int(n)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',
+                     delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
+                     "Review" if x["screen_pass"] else "Hold"])
+    return ('<details><summary>Can one larger matrix call replace two smaller calls?</summary>'+
+            table(["Length","Original","Larger call","Time change","Wins","Original first","Larger first","Result"],
+                  rows,"Seven projections with real weights and synthetic activations. Each order is scored separately.")+
+            '<p>The new path presents the weight tile directly from threadgroup memory. The ordered partial sums '
+            'matched on 16,384 synthetic FP32 words, then on 84 FP32 and 1,200 BF16 output checks. '
+            'Fewer calls in source need not imply fewer GPU instructions. A full request is required to measure '
+            'the first token. '+link(name)+'</p></details>')
+
+
+def paired_panels(name,r):
+    B["panel_attention_check"](r,r["registration"],r["evidence_sha256"])
+    head='<details><summary>Can two query panels share attention reads?</summary>'
+    if not r["exact"] or not r["mlx_active_below_cap"]:
+        return (head+'<p>Hold. A numerical or allocation check failed. Timing credit is withheld. '+
+                link(name)+'</p></details>')
+    rows=[]
+    for label,x in (("All pairs",r["long_totals"]),("Original first",r["long_by_order"]["resident_first"]),
+                    ("Paired first",r["long_by_order"]["paired_first"])):
+        rows.append([label,wait(x["resident_x2_ns"]/2e6),wait(x["paired_x2_ns"]/2e6),delta(x["saved_pct"])])
+    next_step=("Eligible for a fresh-read test." if r["advance_to_first_reads"] else "Hold the paired schedule.")
+    return (head+table(["32K shapes","Original","Paired","Time change"],rows,
+                       "Sum of medians across 15 shapes including conversion. The three 8K shapes check fallback.")+
+            '<p>'+next_step+' The candidate uses one key or value fragment for two panels of queries. It reduces '
+            'logical reads but keeps more values in registers. The test compared 188,426,240 attention words per pass. '
+            'It measures synthetic operations. Physical memory traffic, register occupancy and time to first token '
+            'remain unmeasured. '+link(name)+'</p></details>')
+
+
 def rolling(name,r):
     B["rolling_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -859,6 +948,10 @@ def fresh(bank):
             out.append(tiles(name,r))
         if kind=="rolling":
             out.append(rolling(name,r))
+        if kind=="mixed-operands":
+            out.append(mixed_operands(name,r))
+        if kind=="paired-panels":
+            out.append(paired_panels(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
         if kind=="timed-state":
@@ -1556,6 +1649,9 @@ def warmed(bank):
         if kind=="postnorm":
             out.append(interruption_windows(name,s))
             continue
+        if kind in ("private-service","prompt-polling"):
+            out.append(private_view(name,kind,s))
+            continue
         if kind=="yield":
             rows=[]
             for key,label in (("full","Whole prediction"),("quarters","Ten layers")):
@@ -2249,6 +2345,35 @@ def question_precision(name,r):
             'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
 
 
+def key_regions(name,r):
+    B["regions_check"](r,r["pin"],r["stamp"],bool(r["failures"]))
+    rows=[]
+    for row in r["runs"]:
+        q=row["quality"]
+        pairs=[row["versus"][m] for m in ("GG","KK")]
+        rows.append([row["mode"],row["case"][-1].upper(),
+                     *(str(q["counts"][k]) for k in ("correct","shifted","missing")),
+                     str(q["stop_index"]) if q["stop_index"] is not None else "Absent",
+                     *("Match" if x["first_through_stop"] is None else str(x["first_through_stop"]) for x in pairs),
+                     "Hold" if row["failures"] else "Exact" if q["exact_and_stopped"] else "Miss"])
+    grid=table(["Mode","Agent","Correct","Shifted","Missing","Stop","Δ GG","Δ KK","Answer"],rows,
+               "Four fields per answer. Stop and first differences through stop are zero-based indices.") if rows else ""
+    if r["complete"]:
+        wins=[m for m,v in r["mixed"].items() if v["recovered_without_loss"]]
+        result=("Both mixed settings reproduced both KK answers." if len(wins)==2 else
+                "Only "+wins[0]+" reproduced both KK answers without a loss." if wins else
+                "Neither mixed setting reproduced both KK answers without a loss.")
+    else:
+        result="Stopped at request "+str(1+r["failures"][0]["index"])+". No recovery decision."
+    return ('<h3>Which part of the 32K project needs finer keys?</h3><p>'+result+
+            ' The first letter covers 30,660 public tokens. The second covers the private prompt and '
+            'generated history. G uses groups of 64 and K uses groups of 32. Values always use groups of 64. '
+            'All four modes use the larger physical cache.</p>'+grid+
+            '<p>Two known questions on one project, each forced to 64 predictions. Only the prefix through the '
+            'first stop counts. Public changes can also alter later representations. '
+            'No independent timing, memory saving or release claim. '+link(name)+'</p>')
+
+
 def choices(name,r):
     B["choice_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
     rows=[]
@@ -2272,7 +2397,8 @@ def choices(name,r):
             'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
             'is wrong, the later decision has a different context. Scores describe the choice and cannot '
             'establish what caused it. Each verified pair retains the original predictions and active caches. '
-            'No timing credit. '+link(name)+'</p>')
+            'The pinned observer records selected values and a digest. The exported summary cannot '
+            'reconstruct the whole logit vector. No timing credit. '+link(name)+'</p>')
 
 
 def early_keys(name,r,values=False):
@@ -2302,6 +2428,35 @@ def early_keys(name,r,values=False):
                    "attribution to the seventh field alone. Changes after a stop earn no credit.") if rows else "")+
             '<p>'+decision+' One previously seen document. No timing or deployment credit. '+
             link(name,"Inspect all attempts and pending work")+'</p>')
+
+
+def order_guard(d):
+    both=d["ordered"]
+    g=both["profiles"]["g64"]
+    k=both["profiles"]["k32"]
+    labels=[("original","Original"),("exchange","Exchange"),("sham","Sham")]
+    if (both["documents"]!=1 or both["questions"]!=3 or both["order_effect"]!="inconclusive" or
+            d["release_qualified"] or d["changes_scores"]):
+        raise ValueError("order coverage or authority")
+    output=[]
+    for profile,arm in (("G64",g),("K32",k)):
+        records=arm["rows"]
+        same=sorted(set.intersection(*(set(records[key]["correct"]) for key,_ in labels)))
+        if (same!=arm["all_three"] or any(records[key]["slots"]!=len(records[key]["correct"]) for key,_ in labels)
+                or [records[j]["slots"] for j,_ in labels]!=([4,4,4] if profile=="G64" else [7,8,6])):
+            raise ValueError("wrong cross-order positions")
+        output.append([profile,*(str(records[j]["slots"])+" / 8" for j,_ in labels),
+                       ", ".join(map(escape,same))])
+    if (g["all_three"]!=["Oak","Pine"] or [k["rows"][j]["single_deletion"] for j,_ in labels]!=["Elm",None,"Birch"]
+            or [g["rows"][j]["sixth"]["start"] for j,_ in labels]!=[59,59,58]):
+        raise ValueError("unexpected omission pattern")
+    return ('<h3>Which fields survived every order?</h3>'+
+            table(["Profile",*(title for _,title in labels),"Correct in all three"],output,
+                  "The same eight fields on one document. Each score uses the original requested positions.")+
+            '<p>G64 kept the same total while the fields it got right changed. Starting the sixth code '
+            'one token earlier left space for all six digits in the sham order. K32 omitted Elm in the '
+            'original list. In the sham order removing Birch alone reproduces the output, which puts '
+            'Elm one place early. Both wrong slots still count. The order effects remain inconclusive.</p>')
 
 
 def order_attribution(detail):
@@ -2561,7 +2716,11 @@ def quality(bank):
             out.append(list_order(name,r))
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
+                if "ordered_guard" in s:
+                    out.append(order_guard(s["ordered_guard"]))
                 out.append(loss_table(s["loss_check"]))
+        if kind=="key-regions":
+            out.append(key_regions(name,r))
         if kind=="choice-margin":
             out.append(choices(name,r))
         if kind=="early-keys":

@@ -34,6 +34,8 @@ KINDS = {
     "short-rows":"ProjectShortLogits/screen.py",
     "g5":"ProjectCriticalPath/screen.py",
     "rolling":"ProjectPromptOverlap/probe.py",
+    "mixed-operands":"ProjectMixedOperands/probe.py",
+    "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -50,6 +52,7 @@ KINDS = {
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
+    "key-regions":"ProjectKeyRegions/study.py",
     "shared-k32":"ProjectSharedKeysCheck/study.py",
     "receiver":"ProjectSharedReceiverCheck/study.py",
     "late-receiver":"ProjectLateReceiver/study.py",
@@ -59,6 +62,8 @@ KINDS = {
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "private-service":"ProjectPrivateService/study.py",
+    "prompt-polling":"ProjectPromptPolling/study.py",
     "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
@@ -90,13 +95,13 @@ KINDS = {
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
 QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
+ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -468,6 +473,35 @@ def rolling_check(doc,p,s):
               abs(100*(a-b)/a-data["saved_pct"])<1e-10,"rolling prefetch decision")
 
 
+def operands_check(doc,p,s):
+    rolling_check(doc,p,s)
+    check(doc["study"]=="mixed-operands" and doc["basis_fp32_words"]==16384 and
+          doc["mixed_basis_sha256"]=="a95851b3e58f598bf183d9734b8bbd03f45804efd89b803dd32865b6113f1f96",
+          "mixed operand witness")
+
+
+def panel_attention_check(doc,p,s):
+    check(doc["registration"]==p and doc["evidence_sha256"]==s and doc["synthetic"] is True and
+          doc["methods"]==["resident","paired"] and doc["eligible_for_release"] is False and
+          doc["shapes"]==18 and doc["pairs"]==144 and doc["trials"]==288 and
+          doc["unsupported_checks"]==324 and doc["kv_words"]==602869760 and
+          doc["attention_words_per_pass"]==188426240 and doc["short_fallbacks"]==3 and
+          doc["short_fallback_words"]==31452160 and doc["power"]=="AC Power" and not doc["swapouts"]
+          and doc["exact"] is (not doc["failures"]) and doc["minimum_long_saving_pct"]==10 and
+          doc["mlx_active_below_cap"] is (doc["max_mlx_active"]<12<<30) and
+          set(doc["long_by_order"])=={"resident_first","paired_first"},"paired panel workload")
+    rates=[doc["long_totals"],*doc["long_by_order"].values()]
+    for q in rates:
+        a,b=q["resident_x2_ns"],q["paired_x2_ns"]
+        check(type(a) is type(b) is int and min(a,b)>0 and q["faster"] is (b<a) and
+              q["at_least_ten_percent"] is (10*b<=9*a) and
+              abs(q["saved_pct"]-100*(a-b)/a)<1e-10,"panel durations")
+    ok=doc["exact"] and doc["mlx_active_below_cap"] and rates[0]["at_least_ten_percent"] and all(
+        q["faster"] for q in rates[1:])
+    check(doc["advance_to_first_reads"] is ok and (doc["proxy_if_proportional"] is None)==(not ok),
+          "paired panel advancement")
+
+
 def tile_check(doc,p,s):
     check(doc["registration"]==p and doc["evidence_sha256"]==s and
           doc["eligible_for_release"] is doc["reader_test_authorized"] is False and
@@ -490,6 +524,69 @@ def tile_check(doc,p,s):
               r["scenarios"]["one_verified_pass"]["charged_ns"]==r["one_pass_ns"]+r["cpu_inverse_ns"] and
               r["scenarios"]["chunk_major"]["charged_ns"]==r["one_pass_ns"]*(4 if length=="8192" else 16),
               "tile admission or charge drift")
+
+
+def private_check(k,doc):
+    r=doc["summary"]
+    n=r["n"]
+    check(r["complete"] and r["processes"]==len(doc["runs"])==16 and
+          r["profile"]=="screen" and r["correct_chats"]==16 and
+          r["release_qualified"] is r["paired_p95_established"] is False,"private screen scope")
+    if k=="prompt-polling":
+        cls=runpy.run_path(str(SRC/"ProjectPromptPolling/study.py"))["Polling"]
+        check(n==8192 and r["loaded"]==16 and not r["standalone"] and
+              r["operational_recommendation"] is False and
+              r["delivered_ids"]==1008 and r["all_correct"]==r["matched_active_states"]==48 and
+              len(r["pairs"])==8 and len(r["change_bytes"])==4,"prompt opportunity scope")
+    else:
+        check(k=="private-service","unknown private experiment")
+        cls=runpy.run_path(str(SRC/"ProjectPrivateService/study.py"))["Head"]
+        check(n in (8192,32704) and r["loaded"]==r["standalone"]==8 and
+              r["preloads"]==r["matched_vectors"]==16 and r["warmup_ids"]==112 and
+              r["matched_active_states"]==32 and r["known_agent_a_miss"] is (n==32704) and
+              r["delivered_ids"]==(560 if n==8192 else 504) and r["all_correct"]==(32 if n==8192 else 24)
+              and (n==8192 or not r["advance"]),"private final vector scope")
+        for key,groups in r["by_arm"].items():
+            for v in groups.values():
+                count=32 if key=="tail32" else (128 if n==8192 else 160)
+                check(v["count"]==4 and v["projected_rows"]==count
+                      and v["nominal_logits_bytes"]==151936*count*2,"private output dimensions")
+    check(encode(cls.outcome(doc["runs"],dict(n=n,profile="screen")))==encode(r),
+          "changed private service clocks or memory")
+    if r["advance"]:
+        check(r["eligible"] and r["all_in_stage"] and not r["memory_regressions"] and
+              not r["swapouts"] and not r["missed_polls"] and r["peak_gib"]<12,
+              "invalid private service decision")
+
+
+def regions_check(doc,p,s,stopped):
+    check(doc["pin"]==p and doc["stamp"]==s and doc["profile"]=="keyregions" and
+          doc["n"]==32704 and doc["stage"]=="fae9a0d9489dc5693ab8cbbf3bf5ce3e735d7b64ebfd4e2e26ddd698e7d84c4c" and
+          doc["complete"] is (not stopped) and bool(doc["failures"]) is stopped and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          set(doc["parents"])=={"screen","GG","KK"}, "key region registration")
+    runs=doc["runs"]
+    check(len(runs)==doc["verified"] and 0<=len(runs)<=8 and (stopped or len(runs)==8),
+          "key region coverage")
+    first_failure=doc["failures"][0]["index"] if stopped else 8
+    check((not stopped or 0<=first_failure<8 and first_failure in (len(runs),len(runs)-1)) and
+          doc["controls_verified"] is (first_failure>=4), "key region control gate")
+    helper=runpy.run_path(str(SRC/KINDS["key-regions"]))
+    for i,row in enumerate(runs):
+        check((row["index"],row["case"],row["mode"])==(i,("agent_a","agent_b")[i%2],
+              ("GG","KK","KG","GK")[i//2]) and bool(row["failures"]) is (i==first_failure),
+              "key region order")
+        q=row["quality"]
+        check(len(q["fields"])==4 and sum(q["counts"].values())==4 and
+              all(q["counts"][k]==sum(x["status"]==k for x in q["fields"].values())
+                  for k in ("correct","shifted","missing")) and
+              q["exact_and_stopped"] is bool(q["exact"] and q["stop_id"]), "key region fields")
+        if i<first_failure:
+            check(q["visible"] and q["stop_id"] and not row["versus"]["GG"]["losses"] and
+                  (i>=4 or row["versus"][row["mode"]]["first_id"] is None and
+                  q["counts"]["correct"]==(0 if i==0 else 4)), "key region regression")
+    check(doc["totals"]==helper["totals"](runs) and
+          doc["mixed"]==helper["disposition"](runs,not stopped), "key region verdict")
 
 
 def choice_check(doc,p,s,stopped):
@@ -516,6 +613,7 @@ def choice_check(doc,p,s,stopped):
             check(row["token_ids"]==rows[i-1]["token_ids"] and row["off_index"]==i-1 and
                   row["matching_planes_per_snapshot"]==240,"choice pair drift")
     check(len(doc["pairs"])==(len(rows)-int(stopped))//2,"choice pair count")
+    payloads={}
     for i,pair in enumerate(doc["pairs"]):
         on=rows[i*2+1]
         check(pair["name"]==names[i] and pair["indices"]==[i*2,i*2+1] and
@@ -525,6 +623,13 @@ def choice_check(doc,p,s,stopped):
               "choice provenance")
         for d in pair["decisions"]:
             j=d["index"]
+            key=d["payload_sha256"]
+            check(HEX.fullmatch(key) and key!="0"*64, "choice payload identity")
+            observation=(d["selected"],d["emitted"],d["runner_up_bf16"])
+            if key in payloads:
+                check(payloads[key]==observation,"conflicting choice summaries for one vector")
+                raise ValueError("repeated choice vector across distinct decisions")
+            payloads[key]=observation
             a,b=(17,22) if j==42 else (220,151645)
             tokens={x["id"]:x for x in d["selected"]}
             check(d["eligible"] is True and d["prefix"]==("already_wrong" if i==0 and j==48 else "correct")
@@ -1082,6 +1187,12 @@ def replay(folder,meta,tokenizer):
         check(proc.returncode==int(bool(doc["failed"]) or not doc["guarded"]),"grouped return code")
     if k=="rolling":
         rolling_check(doc,p,s)
+    if k=="mixed-operands":
+        operands_check(doc,p,s)
+    if k=="paired-panels":
+        panel_attention_check(doc,p,s)
+        check(proc.returncode==int(not doc["exact"] or not doc["mlx_active_below_cap"]),
+              "paired panel return code")
     if k in ("launch-footprint","tight-cache"):
         fresh_memory_check(k,doc,p,s,meta["stopped"])
         check(proc.returncode==int(meta["stopped"]),"fresh memory return code")
@@ -1098,6 +1209,8 @@ def replay(folder,meta,tokenizer):
         tile_check(doc,p,s)
     if k=="transfer-cancel":
         transfer_check(doc,p,s,meta["stopped"],parent)
+    if k=="key-regions":
+        regions_check(doc,p,s,meta["stopped"])
     if k in ("receiver","late-receiver"):
         receiver_check(doc,p,s,meta["stopped"],parent,late=k=="late-receiver")
     if k=="shared-packed":
@@ -1106,6 +1219,8 @@ def replay(folder,meta,tokenizer):
         inventory_check(doc,p,s,meta["stopped"],parent)
     if k=="sustained-chat":
         sustained_check(doc)
+    if k in ("private-service","prompt-polling"):
+        private_check(k,doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and
@@ -1243,6 +1358,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
+          or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
           or (k in ("timed-state","launch-footprint","tight-cache","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)

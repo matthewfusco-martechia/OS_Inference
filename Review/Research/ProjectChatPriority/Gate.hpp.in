@@ -1,0 +1,55 @@
+    bool split = false;
+    bool pipelined = false;
+
+    uint32_t cuts() const { return pipelined ? 8u : 3u; }
+    uint32_t stride() const { return pipelined ? 5u : 10u; }
+
+    // A pending signal before a commit discards only the unsubmitted buffer.
+    // KV from completed partials belongs to one unpublished position. The
+    // ordinary continuation recomputes all layers from the original seed.
+    bool stopAt(uint64_t at) {
+        if (!hint(context, record.ordinal)) return false;
+        record.encoded_ns = at;
+        record.rechecked = record.discarded = 1;
+        return true;
+    }
+
+    template<class Command>
+    bool boundary(PartialFlight<Command>& previous, Command next, bool idle, uint32_t layer) {
+        if (!split || !hint || !idle || !previous.fresh(next) || record.encoded_ns ||
+            previous.busy() != (pipelined && record.blocks != 0) ||
+            record.blocks >= cuts() || layer != (record.blocks + 1) * stride())
+            throw std::logic_error("Invalid layer boundary");
+        record.prepared_ns = clock();
+        record.prepared_layer = layer;
+        previous.drain(clock);
+        if (!previous.fresh(next)) throw std::logic_error("Previously committed encoding");
+        const uint64_t at = pipelined ? clock() : record.prepared_ns;
+        if (stopAt(at)) return true;
+        OscYieldBlock& block = record.trace[record.blocks++];
+        block.through_layer = layer;
+        block.ready_ns = record.prepared_ns;
+        block.checked_ns = at;
+        previous.enqueue(next, block, clock);
+        if (pipelined) return false;
+        previous.drain(clock);
+        return stopAt(block.completed_ns);
+    }
+
+    template<class Command>
+    bool finishEncoded(PartialFlight<Command>& previous, Command next, bool idle) {
+        if (record.encoded_ns || !previous.fresh(next) || (hint && !idle) ||
+            previous.busy() != pipelined || (split && record.blocks != cuts()) ||
+            (!split && (pipelined || record.blocks)))
+            throw std::logic_error("Invalid final boundary");
+        record.prepared_ns = clock();
+        record.prepared_layer = 0;
+        previous.drain(clock);
+        if (!previous.fresh(next)) throw std::logic_error("Invalid final command");
+        record.encoded_ns = clock();
+        if (hint) {
+            record.rechecked = 1;
+            record.discarded = hint(context, record.ordinal);
+        }
+        return record.discarded;
+    }

@@ -83,6 +83,38 @@ class Report(unittest.TestCase):
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
 
+    def test_key_region_claim_requires_all_controls_and_no_new_losses(self):
+        suite=runpy.run_path(str(R["HERE"].parent/"ProjectKeyRegions/test_regions.py"))["Replays"]
+        suite.setUpClass()
+        t=suite()
+        t.setUp()
+        try:
+            t.write(t.records)
+            doc=t.report()
+            html=R["key_regions"]("sample",doc)
+            self.assertIn("Only KG reproduced",html)
+            self.assertEqual(html.count("<tr>"),9)
+            doc["mixed"]["GK"]["recovered_without_loss"]=True
+            with self.assertRaises(ValueError):
+                R["key_regions"]("sample",doc)
+            doc=t.report()
+            doc["runs"][0]["quality"]["counts"].update(correct=1,missing=1)
+            with self.assertRaises(ValueError):
+                R["key_regions"]("sample",doc)
+            doc=t.report()
+            doc["runs"][-1]["versus"]["GG"]["losses"].append("exact")
+            with self.assertRaises(ValueError):
+                R["key_regions"]("sample",doc)
+        finally:
+            t.doCleanups()
+
+    def test_same_totals_can_hide_different_correct_fields(self):
+        report=runpy.run_path(str(R["HERE"].parent/"ProjectOrderGuard/guard.py"))["review"]()
+        self.assertIn("Oak, Pine",R["order_guard"](report))
+        report["ordered"]["profiles"]["k32"]["rows"]["sham"]["single_deletion"]="Elm"
+        with self.assertRaises(ValueError):
+            R["order_guard"](report)
+
     def test_choice_diagnostic_preserves_the_wrong_prefix(self):
         f=runpy.run_path(str(R["HERE"].parent/"ProjectChoiceMargin/test_study.py"))
         t=f["Replay"]()
@@ -95,6 +127,14 @@ class Report(unittest.TestCase):
             self.assertEqual(result.count("<tr>"),7)
             self.assertEqual(result.count("Already wrong"),1)
             self.assertIn("Space vs stop",result)
+            first,second=doc["pairs"][1]["decisions"][0],doc["pairs"][2]["decisions"][0]
+            old=second["payload_sha256"]
+            for d in (second,doc["cases"][5]["decisions"][0]):
+                d["payload_sha256"]=first["payload_sha256"]
+            with self.assertRaisesRegex(ValueError,"choice (summaries|vector)"):
+                R["choices"]("sample",doc)
+            for d in (second,doc["cases"][5]["decisions"][0]):
+                d["payload_sha256"]=old
             doc["pairs"][0]["decisions"][1]["prefix"]="correct"
             with self.assertRaises(ValueError):
                 R["choices"]("sample",doc)
@@ -121,6 +161,49 @@ class Report(unittest.TestCase):
                 t.doCleanups()
         finally:
             cls.doClassCleanups()
+
+    def test_private_turns_and_prompt_opportunities(self):
+        src=R["HERE"].parent
+        p=runpy.run_path(str(src/"ProjectPromptPolling/test_polling.py"))
+        q=runpy.run_path(str(src/"ProjectPrivateService/test.py"))
+        for n in (8192,32704,0):
+            if n:
+                rows,plan=q["rows"](n)
+                kind="private-service"
+                s=q["H"].outcome(rows,plan)
+                expected="Last 32"
+            else:
+                kind="prompt-polling"
+                rows=[p["replay"](i,p["fixture"](i)) for i in range(16)]
+                s=p["P"].outcome(rows,dict(n=8192,profile="screen"))
+                expected="Earlier pickup"
+            doc=dict(runs=rows,summary=s)
+            R["B"]["private_check"](kind,doc)
+            h=R["private_view"]("sample",kind,s)
+            self.assertIn(expected,h)
+            self.assertIn("cannot qualify p95",h)
+            self.assertEqual("Agent A still missed" in h,n==32704)
+            s["matched_active_states"]-=1
+            with self.assertRaises(ValueError):
+                R["B"]["private_check"](kind,doc)
+
+    def test_larger_product_and_attention_screen_scopes(self):
+        base=R["HERE"].parent
+        m=runpy.run_path(str(base/"ProjectPairedPanels/test_panels.py"))
+        x=runpy.run_path(str(base/"ProjectMixedOperands/test_probe.py"))
+        pin="3"*64
+        r=dict(m["study"]["summarize"](*m["pack"](m["fixture"](),pin),pin),
+               registration=pin,evidence_sha256="d"*64)
+        self.assertIn("188,426,240",R["paired_panels"]("sample",r))
+        r["advance_to_first_reads"]=not r["advance_to_first_reads"]
+        with self.assertRaisesRegex(ValueError,"advancement"):
+            R["paired_panels"]("sample",r)
+        q=dict(x["p"]["summarize"](*x["trial"](x["rows"](),pin)),
+               registration=pin,evidence_sha256="d"*64)
+        self.assertIn("16,384",R["mixed_operands"]("sample",q))
+        q["mixed_basis_sha256"]="d"*64
+        with self.assertRaisesRegex(ValueError,"witness"):
+            R["mixed_operands"]("sample",q)
 
     def test_host_scenario_is_not_dispatch_authority(self):
         h=R["launch_budget"]()
