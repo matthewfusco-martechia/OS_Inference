@@ -2,6 +2,12 @@
 
 Use [OS_Inference](https://github.com/matthewfusco-martechia/OS_Inference) for reviewed source, decisions and reproducible research. Keep the application's macOS interface in its separate development workflow. In-flight device tests own their input files until their last verification completes.
 
+## What to resume
+
+Use the [approved roadmap and scorecard](ROADMAP.md). Work on hardware-adaptive selection and memory admission together next. Keep the three parallel efforts focused on first reads, concurrency and retrieval quality. Check 8,192 and 32,704 fresh IDs separately at zero reuse against same-device, same-power controls. Preserve the 60% target, every original score, fallback checks, the isolation and cancellation gates, and the protected confirmation set.
+
+At each handoff list the tested device and build, active queue owner, unfinished registrations, first failure, latest validated branch and commit links, commands or evidence for replay, changes still local and the next gate. Keep correct-answer latency, work per minute, chat tails and energy separate from first-token improvements. Record missing competitor measurements and configuration differences explicitly.
+
 ## Where a milestone goes
 
 | Branch | Work |

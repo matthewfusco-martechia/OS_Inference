@@ -1,6 +1,8 @@
 # OS Inference
 
-## Research checkpoint · 28 December 2026
+## Research checkpoint · 29 December 2026
+
+[Development roadmap and competitive scorecard](Review/docs/prefill/project-cycle2/ROADMAP.md)
 
 **Development integration checkpoint.** This branch combines the guarded session host and isolated projection probes. The research snapshot and separately measured paths are available below. The integrated tree still needs its own hardware acceptance run.
 
