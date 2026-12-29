@@ -6,6 +6,8 @@ These trials ran locally on a shared M5 Pro. One heavy OS Inference job at a tim
 
 ## Attempts excluded from results
 
+The [sustained 32K service trial](excluded/sustained-long-32704-01/plan.json) stopped on 29 December. The first run committed seven requests, cancelled one and matched all 123 callbacks. Three of three chats and two of four background tasks were correct. The original errors at background positions 0 and 2 remain. The collector reported a change in the system swap counter during the second process. Its start marker is spent. The collector produced no terminal receipt, so the count and cause of the change cannot be established from this record. The third process remains unattempted. Exclude all timings and do not treat this attempt as passing the sustained parent requirement. The private diagnostic stayed local. The [verifier](../../../Research/ProjectOutcomes/exclusions.py) replays the completed prefix against the registered 8K parent and confirms the missing comparison.
+
 In the [32K receiver trial](excluded/recvdrain-32704-01/plan.json), the original control exceeded the strict 12 GiB limit by 7,965,168 bytes during the second agent’s private prompt. The [rejection check](../../../Research/ProjectReceiverDrain/refusal.py) authenticates the full 42-process parent, reproduces the original refusal and verifies 78 fresh samples. One was above the ceiling. The control originally returned a combined error for missing or repeated samples or a memory violation. The independently reconstructed peak isolates the cause. Keep the captured control outside all timings. The three remaining launches, including both cache-clearing attempts, were never started.
 
 | Attempt | Why it stopped | Action |

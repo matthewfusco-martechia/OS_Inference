@@ -327,3 +327,9 @@ Can we revoke an unpublished shared prefix while a second reader still holds it?
 Keep this path experimental. No model or chat ran. The memory counters cover different resources. Neither an inference memory saving nor a scheduling improvement follows from this test. The [handoff timing checks](../Research/HandoffTiming/README.md) passed 12 offline tests. The next step is to measure chat service and background progress under actual load with an idle control.
 
 The [private lookahead check](../Research/PrivateLookahead/README.md) addresses an independent blind spot. The decoder can drain one additional row after the seventh prediction. A changed byte there leaves the logical digest unchanged. Eight CPU tests verify a separate check for that row, the active region and untouched padding. The synthetic result cannot establish that a live buffer was released safely.
+
+## The sustained 32K comparison stopped during its second process
+
+Can chat cancel one of eight requests and preserve accurate progress under load? The [first arm](../Review/docs/prefill/project-cycle2/excluded/sustained-long-32704-01/plan.json) cancelled one request and committed seven. Three of three completed chats were right. Two of four background answers were wrong. The replay retained both misses and all 123 expected callbacks.
+
+The collector stopped on a change to the system swap counter in process two. Only its start marker exists. The count, source and exact exposure cannot be reconstructed. The third process did not run. Keep this [exclusion](../Review/docs/prefill/project-cycle2/exclusions.json) out of the speed and memory scorecards. Require a new complete three-arm registration before evaluating a 95th percentile or admitting the dependent sustained K32 test.

@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Sustained 32K chat is still unqualified.** [The second launch](OPERATIONS.md) stopped on the system swap guard. Only the cancellation arm has a receipt. It committed seven of eight requests with five correct and one cancellation. Do not reuse the spent launch, infer a paired p95 or run the dependent K32 service test. A fresh registration must retain the original 8K parent, check the two original background misses, and complete all three arms on a quiet machine.
+
 **Keep shared-prefix collection experimental.** [pj-01](evidence/pj-01/verified.json) rejected four stale and four duplicate cursors, withheld all four acknowledgments and completed all 960 MLX finalizers and 960 Metal finalizers. All 960 Metal reads matched. Four single unmaps and registry takes left zero unclaimed witnesses. The observed Metal and task peaks are different counters and cannot establish a combined memory saving. Require model-backed cancellation, a matched idle comparison and continued background service before changing defaults.
 
 **Keep the Metal accumulator.** The [synthetic CPU screen](evidence/parity-01/verified.json) matched mapping, layout and carry before failing both cancellation panels. The first cell changed from 0 on Metal to 12 on SME, with 448 of 512 different words in that first panel. Preserve both captured blocks and all six unattempted cases. Reject this implementation for exact CPU overlap. This decision covers the tested worker only.
