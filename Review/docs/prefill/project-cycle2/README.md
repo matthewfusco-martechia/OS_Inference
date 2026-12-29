@@ -6,6 +6,19 @@
 
 ## User-visible results
 
+**Four exact 32K answers after fitting the key cache.** Across [twelve fresh processes](evidence/fit-trial-01/verified.json), the ordinary K32 reader and its shadow each got 2/4 answers and 29/32 ordered fields. The fitted reader got 4/4 and 32/32. Three questions use the same logbook in different orders and one uses a dictionary. All four questions were previously scored. Each reader supplied its own earlier predictions.
+
+| Question | Ordinary | Shadow | Fitted | First changed prediction, starting at zero |
+| --- | ---: | ---: | ---: | --- |
+| Reordered logbook | 6/8 | 6/8 | 8/8 | 42, fixes Birch and restores Elm |
+| Dictionary | 8/8 | 8/8 | 8/8 | No change in 64 predictions |
+| Original logbook | 7/8 | 7/8 | 8/8 | 48, restores Elm instead of stopping |
+| Exchanged logbook | 8/8 | 8/8 | 8/8 | 60, after the stop at 55 |
+
+The shadow computed new scales and offsets without applying them. It matched every control prediction and both active-state checks per question. Applying the fit changed the state on all four questions. The four-bit cache stayed at 48,640 bytes per row. The implementation added 640 fitting passes per request, with up to 6,094,848 bytes in seven Metal buffers. The largest sampled process reading across all twelve runs was 10.788 GiB. No swapouts occurred. The sampler recorded one possible missed exit poll on the fitted dictionary.
+
+These runs forced 64 predictions to audit behavior. Only the answer before the first stop counts. The result earns a broader check on previously scored questions. It gives no speed, generalization or release credit.
+
 **History isolation at 32K.** [Fourteen standalone controls and sixteen loaded groups](evidence/c-safety-32704-01/verified.json) gave 2,391 matching predictions and 48 matching final active states. Each of six eligible groups reused 30,660 authorized rows. Different projects, changed width, prefix edits and private chat reused zero. Two cancellations after four predictions left the histories intact. Each retry repeated all four predictions, removed the grant once and rejected three subsequent calls. Ten groups deferred admission. Peak sampled usage was 11.100 GiB, with no missed polls or swapouts.
 
 Only 30 of 48 loaded answers were exact. Chat passed 16/16, agent B 14/16 and agent A 0/16. The edit failed in isolation and under load. Its first number was five digits long. The original six-digit parser reported 0/4 fields. Keeping the four positions intact shows 3/4 correct, including the final field. That diagnostic gives no additional credit. These are repeated controls, including forced continuation, with no p95 or speed claim.

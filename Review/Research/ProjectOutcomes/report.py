@@ -4198,6 +4198,70 @@ def layer_history(name,r):
             'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
 
 
+def fitted_outcomes(doc):
+    """Count one reply per question and mode after the original replay."""
+    v=runpy.run_path(str(HERE.parent/"ProjectRecoveryPanels/check.py"))
+    gate=v["validate"]("fit-trial",doc,doc["plan_sha256"],doc["evidence_sha256"],not doc["complete"])
+    if gate["status"]!="complete":
+        raise ValueError("incomplete coefficient panel")
+    rows=doc["cases"]
+    if (doc["assisted"] or doc["supplied_history"] or doc["timing_eligible"] or doc["eligible_for_unseen"]
+            or doc["release_qualified"] or len(rows)!=12 or doc["documents_planned"]!=2):
+        raise ValueError("different question scope")
+    counts=[]
+    fitted=rows[2::3]
+    for i,mode in enumerate(("off","shadow","fit")):
+        batch=rows[i::3]
+        exact=fields=literal=anywhere=0
+        for x in batch:
+            state=x["state"]
+            slots=list(x["slots"].values())
+            if (x["mode"]!=mode or len(slots)!=8 or x["token_ids"][state["stop_index"]]!=151645 or
+                    state["prompt_rows"]!=32704 or state["final_rows"]!=32767 or
+                    state["active_bytes"]!=32767*48640 or state["witness_bytes"]!=32768 or
+                    i and sum(state["outcomes"])!=41859840):
+                raise ValueError("changed cache or answers")
+            exact+=int(x["exact"])
+            fields+=sum(y["official"] for y in slots)
+            literal+=sum(y["raw_slot"] for y in slots)
+            anywhere+=sum(y["anywhere"] for y in slots)
+        counts.append((exact,fields,literal,anywhere))
+    for a,b,c in zip(rows[::3],rows[1::3],fitted):
+        if (a["token_ids"]!=b["token_ids"] or not a["name"]==b["name"]==c["name"] or
+                any(a["state"][k]!=b["state"][k] or a["state"][k]==c["state"][k]
+                    for k in ("prefill_sha256","final_sha256"))):
+            raise ValueError("changed shadow or missing fit effect")
+    def render(metric,title,denominator):
+        return bars(title,[(label,x[metric]) for x,label in zip(counts,("Original K32","Shadow","Fitted K32"))],
+                    lambda n:f"{n}/{denominator}",2)
+    changed=[r for r in fitted if r["quality"]["strict_gain"]]
+    kept=len(fitted)-len(changed)
+    words=sum(x["state"]["selected"] for x in fitted)
+    total=sum(sum(x["state"]["outcomes"]) for x in fitted)
+    peak=max(x["peak_bytes"] for x in rows)/2**30
+    missed=sum(x["exit_misses"] for x in rows)
+    extra=max(x["state"]["metal_high"] for x in rows)
+    late=sum(x["state"]["first_difference"] is not None and
+             x["state"]["first_difference"]>x["state"]["stop_index"] for x in fitted)
+    return ('<div class="panel"><h3>What changed in the 32K key cache?</h3>'
+            '<p>All three modes use the same four-bit key format. Shadow computes new scales and offsets '
+            'but keeps the original values. The fitted reader applies them while reading the prompt. '
+            'Each question starts fresh, with no answer history supplied.</p>'
+            '<div class="flex">'+render(0,"Exact answers through the first stop",4)+
+            render(1,"Correct fields in the original order",32)+'</div>'
+            f'<p>The fitted reader recovered {len(changed)} full answers and kept {kept}. '
+            f'Literal positions went from {counts[0][2]}/32 to {counts[2][2]}/32. Codes found anywhere went '
+            f'from {counts[0][3]}/32 to {counts[2][3]}/32. The same logbook appears in three question orders. '
+            'The fourth question uses a second document. The shadow controls reproduced all 256 predictions '
+            'and both active-state checks per question. The fitted states changed on all four. '
+            f'In {late} of the preserved replies the first difference occurred after the stop.</p>'
+            f'<p class="caption">Across the four fitted readers, {100*words/total:.2f}% of key groups used new '
+            f'coefficients. The cache pitch stayed at 48,640 bytes per row. The largest total for the seven '
+            f'Metal buffers was {extra:,} bytes. Peak sampled memory was {peak:.3f} GiB across all modes. '
+            f'Across twelve runs, possible missed exit polls totaled {missed}. The forced 64-token checks '
+            'cannot establish a latency change or accuracy on unseen questions.</p></div>')
+
+
 def fit_operand_view(name,doc):
     order={"prefill_one_round":"one final BF16 rounding",
            "prefill_split_round":"BF16 rounding after the product and after the addition"}[doc["prefill_order"]]
@@ -4372,6 +4436,8 @@ def quality(bank):
             reader="ProjectOrderRobustness" if kind=="order-robustness" else "ProjectRecoveryPanels"
             view=runpy.run_path(str(HERE.parent/reader/"check.py"))["view"]
             out.append(view(kind,name,r,link,table))
+            if kind=="fit-trial" and r["complete"]:
+                out.append(fitted_outcomes(r))
         if kind=="fit-operand":
             out.append(fit_operand_view(name,r))
         if kind=="early-keys":

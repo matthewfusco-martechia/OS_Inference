@@ -2673,6 +2673,37 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"wrong safety panel"):
             R["safety_replay"](d/"data",m,r)
 
+    def test_fitted_answers_keep_both_stops_and_the_post_stop_difference(self):
+        name="fit-trial-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"fit-trial")
+        self.assertEqual(s["recovery_audit"]["status"],"complete")
+        cases=r["cases"]
+        self.assertEqual([x["state"]["first_difference"] for x in cases[2::3]],[42,None,48,60])
+        self.assertEqual([x["state"]["stop_index"] for x in cases[2::3]],[55]*4)
+        self.assertEqual([x["index"] for x in cases if x["exit_misses"]],[5])
+        page=R["fitted_outcomes"](r)
+        Parse().feed(page)
+        self.assertIn(page,self.output)
+        for label in ("2/4","4/4","29/32","32/32","kept 2","from 30/32","75.79%","48,640 bytes",
+                      "after the stop","6,094,848","10.788 GiB","exit polls totaled 1",
+                      "cannot establish a latency change"):
+            self.assertIn(label,page)
+
+    def test_fitted_chart_refuses_unverified_or_credited_replies(self):
+        from copy import deepcopy
+        r=self.bank["fit-trial-01"][2]
+        for k in ("assisted","supplied_history","release_qualified","timing_eligible","eligible_for_unseen"):
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](dict(r,**{k:True}))
+        for i,k in ((1,"prefill_sha256"),(4,"final_sha256"),(11,"predictions_sha256")):
+            changed=deepcopy(r)
+            changed["cases"][i]["state"][k]="3"*64
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](changed)
+        with self.assertRaises(ValueError):
+            R["fitted_outcomes"](dict(r,cases=r["cases"][:-1]))
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
