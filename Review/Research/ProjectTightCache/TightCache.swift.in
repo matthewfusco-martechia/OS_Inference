@@ -1,0 +1,70 @@
+import Darwin
+import Foundation
+import OscillaEngine
+
+// Private, per-reader witness. Only an admitted TimedRequest can arm it.
+// No other reader shares the claim and a second call cannot select tight.
+final class TightCache {
+    private var expected: [UInt32]?
+    private var route = ""
+    private var consumed = false
+    private(set) var request = 0
+    private(set) var decision = 0   // 0 stock, 1 tight, 2 unsupported -> stock
+    private(set) var planes = 0
+    private(set) var promptOffset = 0
+    var cursor = 0
+    let page = Int(getpagesize())
+
+    func arm(_ input: TimedRequest) throws {
+        guard !consumed, expected == nil else { throw EngineError("Spent private reader") }
+        expected = input.ids
+        route = input.route
+        switch ProcessInfo.processInfo.environment["OS_TIGHT_CACHE"] ?? "0" {
+        case "0": request = 0
+        case "1": request = 1
+        default: request = 2
+        }
+    }
+
+    func claim(_ ids: [UInt32], _ limit: Int, _ bits: Int, _ config: OscConfig,
+               _ reused: Int, _ capacity: Int, _ empty: Bool) -> Bool {
+        defer { consumed = true; expected = nil }
+        guard request != 0 else { decision = 0; return false }
+        guard request == 1, !consumed, let expected, expected == ids,
+              (route == "m5extended" && ids.count == 8192 ||
+               route == "m5attnl" && ids.count == 32704),
+              page == 16384, limit == 64, bits == 4, reused == 0, capacity == 0, empty,
+              config.yarn_factor == 4, config.layers == 40, config.hidden == 5120,
+              config.intermediate == 17408, config.heads == 40, config.kv_heads == 8,
+              Int(config.context) >= ids.count + limit
+        else { decision = 2; return false }
+        decision = 1
+        return true
+    }
+
+    // Validate every actual borrowed plane before C++ can queue its first write.
+    func inspect(_ buffers: [OscBuffer], _ offset: Int, _ pitch: Int) throws {
+        let base = offset == 8192 ? 8704 : 32768
+        guard consumed, planes == 0, buffers.count == 240, page == 16384,
+              offset == 8192 || offset == 32704,
+              pitch == base + (decision == 1 ? 0 : 1024),
+              pitch >= offset + 64, pitch % 512 == 0
+        else { throw EngineError("One-shot geometry") }
+        var spans: [Range<UInt>] = []
+        for (i, buffer) in buffers.enumerated() {
+            guard let p = buffer.data, UInt(bitPattern: p) % UInt(page) == 0,
+                  buffer.bytes == 8 * pitch * (i % 3 == 0 ? 64 : 4),
+                  buffer.bytes % page == 0 else { throw EngineError("Plane alignment") }
+            let start = UInt(bitPattern: p)
+            let (end, overflow) = start.addingReportingOverflow(UInt(buffer.bytes))
+            guard !overflow else { throw EngineError("Plane overflow") }
+            spans.append(start..<end)
+        }
+        spans.sort { $0.lowerBound < $1.lowerBound }
+        for (a,b) in zip(spans,spans.dropFirst()) {
+            guard a.upperBound <= b.lowerBound else { throw EngineError("Plane overlap") }
+        }
+        planes = spans.count
+        promptOffset = offset
+    }
+}

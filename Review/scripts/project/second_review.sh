@@ -34,6 +34,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectInterruptionBudget/test.py --base ../project-before-commit --native
     swift=(--swift)
     "$PYTHON" -I -B -S Research/ProjectBackendClocks/test_wire.py --source .
+    "$PYTHON" -I -B -S Research/ProjectClockAccuracy/test_sender.py --source .
     "$PYTHON" -I -B -S Research/ProjectBackendClocks/check_types.py --source . --pbench "$PB"
     stage=(--stage)
     early_parent=(--parent ../project-quality2/.build/project/select-k32)
@@ -75,6 +76,7 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py --source "$PB/sourcem5attnl/M5AttentionNextSource.swift" >/dev/null
     "$PYTHON" -I -B -S Research/ProjectFollowUpReview/test_probe.py
     "$PYTHON" -I -B -S Research/ProjectStandardDecode/test_screen.py --engine "$PWD/../project-interactive-check"
+    "$PYTHON" -I -B -S Research/ProjectCriticalPath/test_probe.py --engine "$PWD/../project-interactive-check"
     "$PYTHON" -I -B -S Research/ProjectShuffledMerge/test_screen.py --engine "$PWD/../project-interactive-check"
   fi
   for f in Research/ProjectPathCheck/test_pairs.py Research/ProjectPathCheck/test_prefix.py Research/ProjectAC/test_controls.py Research/ProjectAmdahl/test_budget.py \
@@ -89,6 +91,7 @@ if [[ $# == 1 ]]; then
   done
   "$PYTHON" -I -B -S Research/ProjectProducers/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPanelLocality/test_probe.py ${producer[@]+"${producer[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectPromptOverlap/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectWordDecode/test_probe.py ${producer[@]+"${producer[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShortLogits/test_probe.py ${short_rows[@]+"${short_rows[@]}"}
   "$PYTHON" -I -B -S Research/ProjectShuffleRun/test_probe.py
@@ -102,6 +105,14 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedKeysCheck/test_link.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectSharedReceiverCheck/test_study.py --tokenizer "$TOKENIZER"
+  receivers=()
+  choices=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    receivers=(--combined ../project-combined)
+    choices=(--parent ../project-quality2/.build/project/select-k32)
+  fi
+  "$PYTHON" -I -B Research/ProjectLateReceiver/test_study.py --tokenizer "$TOKENIZER" ${receivers[@]+"${receivers[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectChoiceMargin/test_study.py ${choices[@]+"${choices[@]}"}
   "$PYTHON" -I -B Research/ProjectSharedPackedCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectTransferCancelCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectCorrectLatency/test_latency.py --tokenizer "$TOKENIZER"
@@ -125,6 +136,13 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectActivationCounts/test_counts.py ${counts[@]+"${counts[@]}"}
   "$PYTHON" -I -B -S Research/ProjectPrecisionDecision/test_review.py
   "$PYTHON" -I -B -S Research/ProjectTimedState/test_state.py ${timed_state[@]+"${timed_state[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectColdAdmission/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectLaunchFootprint/test_footprint.py ${timed_state[@]+"${timed_state[@]}"}
+  tight=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    tight=(--sources "$PB" --engine Sources/OscillaEngine --cache ../qwen-prefill/.build/checkouts/mlx-swift-lm/Libraries/MLXLMCommon/KVCache.swift)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectTightCache/test_tight.py ${tight[@]+"${tight[@]}"}
   "$PYTHON" -I -B -S Research/ProjectSustainedChat/test_study.py --base ../project-before-commit ${swift[@]+"${swift[@]}"}
   "$PYTHON" -I -B -S Research/ProjectRestoreService/test_service.py ${restore_parent[@]+"${restore_parent[@]}"}
   "$PYTHON" -I -B Research/ProjectActivationCheck/test_study.py --tokenizer "$TOKENIZER"
@@ -152,6 +170,10 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectBackendQuality/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectBackendObserver/test_observer.py
+  "$PYTHON" -I -B -S Research/ProjectClockAccuracy/test_score.py
+  "$PYTHON" -I -B -S Research/ProjectClockBuild/test_guard.py
+  "$PYTHON" -I -B Research/ProjectClockBuild/test_catalog.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B -S Research/ProjectSharedAnswers/test_review.py
   "$PYTHON" -I -B -S Research/ProjectSharedAttribution/test_review.py
   "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py

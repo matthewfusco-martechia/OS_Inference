@@ -67,6 +67,10 @@ class Report(unittest.TestCase):
                      "0.453 s","0.693 s","No complete K32 shared condition"):
             self.assertIn(part,panel)
         self.assertIn("did the last code disappear?",self.output)
+        if "Same 14 commands per profile" in self.output:
+            for entry in ("14 / 21","21 / 21","12 / 18","18 / 18","1,597.50","1,686.25",
+                          "All seven extra successes repeat one question"):
+                self.assertIn(entry,self.output)
         with self.assertRaisesRegex(ValueError,"unsafe"):
             R["answer_service"]({"bad":("shared-k32",{},dict(complete=True,failures=["bad"]))})
         with self.assertRaisesRegex(ValueError,"ambiguous"):
@@ -78,6 +82,75 @@ class Report(unittest.TestCase):
         for phrase in ("16 stand-in commands","1,024 archived","4 separate dictionary",
                        "ordinary reader","No measured gain"):
             self.assertIn(phrase,panel)
+
+    def test_choice_diagnostic_preserves_the_wrong_prefix(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectChoiceMargin/test_study.py"))
+        t=f["Replay"]()
+        t.setUp()
+        try:
+            for i in range(6):
+                t.add(i)
+            doc=t.study.replay(t.root,t.pin)
+            result=R["choices"]("sample",doc)
+            self.assertEqual(result.count("<tr>"),7)
+            self.assertEqual(result.count("Already wrong"),1)
+            self.assertIn("Space vs stop",result)
+            doc["pairs"][0]["decisions"][1]["prefix"]="correct"
+            with self.assertRaises(ValueError):
+                R["choices"]("sample",doc)
+        finally:
+            t.doCleanups()
+
+    def test_late_receiver_checks_one_delivery_past_the_private_digit(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectLateReceiver/test_study.py"))
+        cls=f["Test"]
+        cls.setUpClass()
+        try:
+            t=cls()
+            t.setUp()
+            try:
+                for i,row in enumerate(t.rows):
+                    doc=t.step(i,row)
+                h=R["receiver_check"]("sample",doc,True)
+                self.assertIn("Callback 22",h)
+                self.assertEqual(h.count("<td>23</td>"),2)
+                doc["runs"][-1]["feedback_delivery"]=22
+                with self.assertRaises(ValueError):
+                    R["receiver_check"]("sample",doc,True)
+            finally:
+                t.doCleanups()
+        finally:
+            cls.doClassCleanups()
+
+    def test_host_scenario_is_not_dispatch_authority(self):
+        h=R["launch_budget"]()
+        self.assertIn(h,self.output)
+        self.assertEqual(h.count("<tr>"),5)
+        for x in ("+195.2","-61.4","16 fresh processes","401 samples","planning scenario"):
+            self.assertIn(x,h)
+
+    def test_memory_pairs_and_mismatched_evidence(self):
+        import tempfile
+        for kind,proj,test in (("launch-footprint","LaunchFootprint","footprint"),
+                               ("tight-cache","TightCache","tight")):
+            path=R["HERE"].parent/("Project"+proj)
+            example=runpy.run_path(str(path/("test_"+test+".py")))
+            study=runpy.run_path(str(path/"study.py"))
+            with tempfile.TemporaryDirectory() as root:
+                folder=Path(root).resolve()/"panel"
+                example["records"](folder)
+                p=example.get("PIN",example.get("pin"))
+                _,_,doc=study["review"](folder,p)
+                html=R["fresh_memory"]("sample",kind,doc)
+                self.assertIn("512 matching predictions and 4 checked pairs",html)
+                if kind=="tight-cache":
+                    self.assertEqual(html.count("<tr>"),5)
+                    doc["pairs"][0]["saved_capacity_bytes"]+=1
+                else:
+                    self.assertEqual(html.count("<tr>"),9)
+                    doc["rows"][0]["memory"]["allocation_bound_bytes"]=1
+                with self.assertRaises(ValueError):
+                    R["fresh_memory"]("sample",kind,doc)
 
     def test_handoff_budget_and_measured_intervals(self):
         panel=R["handoff_costs"]()
@@ -599,6 +672,54 @@ class Report(unittest.TestCase):
             doc["cases"][2]["value_tag"]=0xa511
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
+
+    def test_new_backend_clock_comparison_needs_all_control_clocks(self):
+        helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
+        for n in (1,26,48):
+            record=helper["report"](n,torn=n<48)
+            score=R["B"]["backend_check"](record,record["pin"],record["evidence"],n<48)
+            part=R["backend_clocks"]("example",score)
+            self.assertIn("Launch to text",part)
+            self.assertIn("Right/min",part)
+            self.assertIn("no matching three-way",part)
+            if n<48:
+                self.assertIn(f"Stopped at position {n} · {n+1} of 48",part)
+                self.assertIn("interrupted",part)
+            else:
+                self.assertIn("All 48 positions accounted for",part)
+                self.assertIn("7.50",part)
+            with self.assertRaisesRegex(ValueError,"terminal disposition"):
+                R["B"]["backend_check"](record,record["pin"],record["evidence"],n==48)
+            with self.assertRaisesRegex(ValueError,"unsupported backend"):
+                R["backend_clocks"]("example",dict(score,eligible_for_claims=True))
+
+    def test_rolling_activation_gate_and_separate_timing(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectPromptOverlap/test_probe.py"))
+        core=data["p"]["summarize"](*data["samples"](data["records"]()))
+        doc=dict(core,registration="a"*64,evidence_sha256="b"*64)
+        out=R["rolling"]("fake",doc)
+        self.assertIn("synthetic activations",out)
+        self.assertIn("4.99%",out)
+        v=doc["lengths"]["8192"]
+        v["screen_pass"]=not v["screen_pass"]
+        with self.assertRaisesRegex(ValueError,"prefetch decision"):
+            R["rolling"]("fake",doc)
+
+    def test_grouped_stop_and_promotion(self):
+        data=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectCriticalPath/test_probe.py"))
+        analyze=data["S"]["analyze"]
+        def trial(obj,rc):
+            return dict(analyze(obj,rc),pin="a"*64,evidence="b"*64,guarded=True,exit=rc)
+        g=trial(data["fake"](),0)
+        self.assertIn("Eligible for a separate test",R["grouped_decode"]("fake",g))
+        g["wins"]=377
+        with self.assertRaisesRegex(ValueError,"grouped decision"):
+            R["grouped_decode"]("fake",g)
+        h=trial(data["changed"](),3)
+        self.assertIn("No timing qualifies",R["grouped_decode"]("fake",h))
+        h["wins"]=1
+        with self.assertRaisesRegex(ValueError,"grouped failure"):
+            R["grouped_decode"]("fake",h)
 
     def test_shared_retrieval_checks_each_answer_before_pooling(self):
         part=R["shared_retrieval"](self.bank)
