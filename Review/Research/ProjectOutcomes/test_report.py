@@ -602,6 +602,73 @@ class Report(unittest.TestCase):
         for value in ("Hold","-2.50%","Entry to first ID","Packed K32 vs original G64"):
             self.assertIn(value,view)
 
+    def test_lossless_operands_require_exact_accumulation_and_paid_conversion(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectHalfExact/test_probe.py"))
+        data=h["events"]()
+        def raw(events):
+            return dict(h["P"]["analyze"](events,0),pin="a"*64,evidence_sha256="f"*64,exit=0,
+                        environment_verified=True,clock_missing=False,incomplete_event_bytes=0)
+        page=lambda r:R["affine_backend"]({"sample":("half-exact",{},r)})
+        clean=raw(data)
+        for word in ("84,213,760","Including conversion","separate test with real weights"):
+            self.assertIn(word,page(clean))
+        self.assertIn("Keep the original",page(raw(h["events"](36))))
+        data=data[:3]
+        data[-1].update(first_step=1,bad32=1,fp32=[h["sealed"](1),h["sealed"](0)])
+        bad=raw(data)
+        for word in ("K=16","1 FP32 and 0 BF16","0 timing","No rate qualifies"):
+            self.assertIn(word,page(bad))
+        for change in (dict(promotion=True),dict(timing_commands_including_warmups=1),
+                       dict(arithmetic_exact=True),dict(sensitivity=clean["sensitivity"])):
+            with self.assertRaises(ValueError):
+                page(dict(bad,**change))
+        clean["results"][0]["charged"]["wins"]=5
+        with self.assertRaises(ValueError):
+            page(clean)
+
+    def test_unrounded_history_does_not_erase_an_original_miss(self):
+        h=runpy.run_path(str(R["HERE"].parent/"ProjectLayerHistory/test_study.py"))
+        def one():
+            x=h["Results"]()
+            x.setUp()
+            self.addCleanup(x.doCleanups)
+            return x
+        render=lambda x:R["layer_history"]("fixture",x)
+        x=one()
+        x.through(12)
+        good=x.replay()
+        for term in ("All four questions passed","6/8","7/8","8/8","12 of 12","Second dictionary"):
+            self.assertIn(term,render(good))
+        for change in (dict(supplied_history=True),dict(assisted=True),dict(timing_eligible=True),
+                       dict(k32_pin="a"*64),dict(triplets=[])):
+            with self.assertRaises(ValueError):
+                render(dict(good,**change))
+        good["cases"][1]["state"]["final_sha256"]="0"*64
+        with self.assertRaises(ValueError):
+            render(good)
+        x=one()
+        x.through(5)
+        x.emit(5,h["R"]["anchor"]("sham"))
+        stop=x.replay()
+        self.assertIn("6 of 12",render(stop))
+        self.assertIn("no positional gain",render(stop))
+        self.assertNotIn("Exchange",render(stop))
+        x=one()
+        x.through(2)
+        x.attempt(2)
+        self.assertIn("interrupted",render(x.replay()))
+
+    def test_private_feedback_uses_actual_pause_and_resume(self):
+        check=runpy.run_path(str(R["HERE"].parent/"ProjectWarmParity/review.py"))
+        doc=check["review"]()
+        page=R["private_feedback"](doc)
+        for term in ("4 of 8 (2 / 2)","21 K32","Pending","23"):
+            self.assertIn(term,page)
+        with self.assertRaises(ValueError):
+            R["private_feedback"](dict(doc,transfer_of_g64_p95=True))
+        with self.assertRaises(ValueError):
+            R["private_feedback"](dict(doc,g64=dict(doc["g64"],after_private_feedback=8)))
+
     def test_mixed_arithmetic_must_precede_speed(self):
         row=dict(words=5000,bad32=17,bad16=0,first_bad_k=16)
         data=dict(promotion=False,eligible_for_release=False,synthetic_only=True,

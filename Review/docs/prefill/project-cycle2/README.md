@@ -6,7 +6,17 @@
 
 ## User-visible results
 
+The [command timing analysis](../../../Research/ProjectSpeedFrontier/README.md) estimates how much additional arithmetic would be needed if a second processor ran independently. Even ideal dispatch at the best rates measured so far falls short of the fresh 60% target. It does not establish a hardware limit.
+
+A [matrix arithmetic check](../../../Research/ProjectHalfExact/README.md) first compares the accumulator after every block of 16 products. A changed FP32 result rejects the path even if the stored BF16 output would hide it. Only an exact pass allows a separate speed test with input conversion included.
+
+The [Metal setup diagnostic](../../../Research/ProjectFollowUpCompile/README.md) checks whether a 26-token follow-up spends enough time creating libraries, functions and pipelines to explain the earlier miss. Its first and last traces surround an unchanged process. Missing clocks or unconfirmed operations block attribution. Every trace remains separate from the original 424.071 ms observation and the fresh-document target.
+
+In the [32K warm interruption review](../../../Research/ProjectWarmParity/README.md), four of eight G64 resumes used a private answer digit before the chat intervened. For K32 that first becomes possible at delivery 23. Earlier signals require a check of the actual pause point. The [one-layer precision trial](../../../Research/ProjectLayerHistory/README.md) separately asks whether temporary BF16 history can repair a missing field without harming a previously correct dictionary answer.
+
 **A larger cache recovered one field and lost two others.** In the [matched 32K precision review](../../../Research/ProjectPrecisionCrossover/README.md), K32/V64 and BF16 each returned seven of eight exact, stopped answers. Only K32 got all fields on the second dictionary. BF16 recovered the missing final field on the original logbook, reached 14.24 GiB and had no matched reordered trial. A universal switch would lose a previous success and exceed the memory budget.
+
+The [host registry](../../../Research/ProjectPrefixRegistry/README.md) tested 553 allocation and ownership checks with scaled CPU pages. In its 32K example a complete G64 fallback would need 3,150 MiB before retirement and 1,800 MiB after it. The [device probe](../../../Research/ProjectPrefixDevice/README.md) separately checks the final MLX and Metal references. Neither exercise authorizes early reuse in a live chat.
 
 The [shared prefix experiment](../../../Research/ProjectPrefixDrain/README.md) waits for every tracked MLX view, Metal buffer and native owner to release its reference before unmapping shared pages. Both cache layouts passed the CPU failure tests and the compiler checks. The engine still holds the reservation until it can verify the remaining charges, including private histories and temporary work.
 

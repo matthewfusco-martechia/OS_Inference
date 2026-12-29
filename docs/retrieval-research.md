@@ -153,3 +153,9 @@ The first [key region](../Review/Research/ProjectKeyRegions/README.md) source bu
 The [crossover review](../Review/Research/ProjectPrecisionCrossover/README.md) matched eight public prompts and all 512 original G64 predictions across two earlier studies. K32/V64 and BF16 each returned seven exact answers with a stop. BF16 recovered the final logbook field, lost two previously correct fields in a dictionary and reached 14.24 GiB. Keep K32 under test and reject a universal BF16 switch.
 
 Six separate natural runs of A, B and private chat reproduced their own forced streams through the first stop. The logbook lacks that separate natural comparison. The score does not establish timing, behavior on reordered prompts or generalization. No reserved inputs were opened.
+
+## Resume after private feedback
+
+The [interruption review](../Review/Research/ProjectWarmParity/README.md) verifies all eight G64 resumes. Four followed feedback from A’s private answer. In the K32 controls A and B share their first 21 predictions. The first prediction using A’s own private digit is delivery 23. Use the actual pause and subsequent deliveries to check coverage. A four-token cancellation tests a different property.
+
+The [single-layer precision pilot](../Review/Research/ProjectLayerHistory/README.md) protects the previously correct second dictionary answer before testing three question orders. A failed input preflight caught a different filler window at the same record offsets. The original digest and all anchors now pass with the registered tokenizer. These are setup checks. No new 32K quality recovery is claimed.

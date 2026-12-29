@@ -93,6 +93,22 @@ def load(pin,base=ROOT):
             B["natural_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
                 raise ValueError("natural state summary changed")
+        if kind=="follow-compile":
+            B["follow_compile_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed setup clocks")
+        if kind=="prefix-device":
+            B["prefix_device_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed mapping proof")
+        if kind=="layer-history":
+            B["layer_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed layer history")
+        if kind=="half-exact":
+            B["half_check"](full,meta["study"]["pin"],meta["study"]["evidence"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("changed half result")
         if kind=="timed-state":
             B["state_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -181,7 +197,7 @@ def load(pin,base=ROOT):
                 raise ValueError("overlap or missing paired sender processes")
             summary=dict(summary,pair_gaps_s=gaps)
         def read_clock(key):
-            if kind in ("follow-up","shuffle-run") and key=="rows.jsonl":
+            if kind in ("follow-up","follow-compile","shuffle-run") and key=="rows.jsonl":
                 raw=(path/"data"/key).read_bytes()
                 if sha256(raw).hexdigest()!=meta["files"][key]:
                     raise ValueError("Changed follow-up clocks")
@@ -258,13 +274,21 @@ def load(pin,base=ROOT):
             bank["order-01"][1]["ordered_guard"]=guard["review"](base/"evidence")
     if {"w-screen-32704-01","sharedk32-32704-01"}<=set(bank):
         answer=runpy.run_path(str(HERE.parent/"ProjectWarmAnswers/review.py"))["review"]
+        parity=runpy.run_path(str(HERE.parent/"ProjectWarmParity/review.py"))["review"]
+        seals={}
+        destination=bank["w-screen-32704-01"][1]
         for name,(kind,s,r) in bank.items():
-            if kind=="warm-keys" and not s.get("contract_verified"):
+            if kind=="warm-keys":
                 path=base/"evidence"/name
                 meta=checked(path/"index.json",catalog[name]["stamp"])["study"]
-                s["warm_answers"]=answer(root=base.parent,screen=(path/"data",meta["pin"],meta["evidence"]))
-        if not any("warm_answers" in s for k,s,r in bank.values()):
-            bank["w-screen-32704-01"][1]["warm_answers"]=answer(root=base.parent)
+                label="control" if s.get("contract_verified") else "screen"
+                if label in seals:
+                    raise ValueError("ambiguous 32K private-feedback evidence")
+                seals[label]=(path/"data",meta["pin"],meta["evidence"])
+                if label=="screen":
+                    destination=s
+        destination["warm_answers"]=answer(root=base.parent,screen=seals.get("screen"))
+        destination["private_feedback"]=parity(root=base.parent,**seals)
     def order(named):
         name,(_,s,r) = named
         return (s.get("n",r.get("n",0)),name)
@@ -669,11 +693,44 @@ def contiguous_backend(name,r):
                   "No inference timing or task result is inferred from the layout check."))
 
 
+def half_result(name,r):
+    B["half_check"](r,r["pin"],r["evidence_sha256"])
+    heading='<h3>Can half precision keep every matrix update exact?</h3>'
+    count=f'{len(r["audits"])} of 30 checks ran across {r["checked_trace_words"]:,} positions per format. '
+    if not r["complete"]:
+        data=escape(r["failure"].replace("_"," "))
+        if r["failure"] in ("arithmetic_rejected","route_rejected"):
+            a=r["audits"][-1]
+            pos=f' at K={a["first_bad_k"]:,}' if a["first_bad_k"] else ""
+            data=(f'{escape(a["shape"])} on {escape(a["fixture"])}{pos} had {a["bad32"]:,} FP32 and '
+                  f'{a["bad16"]:,} BF16 differences and {a["bad_route"]:,} routing errors')
+        return (heading+'<p>'+count+'The trial stopped. '+data+'. '
+                f'It issued {r["timing_commands_including_warmups"]} timing commands including warm-ups. '
+                'No rate qualifies. '+link(name)+'</p>')
+    scenarios=r["sensitivity"]
+    rows=[]
+    for n,label in (("8192","8K"),("32704","32K")):
+        z=scenarios[n]
+        for mode,title in (("hot","Preconverted"),("charged","Including conversion")):
+            a,b=z[mode]["weighted_tops"]
+            verdict="Pass" if z[mode]["threshold_pass"] else "Hold"
+            rows.append([label,title,f"{a:.2f}",f"{b:.2f}",verdict])
+    eligible=all(s["eligible_for_weight_test"] for s in scenarios.values())
+    verdict="A separate test with real weights is warranted." if eligible else "Keep the original matrix path."
+    return (heading+'<p>'+count+verdict+' '+link(name)+'</p>'+
+            table(["Work mix","Operand cost","BF16 TOP/s","Candidate TOP/s","Gate"],rows,
+                  "These are synthetic GPU rates weighted by useful arithmetic. Each class needs six of eight wins "
+                  "and positive medians in both orders. Both scenarios must reach 40 TOP/s. "
+                  "No model quality or first-token speed is measured here."))
+
+
 def affine_backend(bank):
     out=[]
     for name,(kind,s,r) in bank.items():
         if kind=="mixed-issue":
             out.append(mixed_issue(name,r))
+        if kind=="half-exact":
+            out.append(half_result(name,r))
         if kind=="history-fragments":
             out.append(fragment_result(name,r))
         if kind=="contiguous":
@@ -1766,6 +1823,34 @@ def first_digit_guard(name,detail):
     return usable,'<p>'+note+'</p>'
 
 
+def private_feedback(doc):
+    if (doc["release_qualified"] is not False or doc["transfer_of_g64_p95"] is not False or
+        doc["matched_generated_history"] is not False or doc["physical_erasure_proven"] is not False):
+        raise ValueError("transferred warm claim")
+    rows=[]
+    for k,limit in (("g64",16),("k32",23)):
+        e=doc["bounds_from_natural_controls"][k]
+        if (e["first_after_private_feedback"]!=limit or e["first_private_digit"]!=limit-1):
+            raise ValueError("incorrect ordinal")
+        x=doc[k]
+        times="Pending"
+        if x is not None:
+            v=x["after_private_feedback_by_ring"]
+            if (v["one"]+v["two"]!=x["after_private_feedback"] or
+                not 0<=x["after_private_feedback"]<=x["actual_a_resumes"]<=8):
+                raise ValueError("mismatched drain")
+            times=f'{x["after_private_feedback"]} of {x["actual_a_resumes"]} ({v["one"]} / {v["two"]})'
+        rows.append([k.upper(),str(e["first_role_difference"]),str(e["first_private_digit"]),
+                     str(limit),str(e["stop_ordinal"]),times])
+    return ('<details><summary>32K · did the agent resume after using its private answer?</summary>'+
+            table(["Cache","First difference","First private digit","Feedback","Stop","Resumes after feedback (depth 1 / 2)"],
+                  rows,"Count deliveries from one. The first difference compares agents A and B. "
+                  "The feedback column marks the first prediction that used A’s own private digit.")+
+            '<p>Both trials schedule a chat at deliveries 8 and 16. Counts depend on the actual pause and continuation. '
+            'The first 21 K32 predictions are identical for the two agents. A four-token cancellation cannot '
+            'distinguish their private answers. The G64 timings apply only to that configuration.</p></details>')
+
+
 def warm_key_panel(name,r):
     s=r["summary"]
     preflight=s.get("contract_verified") is True
@@ -1800,6 +1885,18 @@ def warmed(bank):
     for name,(kind,s,r) in bank.items():
         if "warm_answers" in s:
             out.append(warm_answers(s["warm_answers"]))
+        if "private_feedback" in s:
+            out.append(private_feedback(s["private_feedback"]))
+        if kind=="prefix-device":
+            B["prefix_device_check"](r,r["pin"],r["evidence_sha256"])
+            out.append('<details><summary>Shared memory · 4 mappings released exactly once</summary>'
+                       '<p>Two processes checked G64 and K32 with 512 synthetic rows. Across both release '
+                       'orders, MLX and Metal each checked 92.5 MiB and delivered 960 finalizers. '
+                       'Every mapping survived until the last reference left. All four stale generations '
+                       'and all four duplicate claims were rejected.</p><p>No model was loaded. '
+                       'The test grants zero live bytes and measures neither chat speed nor peak memory. '
+                       +link(name,"Inspect the lifetime receipts")+'</p></details>')
+            continue
         if kind=="warm-keys":
             out.append(warm_key_panel(name,r))
             continue
@@ -2954,6 +3051,32 @@ def shared_retrieval(bank):
             'before the replies diverge. It cannot prove erasure of the cancelled state.'+note+'</p></details>')
 
 
+def layer_history(name,r):
+    B["layer_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    rows=[]
+    for a in r["cases"]:
+        label={"held_out_dictionary":"Second dictionary","sham":"Sham","exchange":"Exchange",
+               "original":"Original"}[a["name"]]
+        mode={"reference":"Stock","rounded":"Rounded control","bf16":"BF16 history"}[a["mode"]]
+        note=", ".join(escape(t.replace("_"," ")) for t in a["failures"])
+        if "token_ids" not in a:
+            rows.append([label,mode,"—","—","—",note])
+            continue
+        z=a["state"]
+        cmp=a.get("comparison")
+        change=str(cmp["prefill"]["different_planes"]) if cmp else "Reference"
+        rows.append([label,mode,str(a["correct_positions"])+"/8","Yes" if a["exact"] and a["stop"] else "No",
+                     change,note or ("Pass" if cmp else "Scored")])
+    outcome="All four questions passed" if r["complete"] else "Stopped at the first failed check"
+    return ('<details><summary>32K · one layer of unrounded history · '+outcome+'</summary>'+
+            table(["Question","Path","Fields","Exact + stop","Changed prompt planes","Check"],rows,
+                  "Each control must match all 64 predictions and all active planes at both boundaries. "
+                  "The BF16 variant may change internal state. Its answer must retain every field and "
+                  "finish in the requested order.")+
+            f'<p>{len(rows)} of 12 planned processes. This unassisted test uses two previously scored documents. '
+            'The original scores stay in the comparison. No speed or release decision follows. '+link(name)+'</p></details>')
+
+
 def quality(bank):
     out = [raw_fields(bank)]
     if "k32-02" in bank:
@@ -3018,6 +3141,8 @@ def quality(bank):
             out.append(question_precision(name,r))
         if kind=="generated-history":
             out.append(history_precision(name,r))
+        if kind=="layer-history":
+            out.append(layer_history(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
@@ -3240,6 +3365,31 @@ def standard(proof):
             '<a href="aligned/verified.json">Audit the ordinary comparison</a>.</p>')
 
 
+def follow_compile(name,r):
+    B["follow_compile_check"](r,r["pin"],r["evidence_sha256"])
+    verdict={None:"Incomplete attribution",True:"Test a separate preparation step",
+             False:"Hold"}[r["threshold_crossed"]]
+    rows=[]
+    for i,label in enumerate(("First trace","Standard","Last trace")):
+        t=r["observations"][i]
+        values=[label,f'{t["visible_ms"]:.3f} ms']
+        if i==1:
+            values.extend(["—"]*4)
+        else:
+            v=r["first" if i==0 else "last"]
+            for k in ("prediction_ns","creation_union_ns","gpu_observed_union_ns","creation_outside_gpu_ns"):
+                values.append(f'{v[k]/1e6:.3f} ms' if v[k] is not None else "Unavailable")
+        rows.append(values)
+    return ('<details><summary>16K · Metal setup on a 26-token follow-up · '+verdict+'</summary>'+
+            table(["Process","Visible","Prediction","Setup","Observed GPU","Setup outside GPU"],rows,
+                  "Setup includes library, function and pipeline creation during prediction. The last column "
+                  "excludes overlapping MLX command intervals. Other GPU work may be unobserved.")+
+            '<p>The original 424.071 ms miss remains. The first trace must miss 300 ms and the last must '
+            'clear it. Both visible time and setup outside observed GPU work must drop by at least '
+            '124.070542 ms to warrant a separate trial. These observations cannot establish a cause or '
+            'a gain on a fresh document. '+link(name)+'</p></details>')
+
+
 def follow_up_details(name,r):
     first,middle,last=r["observations"]
     if r["original_aligned_pass"] or r["original_gate_replaced"] or [
@@ -3359,6 +3509,9 @@ def decode_probe(bank):
             continue
         if kind=="g5":
             out.append(grouped_decode(name,r))
+            continue
+        if kind=="follow-compile":
+            out.append(follow_compile(name,r))
             continue
         if kind=="follow-up":
             out.append(follow_up_details(name,r))

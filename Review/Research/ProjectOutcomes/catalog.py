@@ -40,6 +40,8 @@ KINDS = {
     "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
+    "follow-compile":"ProjectFollowUpCompile/follow.py",
+    "prefix-device":"ProjectPrefixDevice/probe.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "admission":"ProjectAdmissionProbe/study.py",
@@ -79,6 +81,7 @@ KINDS = {
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
+    "layer-history":"ProjectLayerHistory/study.py",
     "tail-values":"ProjectTailValues/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
@@ -97,9 +100,10 @@ KINDS = {
     "contiguous":"ProjectMatrixContiguous/probe.py",
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
+    "half-exact":"ProjectHalfExact/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
-QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
+QUALITY = ("layer-history","choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -194,14 +198,20 @@ def entries(folder,kind,importing=False):
               "not a sealed combined trial")
     elif kind=="shuffle-run":
         check(names=={"plan.json","rows.jsonl","seal.json"},"decoder inventory")
-    elif kind=="follow-up":
+    elif kind in ("follow-up","follow-compile"):
         check(names=={"plan.json","rows.jsonl","seal.sha256"},"follow-up inventory")
+    elif kind=="prefix-device":
+        check(names=={"plan.json","steps.json","seal.sha256"},"mapping lifetime inventory")
     elif kind in ("merge","shuffle","short-rows","g5"):
         check(names=={"plan.json","samples.json","clock.json"},"standard decode inventory")
     elif kind=="control8k":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="layer-history":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"(0[0-9]|1[01])\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "one-layer inventory")
     elif kind in ("early-keys","tail-values","question-precision","generated-history"):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -216,7 +226,7 @@ def entries(folder,kind,importing=False):
               "dictionary audit inventory")
     elif kind=="prefix-rejection":
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
-    elif kind in ("affine","contiguous","mixed-issue"):
+    elif kind in ("affine","contiguous","mixed-issue","half-exact"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
     elif kind in BLOCKS:
         check(names=={"plan.json","samples.jsonl","clock.json"},"matrix inventory")
@@ -234,7 +244,7 @@ def entries(folder,kind,importing=False):
         if name.endswith(".jsonl"):
             for line in data.splitlines():
                 parse(line)
-        elif kind=="follow-up" and name=="seal.sha256":
+        elif kind in ("follow-up","follow-compile","prefix-device") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
         elif kind in ("restore-fit","restore-service","activation-counts","timed-state","launch-footprint","tight-cache","natural-state","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
@@ -661,6 +671,68 @@ def choice_check(doc,p,s,stopped):
                   and d["expected_minus_alternative"]["raw"]==tokens[a]["score"]-tokens[b]["score"]
                   and tokens[d["emitted"]]["rank"]==1 and d["winner_minus_runner_up"]["raw"]>=0,
                   "choice score or conditioning")
+
+
+def layer_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["assisted"] is doc["supplied_history"] is doc["eligible_for_unseen"] is False and
+          doc["timing_eligible"] is doc["release_qualified"] is False and
+          doc["documents_planned"]==2 and doc["questions_planned"]==4 and
+          1<=len(rows)<=12 and doc["pending"]==list(range(len(rows),12)) and
+          (stopped or len(rows)==12) and len(doc["failures"])==int(stopped) and
+          doc["first_failure"]==(doc["failures"][0] if stopped else None),"layer scope")
+    if stopped:
+        a=doc["first_failure"]
+        check(a["index"]==len(rows)-1 and a["codes"]==rows[-1]["failures"] and
+              a["name"]==rows[-1]["name"] and a["mode"]==rows[-1]["mode"],"removed loss")
+    study=runpy.run_path(str(SRC/"ProjectLayerHistory/review.py"))
+    check(doc["k32_pin"]==study["O"]["OLD"] and doc["k32_evidence"]==study["O"]["EVIDENCE"] and
+          doc["parent_pin"]==study["E"]["PIN"] and doc["parent_evidence"]==study["E"]["EVIDENCE"],
+          "layer anchors")
+    for i,r in enumerate(rows):
+        name,mode=study["SCHEDULE"][i]
+        check(r["index"]==i and r["name"]==name and r["mode"]==mode and
+              bool(r["failures"]) is (stopped and i==len(rows)-1),"layer attempt")
+        if "token_ids" not in r:
+            check(r["failures"],"unrecorded output")
+            continue
+        z=r["state"]
+        check(len(r["token_ids"])==64 and r["arm"]=="k32" and
+              len(r["slots"])==8 and r["correct_positions"]==sum(t["official"] for t in r["slots"].values())
+              and z["prompt_rows"]==32704 and z["final_rows"]==32767 and z["ledger"]==study["budget"](mode)
+              and z["historical_attention_calls"]==(0 if mode=="reference" else 585)
+              and z["anchor_match"] is (r["token_ids"]==study["anchor"](name)),"layer score or route")
+        if r["failures"]:
+            continue
+        check(max(r["peak_bytes"],r["resident_bytes"],r["phys_footprint_peak_bytes"],
+                  z["mlx_peak_bytes"])<12<<30 and r["swapouts"]==0,"layer memory")
+        if mode!="bf16":
+            check(z["anchor_match"] and r["correct_positions"]==(8,6,7,8)[i//3],"anchor coverage")
+        if mode=="reference":
+            continue
+        ref=rows[i-i%3]
+        comp=r["comparison"]
+        check(not comp["state_holds"] and comp["same_64_ids"] is (r["token_ids"]==ref["token_ids"]),
+              "state check mismatch")
+        if mode=="rounded":
+            check(comp["same_64_ids"] and all(z[key+"_sha256"]==ref["state"][key+"_sha256"] and
+                  comp[key]["different_planes"]==0 for key in ("prefill","final")),"control drift")
+        else:
+            check(comp["first_seam_contrast"] and min(z["changed_key_words"],z["changed_value_words"])>0 and
+                  r["exact"] and r["correct_positions"]==8 and r["visible_ids"]==55 and
+                  r["stop"]==151645 and not r["quality"]["quality_holds"] and
+                  all(slot[k] for slot in r["slots"].values() for k in ("official","raw_slot","anywhere")),
+                  "incomplete layer recovery")
+    expected=[]
+    for i in range(0,len(rows),3):
+        q=rows[i:i+3]
+        expected.append(dict(name=q[0]["name"],indices=[r["index"] for r in q],
+            accepted=len(q)==3 and not q[-1]["failures"],
+            controls_match=len(q)>=2 and all(not r["failures"] for r in q[:2]),
+            quality=q[-1].get("quality")))
+    check(doc["triplets"]==expected,"lost control or quality evidence")
 
 
 def early_check(doc,p,s,stopped):
@@ -1207,6 +1279,83 @@ def warm_key_check(doc,preflight):
           "warm K32 service windows")
 
 
+def follow_compile_check(doc,p,s):
+    check(doc["pin"]==p and doc["evidence_sha256"]==s and
+          doc["promotion"] is doc["aligned_pass"] is False and
+          doc["purpose"]=="first_use_localization_only" and
+          doc["order"]==["first_diagnostic","stock","last_diagnostic"] and
+          doc["missing_gate_ns"]==124070542 and doc["target_exclusive_ns"]==300000000,
+          "changed first-use scope")
+    first,stock,last=doc["observations"]
+    check([v["arm"] for v in (first,stock,last)]==["phase","stock","phase"],"diagnostic order")
+    outer=[doc["first"],doc["last"]]
+    for v,w in zip(outer,(first,last),strict=True):
+        uncovered=v["creation_outside_gpu_ns"]
+        check(v["visible_ns"]==round(1e6*w["visible_ms"]) and v["prediction_ns"]>0 and
+              0<=v["creation_union_ns"]<=v["prediction_ns"] and
+              0<=v["gpu_observed_union_ns"]<=v["prediction_ns"],"diagnostic interval")
+        if v["incomplete_gpu"] or not v["gpu_observed_union_ns"]:
+            check(uncovered is None,"missing GPU clocks")
+        else:
+            check(type(uncovered) is int and 0<=uncovered<=v["creation_union_ns"] and
+                  v["neither_creation_nor_gpu_ns"]==v["prediction_ns"]-uncovered-v["gpu_observed_union_ns"]>=0,
+                  "GPU overlap")
+    a,b=outer
+    visible=a["visible_ns"]-b["visible_ns"]
+    span=[v["creation_outside_gpu_ns"] for v in outer]
+    gap=None if None in span else span[0]-span[1]
+    expected=None if gap is None or not all(v["expected_families"] for v in outer) else (
+        a["visible_ns"]>=300000000>b["visible_ns"] and min(visible,gap)>=124070542)
+    check(doc["visible_difference_ns"]==visible and doc["uncovered_difference_ns"]==gap and
+          doc["threshold_crossed"] is expected,"changed diagnostic threshold")
+
+
+def half_check(doc,p,s):
+    check(doc["pin"]==p and doc["evidence_sha256"]==s and doc["synthetic_only"] is True
+          and doc["eligible_for_release"] is doc["promotion"] is False and
+          doc["environment_verified"] is True and doc["clock_missing"] is False and
+          doc["incomplete_event_bytes"]==0 and doc["complete"] is (doc["failure"] is None),
+          "synthetic half scope")
+    audits=doc["audits"]
+    blocks=[("proj5120",64,5120),("down17408",64,17408),("qk128",32,128),
+            ("pv32",128,32),("qk_chain4096",32,4096),("pv_chain4096",128,4096)]
+    expected=[(label,origin,8*n*k) for label,n,k in blocks
+              for origin in ("cancellation","dyadic","mixed","shift_or_edge","bypass")]
+    bad=[i for i,v in enumerate(audits) if v["bad32"] or v["bad16"] or v["bad_route"]]
+    check(len(audits)<=30 and [(x["shape"],x["fixture"],x["words"]) for x in audits]==expected[:len(audits)]
+          and doc["checked_trace_words"]==sum(x["words"] for x in audits),"arithmetic coverage")
+    if bad:
+        cause="route_rejected" if audits[-1]["bad_route"] else "arithmetic_rejected"
+        check(bad==[len(audits)-1] and doc["failure"]==cause and doc["arithmetic_exact"] is False,
+              "execution after difference")
+    if not doc["arithmetic_exact"]:
+        check(not doc["complete"] and doc["timing_commands_including_warmups"]==0,"timing before proof")
+    else:
+        check(len(audits)==30 and doc["checked_trace_words"]==84213760 and not bad,"missing arithmetic proof")
+    if not doc["complete"]:
+        check(not doc["results"] and not doc["sensitivity"],"partial rates")
+        return
+    check(doc["exit"]==0 and doc["timing_commands_including_warmups"]==144 and
+          [r["shape"] for r in doc["results"]]==[blocks[i][0] for i in (0,1,4,5)],"incomplete timing")
+    for v in doc["results"]:
+        for mode in ("hot","charged"):
+            row=v[mode]
+            gate=(row["gpu_ns"][1]<row["gpu_ns"][0] and row["wins"]>=6 and
+                  min(row["order_median_saved_ns"])>0)
+            check(row["direction_pass"] is gate and 0<=row["wins"]<=8,"order or median")
+    sensitivity=runpy.run_path(str(SRC/KINDS["half-exact"]))["sensitivity"]
+    check(encode(doc["sensitivity"])==encode({str(n):sensitivity(n,doc["results"]) for n in (8192,32704)}),
+          "changed projection")
+
+
+def prefix_device_check(doc,p,s):
+    want=dict(pin=p,evidence_sha256=s,verified=True,layouts=["g64","k32"],orders=2,
+              successful_unmaps=4,mlx_finalizers=960,metal_finalizers=960,wrong_generation_refusals=4,
+              duplicate_take_refusals=4,checked_bytes_per_api=96993280,no_unclaimed=True,grant_bytes=0,
+              live_authority=False,timing_eligible=False,release_qualified=False,model=False)
+    check(encode(doc)==encode(want),"incorrect physical mapping witness")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -1236,7 +1385,11 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
-    if k in ("early-keys","choice-margin"):
+    if k=="layer-history":
+        plan=parse(read(folder/"plan.json"))
+        archive,_,_=prior(EVIDENCE,plan["k32_pin"],plan["k32_evidence"],("selective",))
+        check(Path(archive)==EVIDENCE/"k32-02/data","different precision anchor")
+    if k in ("early-keys","choice-margin","layer-history"):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
         check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
@@ -1295,7 +1448,7 @@ def replay(folder,meta,tokenizer):
         flags.extend(parents(EVIDENCE,k,parse(read(folder/"plan.json"))))
     if k=="query":
         flags.extend(["--first",str(EVIDENCE/"first-01"/"data")])
-    if k not in (*BLOCKS,"ac","follow-up","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
+    if k not in (*BLOCKS,"ac","follow-up","follow-compile","prefix-device","shuffle-run","activation-counts","timed-state","launch-footprint","tight-cache"):
         flags.extend(["--tokenizer",str(tokenizer)])
     cmd = [sys.executable,"-I","-B",str(SRC/KINDS[k])]
     if k not in ("ac","shuffle-run"):
@@ -1304,6 +1457,12 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="follow-compile":
+        follow_compile_check(doc,p,s)
+    if k=="prefix-device":
+        prefix_device_check(doc,p,s)
+    if k=="half-exact":
+        half_check(doc,p,s)
     if k=="backend-clocks":
         check(proc.returncode==int(meta["stopped"]),"backend observer return code")
         doc["scorecard"]=backend_check(doc,p,s,meta["stopped"])
@@ -1448,6 +1607,11 @@ def replay(folder,meta,tokenizer):
         check(doc.get("evidence_sha256")==s,"quality receipt")
         if k=="cross-history":
             cross_check(doc,p,s,meta["stopped"])
+        if k=="layer-history":
+            check(all(plan[key]==doc[key] for key in
+                      ("parent_pin","parent_evidence","k32_pin","k32_evidence","stage")),
+                  "layer parent drift")
+            layer_check(doc,p,s,meta["stopped"])
         if k=="choice-margin":
             check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
                   "choice margin anchor drift")
@@ -1491,7 +1655,7 @@ def replay(folder,meta,tokenizer):
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
           or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
-          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("timed-state","launch-footprint","tight-cache","natural-state","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","layer-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.
@@ -1504,7 +1668,7 @@ def derived(kind,result):
         return {k:v for k,v in result.items() if k!="jobs"}
     if kind=="restore-fit":
         return {k:v for k,v in result.items() if k not in ("rows","processes")}
-    if kind=="follow-up":
+    if kind in ("follow-up","follow-compile"):
         return {k:v for k,v in result.items() if k!="observations"}
     if kind=="ac":
         with_effects = runpy.run_path(str(HERE/"paired.py"))["ac"](result)
