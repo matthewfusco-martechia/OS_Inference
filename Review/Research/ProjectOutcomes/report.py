@@ -300,7 +300,8 @@ def load(pin,base=ROOT):
             if min(gaps)<0:
                 raise ValueError("overlap between paired readers")
             summary=dict(summary,pair_gaps_s=gaps)
-        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","yield","postnorm","prefix-check") and summary["profile"]!="audit":
+        if kind in ("warm","boundaries","handoff","transition","prefix","service","veto","generation-interrupt",
+                    "yield","postnorm","prefix-check") and summary["profile"]!="audit":
             parts = []
             markers = []
             arrivals = []
@@ -2510,6 +2511,54 @@ def private_witness(name,r):
             'allocator release or new memory grant. No model was loaded. '+link(name)+'</p></details>')
 
 
+def interruption_panel(name,s,r):
+    policy=runpy.run_path(str(HERE.parent/"ProjectGenerationInterrupt/study.py"))["Interrupt"]
+    runs=r["runs"]
+    raw=policy.outcome(runs,dict(n=32704,profile="screen"))
+    if (not raw["complete"] or raw["release_qualified"] or raw["paired_p95_established"] or
+        raw["cancellation_exercised"] or raw["matched_active_states"]!=32 or
+        B["encode"](raw)!=B["encode"](r["summary"]) or
+        any(B["encode"](value)!=B["encode"](s[key]) for key,value in raw.items())):
+        raise ValueError("changed interruption result")
+    ordered=[row for row in runs if row["mode"]=="decode"]
+    for row in runs:
+        idle=row["mode"]=="alone"
+        roles={"chat":True} if idle else {"agent_a":False,"agent_b":True,"chat":True}
+        drop=row["discarded_after_layers"]
+        if (B["encode"](row["task_exact"])!=B["encode"](roles) or
+            row["jobs"]!=len(roles) or row["exact"]!=sum(roles.values()) or
+            row["committed"]!=row["published_slots"] or
+            row["discarded"]!=int(drop is not None) or drop not in (None,8,40) or
+            ((idle or row["arm"]=="old") and (drop is not None or row["layer8_checks"]!=0)) or
+            ((drop==8)!=(row["cut_encode_ns"] is not None))):
+            raise ValueError("changed interruption witness")
+    if not s["eligible"]:
+        return '<p>32K interruption screen held on resource checks. '+link(name)+'</p>'
+    rows=[]
+    for key,label in (("old","After each token"),("cut","Layer 8 and before submission")):
+        busy=[v for v in ordered if v["arm"]==key]
+        for mode,title in (("alone","Idle"),("decode","Busy")):
+            group=s["by_arm"][key][mode]
+            m=group["means_ms"]
+            rows.append([label,title,wait(m["queue"]),wait(m["submit"]),wait(m["intended"]),
+                         wait(m["finish"]),str(group["discarded"])])
+        if key=="cut":
+            where=Counter(v["discarded_after_layers"] for v in busy)
+    failures=", ".join(k.replace("_"," ")+" ("+mode+")" for mode,k in s["memory_regressions"]) or "none"
+    return ('<details><summary>32K · interrupting unsubmitted work · '+
+            ("Advance to further tests" if s["advance"] else "Hold")+'</summary>'+
+            table(["Poll","Load","Queue","From submission","From signal","Last output","Discards"],rows,
+                  "Four observations per setting. Means include late arrivals. Only unsubmitted commands "
+                  "can be discarded. The test does not isolate layer 8 from the final check.")+
+            f'<p>{where[8]} of four commands were dropped at layer 8 and {where[40]} after layer 40. '
+            f'{len(s["early_win_blocks"])} pairs met the early timing rule. Mean saving from signal '
+            f'{s["mean_scheduled_saved_ms"]:+.2f} ms. Worst experimental queue {s["worst_cut_queue_ms"]:.2f} ms. '
+            f'Background progress check {"passed" if s["progress_guard"] else "failed"}. '
+            f'Peak increases across matched settings were {escape(failures)}.</p>'
+            '<p>16/16 chats and 8/8 B answers were correct. A repeated a wrong answer 8/8 times. '
+            'The screen checks neither p95 nor cancellation. '+link(name)+'</p>'+peak_table(s)+'</details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -2519,6 +2568,9 @@ def warmed(bank):
             out.append(private_feedback(s["private_feedback"]))
         if kind=="private-drain":
             out.append(private_witness(name,r))
+            continue
+        if kind=="generation-interrupt":
+            out.append(interruption_panel(name,s,r))
             continue
         if kind=="prefix-joint":
             pp,pe=r["parent_pin"],r["parent_evidence"]

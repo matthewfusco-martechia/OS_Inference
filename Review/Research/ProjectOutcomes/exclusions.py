@@ -10,6 +10,7 @@ check,secure,read,parse,encode,receipt=(C[k] for k in ("check","secure","read","
 ROOT=C["EVIDENCE"].parent/"excluded"
 # Exact last completed count and original plan hash, never adjusted by replay.
 STOPS={
+    "recvdrain-32704-01":("receiver-drain",0,"f4b96c37b39694300baa30f4b2147c395a8af80dd429b403e6abad170211cad5"),
     "v-screen-8192-01":("veto",2,"feaf06066453ed993a8c3dafb3eb9737297a912cc02b587feda201e0ebba64f5"),
     "p-packed-32704-01":("packed",10,"1226d2bae4e77c8059b96d1009f0dca007f50200dc8f18ce046cab9974d551da"),
     "bg-8192-01":("background",0,"bc3d68f06a979e64224ff79e3c5dcfc8337b16a82b061231686f82522178253e"),
@@ -40,6 +41,13 @@ def inventory(folder,kind,n,pin,source=False):
         for i in range(n):
             names.update(f"{i:02}.{s}.json" for s in ("attempt","trace","result"))
         names.add(f"{n:02}.attempt.json")
+    elif kind=="receiver-drain":
+        check(n==0,"no qualified receiver pair")
+        names.update(("00.started","00.json"))
+        if source:
+            err=folder/"00.stderr"
+            check(err.is_file() and not err.is_symlink() and err.stat().st_size==0,"private receiver diagnostic")
+            skip.add("00.stderr")
     elif kind=="veto":
         # The resource guard stopped before the next process could be started.
         names.update(f"{i:02}.{suffix}" for i in range(n) for suffix in ("json","started"))
@@ -97,6 +105,9 @@ def copy_stops(work,target):
 
 
 def replay(folder,kind,n,pin,files,tokenizer):
+    if kind=="receiver-drain":
+        review=runpy.run_path(str(HERE.parent/"ProjectReceiverDrain/refusal.py"))["review"]
+        return review(folder,pin,tokenizer)
     if kind in ("setup","preflight"):
         return {}
     if kind=="background":
