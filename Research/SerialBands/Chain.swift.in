@@ -1,0 +1,156 @@
+    // Inserted into the reviewed ShortProbe. The weights below are synthetic,
+    // fixed by role, and reused on both sides and across the three shapes.
+    private struct Pack {
+        let codes: MLXArray, scales: MLXArray, biases: MLXArray
+
+        init(_ k: Int, _ n: Int, _ seed: UInt64) throws {
+            let x = MLXRandom.normal([n,k], key: MLXRandom.key(seed))
+            let w = (x * (1 / sqrt(Float(k)))).asType(.bfloat16)
+            let (q,s,b) = quantized(w, groupSize: 64, bits: 4)
+            guard let b else { throw AttentionFailure("weights") }
+            eval(q,s,b)
+            guard q.shape == [n,k/8], q.dtype == .uint32,
+                  s.shape == [n,k/64], s.dtype == .bfloat16,
+                  b.shape == s.shape, b.dtype == .bfloat16,
+                  isFinite(s).all().item(Bool.self), isFinite(b).all().item(Bool.self),
+                  Memory.peakMemory < 12 << 30 else { throw AttentionFailure("weights") }
+            codes = q
+            scales = s
+            biases = b
+        }
+    }
+
+    private static func fixture() throws -> [Pack] {
+        var packs: [Pack] = []
+        for (i,k,n) in [(0,5120,5120),(1,5120,17408),(2,5120,17408),(3,17408,5120)] {
+            let pack = try autoreleasepool { try Pack(k,n,UInt64(8901+i)) }
+            packs.append(pack)
+        }
+        try emit(["event":"weights","packed_bytes":packs.reduce(0) {
+            $0 + 4 * $1.codes.size + 2 * ($1.scales.size + $1.biases.size)
+        }, "peak":Memory.peakMemory])
+        return packs
+    }
+
+    private static let channels = [5120,5120,5120,5120,17408,17408,17408,5120,5120]
+    private static let sources = [0,3,3,6], products = [1,4,5,7]
+
+    // The only split is on output rows. No input to a band is taken
+    // from a full-width intermediate. All products keep K intact.
+    private static func chain(_ heads: MLXArray, _ hidden: MLXArray, _ norm: MLXArray,
+                              _ w: [Pack], _ split: Bool) throws -> [MLXArray] {
+        let m = hidden.dim(1)
+        guard (split ? [511,512] : [2047,2048]).contains(m),
+              heads.shape == [1,40,m,128], heads.dtype == .bfloat16,
+              hidden.shape == [1,m,5120], hidden.dtype == .bfloat16,
+              norm.shape == [5120], norm.dtype == .bfloat16, w.count == 4
+        else { throw AttentionFailure("inputs") }
+        func project(_ role: Int, _ x: MLXArray) -> MLXArray {
+            let p = w[role]
+            if split {
+                return BandPacked.run("naxlocal64", x, p.codes, p.scales, p.biases)
+            }
+            return M5Packed.run("naxlocal64", x, p.codes, p.scales, p.biases)
+        }
+        let context = heads.transposed(0,2,1,3).reshaped(1,m,5120)
+        let o = project(0,context)
+        let residual = hidden + o
+        let post = MLXFast.rmsNorm(residual, weight: norm, eps: 1.0e-6)
+        let gate = project(1,post), up = project(2,post)
+        let active = compiledSiluProduct(gate,up)
+        let down = project(3,active)
+        let out = residual + down
+        let values = [context,o,residual,post,gate,up,active,down,out]
+        eval(values)
+        for (a,c) in zip(values,channels) {
+            guard a.shape == [1,m,c], a.dtype == .bfloat16,
+                  Array(a.asData(access:.noCopy).strides.suffix(2)) == [c,1],
+                  isFinite(a).all().item(Bool.self)
+            else { throw AttentionFailure("boundary") }
+        }
+        return values
+    }
+
+    // Distinct diagnostic evaluations. They do not feed either BF16 graph.
+    private static func beforeCast(_ values: [MLXArray], _ w: [Pack]) throws -> [MLXArray] {
+        var result: [MLXArray] = []
+        for i in products.indices {
+            let p = w[i]
+            let a = BandTotals.run("naxlocal64",values[sources[i]],p.codes,p.scales,p.biases)
+            guard a.shape == values[products[i]].shape, a.dtype == .float32,
+                  isFinite(a).all().item(Bool.self)
+            else { throw AttentionFailure("accumulator") }
+            result.append(a)
+        }
+        return result
+    }
+
+    // @RUN
+        let hidden = random([1,m,5120],6)
+        let norm = (MLXRandom.normal([5120],key: MLXRandom.key(8971)) * Float(0.125)
+                    + Float(1.0)).asType(.bfloat16)
+        eval(hidden,norm)
+        guard isFinite(hidden).all().item(Bool.self), isFinite(norm).all().item(Bool.self)
+        else { throw AttentionFailure("inputs") }
+        let full = try chain(ref,hidden,norm,weights,false)
+        let all = try beforeCast(full,weights)
+        func casts(_ fp: [MLXArray], _ actual: [MLXArray]) throws -> [Int] {
+            try products.indices.map {
+                try differences(fp[$0].asType(.bfloat16),actual[products[$0]])
+            }
+        }
+        // A widened copy of each product would pass the cast checks alone.
+        // Use the independently observed BF16 result, already materialized.
+        func extra(_ fp: [MLXArray], _ actual: [MLXArray]) -> [Int] {
+            products.indices.map { i in
+                let restored = actual[products[i]].asType(.float32)
+                return (fp[i].view(dtype:.uint32) .!= restored.view(dtype:.uint32))
+                    .asType(.int32).sum().item(Int.self)
+            }
+        }
+        let originalCasts = try casts(all,full)
+        let originalExtra = extra(all,full)
+        var remaining = originalExtra
+        try emit(["event":"full","start":start,"rows":m,
+                  "bf16":full.map { $0.size },"fp32":all.map { $0.size },
+                  "casts":originalCasts,"fp32_extra":originalExtra,"peak":Memory.peakMemory])
+        guard originalCasts.allSatisfy({ $0 == 0 }),
+              products.indices.allSatisfy({ originalExtra[$0] > 0 && originalExtra[$0] <= all[$0].size }),
+              Memory.peakMemory < 12 << 30
+        else { throw AttentionFailure("full") }
+        var pieces: [MLXArray] = []
+        for band in 0..<4 {
+            try autoreleasepool {
+                // @BAND
+                let span = first..<(first+rows)
+                let part = try chain(y,hidden[0...,span,0...],norm,weights,true)
+                let fp = try beforeCast(part,weights)
+                let diff16 = try part.indices.map {
+                    try differences(part[$0],full[$0][0...,span,0...])
+                }
+                let diff32 = fp.indices.map {
+                    (fp[$0].view(dtype:.uint32) .!= all[$0][0...,span,0...].view(dtype:.uint32))
+                        .asType(.int32).sum().item(Int.self)
+                }
+                let store = try casts(fp,part)
+                let sub = extra(fp,part)
+                try emit(["event":"chain","start":start,"band":band,"rows":rows,
+                          "bf16":part.map { $0.size },"fp32":fp.map { $0.size },
+                          "diff16":diff16,"diff32":diff32,"casts":store,
+                          "fp32_extra":sub,"peak":Memory.peakMemory])
+                guard (diff16+diff32+store).allSatisfy({ $0 == 0 }),
+                      products.indices.allSatisfy({ sub[$0] > 0 && sub[$0] <= fp[$0].size }),
+                      Memory.peakMemory < 12 << 30
+                else { throw AttentionFailure("chain") }
+                for i in products.indices { remaining[i] -= sub[i] }
+                guard remaining.allSatisfy({ band == 3 ? $0 == 0 : $0 > 0 })
+                else { throw AttentionFailure("fp32 partition") }
+                pieces.append(part[8])
+            }
+        }
+        let joined = concatenated(pieces,axis:1)
+        let errors = try differences(joined,full[8])
+        try emit(["event":"join","start":start,"words":joined.size,
+                  "diff":errors,"peak":Memory.peakMemory])
+        guard errors == 0, Memory.peakMemory < 12 << 30 else { throw AttentionFailure("join") }
+    }
