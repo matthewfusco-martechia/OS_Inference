@@ -45,3 +45,11 @@ The highest of 99 process samples was 9.50 GiB with no missing polls or observed
 The [distinct chat experiment](../Review/Research/ProjectDistinctChatCheck/README.md) changes six ticket digits near the start of a 128-token prompt. Each ticket must produce the right six digits, stop naturally and produce its own distinct cache digest before we can test an interruption. The two tickets use the same amount of memory, so equal allocation sizes cannot hide stale answers.
 
 The new checks cover the six-process sequence, including cancellation of the chat or the background agent. A complete device run must account for 467 IDs, including partial output. Only synthetic checks have passed so far. Device testing requires a verified background release and all four same-prompt controls. No release behavior changes.
+
+## Releasing agent history while chat survives
+
+The [8K device check](../Review/docs/prefill/project-cycle2/evidence/bg-8192-02/verified.json) retained 22.5 MiB in a private chat after releasing 495 MiB of agent cache. All five replies, 98 IDs and 18 slot checks matched. A new agent read reused zero tokens. This tests logical state and allocation.
+
+On the [32K warm screen](../Review/docs/prefill/project-cycle2/evidence/w-screen-32704-01/verified.json), reducing generation depth to one brought the mean wait to visible chat text from 362.67 to 310.06 ms. It won four of four pairs. Keep depth two during prompt processing. The first agent still failed its question in every busy run, although all 16 chats were correct. The larger matched trials must establish tail latency separately.
+
+The [paid restart review](../Review/Research/ProjectReopenCost/README.md) charges for the first save. In the v9 midpoint edit test one return cost an extra 1.40 s at 8K and saved 14.00 s at 32K. Keep storage opt-in and experimental. The larger v9 study missed its memory and answer gates.

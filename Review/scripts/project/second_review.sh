@@ -37,6 +37,8 @@ if [[ $# == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/test_verify.py --engine .
     "$PYTHON" -I -B -S Research/ProjectCompatibleOrder/verify.py --engine . | cmp - Research/ProjectCompatibleOrder/verify.json
     "$PYTHON" -I -B -S Research/ProjectBackgroundProbe/test_probe.py --combined ../project-combined
+    "$PYTHON" -I -B -S Research/ProjectMixedIssue/test_probe.py --source "$PB/sourcem5attnl"
+    "$PYTHON" -I -B -S Research/ProjectHistoryFragments/test_fragments.py --parent "$PB/sourcem5attnl"
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/test_check.py ../project-sender-device
     "$PYTHON" -I -B -S Research/ProjectInboxRetirement/check.py --run ../project-sender-device | cmp - Research/ProjectInboxRetirement/report.json
     "$PYTHON" -I -B -S Research/ProjectDistinctChat/test_stage.py --combined ../project-combined
@@ -86,6 +88,12 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMaxima/maxima.py | cmp - Research/ProjectMaxima/report.json
   "$PYTHON" -I -B -S Research/ProjectMatrixContiguous/test_probe.py ${affine[@]+"${affine[@]}"}
   "$PYTHON" -I -B -S Research/ProjectMatrixNext/test_probe.py ${affine[@]+"${affine[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectVectorOrder/test_order.py
+  "$PYTHON" -I -B -S Research/ProjectVectorOrder/order.py | cmp - Research/ProjectVectorOrder/report.json
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/test_join.py
+  "$PYTHON" -I -B -S Research/ProjectAgentQuality/join.py | cmp - Research/ProjectAgentQuality/report.json
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/test_review.py
+  "$PYTHON" -I -B -S Research/ProjectReopenCost/review.py --check
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/test_rates.py
   "$PYTHON" -I -B -S Research/ProjectArithmeticRates/rates.py | cmp - Research/ProjectArithmeticRates/report.json
   "$PYTHON" -I -B -S Research/ProjectNextProjection/test_proof.py
