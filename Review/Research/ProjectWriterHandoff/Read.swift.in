@@ -1,0 +1,76 @@
+        try phCheck(osc_pair_run(h,&r) && actor.valid())
+        try pairPlanes(prepared, h, compare: true)
+        try phCheck(r.submitted == 1 && r.drained == 1 && r.discarded == 0 &&
+                    r.staged == 3 && r.accepted == 1 && r.denied == 0 &&
+                    r.wrapped == 720 && r.returned == 720 &&
+                    actor.events[0].count == 23 && actor.events[1].count == 22)
+        let intermediate = try [pairDigest(0,h,p),pairDigest(1,h,p)]
+        try verifyCustody()
+        let pendingAt = phNow()
+        guard actor.valid(), osc_writer_run(h), actor.valid() else {
+            throw ProjectAccessError.mismatched
+        }
+        // No leaf of B's pending output has been delivered. Verify A's active
+        // prefix through the previous write even on a cancelled second step.
+        try phCheck(actor.events[0].count == 23 && actor.events[1].count == 22)
+        let unchanged = try [pairDigest(0,h,p),pairDigest(1,h,p)]
+        try phCheck(intermediate == unchanged && unchanged[0] != unchanged[1] &&
+                    unchanged[0] != hashes[0] && unchanged[1] != hashes[1])
+        let activeA = fault == 0 ? try pairDigest(0,h,p,rows:2071) : unchanged[0]
+        try phCheck((activeA != unchanged[0]) == (fault == 0))
+        var retained = [String](), shadow = [String]()
+        for s in 0..<2 {
+            guard let previous = branches[s] else { throw ProjectAccessError.mismatched }
+            retained.append(try previous.digest(p))
+            shadow.append(try prepared[s].digest(p))
+        }
+        try phCheck(retained == hashes && shadow == hashes && actor.valid())
+        var t = OscHostReceipt()
+        let audited = phNow()
+        try phCheck(osc_writer_finish(h,&r,&t) && actor.valid())
+        let single = fault == 1 ? 0 : 1
+        let outcome = fault == 0 ? 1 : 0
+        try phCheck(r.accepted == 3 && t.wrapped == 480 && t.returned == 480 &&
+                    Int(t.submitted) == single && Int(t.drained) == single &&
+                    Int(t.discarded) == 1-single && Int(t.denied) == 1-outcome &&
+                    Int(t.staged) == outcome && Int(t.accepted) == outcome)
+        try phCheck(actor.events[0].count == 23+outcome && actor.events[1].count == 23)
+        var rows = [[String:Any]]()
+        let promptHashes = @PROMPTS@
+        for s in 0..<2 {
+            let entry: [String:Any] = [
+                "slot":s, "case":s == 0 ? "agent_a" : "agent_b", "prompt_sha256":promptHashes[s],
+                "control_ids":control.events[s], "control_ns":control.times[s], "control_sha256":hashes[s],
+                "ids":actor.events[s], "callback_ns":actor.times[s], "prepared_sha256":shadow[s],
+                "active_tokens":8191 + actor.events[s].count, "intermediate_sha256":intermediate[s],
+                "preserved_sha256":unchanged[s], "active_sha256":s == 0 ? activeA : unchanged[s],
+                "held_sha256":retained[s]
+            ]
+            rows.append(entry)
+        }
+        let unmapped = osc_pair_close(h)
+        closed = true
+        let extra = arm == "copy" ? 240 : 0
+        try phCheck(Int(unmapped) == 480+extra && actor.valid())
+        try verifyCustody()
+        let counts: [String:Any] = [
+            "submitted":1+single, "drained":1+single, "discarded":t.discarded,
+            "staged_mask":r.staged, "accepted_mask":r.accepted, "single_staged":t.staged,
+            "single_accepted":t.accepted, "revoked_mask":t.denied, "pending_at_handoff":2,
+            "callbacks":actor.events[0].count + actor.events[1].count,
+            "wrapped":r.wrapped+t.wrapped, "returned":r.returned+t.returned,
+            "unmapped":unmapped,"moved":240-extra,"copied":extra,"published":0,"retries":0
+        ]
+        let writers: UInt64 = arm == "copy" ? 3*bank : 2*bank
+        let memory: [String:UInt64] = [
+            "held_bytes":held, "prepared_bytes":2*bank,"writer_bytes":writers,"reserve_bytes":bank,
+            "required_bytes":held+3*bank+writers, "scratch_bytes":34_652_160,
+            "retiring_bytes":0,"credited_bytes":0
+        ]
+        return ["begin_ns":begin, "pending_ns":pendingAt, "audited_ns":audited,
+                "commit_ns":Array([r.firstCommit,t.firstCommit].prefix(1+single)),
+                "drain_ns":Array([r.firstDrain,t.firstDrain].prefix(1+single)),
+                "counts":counts, "memory":memory, "branches":rows]
+    }
+}
+#endif

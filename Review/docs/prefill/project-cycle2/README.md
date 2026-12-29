@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+**Three fresh 32K controls recovered eight fields.** [The second attempt](evidence/rk-32704-02/verified.json) scored **12/12** positions and **3/3** complete answers at the first stop with smaller key groups, compared with **4/12** and **1/3** for the previous G64 records. The first two controls also matched their original K32 references. Edited A had no independent K32 reference. These are forced 64-ID traces scored at the first stop. We still need edited B and the separate chat control. Neither [the first attempt](evidence/rk-32704-01/verified.json) nor the second tested restoration or reused history.
+
 [The 32K memory test](evidence/chunk-01/verified.json) reduced the sampled process peak by **355.1 to 367.9 MiB** across its three observed pairs. All six processes reproduced their 64 predictions and paired states. Every answer was still wrong. First-ID changes ranged from 1.30% less time to 1.98% more. The device was busy before the final logbook pair. The [8K state check](evidence/state-01/verified.json) also stopped early. Neither observation changes the fresh-read result.
 
 Changing only the [earlier prompt values](evidence/hsv-01/verified.json) preserved all 64 predictions and **8/8** positions on the 32K dictionary. Changing the keys had cost two positions. The [final prompt query](evidence/q-query-01/verified.json) changed attention in all 40 layers on the reordered logbook, but the answer still scored **6/8**. Only a prediction after the stop changed. [The comparison](../../../Research/ProjectOperandAttribution/README.md) covers two questions. The separate [diagnostic panel](../../../Research/ProjectPanelStop/README.md) lost memory observation coverage on process 25 and remains excluded.
