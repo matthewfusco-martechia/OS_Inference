@@ -52,7 +52,7 @@ def summarize(kind,files,read):
             need(isfinite(r["elapsed_s"]) and isfinite(r["wall_s"]),"bad wall clock")
             record(r["spawn_ns"],r["spawn_ns"]+round(r["wall_s"]*1e9),round(r["elapsed_s"]*1e9))
     need(len(unattributed)<=1 and not (unattributed and windows),"mixed process clocks")
-    if kind in ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows"):
+    if kind in ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","merge","shuffle","short-rows","g5","rolling"):
         need(len(unattributed)==1,"missing block time")
     return dict(windows=windows,undated_ns=unattributed)
 
@@ -65,12 +65,12 @@ def combine(bank):
         if "occupancy" not in s:
             continue
         sample=s["occupancy"]
-        category=("Standard decode probes" if kind in ("merge","shuffle") else
+        category=("Standard decode probes" if kind in ("merge","shuffle","g5") else
                   "Standard follow-up probes" if kind=="follow-up" else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
                   "History attention probes" if kind=="history-fragments" else
-                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality") else
+                  "Matrix probes" if kind in ("affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","rolling") else
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
