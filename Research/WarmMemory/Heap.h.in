@@ -1,0 +1,16 @@
+
+// Imported into the private Swift executable via its existing bridging header.
+// Default malloc zone only. The allocator is free to release more, less or nothing.
+#if defined(OS_WARM_HEAP) && defined(OS_PROJECT_VETO)
+#include <malloc/malloc.h>
+typedef struct { uint64_t blocks, used, allocated; } OscWarmHeap;
+static inline OscWarmHeap osc_warm_heap_sizes(void) {
+    malloc_statistics_t s = {0};
+    malloc_zone_statistics(malloc_default_zone(), &s);
+    OscWarmHeap out = {s.blocks_in_use, s.size_in_use, s.size_allocated};
+    return out;
+}
+static inline uint64_t osc_warm_heap_relieve(uint64_t requested) {
+    return malloc_zone_pressure_relief(malloc_default_zone(), (size_t)requested);
+}
+#endif
