@@ -26,6 +26,30 @@ def checked(path,pin):
     return json.loads(data)
 
 
+def panel_contrasts(diagnostic, record, checker):
+    """Attach only views backed by a complete, uniquely matched control."""
+    controls = {}
+    for key, (_, full) in diagnostic.items():
+        if not full["qualification"] and full["complete"] and not full["failures"]:
+            identity = full["plan_sha256"], full["evidence_sha256"]
+            controls.setdefault(identity, []).append(key)
+    for key, (summary, full) in diagnostic.items():
+        if any(f.get("quality_loss") is not True for f in full["failures"]):
+            summary["contrast_note"] = "A memory or privacy check failed. Comparisons withheld."
+            continue
+        paired = bool(full["qualification"])
+        ref = full["qualification"].get("diagnostic") if paired else None
+        if paired and not ref:
+            raise ValueError("Missing registered diagnostic control")
+        identity = (ref["plan"],ref["evidence"]) if paired else (full["plan_sha256"],full["evidence_sha256"])
+        matches = controls.get(identity, [])
+        if len(matches)!=1 or (not paired and matches[0]!=key):
+            summary["contrast_note"] = "No unique complete control. Comparisons withheld."
+            continue
+        summary["by_name"] = checker(record(matches[0]), record(key) if paired else None,
+                                     not full["complete"])
+
+
 def load(pin,base=ROOT):
     catalog = checked(base/"catalog.json",pin)["studies"]
     bank = {}
@@ -98,10 +122,7 @@ def load(pin,base=ROOT):
             p=base/"evidence"/key
             idx=checked(p/"index.json",catalog[key]["stamp"])
             return (p/"data",idx["study"]["pin"],idx["study"]["evidence"],p/"verified.json",idx["report_sha256"])
-        base_key,=[key for key,(_,full) in diagnostic.items() if full["qualification"]=={} and full["complete"]]
-        for key,(summary,full) in diagnostic.items():
-            pair=record(key) if key!=base_key else None
-            summary["by_name"]=checker(record(base_key),pair,not full["complete"])
+        panel_contrasts(diagnostic, record, checker)
     matched=[(name,s,r) for name,(kind,s,r) in bank.items()
              if kind=="matched-history" and r["complete"] and not r["failures"]]
     structured=[(name,r) for name,(kind,s,r) in bank.items()
@@ -1156,7 +1177,8 @@ def recovery(name,kind,r):
         rows = [[escape(k),str(v["correct"])+' / '+str(v["fields"]),str(v["exact"])+' / '+str(v["prompts"])]
                 for k,v in r["totals"].items()]
         diagnostic=r["phase"]=="diagnostic"
-        status=("Stopped at a failed check. " if r["failures"] else "")
+        status=("Stopped at a failed check. " if r["failures"] else
+                "Incomplete. " if not r["complete"] else "")
         if len(rows)>1:
             status+=f'{len(r["pairs"])} matched questions. '
         return (('<h3>Name and position</h3>' if diagnostic else '<h3>Reserved confirmation</h3>')+
@@ -1311,7 +1333,8 @@ def by_name(detail):
     return table(["Reader","Elm early","Elm late","Ash early","Ash late"],rows,
                  "Same four texts per reader, one answer per request. In a paired study only questions "
                  "with both outcomes appear here. Changing the name also changes the question. "
-                 "Moving the record changes its neighbors and distance to the end.")
+                 "Moving the record preserves 512 IDs on each side and changes more distant "
+                 "context and the distance to the question.")
 
 
 def history_changes(check):
@@ -1482,6 +1505,8 @@ def quality(bank):
             out.append(recovery(name,kind,r))
             if kind=="panel" and "by_name" in s:
                 out.append(by_name(s["by_name"]))
+            if kind=="panel" and "contrast_note" in s:
+                out.append('<p>'+escape(s["contrast_note"])+'</p>')
     return section("quality","04  /  Retrieval","Do the answers remain correct?","".join(out))
 
 

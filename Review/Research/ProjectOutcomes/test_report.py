@@ -426,9 +426,28 @@ class Report(unittest.TestCase):
                      "Shared attention follow-up stopped","4 of 4 fields","ACTIVE"):
             self.assertIn(text,self.output)
 
+    def test_panel_links_exact_control_and_clips_unsafe_results(self):
+        base = dict(plan_sha256="a",evidence_sha256="b",qualification={},complete=True,failures=[])
+        trial = dict(base,qualification={"diagnostic":dict(plan="a",evidence="b")},complete=False,
+                     failures=[dict(name="test",quality_loss=True)])
+        samples = dict(base=({},base),other=({},dict(base,evidence_sha256="c")),
+                       trial=({},trial),unsafe=({},dict(trial,failures=[dict(memory=True)])),
+                       stopped=({},dict(base,complete=False)))
+        R["panel_contrasts"](samples,lambda k:k,lambda *parts:parts)
+        self.assertEqual(samples["trial"][0]["by_name"],("base","trial",True))
+        self.assertEqual(samples["other"][0]["by_name"],("other",None,False))
+        for k in ("unsafe","stopped"):
+            self.assertNotIn("by_name",samples[k][0])
+            self.assertIn("withheld",samples[k][0]["contrast_note"])
+        for controls in ({},{"a":({},base),"b":({},base)}):
+            data = dict(controls,trial=({},trial))
+            R["panel_contrasts"](data,self.fail,self.fail)
+            self.assertIn("withheld",data["trial"][0]["contrast_note"])
+
     def test_crossed_positions(self):
         summary=self.bank["panel-01"][1]["by_name"]
         view=R["by_name"](summary)
+        self.assertIn("preserves 512 IDs on each side",view)
         self.assertIn("G64</th><td>2 / 4</td><td>2 / 4</td><td>4 / 4</td><td>4 / 4",view)
         # A stopped pairing must restrict both denominators to the same matched cells.
         mini=dict(receipts={"g64":{},"k32":{}},documents=[
