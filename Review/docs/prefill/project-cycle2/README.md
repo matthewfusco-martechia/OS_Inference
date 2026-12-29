@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+The [natural completion check](../../../Research/ProjectNaturalState/README.md) requires a fully verified forced-state parent. It measures the same four prepared documents on the original and optimized readers in both orders. Failed and capped completions remain visible. These four input hashes have no overlap with the eight competitor requests, so the results cannot be combined into a ranking.
+
 The [comparison controls](../../../Research/ProjectClockLimit/README.md) distinguish an observed model answer from a successful outer supervision check. Any four-task timing summary needs all four checks. Preserve incomplete and failed attempt costs separately. Same-task order was fixed, so these configurations cannot support a speed ranking.
 
 The [projection reuse review](../../../Research/ProjectFreshStrategy/README.md) caps a full-row shortcut within each chunk at about 0.25% and 0.22% of current wait on the two known dictionaries. The counts cannot establish whether four groups of rows share a shorter prefix of channels. Even universal eligibility for this proposed partial product would miss the 32K target. Do not queue a kernel from these counts.
@@ -68,7 +70,9 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
-**Test the larger matrix call and the cost of keeping two panels live.** The [matrix experiment](../../../Research/ProjectMixedOperands/README.md) keeps the order of 16-term additions while replacing two operations with one larger call in the shader source. A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. Neither experiment changes the active engine.
+**Retire the wider matrix call.** The [12-shape device screen](evidence/operand-01/verified.json) reproduced 16,384 basis words, all 84 FP32 products and 1,200 BF16 output checks. With checkpoint weights and synthetic activations, seven-role time rose from 173.81 to 174.08 ms at 8K shapes and 686.51 to 686.93 ms at 32K shapes. The candidate won none of the 12 shape medians. Control first gave apparent gains of 1.03% and 1.14%. Reversing order gave losses of 1.34% and 1.25%. Maximum net allocation growth was unchanged. Keep the original two operations. This is an isolated operator measurement.
+
+A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. The active reader stays unchanged.
 
 The [rolling activation schedule](evidence/rolling-01/verified.json) passed 84 FP32 and 1,200 BF16 comparisons. The isolated seven-projection time rose from 174.72 to 191.01 ms for the 8K shapes and from 695.23 to 757.57 ms for the 32K shapes. It lost all six shapes at each length, with the same maximum net allocation growth. Keep the original load order. See the [source and rejection criteria](../../../Research/ProjectPromptOverlap/README.md). No whole-request clock changes.
 

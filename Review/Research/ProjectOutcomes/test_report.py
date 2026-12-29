@@ -756,6 +756,23 @@ class Report(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"value witness"):
                 R["early_keys"]("synthetic",doc,values=True)
 
+    def test_natural_clocks_keep_failures_and_caps(self):
+        suite=runpy.run_path(str(R["HERE"].parent/"ProjectNaturalState/test_natural.py"))["Cases"]
+        for n,code in ((16,0),(3,1),(8,None)):
+            t=suite()
+            t.setUp()
+            try:
+                t.write(n,last_code=code)
+                doc=t.doc()
+                html=R["natural_state"]("sample",doc)
+                self.assertIn("All 16 observations" if n==16 else "Later requests deferred",html)
+                self.assertIn("Wrong stop",html)
+                doc["groups"]["32704/current"]["correct_stopped"]+=1
+                with self.assertRaises(ValueError):
+                    R["natural_state"]("sample",doc)
+            finally:
+                t.doCleanups()
+
     def test_new_backend_clock_comparison_needs_all_control_clocks(self):
         helper=runpy.run_path(str(Path(__file__).resolve().parents[1]/"ProjectClockAccuracy/test_score.py"))
         for n in (1,26,48):

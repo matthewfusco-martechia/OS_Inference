@@ -1,5 +1,7 @@
 # Can MPP consume the shared weight panel directly?
 
+**Measured decision · Retire this path.** The [operator comparison](../../docs/prefill/project-cycle2/evidence/operand-01/verified.json) passed all arithmetic and layout checks. Across the seven projection roles the candidate took 0.156% longer at 8K shapes and 0.061% longer at 32K shapes, with zero of six shape wins per length. Test order reversed the sign of the apparent saving. Peak net allocation growth matched the original in both comparisons. No whole-reader trial qualifies.
+
 This is one isolated operator test for the two frozen Apple M5 Pro first-read routes. It requires the actual 14B affine4 weights, seeded synthetic BF16 activations and zero changes to any reader. It has no deployment or timing authority.
 
 ## What changes

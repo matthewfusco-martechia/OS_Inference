@@ -153,3 +153,9 @@ The [projection candidate](../Review/Research/ProjectMixedOperands/README.md) su
 The [activation check](../Review/Research/ProjectFreshStrategy/README.md) limits whole-row reuse within a prompt chunk to about 0.25% of 8K and 0.22% of 32K current wait on two dictionaries. The recorded samples cannot establish that shorter input prefixes match. Even its most favorable 32K scenario misses 60%. Retire this idea until a different observation establishes eligibility.
 
 The [comparison guard](../Review/Research/ProjectClockLimit/README.md) checks supervisory exits separately from the observed replies. A missing or failed return blocks favorable timing credit. The original receipt and all known costs remain visible. Within-task order is fixed and the checked MLX 32K panel exceeds the process limit. No competitive ranking.
+
+## Wider Metal instruction results on the M5 Pro
+
+The [paired operator study](../Review/docs/prefill/project-cycle2/evidence/operand-01/verified.json) used real Qwen3-14B weights and synthetic activations. The wider call matched the checked FP32 and BF16 results. Its weighted time rose from 173.813 to 174.084 ms at 8K and from 686.513 to 686.933 ms at 32K. None of the six shapes at either length showed a reproducible win in both orders. Retain the existing projection. These are kernel timings.
+
+The [natural completion panel](../Review/Research/ProjectNaturalState/README.md) requires a successful state audit before comparing the original and optimized readers in both orders on four known inputs. Failures, missing stops and active-state mismatches remain visible. None of the four input hashes overlap the eight backend requests, so the panels cannot support a head-to-head ranking.

@@ -1,0 +1,60 @@
+    // Exactly one initialized session and one parent decoder. Include the stop
+    // delivered at TokenSink entry, before the ordinary Swift text suppression.
+    func natural(_ session: Oscilla, _ reader: PromptReader,
+                 entry: UInt64, setup: UInt64, ready: UInt64) throws {
+        let env = ProcessInfo.processInfo.environment
+        guard env["OS_BACKEND_CLOCKS"] == "natural",
+              let raw = env["OS_BACKEND_EVENT_FD"], let fd = Int32(raw), fd > 2
+        else { throw EngineError("Missing event channel") }
+        let wire = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        let arm = route == "ref" ? "original" : "current"
+        try wire.write(contentsOf: Data("R \(arm) natural \(ids.count) \(prompt)\n".utf8))
+        guard try wire.read(upToCount: 1) == Data([71]) else { throw EngineError("Missing GO") }
+        var delivered: [UInt32] = []
+        var stopped = false, failed = false
+        var first: UInt64 = 0, last: UInt64 = 0
+        let start = DispatchTime.now().uptimeNanoseconds
+        let result = try session.generate(ids, limit: 64, fixed: false, clock: { id in
+            let ns = DispatchTime.now().uptimeNanoseconds - start
+            if delivered.isEmpty { first = ns }
+            last = ns
+            if stopped { failed = true }
+            let i = delivered.count
+            delivered.append(id)
+            stopped = id == 151643 || id == 151645
+            do { try wire.write(contentsOf: Data("I \(i) \(id) \(ns)\n".utf8)) }
+            catch { failed = true }
+        }, onText: { _ in })
+        let returned = DispatchTime.now().uptimeNanoseconds
+        let count = delivered.count
+        guard !failed, (1...64).contains(count), stopped || count == 64,
+              result.ids == Array(delivered.prefix(count - (stopped ? 1 : 0))),
+              result.reused == 0, delivered.allSatisfy({ $0 < 151936 }),
+              entry <= setup, setup <= ready, ready <= start, first > 0, last >= first
+        else { throw EngineError("Invalid natural stream") }
+        let activeRows = ids.count + count - 1
+        try wire.write(contentsOf: Data("D \(count) \(returned - start) \(activeRows)\n".utf8))
+        try wire.close()
+        let begin = DispatchTime.now().uptimeNanoseconds
+        let (state, prefix, active) = try reader.timedDigest(ids, delivered)
+        let predictions = try fingerprint(delivered)
+        let end = DispatchTime.now().uptimeNanoseconds
+        try ensureState(state.at >= start && last <= state.at - start && state.at <= returned)
+        let fields: [String: Any] = [
+            "schema": 1, "route": route, "n": ids.count, "count": count,
+            "prompt_sha256": prompt, "tokens_sha256": predictions, "reused": result.reused,
+            "key_group": 64, "value_group": 64, "pitch": state.pitch,
+            "allocated_bytes": state.allocated, "prompt_bytes": ids.count * 46080,
+            "prompt_after_sha256": prefix, "active_rows": activeRows,
+            "active_bytes": activeRows * 46080, "active_sha256": active,
+            "setup_ns": setup - entry, "ready_ns": ready - entry, "turn_ns": start - entry,
+            "first_ns": first, "last_ns": last,
+            "drained_ns": state.at - start, "returned_ns": returned - start,
+            "audit_start_ns": begin - start, "audit_end_ns": end - start
+        ]
+        var payload = Data("NATURAL_STATE ".utf8)
+        payload.append(try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]))
+        payload.append(10)
+        try FileHandle.standardError.write(contentsOf: payload)
+    }
+}
