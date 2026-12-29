@@ -1586,6 +1586,22 @@ def fresh_memory_check(kind,doc,pin,evidence,stopped):
                   and m["under_process_cutoff"] is (peak<12<<30)
                   and (i>=count or m["under_process_cutoff"])
                   and m["process_margin_at_most_bytes"]==(12<<30)-1-peak,"launch memory observations")
+        fields=("peak_process_observation_bytes","sampled_peak","wait4_peak_rss",
+                "max_mlx_high_or_active_bytes","max_sampled_mlx_cache_bytes","max_metal_counter_bytes",
+                "observed_prefill_mlx_above_ready_bytes")
+        for i,p in enumerate(doc["matched_pairs"]):
+            a,b=rows[2*i:2*i+2]
+            label,first,n,repeat=a["job"].split("-")
+            other="current" if first=="original" else "original"
+            check(first in ("original","current") and b["job"]==f"{label}-{other}-{n}-{repeat}" and
+                  (p["n"],p["first"],p["document"])==(int(n),first,label) and
+                  p["active_bytes"]==a["active_bytes"]==b["active_bytes"] and
+                  p["allocated_bytes"]==a["allocated_bytes"]==b["allocated_bytes"] and
+                  p["paired_correct_fields"]==[a["correct_positions"],b["correct_positions"]],
+                  "wrong footprint pair")
+            ref,cur=(a,b) if first=="original" else (b,a)
+            check(p["current_minus_original_bytes"]==
+                  {k:cur["memory"][k]-ref["memory"][k] for k in fields},"wrong footprint delta")
     return total
 
 
