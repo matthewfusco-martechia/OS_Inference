@@ -16,6 +16,12 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+The [two edited-project checks](evidence/rch-32704-02/verified.json) stopped at the busy-device guard before the first child. Preserve both failures and the original input, wait for settled idle readings under the same exclusive lock and replay the five positions. Measure the edited peak twice. Keep that result separate from the unchanged project with one save, one stock run and two paired head comparisons.
+
+[BatchAdmission](../../../Research/ProjectBatchAdmission/README.md) reproduces an overwrite if A and B share adjacent feedback slots. Test an 8K one-step replacement with two private control sets. Check AB and BA against serial, every active row, cancellations before submission and after drain, and independent callback acceptance. No batch or live grant is enabled.
+
+[RestoreChatPitch](../../../Research/ProjectRestoreChatPitch/README.md) needs verified MLX backing bounds, the full future reserve and a matching authorized archive identity. Stop on one byte over 2,560 MiB. Keep the edited case on hold pending these checks, both original K32 anchors and four correct stopped agent responses. The 12 GiB process ceiling and isolation tests remain independent.
+
 The [older prompt value check](../../../Research/ProjectOlderValues/README.md) stays closed until the older-key triplet replays as an eligible quality negative. It isolates six layers and 32,640 rows during decode on the already scored sham ordering. Keep it separate from hsk-01, which changes keys across earlier prompt chunks on a different request.
 
 In [hsk-01](evidence/hsk-01/verified.json), the K-only higher-precision arm changed only the selected operand at all 585 historical reads. It returned the same wrong first code and delimiter as [lh-01](evidence/lh-01/verified.json). The two failed streams differed from zero-based ID 42. Reject this change and keep the independent V plan separate. Both control jobs must first reproduce all predictions and state. Do not reopen the remaining questions or credit a loss as a format change.

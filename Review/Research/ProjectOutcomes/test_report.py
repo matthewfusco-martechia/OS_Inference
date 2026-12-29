@@ -590,6 +590,22 @@ class Report(unittest.TestCase):
         cls.bank = R["load"](cls.pin)
         cls.output = R["render"](cls.bank,cls.pin).decode()
 
+    def test_busy_edit_probes_never_count_as_memory_or_answer_observations(self):
+        for number,readings in (("01",[17,16,16]),("02",[44,36,32])):
+            name="rch-32704-"+number
+            kind,summary,doc=self.bank[name]
+            self.assertEqual(kind,"restore-probe")
+            self.assertEqual((doc["jobs"],doc["forced_ids"],doc["complete"]),([],0,False))
+            self.assertEqual(doc["terminal"]["reason"],"busy")
+            self.assertEqual(doc["terminal"]["failed_guard"]["gpu_busy_pct"],readings)
+            page=R["warmed"]({name:(kind,summary,doc)})
+            Parse().feed(page)
+            for phrase in ("No completed process",", ".join(f"{n}%" for n in readings),
+                           "No process peak was recorded","No paired conclusion"):
+                self.assertIn(phrase,page)
+            for phrase in ("Each checked row","0 sampled bytes","<table"):
+                self.assertNotIn(phrase,page)
+
     def test_combined_screen_keeps_failed_guard_and_two_comparators(self):
         name="c-screen-32704-01"
         kind,s,r=self.bank[name]
