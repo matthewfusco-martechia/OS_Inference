@@ -64,6 +64,8 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Test the larger matrix call and the cost of keeping two panels live.** The [matrix experiment](../../../Research/ProjectMixedOperands/README.md) keeps the order of 16-term additions while replacing two operations with one larger call in the shader source. A [separate attention experiment](../../../Research/ProjectPairedPanels/README.md) asks whether two independent groups of queries can reuse data. The estimated logical read reduction is 37.34%. Actual traffic, register pressure and latency require measurements. Neither experiment changes the active engine.
+
 The [rolling activation schedule](evidence/rolling-01/verified.json) passed 84 FP32 and 1,200 BF16 comparisons. The isolated seven-projection time rose from 174.72 to 191.01 ms for the 8K shapes and from 695.23 to 757.57 ms for the 32K shapes. It lost all six shapes at each length, with the same maximum net allocation growth. Keep the original load order. See the [source and rejection criteria](../../../Research/ProjectPromptOverlap/README.md). No whole-request clock changes.
 
 **Bind predictions and cache state to one request.** The [fresh-read audit](../../../Research/ProjectTimedState/README.md) uses the same empty G64 cache for timing and the post-drain check. Compare all 64 predictions to the original streams, including incorrect answers, and hash only initialized bytes. The dictionary also has a historical prompt digest. The logbook compares the two new builds. All four 8K requests must pass before the four 32K requests. A single pair per document cannot certify speed or enable automatic dispatch.

@@ -725,6 +725,44 @@ def census(name,r):
             +link(name,"Review counts and controls")+'</p>')
 
 
+def mixed_operands(name,r):
+    B["operands_check"](r,r["registration"],r["evidence_sha256"])
+    rows=[]
+    for n in ("8192","32704"):
+        x=r["lengths"][n]
+        m=x["all_roles"]
+        rows.append([LENGTH[int(n)],wait(m["control_ns"]/1e6),wait(m["candidate_ns"]/1e6),
+                     delta(m["saved_pct"]),f'{m["wins"]} / 6',
+                     delta(m["ab_saved_pct"]),delta(m["ba_saved_pct"]),
+                     "Review" if x["screen_pass"] else "Hold"])
+    return ('<details><summary>Can one larger matrix call replace two smaller calls?</summary>'+
+            table(["Length","Original","Larger call","Time change","Wins","Original first","Larger first","Result"],
+                  rows,"Seven projections with real weights and synthetic activations. Each order is scored separately.")+
+            '<p>The new path presents the weight tile directly from threadgroup memory. The ordered partial sums '
+            'matched on 16,384 synthetic FP32 words, then on 84 FP32 and 1,200 BF16 output checks. '
+            'Fewer calls in source need not imply fewer GPU instructions. A full request is required to measure '
+            'the first token. '+link(name)+'</p></details>')
+
+
+def paired_panels(name,r):
+    B["panel_attention_check"](r,r["registration"],r["evidence_sha256"])
+    head='<details><summary>Can two query panels share attention reads?</summary>'
+    if not r["exact"] or not r["mlx_active_below_cap"]:
+        return (head+'<p>Hold. A numerical or allocation check failed. Timing credit is withheld. '+
+                link(name)+'</p></details>')
+    rows=[]
+    for label,x in (("All pairs",r["long_totals"]),("Original first",r["long_by_order"]["resident_first"]),
+                    ("Paired first",r["long_by_order"]["paired_first"])):
+        rows.append([label,wait(x["resident_x2_ns"]/2e6),wait(x["paired_x2_ns"]/2e6),delta(x["saved_pct"])])
+    next_step=("Eligible for a fresh-read test." if r["advance_to_first_reads"] else "Hold the paired schedule.")
+    return (head+table(["32K shapes","Original","Paired","Time change"],rows,
+                       "Sum of medians across 15 shapes including conversion. The three 8K shapes check fallback.")+
+            '<p>'+next_step+' The candidate uses one key or value fragment for two panels of queries. It reduces '
+            'logical reads but keeps more values in registers. The test compared 188,426,240 attention words per pass. '
+            'It measures synthetic operations. Physical memory traffic, register occupancy and time to first token '
+            'remain unmeasured. '+link(name)+'</p></details>')
+
+
 def rolling(name,r):
     B["rolling_check"](r,r["registration"],r["evidence_sha256"])
     rows=[]
@@ -907,6 +945,10 @@ def fresh(bank):
             out.append(tiles(name,r))
         if kind=="rolling":
             out.append(rolling(name,r))
+        if kind=="mixed-operands":
+            out.append(mixed_operands(name,r))
+        if kind=="paired-panels":
+            out.append(paired_panels(name,r))
         if kind=="activation-counts":
             out.append(census(name,r))
         if kind=="timed-state":

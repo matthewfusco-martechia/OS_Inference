@@ -34,6 +34,8 @@ KINDS = {
     "short-rows":"ProjectShortLogits/screen.py",
     "g5":"ProjectCriticalPath/screen.py",
     "rolling":"ProjectPromptOverlap/probe.py",
+    "mixed-operands":"ProjectMixedOperands/probe.py",
+    "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -92,7 +94,7 @@ KINDS = {
     "history-fragments":"ProjectHistoryFragments/fragments.py",
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
-BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling")
+BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels")
 QUALITY = ("choice-margin","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
@@ -468,6 +470,35 @@ def rolling_check(doc,p,s):
                   and row["proxy_saved_pct"]>=3)
         check(row["minimum_bps"]==bps and row["screen_pass"] is eligible and
               abs(100*(a-b)/a-data["saved_pct"])<1e-10,"rolling prefetch decision")
+
+
+def operands_check(doc,p,s):
+    rolling_check(doc,p,s)
+    check(doc["study"]=="mixed-operands" and doc["basis_fp32_words"]==16384 and
+          doc["mixed_basis_sha256"]=="a95851b3e58f598bf183d9734b8bbd03f45804efd89b803dd32865b6113f1f96",
+          "mixed operand witness")
+
+
+def panel_attention_check(doc,p,s):
+    check(doc["registration"]==p and doc["evidence_sha256"]==s and doc["synthetic"] is True and
+          doc["methods"]==["resident","paired"] and doc["eligible_for_release"] is False and
+          doc["shapes"]==18 and doc["pairs"]==144 and doc["trials"]==288 and
+          doc["unsupported_checks"]==324 and doc["kv_words"]==602869760 and
+          doc["attention_words_per_pass"]==188426240 and doc["short_fallbacks"]==3 and
+          doc["short_fallback_words"]==31452160 and doc["power"]=="AC Power" and not doc["swapouts"]
+          and doc["exact"] is (not doc["failures"]) and doc["minimum_long_saving_pct"]==10 and
+          doc["mlx_active_below_cap"] is (doc["max_mlx_active"]<12<<30) and
+          set(doc["long_by_order"])=={"resident_first","paired_first"},"paired panel workload")
+    rates=[doc["long_totals"],*doc["long_by_order"].values()]
+    for q in rates:
+        a,b=q["resident_x2_ns"],q["paired_x2_ns"]
+        check(type(a) is type(b) is int and min(a,b)>0 and q["faster"] is (b<a) and
+              q["at_least_ten_percent"] is (10*b<=9*a) and
+              abs(q["saved_pct"]-100*(a-b)/a)<1e-10,"panel durations")
+    ok=doc["exact"] and doc["mlx_active_below_cap"] and rates[0]["at_least_ten_percent"] and all(
+        q["faster"] for q in rates[1:])
+    check(doc["advance_to_first_reads"] is ok and (doc["proxy_if_proportional"] is None)==(not ok),
+          "paired panel advancement")
 
 
 def tile_check(doc,p,s):
@@ -1117,6 +1148,12 @@ def replay(folder,meta,tokenizer):
         check(proc.returncode==int(bool(doc["failed"]) or not doc["guarded"]),"grouped return code")
     if k=="rolling":
         rolling_check(doc,p,s)
+    if k=="mixed-operands":
+        operands_check(doc,p,s)
+    if k=="paired-panels":
+        panel_attention_check(doc,p,s)
+        check(proc.returncode==int(not doc["exact"] or not doc["mlx_active_below_cap"]),
+              "paired panel return code")
     if k in ("launch-footprint","tight-cache"):
         fresh_memory_check(k,doc,p,s,meta["stopped"])
         check(proc.returncode==int(meta["stopped"]),"fresh memory return code")
@@ -1280,6 +1317,7 @@ def replay(folder,meta,tokenizer):
         if k=="admission":
             admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
+          or (k=="paired-panels" and proc.returncode==1 and not (doc["exact"] and doc["mlx_active_below_cap"]))
           or (k=="g5" and proc.returncode==1 and not doc["allow_engine_study"])
           or (k in ("timed-state","launch-footprint","tight-cache","backend-clocks","intervention","query","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","choice-margin","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)

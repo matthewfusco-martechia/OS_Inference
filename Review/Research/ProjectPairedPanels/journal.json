@@ -1,0 +1,77 @@
+{
+  "frozen_harness": {
+    "adjacent.py": "6dd77ec03fabd2570300a0e5c0d93441fa46eab87395481a2ffa950e05d963d1",
+    "journal.json": "92a38c742dc3acc9f6f96e49044de9d0ee83110b7829be8d83ab8f8ca117d689",
+    "sources.py": "04aca0d9fd841bc48d3947b115438dc36d9a6475137ff4491e1464083107a61b"
+  },
+  "generator": "2e056e72741cdc6bbb156212a20a19158548767b03afe0ff6ea12dc0808e37b7",
+  "group": [
+    32,
+    2,
+    1
+  ],
+  "logical_panel_rows": 16,
+  "methods": [
+    "resident",
+    "paired"
+  ],
+  "object_set": "c083903016483a147a20146c136e32a000ef6cbd002d86e48a48e61d780ad4ac",
+  "panels_per_simd": 2,
+  "parent": "m5attnl",
+  "parent_inputs": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040"
+  },
+  "rounds": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "schema": 1,
+  "scripts": {
+    "M5AttentionNextBench.swift": "8b195731cd16105ad11fe36719306ac0155d6cd270322bb90ed3f090fe2699cf",
+    "m5_next_barrier.py": "872d58ed90c298047bfd6470eeb6b8310c751a3cb8beee06b8c1be1a96c2191a",
+    "m5_next_verify.py": "8574f8774279ab12dc28b032f91751bdf0eff12d19d56204556de0fa9cba0331"
+  },
+  "selector": "32704 only",
+  "shared_bytes": 0,
+  "source": "f3f9030c69ce30cab2113341157ceb382fb6d7d255e91deafb6934bff1a29178",
+  "staged": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextBench.swift": "fc0ed27daf1c785db397972c6a54199b1971233d6bc70fe03788544e48d2a2a2",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "M5Paired.swift": "dafcb14aaffe70f283aa56d81e220a0f115e9a0188ab366411335e4b8f1ac26e",
+    "M5PairedSource.swift": "e3d507ef3f03a35f86e261c2254bce76bb9d5474c00cbb9074c4e3d216db401a",
+    "build.sh": "28cfdc1ce93ba48edb45e412a48dd932fa491365cbb34dbf5ba964718e025ddc"
+  },
+  "suffix": "two independent original masked drains"
+}
