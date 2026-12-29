@@ -28,6 +28,7 @@ KINDS = {
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "warm":"ProjectPathCheck/warm.py",
+    "admission":"ProjectAdmissionProbe/study.py",
     "service":"ProjectPathCheck/service.py",
     "veto":"ProjectPathCheck/veto.py",
     "sender-device":"ProjectSenderDevice/device.py",
@@ -52,6 +53,7 @@ KINDS = {
     "fast-k32":"ProjectFastK32Check/fast.py",
     "dictionary":"ProjectDictionaryAudit/audit.py",
     "list-order":"ProjectListOrder/study.py",
+    "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "control8k":"ProjectControl8K/study.py",
     "native-width":"ProjectNativeWidthCheck/width.py",
     "matched-history":"ProjectMatchedHistory/matched.py",
@@ -70,11 +72,11 @@ KINDS = {
     "mixed-issue":"ProjectMixedIssue/probe.py",
 }
 BLOCKS = ("history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows")
-QUALITY = ("control8k","prefix-rejection","dictionary","list-order","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
+QUALITY = ("control8k","prefix-rejection","dictionary","list-order","early-keys","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"receiver":5, "shared-k32":14, "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -147,6 +149,10 @@ def entries(folder,kind,importing=False):
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"[01][0-9]\.(attempt|result|trace|failure)\.json",s) for s in names),
               "control8k inventory")
+    elif kind=="early-keys":
+        check({"plan.json","00.attempt.json"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"0[0-8]\.(attempt|result|trace|failure)\.json",s) for s in names),
+              "early key inventory")
     elif kind=="list-order":
         check({"plan.json","00.attempt.json"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-5]\.(attempt|result|trace|failure)\.json",s) for s in names),
@@ -337,6 +343,92 @@ def tile_check(doc,p,s):
               "tile admission or charge drift")
 
 
+def early_check(doc,p,s,stopped):
+    rows=doc["cases"]
+    check(doc["plan_sha256"]==p and doc["evidence_sha256"]==s and
+          doc["complete"] is (not stopped) and doc["original_gate_unchanged"] is True and
+          doc["timing_eligible"] is doc["release_qualified"] is doc["eligible_for_unseen"] is False and
+          doc["documents"]==1 and 1<=len(rows)<=9 and doc["pending"]==list(range(len(rows),9)) and
+          (stopped or len(rows)==9) and bool(doc["failures"]) is stopped and
+          doc["failures"]==[dict(index=i,codes=x["failures"]) for i,x in enumerate(rows) if x["failures"]],
+          "early key result scope")
+    questions=("sham","original","exchange")
+    modes=("reference","shadow","bf16")
+    seen=[]
+    for i,r in enumerate(rows):
+        case=questions[i//3]
+        check((r["index"],r["name"],r["mode"],r["arm"])==(i,case,modes[i%3],"k32") and
+              (not r["failures"] or i==len(rows)-1),"unexpected early key launch")
+        if "token_ids" not in r:
+            check(r["failures"],"missing trajectory")
+            continue
+        check(len(r["token_ids"])==64 and
+              r["correct_positions"]==sum(slot["official"] for slot in r["slots"].values()),
+              "early key trajectory or score")
+        if i%3==1 and not r["failures"]:
+            check(rows[i-1]["token_ids"]==r["token_ids"] and r["comparison"]["controls_match"] is True,
+                  "shadow disagrees")
+        if i%3!=2:
+            continue
+        a=rows[i-2]
+        comp=r.get("comparison")
+        if comp:
+            diff=[j for j,(before,after) in enumerate(zip(a["token_ids"],r["token_ids"],strict=True))
+                  if before!=after]
+            check(comp["differing_indices"]==diff and comp["first_difference"]==(diff[0] if diff else None)
+                  and comp["candidate_checked"] is comp["controls_match"] is True and
+                  all(comp[f"same_prefix_to_{k}"] is (a["token_ids"][:k]==r["token_ids"][:k]) for k in (42,48)),
+                  "early key divergence")
+        if not r["failures"]:
+            retained=all(not slot[key] or r["slots"][name][key] for name,slot in a["slots"].items()
+                         for key in ("official","raw_slot","anywhere"))
+            check(comp and not r["quality"]["quality_holds"] and retained and
+                  r["visible"] and r["stop"]==a["stop"] and r["stop"] is not None and
+                  r["shape"]=="plain" and not r["malformed_runs"] and r["numeric_runs"]>=a["numeric_runs"] and
+                  (not a["format_ok"] or r["format_ok"]) and (not a["exact"] or r["exact"]) and
+                  (case!="sham" or (r["slots"]["Birch"]["slot"]==7 and
+                   all(r["slots"]["Birch"][k] and not a["slots"]["Birch"][k] for k in ("official","raw_slot")))) and
+                  (r["exact"] if case=="exchange" else r["correct_positions"]>a["correct_positions"]),
+                  "unverified key improvement")
+        seen.append(dict(name=case,indices=[i-2,i-1,i],comparison=comp,
+                         quality=r.get("quality"),accepted=not r["failures"]))
+    check(doc["triplets"]==seen,"early key triplet status")
+
+
+def admission_check(doc):
+    """An observation never certifies headroom or authorizes a route."""
+    rows,s=doc["runs"],doc["summary"]
+    n=s["n"]
+    check(n in (8192,32704) and len(rows)==s["processes"]==3 and s["profile"]=="observe" and
+          s["complete"] is True and s["eligible"] is s["release_qualified"] is
+          s["paired_p95_established"] is False and s["allocation_bound_bytes"] is None and
+          s["standalone"]==1 and s["loaded"]==2 and s["matched_active_states"]==7,
+          "invalid observation scope")
+    obs=[r["observation"] for r in rows]
+    for i,(r,o,(mode,arg)) in enumerate(zip(rows,obs,(("alone",0),("deadline",250),("decode",8)),strict=True)):
+        check(r["command"]==["interactive",f"admission-{n}-{i:02}",mode,str(arg)] and
+              r["mode"]==mode and r["arm"]=="two" and r["jobs"]==(3 if i else 1) and
+              o["allocation_bound_bytes"] is None and o["samples"] in ((6,7) if i else (2,)) and
+              type(o["route_observed"]) is bool and (not o["route_observed"] or o["samples"]==(7 if i else 2)) and
+              o["kv_private_final_bytes"]==(5632 if i else 512)*46080 and
+              o["private_delta_equal"] is (o["kv_private_final_bytes"]==o["final_active_delta_bytes"]) and
+              o["mapped_span_bytes"]==obs[0]["mapped_span_bytes"]>0,"unexpected admission boundary")
+    safety=all(max(r["lifetime_rss_bytes"],r["lifetime_footprint_bytes"],r["sampled_peak_bytes"])<12<<30 and
+               r["sampled_below_12_gib"] and not r["missed_polls"] and not r["swapouts"] and
+               r["all_visible"] and r["ticket_correct"] for r in rows)
+    routes=all(o["route_observed"] for o in obs)
+    aligned=all(o["private_delta_equal"] for o in obs)
+    check(s["safety_checks"] is safety and s["requested_routes"] is routes and
+          s["final_deltas_match_private_kv"] is aligned and s["clean_observation"] is (safety and routes and aligned)
+          and s["samples"]==sum(o["samples"] for o in obs)
+          and s["kv_required_max_bytes"]==max(o["kv_required_max_bytes"] for o in obs)
+          and s["lifetime_footprint_max_bytes"]==max(r["lifetime_footprint_bytes"] for r in rows)
+          and s["lifetime_rss_max_bytes"]==max(r["lifetime_rss_bytes"] for r in rows)
+          and s["peak_gib"]==max(r["sampled_peak_bytes"] for r in rows)/2**30
+          and s["delivered_ids"]==sum(r["tokens"] for r in rows)
+          and s["all_correct"]==sum(r["exact"] for r in rows),"admission summary mismatch")
+
+
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
@@ -353,6 +445,10 @@ def replay(folder,meta,tokenizer):
         plan=parse(read(folder/"plan.json"))
         archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("selective",))
         check(Path(archive)==EVIDENCE/"k32-02/data","different list-order parent")
+    if k=="early-keys":
+        plan=parse(read(folder/"plan.json"))
+        archive,_,_=prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("list-order",))
+        check(Path(archive)==EVIDENCE/"order-01/data","different early key parent")
     if k=="dictionary":
         plan = parse(read(folder/"plan.json"))
         fast,_,_ = prior(EVIDENCE,plan["parent_pin"],plan["parent_evidence"],("fast-k32",),allow_stopped=True)
@@ -489,6 +585,10 @@ def replay(folder,meta,tokenizer):
               (doc["timing_diagnostic"] is None) is meta["stopped"],"invalid 8K control scope")
     if k in QUALITY:
         check(doc.get("evidence_sha256")==s,"quality receipt")
+        if k=="early-keys":
+            check(doc["parent_pin"]==plan["parent_pin"] and doc["parent_evidence"]==plan["parent_evidence"],
+                  "early key anchor drift")
+            early_check(doc,p,s,meta["stopped"])
         if k=="panel":
             panel_endpoint(doc,p,meta["stopped"])
         if k=="list-order":
@@ -500,8 +600,10 @@ def replay(folder,meta,tokenizer):
             check(doc["failures"] and (not doc.get("complete")),"only a recorded failure may close a partial run")
     if k in SEALED:
         check(doc["pin"]==p and (doc if k=="combined" else doc["summary"])["complete"],"sealed registration")
+        if k=="admission":
+            admission_check(doc)
     check(proc.returncode==0 or (k=="history-fragments" and proc.returncode==1 and not doc["exact"])
-          or (k in ("intervention","query","dictionary","list-order","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
+          or (k in ("intervention","query","dictionary","list-order","early-keys","control8k",*LINKED_SCREEN) and meta["stopped"] and proc.returncode==1),
           "replay failed "+k)
     if k in ("background","retained"):
         # Check the full receipt before the reader-facing summary omits its payload hashes.

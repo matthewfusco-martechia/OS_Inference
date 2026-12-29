@@ -22,12 +22,14 @@ if [[ $# == 1 ]]; then
   producer=()
   short_rows=()
   controls=()
+  early_parent=()
   affine=()
   prefix_sources=()
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     : "${PB:?Set PB to the pinned private pbench source directory}"
     swift=(--swift)
     stage=(--stage)
+    early_parent=(--parent ../project-quality2/.build/project/select-k32)
     producer=(--parent "$PB")
     controls=(--g64 ../project-session/.build/project/g1/64 --k32 ../project-quality2/.build/project/select-k32 --pbench "$PB")
     affine=(--pbench "$PB" --mlx "$PWD/../qwen-prefill/.build/checkouts/mlx-swift")
@@ -91,6 +93,7 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectMemoryEnvelope/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/check.py
   "$PYTHON" -I -B -S Research/ProjectAdmissionMetrics/test_audit.py
+  "$PYTHON" -I -B -S Research/ProjectAdmissionProbe/test_probe.py
   "$PYTHON" -I -B -S Research/ProjectFreshArchitecture/test_panels.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/test_generate.py
   "$PYTHON" -I -B -S Research/ProjectRouteEvidence/generate.py --check
@@ -153,6 +156,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectFastFailure/test_diagnose.py
   "$PYTHON" -I -B -S Research/ProjectDictionaryAudit/test_audit.py
   "$PYTHON" -I -B Research/ProjectListOrder/test_study.py --tokenizer "$TOKENIZER"
+  "$PYTHON" -I -B -S Research/ProjectEarlyRetrieval/test_review.py ${early_parent[@]+"${early_parent[@]}"}
+  "$PYTHON" -I -B Research/ProjectEarlyRetrievalCheck/test_study.py --tokenizer "$TOKENIZER"
   "$PYTHON" -I -B Research/ProjectControl8K/test_study.py --tokenizer "$TOKENIZER" ${controls[@]+"${controls[@]}"}
   "$PYTHON" -I -B -S Research/ProjectQualitySplit/test_split.py
   "$PYTHON" -I -B Research/ProjectNativeWidthCheck/test_width.py --tokenizer "$TOKENIZER" \
