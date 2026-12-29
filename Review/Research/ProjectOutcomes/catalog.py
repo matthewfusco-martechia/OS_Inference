@@ -38,6 +38,7 @@ KINDS = {
     "background":"ProjectBackgroundCheck/study.py",
     "retained":"ProjectRetainedCheck/study.py",
     "distinct-chat":"ProjectDistinctChatCheck/study.py",
+    "shared-k32":"ProjectSharedKeysCheck/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -119,7 +120,11 @@ def entries(folder,kind,importing=False):
     if source!=folder and not importing:
         check(set(x.name for x in folder.iterdir())=={"records"},"unexpected raw folder")
     names = {x.name for x in source.iterdir()}
-    if kind=="distinct-chat":
+    if kind=="shared-k32":
+        check({"plan.json","00.started"}<=names and all(
+              s=="plan.json" or re.fullmatch(r"(0[0-9]|1[0-3])[.](started|json|failure[.]json)",s) for s in names),
+              "invalid shared K32 inventory")
+    elif kind=="distinct-chat":
         check({"plan.json","00.started"}<=names and all(
               s=="plan.json" or re.fullmatch(r"0[0-5][.](started|json|failure[.]json)",s) for s in names),
               "distinct private-chat inventory")
@@ -170,7 +175,7 @@ def entries(folder,kind,importing=False):
                 parse(line)
         elif kind=="follow-up" and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif name.endswith(".json") or (kind=="distinct-chat" and name.endswith(".started")):
+        elif name.endswith(".json") or (kind in ("distinct-chat","shared-k32") and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -183,7 +188,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in (*QUALITY,"distinct-chat","shared-k32")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -236,11 +241,11 @@ def replay(folder,meta,tokenizer):
     flags = ["--pin",p]
     if k in SEALED:
         flags = ["--stamp",s]
-    elif k in (*HOSTS,"shuffle-run","distinct-chat"):
+    elif k in (*HOSTS,"shuffle-run","distinct-chat","shared-k32"):
         flags += ["--stamp",s]
     elif k!="ac":
         flags += ["--evidence",s]
-    if meta["stopped"] and k not in ("dictionary","distinct-chat"):
+    if meta["stopped"] and k not in ("dictionary","distinct-chat","shared-k32"):
         flags.append("--partial")
     if k=="list-order":
         plan=parse(read(folder/"plan.json"))
@@ -277,6 +282,8 @@ def replay(folder,meta,tokenizer):
     env.update(HF_HUB_OFFLINE="1",TOKENIZERS_PARALLELISM="false")
     proc = subprocess.run([*cmd,str(folder),*flags],cwd=ROOT,env=env,stdout=subprocess.PIPE,timeout=180)
     doc = parse(proc.stdout)
+    if k=="shared-k32":
+        runpy.run_path(str(SRC/"ProjectSharedKeysCheck/link.py"))["verify"](folder,meta,doc)
     if k=="distinct-chat":
         check(doc["pin"]==p and doc["stamp"]==s and doc["timing_eligible"] is doc["release_qualified"] is False
               and doc["contract_verified"] is doc["complete"] is (not meta["stopped"])

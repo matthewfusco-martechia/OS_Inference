@@ -1,0 +1,19 @@
+        // Only this tail owns these rows. The public prefix is read-only.
+        let localStart = start - shared
+        let end = localStart + keys.dim(2)
+        let planes = packed.innerState()
+        precondition(localStart == packed.offset && localStart >= 0 &&
+                     keys.dim(2) == values.dim(2) && keys.dim(3) == 128 && values.dim(3) == 128 &&
+                     planes.count == 6 && end <= planes[0].dim(2))
+        func write(_ input: MLXArray, _ base: Int, _ width: Int) {
+            let part = quantized(input, groupSize: width, bits: 4)
+            guard let biases = part.biases else { preconditionFailure("Missing affine offsets") }
+            planes[base][.ellipsis, localStart ..< end, 0...] = part.wq
+            planes[base + 1][.ellipsis, localStart ..< end, 0...] = part.scales
+            planes[base + 2][.ellipsis, localStart ..< end, 0...] = biases
+        }
+        write(keys, 0, 32)
+        write(values, 3, 64)
+        packed.offset = end
+        offset = shared + end
+        guard let (k, v) = packed.getQuantizedState() else { preconditionFailure("Missing private rows") }

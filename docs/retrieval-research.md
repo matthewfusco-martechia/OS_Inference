@@ -47,3 +47,9 @@ K32/V64 and BF16 agreed on all 64 predictions for that question. Both agents ans
 On [one of four seen combinations](../Review/docs/prefill/project-cycle2/evidence/schema-01/verified.json) of logbook and cache format, K32 stopped after seven exact entries. Replacing that single stop with a required space produced the correct eighth code. The host provided no digits. The other three combinations never met the intervention condition.
 
 The assisted result is 8/8 on that logbook. The original K32 reply remains 7/8, with 47/48 across the eight seen prompts. The result applies to a known eight-entry schema. There is no general inference accuracy, speed or release claim.
+
+## Correctness under reuse and interruption
+
+A fresh K32 read recovered two correct project answers that the original reader could not produce together. The [isolated shared reader](../Review/Research/ProjectSharedKeys/README.md) now binds its history format to permissions and keeps private updates separate. Its [collector](../Review/Research/ProjectSharedKeysCheck/README.md) requires six fresh controls before eight loaded runs. A complete pass would compare 1,017 delivered IDs plus four cancelled callbacks.
+
+The planned shared allocation is 1,686.25 MiB. The short chat also changes how the first 160 live rows are handled. Compare to its own fresh control. No new device result is included in this registration. The release configuration, original scores and four untouched confirmation inputs stay unchanged.
