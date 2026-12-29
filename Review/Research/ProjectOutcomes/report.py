@@ -943,24 +943,31 @@ def packed_project(name,r):
             'matched. Sixteen cancelled IDs get no answer credit. No formal speed or release credit. '+link(name)+'</p>')
 
 
-def receiver_check(name,r):
+def receiver_check(name,r,late=False):
     if (r["timing_eligible"] or r["release_qualified"] or
         not r["complete"]==r["contract_verified"]==r["receiver_a_verified"]):
         raise ValueError("invalid receiver claim")
-    title='<h3>What if agent B reads the project first?</h3>'
+    title=('<h3>Does cancellation preserve private state after the answers diverge?</h3>'
+           if late else '<h3>What if agent B reads the project first?</h3>')
     if not r["complete"]:
         stop=r["failures"][0]
         return (title+f'<p>Hold at process {stop["index"]+1}. '+escape(stop["reason"])+'. '
                 'Both directions must pass. '+link(name)+'</p>')
-    if (r["matched_predictions"],r["matched_active_caches"],r["total_delivered_ids"])!=(126,6,197):
+    if (r["matched_predictions"],r["matched_active_caches"],r["total_delivered_ids"])!=(126,6,235 if late else 197):
         raise ValueError("incomplete receiver controls")
+    if late:
+        B["receiver_check"](r,r["pin"],r["stamp"],False,{**r["parent"],"proof":r["ordinal_proof"]},late=True)
     rows=[]
     for run in r["runs"][3:]:
         rows.append([escape(run["producer"][-1].upper()),escape(run["receiver"][-1].upper()),
                      f'{run["prefix_rows"]:,}',str(run["completed_ids"]),str(run["cancelled_prefix_ids"]),
                      f'{run["sampled_peak_bytes"]/2**30:.2f} GiB'])
+    detail=("Callback 22 was the first private digit that differed. The next callback depended on that digit. "
+            "The receiver then cancelled and retried. This demonstrates logical separation. Neither the "
+            "cancelled cache contents nor physical erasure were observed." if late else
+            "The second agent cancelled after four callbacks and retried. Chat stayed private.")
     return (title+table(["Read first","Reused","Public rows","Completed IDs","Cancelled IDs","Peak sample"],
-                        rows,"The second agent cancelled after four callbacks and retried. Chat stayed private.")
+                        rows,detail)
             +'<p>All six loaded answers and caches matched three independent K32 controls on this seen '
              '32K project. The test covers logical isolation and both read orders. '+link(name)+'</p>')
 
@@ -1066,6 +1073,7 @@ def safety(bank):
     out.append(retained_checks(bank))
     out.extend(shared_keys_check(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-k32")
     out.extend(receiver_check(name,r) for name,(kind,_,r) in bank.items() if kind=="receiver")
+    out.extend(receiver_check(name,r,True) for name,(kind,_,r) in bank.items() if kind=="late-receiver")
     out.extend(packed_project(name,r) for name,(kind,_,r) in bank.items() if kind=="shared-packed")
     out.extend(transfer_check(name,r) for name,(kind,_,r) in bank.items() if kind=="transfer-cancel")
     out.extend(distinct_check(name,r) for name,(kind,_,r) in bank.items() if kind=="distinct-chat")
@@ -2241,6 +2249,32 @@ def question_precision(name,r):
             'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
 
 
+def choices(name,r):
+    B["choice_check"](r,r["plan_sha256"],r["evidence_sha256"],not r["complete"])
+    rows=[]
+    for pair in r["pairs"]:
+        for decision in pair["decisions"]:
+            digits=decision["index"]==42
+            delta=decision["expected_minus_alternative"]
+            winners={17:"2",22:"7",220:"Space",151645:"Stop",151643:"Stop"}
+            rows.append([escape(pair["name"].title()),str(decision["index"]),
+                         "Correct" if decision["prefix"]=="correct" else "Already wrong",
+                         "2 vs 7" if digits else "Space vs stop",
+                         winners[decision["emitted"]],f'{delta["raw"]:+.5g}',
+                         str(delta["bf16_steps"]),str(pair["correct_positions"])+" / 8"])
+    visible=table(["Order","Index","Earlier output","Expected vs rival","Chosen","Score gap",
+                   "BF16 steps","Fields"],rows,
+                  "Expected score minus rival. Positive favors the expected choice. Indices start at zero. "
+                  "Repeated field counts apply to the whole reply.") if rows else ""
+    stop=("Stopped at run "+str(r["failures"][0]["index"]+1)+". " if r["failures"] else "")
+    return ('<h3>How close was the model to choosing the right next token?</h3>'+visible+
+            '<p>'+stop+'One known document, three question orders. The first comparison checks a digit '
+            'in field seven. The second checks whether to continue to field eight. Once an earlier digit '
+            'is wrong, the later decision has a different context. Scores describe the choice and cannot '
+            'establish what caused it. Each verified pair retains the original predictions and active caches. '
+            'No timing credit. '+link(name)+'</p>')
+
+
 def early_keys(name,r,values=False):
     B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -2326,6 +2360,36 @@ def answer_service_rows(review):
             '<p>No complete K32 shared condition has qualified for this comparison.</p>')
 
 
+def matched_shared(old,new,audit):
+    if len(old["runs"])!=14 or len(new["runs"])!=14 or any(
+            (a["command"][:1]+a["command"][2:])!=(b["command"][:1]+b["command"][2:])
+            for a,b in zip(old["runs"],new["runs"])):
+        raise ValueError("shared workload mismatch")
+    standard=audit["g64"]["c-smoke-32704-01"]
+    changed=audit["k32_service"]["sharedk32"]["arms"]["stock"]
+    rows=[]
+    for name,study,result in (("G64",old,standard),("K32",new,changed)):
+        natural=result["natural"]
+        controls=[result["natural/"+t+"/alone"] for t in ("agent_a","agent_b","chat_short")]
+        all_turns=natural["turns"]
+        correct=natural["correct_stop"]
+        loaded=all_turns-sum(z["turns"] for z in controls)
+        success=correct-sum(z["correct_stop"] for z in controls)
+        hits=[(sum(n["correct_stop"] for k,n in result.items() if k.startswith("natural/"+task+"/")),
+               sum(n["turns"] for k,n in result.items() if k.startswith("natural/"+task+"/")))
+              for task in ("agent_a","agent_b","chat_short")]
+        if all_turns!=21 or loaded!=18 or sum(x for x,_ in hits)!=correct or any(n!=7 for _,n in hits):
+            raise ValueError("shared turn scope")
+        rows.append([name,*[f'{x} / {n}' for x,n in hits],f'{success} / {loaded}',f'{correct} / {all_turns}',
+                     f'{max(r["retained"] for r in study["runs"])/2**20:,.2f}',
+                     f'{study["summary"]["max_admission"]/2**20:,.2f}'])
+    return (table(["Keys","A","B","Chat","Loaded only","All natural","Retained MiB","With reserve MiB"],
+                  rows,"Same 14 commands per profile. The first three answer columns include the idle controls. "
+                  "Only natural replies through stop count. Peak cache capacity is separate from process memory.")+
+            '<p>All seven extra successes repeat one question. A reads first in both profiles. The private '
+            'chat always starts separately. The forced controls and wider G64 history are shown separately.</p>')
+
+
 def answer_service(bank):
     reader=runpy.run_path(str(HERE.parent/"ProjectSharedAnswers/review.py"))
     links={}
@@ -2339,6 +2403,10 @@ def answer_service(bank):
                 raise ValueError("unsafe shared answer evidence")
             links[key]=(ROOT/"evidence"/name/"data",r["pin"],r["stamp"])
     audit=reader["review"](**links)
+    paired=""
+    if "shared" in links:
+        name=links["shared"][0].parent.name
+        paired=matched_shared(bank["c-smoke-32704-01"][2],bank[name][2],audit)
     rows=[]
     for name,label in (("agent_a","Agent A"),("agent_b","Agent B"),("chat_short","Private chat")):
         row=[label]
@@ -2348,7 +2416,7 @@ def answer_service(bank):
         natural=audit["g64_by_task"]["natural"][name]
         row.extend(str(natural[k]) for k in ("prefix_hits","empty_last_slots","absent_final_codes"))
         rows.append(row)
-    return ('<details><summary>32K · did the last code disappear?</summary>'+
+    return ('<details><summary>32K · did the last code disappear?</summary>'+paired+
             table(["G64","Natural","Forced","Prefix hits","Last slot empty","Last code absent"],rows,
                   "Correct answers through stop on three repeated requests. The last three columns cover natural "
                   "replies only. These counts include controls, shared service and interruptions.")+
@@ -2494,6 +2562,8 @@ def quality(bank):
             if "order_attribution" in s:
                 out.append(order_attribution(s["order_attribution"]))
                 out.append(loss_table(s["loss_check"]))
+        if kind=="choice-margin":
+            out.append(choices(name,r))
         if kind=="early-keys":
             out.append(early_keys(name,r))
         if kind=="tail-values":
