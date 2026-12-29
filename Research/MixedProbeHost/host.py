@@ -18,7 +18,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 VERIFY = "ba99590693526a99792a67f312bbc3af67568412fe12a39cf27a1c30b16a620b"
-COMMAND_PIN = "f7a74a2331805ca872e8d5cb74e1a1a78cd541b869c1db5859cef265adf5530a"
+COMMAND_PIN = "ce14e8efc425cfac7872e3283b70a4cb814c4ce4e4f635b1a8f2f5b60ba75477"
 RELEASE = "f3ca968e2cc2ba4a29bf74b7bbef517c19f3d0f2971be7edc0f065ab4840eaf6"
 PACKAGE = "817ce4b7c85deb7ba149aebac1d50ca2184ac5985d2ce96b5b7ecedf54013e29"
 K32 = "da3677a94585ccdd188c5159dc19643c110428b5cbf3a977a5e3f9b270449d10"
@@ -227,6 +227,35 @@ def require_release(inventory_pin):
     require(inventory_pin==RELEASE, "unapproved project-release inventory")
 
 
+def checkpoint_bindings(model, home):
+    """Only checkpoint entries may alias account-owned, regular registered files."""
+    root=clean(model)
+    home=clean(home)
+    require(root==home/MODEL and root.is_dir(), "checkpoint role")
+    directory=root.stat()
+    require(directory.st_uid==os.geteuid() and not directory.st_mode & 0o022, "unsafe root")
+    require({p.name for p in root.iterdir()}-{"README.md"}==set(FRAME), "checkpoint inventory")
+    keys=set()
+    physical={}
+    entries={}
+    for role in FRAME:
+        slot=root/role
+        origin=slot.lstat()
+        require(origin.st_uid==os.geteuid() and
+                (stat.S_ISREG(origin.st_mode) or stat.S_ISLNK(origin.st_mode)), "unsafe slot")
+        target=slot.resolve(strict=True)
+        require(target.is_relative_to(home) and slot.samefile(target), "external target")
+        actual=target.lstat()
+        identity=(actual.st_dev,actual.st_ino)
+        require(actual.st_uid==os.geteuid() and not actual.st_mode & 0o022 and identity not in keys,
+                "unsafe or duplicate target")
+        keys.add(identity)
+        physical[role]=target
+        entries[role]=[origin.st_dev,origin.st_ino,origin.st_mode,origin.st_ctime_ns,
+                       sha(os.fsencode(target.relative_to(home))),stamp(actual)]
+    return physical,pin(dict(root=[directory.st_dev,directory.st_ino,directory.st_ctime_ns],entries=entries))
+
+
 def verify_inputs(name,fixture,model):
     """Supervisor only. Call before and after each fresh process."""
     home = pwd.getpwuid(os.geteuid()).pw_dir
@@ -234,10 +263,12 @@ def verify_inputs(name,fixture,model):
             "wrong case or checkpoint role")
     path = clean(fixture)
     require(path.is_file() and 0<path.stat().st_size<=1<<20, "missing fixture or wrong size")
-    files = {"fixture":path, **{k:clean(model)/k for k in FRAME}}
-    hashes = inspect_files(files)
+    targets,inventory=checkpoint_bindings(model,home)
+    hashes = inspect_files({"fixture":path,**targets})
     require(hashes=={"fixture":PROMPTS[name],**INPUTS}, "fixture, tokenizer or checkpoint drift")
-    return dict(case=name,prompt_sha256=PROMPTS[name],checkpoint=A["CHECKPOINT"],files=hashes)
+    require(checkpoint_bindings(model,home)==(targets,inventory), "checkpoint alias changed")
+    return dict(case=name,prompt_sha256=PROMPTS[name],checkpoint=A["CHECKPOINT"],
+                files=hashes,inventory=inventory)
 
 
 def parse_reply(name,profile,observe,stdout):

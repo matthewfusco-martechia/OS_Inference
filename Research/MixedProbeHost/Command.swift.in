@@ -72,9 +72,19 @@ private struct MixedCommand {
         let prompt = try JSONDecoder().decode([UInt32].self, from: raw)
         guard prompt.count == 32704, prompt.allSatisfy({ $0 < 151936 }) else { throw Refusal.invalid }
 
-        // The supervisor hashes all ten files across this process, including both shards.
+        // The supervisor checks both the alias bindings and the ten digests at both endpoints.
+        let directory = FileManager.default
+        let names = Set(try directory.contentsOfDirectory(atPath: root))
+        guard (root as NSString).resolvingSymlinksInPath == root,
+              names.subtracting(["README.md"]) == Set(inputs.keys) else { throw Refusal.invalid }
+        var bindings = Set<String>()
         for (name, pin) in inputs {
-            let path = root + "/" + name
+            let path = ((root + "/" + name) as NSString).resolvingSymlinksInPath
+            let file = try checkedFile(path)
+            guard path.hasPrefix(home + "/"), file.st_uid == geteuid(),
+                  (file.st_mode & mode_t(0o022)) == 0, bindings.insert(path).inserted else {
+                throw Refusal.invalid
+            }
             if name.hasSuffix(".safetensors") { _ = try checkedFile(path) }
             else { _ = try checkedData(path, pin, 64 << 20) }
         }
