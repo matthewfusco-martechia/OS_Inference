@@ -64,6 +64,10 @@ def load(pin,base=ROOT):
             raise ValueError("Trial type changed")
         summary = checked(path/"summary.json",meta["summary_sha256"])
         full = checked(path/"verified.json",meta["report_sha256"])
+        if kind=="restore-service":
+            B["service_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
+            if B["derived"](kind,full)!=summary:
+                raise ValueError("service result changed")
         if kind=="activation-counts":
             B["activation_check"](full,meta["study"]["pin"],meta["study"]["evidence"],registration["stopped"])
             if B["derived"](kind,full)!=summary:
@@ -106,6 +110,11 @@ def load(pin,base=ROOT):
                 raise ValueError("Independent prefix timing check disagrees")
             summary=dict(summary,host_control=analysis)
         if kind=="projections":
+            screens=runpy.run_path(str(HERE.parent/"ProjectPackedDecision/decision.py"))
+            decision=screens["review"](path,summary["n"],meta["study"]["evidence"])
+            if decision["advance"] is not summary["advance"] or decision["release_qualified"] is not False:
+                raise ValueError("changed projection decision")
+            summary=dict(summary,interval_review=decision)
             clean = []
             for i in range(2,14):
                 f=f"{i:02}.json"
@@ -949,6 +958,37 @@ def sensitivity(record):
             'The screen earned a new comparison. The speedup attributable to the kernel remains unknown.</p>')
 
 
+def packed_intervals(s):
+    trial=s["interval_review"]
+    data=trial["all_clean"]
+    means=data["mean_ms"]
+    pairs=trial["clean_pairs"]
+    if (len(pairs)!=data["pairs"] or len(pairs)!=6 or len(trial["interrupt_pairs"])!=2 or
+        trial["n"]!=s["n"] or trial["advance"] is not s["advance"] or
+        abs(data["first_saved_pct"]-s["fresh"]["saved_pct"])>1e-8 or
+        any(p["gap_swap_pages"]<0 for p in pairs)):
+        raise ValueError("projection pair mismatch")
+    clocks=[("Start to first poll","start_to_poll1"),("Within chunks","within_chunks"),
+            ("Between chunks","between_chunks"),("Final poll to prediction","last_poll_to_prediction"),
+            ("Prediction to callback","handoff")]
+    for arm in ("stock","packed"):
+        if abs(sum(means[k][arm] for _,k in clocks)-means["first"][arm])>1e-5:
+            raise ValueError("missing projection interval")
+    rows=[[label,wait(means[k]["stock"]),wait(means[k]["packed"]),
+           f'{means[k]["saved"]:+,.2f} ms'] for label,k in clocks]
+    pages=sum(p["gap_swap_pages"] for p in pairs)
+    omitted=trial["omit_pair_min_max_pct"]
+    return (table(["Interval","Original","Packed","Time saved"],rows,
+                  "Six uninterrupted reads per arm. Polls include synchronization and other work. "
+                  "A positive saving means the packed path spent less time in that interval.")+
+            '<p>Including process startup changes the measured wait by '+
+            delta(data["process_to_first_saved_pct"])+'. Omitting one pair at a time leaves savings of '
+            f'{omitted[0]:+.2f}% to {omitted[1]:+.2f}%. The largest gap within a pair was '
+            f'{max(p["gap_s"] for p in pairs):,.1f} s. The system swap-out counter advanced by '
+            f'{pages:,} pages between launches in these pairs. The change cannot be attributed to either arm. '
+            'The original inequalities still use every registered pair.</p>')
+
+
 def packed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -1022,7 +1062,7 @@ def packed(bank):
                    f'{min(s["pair_gaps_s"]):,.1f}–{max(s["pair_gaps_s"]):,.1f} seconds. '
                    f'{s["predictions"]:,} predictions and {s["caches"]:,} active states matched. '
                    f'The maximum memory sample was {s["sampled_peak_gib"]:.3f} GiB. '
-                   f'{link(name)}</p></details>')
+                   f'{link(name)}</p>'+packed_intervals(s)+'</details>')
     return "".join(out)
 
 
@@ -1101,6 +1141,31 @@ def peak_table(s):
             '</details>')
 
 
+def service_table(name,doc):
+    B["service_check"](doc,doc["pin"],doc["evidence"],not doc["complete"])
+    jobs=doc["jobs"]
+    head='<details><summary>'+LENGTH[doc["size"]]+' · two agents after a saved project changes</summary>'
+    if not doc["complete"]:
+        return head+f'<p>Stopped after {len(jobs)} of 10 processes during '+escape(doc["terminal"]["reason"])+\
+               '. No admission claim. '+link(name)+'</p></details>'
+    rows=[]
+    for i,j in enumerate(jobs[6:]):
+        rows.append(["Edited" if i>=2 else "Unchanged","Fitted" if i%2 else "Stock",
+                     "Deferred" if "b" in j["deferred"] else "Served",
+                     f'{j["max_accepted_bytes"]/2**20:,.1f}',
+                     ", ".join(f'{v/2**20:,.1f}' for v in j["deferred_bytes"]) or "—",
+                     f'{j["sampled_peak_bytes"]/2**30:.3f}'])
+    caveat=('The edited stock route deferred B. The fitted route served B and then refused a replacement for A.'
+            if doc["size"]==32704 else 'Both routes served every request at this length.')
+    failures=", ".join(doc["agent_quality_failures"]) or "none"
+    return (head+table(["Project","Mapping","B","Largest accepted MiB","Refused MiB","Sample GiB"],rows,
+            "The 2,560 MiB cache ceiling includes a private chat reserve. Peak samples cover the process.")+
+            '<p>'+caveat+f' The {doc["forced_ids"]:,} forced predictions include controls and a synthetic private '
+            'fragment. Agent failures in fresh controls were '+escape(failures)+'. Served agents matched their '
+            'own controls. The fragment tests allocation and interruption only. There is no chat score or '
+            'speed claim. '+link(name)+'</p></details>')
+
+
 def restore_table(name,doc):
     count=doc["verified_active_caches"]
     stopped=not doc["complete"]
@@ -1129,7 +1194,7 @@ def restore_table(name,doc):
            f'{doc["verified_predictions"]} predictions and {count} active states matched the fresh controls. '
            'All six answers, including the fresh edit and the initial save, were correct. '
            'One fixed-order run per condition under a 6 GiB KV limit. A physical reduction, a faster first read '
-           'and concurrent admission at 2.5 GiB remain unproven. '+link(name)+'</p></details>')
+           'and concurrent admission at 2.5 GiB remain unproven by this single-reader check. '+link(name)+'</p></details>')
 
 
 def admission_table(name,doc):
@@ -1202,9 +1267,45 @@ def warm_stops(s):
             'The visible-text target is evaluated separately.</p></details>')
 
 
+def handoff_costs():
+    gate=checked(HERE.parent/"ProjectWidthAdmission/results.json",
+                 "53290fc6a530391731da738b750731474c49b7a124032cba89870aabc058b51b")
+    host=runpy.run_path(str(HERE.parent/"ProjectChatHandoff/baseline.py"))
+    r=gate["shared_receiver"]
+    mib=lambda x:f'{x/2**20:,.2f}'
+    rows=[]
+    for k,label in (("naive","Stock charges"),("correct_reserve_only","Only reserve changed"),
+                    ("required_k32","Both charges changed")):
+        rows.append([label,mib(r[k]),mib(r["cap"]-r[k]),"Defer" if r[k]>r["cap"] else "False fit"])
+    clocks=[]
+    for n in (8192,32704):
+        p=host["profile"](n)
+        s=p["recheck_decode"]
+        clocks.append([LENGTH[n],f'{s["after_discard_to_drain"]:.3f}',f'{s["private"]:.3f}',
+                       f'{s["intended"]:.3f}',f'{p["recheck_alone"]["intended"]:.3f}'])
+    return ('<details><summary>32K receiver · a 1,800 MiB cache budget can admit too much</summary>'+
+            table(["Charges for agent B","Total MiB","Remaining MiB","Decision"],rows,
+                  "Synthetic admission. Keep A, the public mapping and the previous chat charged. "
+                  "Add a new private tail and reserve space for another chat.")+
+            f'<p>The CPU guard checked {gate["simulated_admissions"]} admissions. Key groups of 32 instead of '
+            '64 need more metadata. Both the tail and reserve must reflect this. A lower budget may allow '
+            'a new independent original reader. An existing history cannot change format in place. Temporary '
+            'device memory remains unknown, so no route is enabled by this check.</p></details>'
+            '<details><summary>How much time is available at the chat handoff?</summary>'+
+            table(["Context","Discard to drain","Chat service","Loaded","Idle"],clocks,
+                  "Mean milliseconds on four precommit interruptions per length. Loaded and idle measure "
+                  "signal to visible text. Service starts at chat admission.")+
+            '<p>The earlier runs include a missed 32K agent response and failed memory checks. A new CPU '
+            'fixture keeps read-only bindings alive across one drained boundary. The short discard interval '
+            'also includes other work. No measured speedup is attributed to keeping those bindings.</p></details>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
+        if kind=="restore-service":
+            out.append(service_table(name,r))
+            continue
         if kind=="restore-fit":
             out.append(restore_table(name,r))
             continue
@@ -1843,6 +1944,28 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def question_precision(name,r):
+    B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        first,_,result=[r["cases"][i] for i in t["indices"]]
+        obs=t["resource_observations"][2]
+        c=t["comparison"] or {}
+        layer=c.get("first_attention_difference")
+        rows.append([escape(t["name"].title()),f'{first["correct_positions"]} / 8',
+                     f'{result["correct_positions"]} / 8',"Yes" if result["exact"] else "No",
+                     "Unresolved" if layer is None else str(layer),
+                     f'{obs["sampled_bytes"]/2**30:.3f}',"Pass" if t["accepted"] else "Hold"])
+    decision=("Three orders cleared these checks." if r["complete"] else
+              f'Stopped at launch {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Can the last prompt token read the original question more accurately?</h3>'+
+            (table(["Order","Control","BF16 window","Strict","First changed layer","Peak sample GiB","Check"],
+                   rows,"K32/V64 in all arms. Only the final query sees 63 previous rows at higher precision.") if rows else "")+
+            '<p>'+decision+' The carried payload was set to 9.84 MiB. The process can use more memory. '
+            'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
+
+
 def early_keys(name,r,values=False):
     B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -1950,6 +2073,8 @@ def quality(bank):
             out.append(early_keys(name,r))
         if kind=="tail-values":
             out.append(early_keys(name,r,values=True))
+        if kind=="question-precision":
+            out.append(question_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):
@@ -2206,6 +2331,41 @@ def decode_probe(bank):
     return "".join(out)
 
 
+def backend_answers():
+    reader=runpy.run_path(str(HERE.parent/"ProjectBackendQuality/review.py"))
+    bank=reader["review"]()
+    raw=(json.dumps(bank,sort_keys=True,allow_nan=False,indent=2)+"\n").encode()
+    if raw!=(ROOT/"backend-scorecard.json").read_bytes():
+        raise ValueError("Changed backend scorecard")
+    rows=[]
+    for n in (8192,32704):
+        for key,name in (("original","Original OS"),("os","M4 settings on M5"),
+                         ("mlx","MLX-LM"),("llama","llama.cpp")):
+            x=bank["lengths"][str(n)][key]
+            support="Over 12" if x["under_12_observed_correct_per_forced_engine_min"] is None else "Below 12"
+            rows.append([LENGTH[n]+" · "+name,f'{x["mean_ttft_s"]:.2f} s',
+                         f'{x["median_decode_tps"]:.2f}',f'{x["sampled_peak_gib"]:.2f} · {support}',
+                         str(x["correct_stopped"]),str(x["wrong_stopped"]),str(x["no_stop"]),
+                         f'{x["legacy"]} → {x["positional"]}',f'{x["correct_per_forced_engine_min"]:.3f}',
+                         f'{x["leave_one_out"]["logbook"]["correct_per_forced_engine_min"]:.3f}'])
+    return ('<h3>Which requests finished correctly?</h3>'
+            '<p>On eight previously measured M5 Pro documents the original OS path returned the first ID '
+            'fastest each time. It finished 2 of 8 answers correctly. llama.cpp finished 4 and MLX-LM finished 0. '
+            'Both extra wins came from the logbook. Removing that task reverses the correct answers per minute '
+            'comparison between OS and llama.cpp at both lengths.</p>'+
+            table(["Four tries per row","Mean first ID","Median ID/s","Peak GiB","Right","Wrong","No stop",
+                   "Fields of 21","Right/min","Without logbook"],rows,
+                  "Right and wrong require a stop. A missing stop counts separately. The field score shows "
+                  "the original rule then whitespace positions. Both rates include all failures and charge "
+                  "64 generated IDs per attempt, including IDs after the stop. The last column uses three tries.")+
+            '<p>The original OS and MLX-LM runs used aligned 4-bit weights. MLX-LM reduced prompt chunks from '
+            '2,048 to 512 at 32K. llama.cpp used Q4_K_M weights and a q4_0 cache. These single runs used '
+            'prepared inputs and loaded models. The sampled 12 GiB screen cannot establish sustained throughput '
+            'under an enforced budget. All four 32K MLX-LM runs exceeded it. We lack natural completion clocks, '
+            'first visible text and energy for this archive. The 60% fresh-document goal has a separate baseline. '
+            '<a href="backend-scorecard.json">Review all 32 attempts and the recorded timing bounds</a>.</p>')
+
+
 def fallback():
     record=checked(ROOT/"stock/verified.json","14f8e886e8cba765e68bbae9f64578f32898b4001fa4a516dea54563af170643")
     tests,tiles=record["checks"],record["tiles"]
@@ -2244,13 +2404,13 @@ def render(bank,pin):
                    'All measurements come from a local research host on external power. The user interface and '
                    'app rendering are outside these clocks. The KV ledger counts retained attention state. '
                    'Samples of process memory include much more and can miss brief peaks. A single comparison '
-                   'cannot establish the 95th percentile.</p>'+fallback()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
+                   'cannot establish the 95th percentile.</p>'+fallback()+backend_answers()+decode_probe(bank)+hours(bank)+gaps(bank)+'<div class="list">'+
                    "".join(link(name,name) for name in bank)+'</div>'+
                    '<p><a href="OPERATIONS.md">Interrupted runs and preflight failures</a> have a '
                    '<a href="exclusions.json">separate record</a>. They contribute no scored timings.</p>')
     footer = ('<footer><span>Local review · experimental paths disabled by default</span>'
               f'<a href="catalog.json">Verified catalog {pin[:12]}</a></footer></main></body></html>\n')
-    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
+    return (head+overview(bank)+queues(bank).replace("</section>",allocations()+ordering()+handoff_costs()+senders(bank)+warmed(bank)+"</section>")+fresh(bank)+safety(bank)+
             quality(bank)+foot+footer).encode()
 
 

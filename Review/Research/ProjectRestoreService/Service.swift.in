@@ -1,0 +1,211 @@
+// A single process under supervision. No caller-provided token array, mode
+// switches inside a generation or fallback to an unverified restore.
+private final class Delivery {
+    let clock: Clock
+    var ids = [UInt32]()
+    var first: UInt64 = 0, last: UInt64 = 0
+    var time: UInt64 { DispatchTime.now().uptimeNanoseconds - clock.start }
+    init(_ clock: Clock) { self.clock = clock }
+    func emit(_ id: UInt32) -> Bool {
+        last = time
+        if ids.isEmpty { first = last }
+        ids.append(id)
+        return true
+    }
+}
+
+@main private struct ProjectProbe {
+    static let pin = "87530ae67ae9ab049e51177dfcdc42e6b9d84122288f23dd0cd92d402ad173a7"
+    static let profile = "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1"
+    static let actions = ["fresh-a", "fresh-b", "fresh-edited-a", "fresh-edited-b", "fresh-chat",
+                          "save", "stock", "fit", "stock-edited", "fit-edited"]
+
+    static func main() async {
+        do { try await launch() }
+        catch {
+            FileHandle.standardError.write(Data("restore service rejected\n".utf8))
+            exit(1)
+        }
+    }
+
+    static func launch() async throws {
+        let boot = Clock(), argv = CommandLine.arguments, env = ProcessInfo.processInfo.environment
+        func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds - boot.start }
+        guard argv.count == 6, ["8192", "32704"].contains(argv[2]), let n = Int(argv[2]),
+              argv[3] == "service", let index = actions.firstIndex(of: argv[5]),
+              argv[4] == "\(n)-service-0\(index)", let directory = env["OSCILLA_MODEL_DIR"],
+              env["OS_CORE_QUEUE"] == "1", env["OS_LOCAL_M5_QUEUE"] == "1", env["OS_REQUIRE_POWER"] == "1",
+              env["OS_PROBE_TIMING_ONLY"] == nil, env["OS_PROJECT_RESTORE_SERVICE"] == "1",
+              let plan = env["OS_PROJECT_SERVICE_PLAN"], plan.utf8.count == 64,
+              plan.allSatisfy({ "0123456789abcdef".contains($0) }), plan.contains(where: { $0 != "0" }),
+              getpagesize() == 16384 else { throw ArchiveError.invalid }
+        let edit = [2,3,8,9].contains(index), fit = index == 7 || index == 9
+        let loaded = index >= 6, saving = index == 5
+        try check(env["OS_PROJECT_RESTORE_FIT"] == (fit ? "1" : nil), "Unexpected fit setting")
+        let folder = env["OS_RESEARCH_ARCHIVE"].map { URL(fileURLWithPath: $0) }
+        try check((folder != nil) == (saving || loaded), "Unexpected storage")
+        let root = URL(fileURLWithPath: argv[1]), model = URL(fileURLWithPath: directory)
+        let manifest = try Data(contentsOf: root.appendingPathComponent("manifest.json"))
+        try check(digest(manifest) == pin, "Fixture changed")
+        let cases = try JSONDecoder().decode(Plan.self, from: manifest).cases.filter { $0.size == n }
+        let cap = n == 8192 ? 6144 : 30660, midpoint = n / 2, width = n == 8192 ? 2048 : 2044
+        let hit = edit ? midpoint : cap
+        func input(_ name: String, _ session: String) throws -> [UInt32] {
+            guard let c = cases.first(where: { $0.name == name }), c.session == session,
+                  c.path == "\(n)/\(name).json", c.project == "orchard", c.project_tokens == cap,
+                  c.length == n else { throw ArchiveError.invalid }
+            let data = try Data(contentsOf: root.appendingPathComponent(c.path))
+            try check(digest(data) == c.sha256, "Input changed")
+            let ids = try JSONDecoder().decode([UInt32].self, from: data)
+            try check(ids.count == n, "Length changed")
+            return ids
+        }
+        let original = try input("baseline","owner"), changed = try input("edit_at","owner")
+        let a = try input("agent_a","agent_a"), b = try input("agent_b","agent_b")
+        try check(original.indices.filter { original[$0] != changed[$0] } == [midpoint] &&
+                  a.prefix(cap) == original.prefix(cap) && b.prefix(cap) == original.prefix(cap) &&
+                  a != b && a[cap] != original[cap] && b[cap] != original[cap], "Invalid split")
+        // Change only the verified public revision. All three private histories
+        // are independent, including the existing AdmissionContract edge input.
+        let revision = (edit ? changed : original).prefix(cap)
+        let agentA = Array(revision) + Array(a.dropFirst(cap))
+        let agentB = Array(revision) + Array(b.dropFirst(cap))
+        let ticket = Array(a.prefix(2048))
+        let key = try folder == nil ? nil : ResearchKey()
+        let lease = try CheckpointLease(directory: model, account: "synthetic", project: "orchard",
+                                        execution: profile)
+        let scope = lease.scope
+        let runner = try await ProjectReader(directory: model, scope: scope, authorization: lease,
+                                             cacheBudget: 2560 << 20)
+        let identity = try lease.identity()
+        try lease.requireActive(owner: scope)
+        var disk = Record()
+        if loaded, let folder, let key {
+            let archive = try ProjectArchive(folder: folder, policy: .optedIn, identity: identity,
+                                             budget: 4 << 30, keys: key, fitRestore: fit)
+            let restored = try runner.restorePrefix(agentA, scope: scope, shareable: cap, from: archive)
+            try check(restored == hit, "Unexpected verified prefix")
+            disk = ["restored_tokens": restored, "archive_read_bytes": archive.transferred]
+            if fit {
+                disk["fit_rows"] = archive.fitRows
+                disk["fit_read_bytes"] = archive.fitReadBytes
+            }
+        }
+
+        var turns = [Record](), snapshots = [[String:String]]()
+        var committed = [Int:(Int,String)]()
+        func audit() throws {
+            var snapshot = [String:String]()
+            for slot in 0...2 {
+                if let expected = committed[slot] {
+                    let actual = try runner.auditBranch(scope: scope, agent: slot)
+                    try check(actual == expected, "Changed private state")
+                    snapshot[String(slot)] = actual.cacheSHA256
+                } else {
+                    do {
+                        _ = try runner.auditBranch(scope: scope, agent: slot)
+                        throw ArchiveError.invalid
+                    } catch let error as EngineError where error.description == "No committed branch" {}
+                }
+            }
+            snapshots.append(snapshot)
+        }
+
+        func receipt(_ role: String, _ slot: Int, _ prompt: [UInt32], _ d: Delivery, _ start: UInt64,
+                     _ end: UInt64, _ result: ProjectUsage?) throws {
+            let limit = slot == 2 ? 256 : 64
+            var data = try JSONSerialization.data(withJSONObject: prompt)
+            data.append(10)
+            var r: Record = ["role":role, "slot":slot, "length":prompt.count,
+                             "prompt_sha256":digest(data), "limit":limit, "ids":d.ids,
+                             "start_ns":start, "end_ns":end]
+            if let u = result {
+                let reused = loaded && slot != 2 ? hit : 0
+                guard let hash = u.cacheSHA256, d.ids.count == limit, u.generated == limit,
+                      u.activeTokens == prompt.count + limit - 1, u.reused == reused,
+                      u.prefixUsed == (saving ? cap : reused) else { throw ArchiveError.invalid }
+                r["status"] = "served"
+                r["first_ns"] = d.first
+                r["last_ns"] = d.last
+                r["usage"] = ["cache_sha256":hash, "active_tokens":u.activeTokens, "reused":u.reused,
+                              "shared_tokens":u.sharedTokens, "prefix_used":u.prefixUsed,
+                              "private_bytes":u.privateBytes, "current_private_bytes":u.agentPrivateBytes,
+                              "allocated_bytes":u.allocatedBytes] as Record
+                committed[slot] = (u.activeTokens,hash)
+            } else {
+                try check(d.ids.isEmpty, "Refused turn emitted IDs")
+                r["status"] = "deferred"
+            }
+            turns.append(r)
+        }
+
+        var boundary = 0
+        func run(_ role: String, _ slot: Int, _ prompt: [UInt32], interrupt: Bool = false,
+                 refusal: Bool = false) throws {
+            let d = Delivery(boot), nested = Delivery(boot)
+            var replies = [Result<ProjectUsage, Error>]()
+            var offered: UInt64 = 0, replied: UInt64 = 0
+            let offer: (Int) -> ProjectChat? = { done in
+                guard offered == 0 else { return nil }
+                offered = now()
+                boundary = done
+                return ProjectChat(scope: scope, prompt: ticket, limit: 256, audit: true, onToken: nested.emit,
+                                   completion: { replies.append($0); replied = now() })
+            }
+            let start = now()
+            let u: ProjectUsage
+            do {
+                u = try runner.generate(prompt, scope: scope, agent: slot, shareable: slot == 2 ? 0 : cap,
+                                        limit: slot == 2 ? 256 : 64, reuse: loaded || saving, audit: true,
+                                        serviceChat: interrupt ? offer : nil, onToken: d.emit)
+            } catch ProjectAccessError.deferForMemory where refusal {
+                try receipt(role, slot, prompt, d, start, now(), nil)
+                try audit()
+                return
+            }
+            let end = now()
+            try check(!refusal, "Expected a refusal")
+            if interrupt {
+                try check(boundary == min(n-1, hit+width) && replies.count == 1 &&
+                          offered > start && nested.last <= replied && replied < d.first, "Wrong service window")
+                try receipt("chat", 2, ticket, nested, offered, replied, replies[0].get())
+            }
+            try receipt(role, slot, prompt, d, start, end, u)
+            try audit()
+            if saving, let folder, let key {
+                let archive = try ProjectArchive(folder: folder, policy: .optedIn, identity: identity,
+                                                 budget: 4 << 30, keys: key, save: (width,cap / width))
+                try runner.exportPrefix(scope: scope, to: archive)
+                try lease.authorize(archive, owner: scope)
+                try archive.commit { try lease.authorize(archive, owner: scope) }
+                disk["archive_write_bytes"] = archive.transferred
+            }
+        }
+
+        try audit()
+        switch index {
+        case 0,2: try run("a",0,agentA)
+        case 1,3: try run("b",1,agentB)
+        case 4: try run("chat",2,ticket)
+        case 5: try run("seed",0,original)
+        default:
+            try run("a",0,agentA,interrupt:true)
+            try run("b",1,agentB,refusal:n == 32704 && index == 8)
+            if n == 32704 && index == 9 { try run("replace-a",0,agentA,refusal:true) }
+        }
+        try lease.requireActive(owner: scope)
+        let ledger: [Record] = runner.serviceAdmissions.map { (call) in
+            let (q,d,accepted) = call
+            return ["work":q.work.rawValue, "accepted":accepted, "ceiling_bytes":q.ceiling_bytes,
+                    "chat_reserve_bytes":q.chat_reserve_bytes, "held_prefix_bytes":q.held_prefix_bytes,
+                    "held_private_bytes":q.held_private_bytes, "in_flight_bytes":q.in_flight_bytes,
+                    "page_bytes":q.page_bytes, "prompt_tokens":q.prompt_tokens, "output_limit":q.output_limit,
+                    "shared_rows":q.shared_rows, "candidate_rows":q.candidate_rows, "held_bytes":d.held_bytes,
+                    "candidate_bytes":d.candidate_bytes, "chunk_bytes":d.chunk_bytes, "tail_bytes":d.tail_bytes,
+                    "extra_bytes":d.extra_bytes, "peak_bytes":d.peak_bytes, "required_bytes":d.required_bytes]
+        }
+        try record(["schema":1, "size":n, "run":argv[4], "action":argv[5], "plan":plan, "fit":fit,
+                    "entry_ns":boot.start, "done_ns":now(), "peak_mlx_bytes":Memory.peakMemory,
+                    "disk":disk, "boundary":boundary, "admissions":ledger, "turns":turns, "snapshots":snapshots])
+    }
+}

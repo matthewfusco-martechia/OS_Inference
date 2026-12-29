@@ -18,6 +18,14 @@ First-read timing starts with a loaded model and prepared IDs. It ends at the fi
 
 ## Standard command and fallback
 
+### First ID and correct answers on the same documents
+
+The [backend scorecard](backend-scorecard.json) independently checks 32 archived requests on eight M5 Pro documents. Original OS returned the first ID fastest on all eight and finished two answers correctly. llama.cpp solved four and MLX-LM solved none. The two additional successes were both logbooks. Excluding the logbook reverses the ordering of OS and llama.cpp for correct answers per forced engine-minute at each length. Preserve the eight-document scores and the original field scorer. Record the first natural stop and first visible text before making an end-to-end claim.
+
+Each request generated 64 IDs. Charge all attempts, including missed stops, errors and the four 32K MLX-LM cases above 12 GiB sampled memory. MLX-LM reduced its prompt step at 32K and llama.cpp used different weight and cache formats. These settings, clock limits, score sensitivity and the reproduction command are in the [independent review](../../../Research/ProjectBackendQuality/README.md).
+
+### Standard build
+
 **Hold the standard build.** The [ordinary aligned 14B comparison](aligned/verified.json) at `a21dc7f` preserved 2,890 of 2,890 paired greedy IDs. A follow-up reused 16,388 prompt IDs and matched the one-ID answer from a new conversation. Its first text took 424 ms, above the 300 ms gate. The first ID accounted for 424.05 ms and visible text followed about 0.02 ms later. At 16K the generation ratio was 0.9682 against a minimum of 0.9700. Two of five individual pairs reached the minimum, as did three of five four-pair subsets. All five pairs count. These two failures block acceptance.
 
 | Input | Median first ID, MLX → OS | Median generation, MLX → OS | Peak process footprint, MLX → OS |
@@ -47,6 +55,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**Leave the attention updates intact.** An [offline estimate](../../../Research/ProjectFreshWork/README.md) gives every skipped probability-times-value update full credit under a favorable cost model. A 3% whole-prompt improvement would still need at least 45.11% of the eligible 8K fragments and 17.03% at 32K to be entirely zero. The archive has no measurements of that frequency. This does not justify dropping small but nonzero terms or spending a device slot on the kernel.
 
 **Keep small feed-forward products.** A [cancellation example](../../../Research/ProjectFFNSkip/README.md) changes the BF16 output even when a discarded term is below half the upward spacing of the FP32 accumulator. An exact zero-product test would require separate support counts. Reaching the 30% milestone by accelerating only the down projection would require 56.5–57.4% less time in it at 8K and 95.4–97.9% at 32K. Even deleting this entire projection would miss the 60% goal.
 
@@ -89,6 +99,8 @@ Five [vector summation orders](../../../Research/ProjectVectorOrder/README.md) m
 
 The [8K packed path](evidence/p-packed-8192-01/verified.json) saved 2.54% in six pairs and lost 2.56% when it ran first. It won four of six, short of the consistency requirement. These are comparisons within the project reader. They cannot be added to earlier first-read gains.
 
+**Keep the stock project reader.** The [32K repeat](evidence/p-packed-32704-02/verified.json) matched 910 delivered IDs and 50 active states in 18 launches. Agent A remained wrong. Six fresh pairs improved from 51.470 to 49.941 s, or 2.971%. Five pairs won. The first-token rule required 3%. On all eight loaded pairs the second agent waited 3.50% longer and the final output came 0.63% later. During the two prompt interruptions, chat took another 105.49 ms on average. The [interval analysis](../../../Research/ProjectPackedDecision/README.md) retains both execution orders and the 188 system swap-out pages observed between two launches. No process recorded swap growth. The interrupted first attempt remains excluded.
+
 The real-weight matrix tests eliminated full-K device tensors, an affine register table, concurrent independent dispatch and wider producer groups. The last [producer study](evidence/prod-01/verified.json) passed 480 numerical checks but added 15.83% and 11.46% to the tested blocks. A [counterexample](../../../Research/ProjectExactCodes/README.md) also rules out postponing the scale and additive bias until after an integer dot while keeping the existing BF16 rounding. The [cost model](../../../Research/ProjectAmdahl/README.md) explains why a faster projection alone would struggle to reach the long-document target. Only a measured first read counts.
 
 A [seven-product matrix multiplication test](../../../Research/ProjectNextProjection/README.md) ruled out a proposed shortcut before using the GPU. Two legal inputs produced the same seven FP32 values but required different BF16 answers. Even an exact check on the input additions would let both examples through. Keep the original reduction order. This is an arithmetic result with no new device timings.
@@ -109,6 +121,16 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**Eight thousand tokens, chat during a prediction.** In the [ten-layer interruption screen](evidence/y-screen-8192-01/verified.json) mean scheduled wait under load fell from 211.03 to 187.98 ms. Queueing fell from 18.77 to 5.68 ms. All 32 replies were correct. The two paths matched all 560 delivered IDs and 32 active states with 9.507 GiB maximum sampled memory, no missed polls and no swap-outs. Only two of four pairs met the timing and interruption rules, both at callback eight. The rule required three wins covering both signal points. Keep the original policy. These pairs cannot establish a p95.
+
+The [CPU admission check](../../../Research/ProjectWidthAdmission/README.md) tested 44 simulated requests. Under a 1,800 MiB cache cap a shared K32 receiver with a retained chat would appear to fit at 1,792.50 MiB using the old formula. Changing the chat reserve alone still predicts 1,798.75 MiB. The actual planner needs **1,805 MiB**. Keep the receiver deferred. The guard checks the new allocation and the reserve without changing the retained state. A live scratch bound remains unavailable.
+
+The [chat handoff fixture](../../../Research/ProjectChatHandoff/README.md) held 240 immutable bindings across one drained boundary in an isolated CPU simulation. The earlier measured discard-to-drain interval averaged 1.68 ms at 8K and 4.06 ms at 32K. That interval includes unrelated work. Keep this intervention experimental until a paired run can isolate its benefit.
+
+**32K chat cancellation preserved the two active agent histories.** The [handoff study](evidence/transfer-32704-01/verified.json) covered one completed chat, one cancellation before pickup and one after four callbacks. The successful chat published seven IDs. Neither cancellation committed the private chat. All 147 agent IDs and seven final cache states matched their controls. Peak sampled residency was 11.095 GiB with zero swap-outs and no missed polls. Agent B answered correctly and A repeated its original error in all three runs. This is a logical isolation result on the original G64 reader. It cannot establish physical erasure, tail latency or improved retrieval.
+
+**Can the second agent start after an edit?** The [serial service check](../../../Research/ProjectRestoreService/README.md) requires both reviewed 6 GiB restore trials before changing the cache ceiling to 2,560 MiB. At 32K the predicted cost for B falls from 3,060 to 2,430 MiB with a smaller verified mapping. A subsequent replacement of A must still defer at 3,172.5 MiB without changing either history. The private foreground fragment occupies the entire reserve and tests interruption. It supplies no chat quality or speed result.
 
 The [32K recheck](evidence/v-screen-32704-01/verified.json) won four of four loaded arrivals. Checking the inbox before GPU submission cut the scheduled wait for visible text from 283.35 to 237.32 ms. The queue fell from 49.65 to 4.24 ms. All 16 chats were correct, while agent A still missed all eight 32K requests. All 504 predictions and 32 active states matched. The peak sample was 10.898 GiB with zero missed polls and zero swap-outs.
 
@@ -183,6 +205,8 @@ A [new decoder test](../../../Research/ProjectDecodeYield/README.md) asks what h
 Require at least 100 matched busy and idle arrivals **per condition** before evaluating a 1.10× p95 ceiling. Keep prompt and generation arrivals separate. Record foreground loss, deferred work, cancellation, the slowest agent and useful tasks per minute. Guard private grants and histories through the entire request. Allow only the authorized common prefix to become shareable.
 
 ## Retrieval
+
+**Check the last prompt token separately.** The [question precision protocol](../../../Research/ProjectQuestionPrecision/README.md) holds 63 previous rows of keys and values in BF16 for the final query only. It requires two valid negative controls and runs on one previously scored document. The payload is 9.84 MiB. Overall peak memory, changed attention output and strict unassisted answers require device evidence. No additional prompt, supplied answer or change to original scores is allowed.
 
 **The K32 misses can start after entirely correct fields.** In the [offline comparison](../../../Research/ProjectLossIsolation/README.md), both variants had returned the same six required codes in their respective orders before choosing different first digits for Birch. Nine immediately preceding IDs matched. In the other comparison seven correct fields and 35 identical recent IDs preceded a stop versus a space. Earlier choices and the question order differ. All three G64 replies also ran out of room to finish the list by index 23 under their observed digit grammar.
 
