@@ -1,0 +1,44 @@
+// Only the immutable mapping and its model are shared. ProjectBranch is a
+// value. Retain its original arrays and their MLX handles, never borrowed Data.
+private struct PairOwnerSnapshot {
+    private let original: ProjectBranch
+    private let handles: [UInt]
+
+    private static func identity(_ t: MLXArray) throws -> UInt {
+        let handle: UnsafeMutableRawPointer? = t.ctx.ctx
+        guard let handle else { throw ProjectAccessError.mismatched }
+        return UInt(bitPattern: handle)
+    }
+
+    init(_ b: ProjectBranch) throws {
+        try phCheck(b.prefixUsed == 6144 && b.privateRows == 2069 &&
+                    b.capacity == 2560 && b.tensors.count == 240)
+        original = b
+        handles = try b.tensors.map { try Self.identity($0) }
+    }
+
+    func verify(_ current: ProjectBranch?) throws {
+        guard let b = current, b.history == original.history,
+              b.prefixUsed == original.prefixUsed, b.capacity == original.capacity,
+              b.tensors.count == handles.count else { throw ProjectAccessError.mismatched }
+        for i in handles.indices {
+            let t = b.tensors[i]
+            try phCheck(t === original.tensors[i])
+            try phCheck(Self.identity(t) == handles[i])
+        }
+    }
+
+    // Only private innerState() arrays participate. The shared mapping is
+    // checked by reference against its retained owner, never added to this set.
+    static func checkPrivate(_ owners: [PairOwnerSnapshot]) throws {
+        try phCheck(owners.count == 4)
+        var objects = Set<ObjectIdentifier>()
+        var contexts = Set<UInt>()
+        for b in owners {
+            for i in b.handles.indices {
+                try phCheck(objects.insert(ObjectIdentifier(b.original.tensors[i])).inserted)
+                try phCheck(contexts.insert(b.handles[i]).inserted)
+            }
+        }
+    }
+}

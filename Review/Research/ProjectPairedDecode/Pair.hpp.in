@@ -1,0 +1,41 @@
+// Internal protocol for ONE pre-debited replacement on an exclusive project actor.
+// No public ABI, automatic fallback, branch publication or credit return.
+struct PairWriter {
+    uint64_t grant, attempt;
+    uint32_t slot, authorized, emitted, seed, activePrivate;
+    const std::array<uint32_t, 8192> *prompt;
+    std::array<OscBuffer, 240> planes;
+    std::array<uint64_t, 240> owners;  // unique retained backing IDs, never addresses
+};
+struct PairInput {
+    uint64_t serial, epoch, ledger, prefixGeneration;
+    const OscProjectPrefix *prefix;
+    std::string scope;
+    std::array<PairWriter, 2> writer;  // always [slot 0, slot 1], including BA
+    bool reverse;
+};
+enum class PairEnd { Disabled, Denied, Unsubmitted, Drained, Quarantined };
+struct PairOutcome {
+    PairEnd end;
+    unsigned stagedMask = 0; // private pending results only, never delivered IDs
+};
+struct PairGuard {
+    // Trusted owner. Its independent ledger keeps the actor, map, immutable prompts,
+    // all 480 exclusive backing leases, old slots and debit alive past this call.
+    // The same mutex serializes grants, cancellation, pending chat and result moves.
+    // All methods run under the lock. No reentry, untrusted callbacks or waiting.
+    virtual ~PairGuard() = default;
+    virtual std::mutex& boundary() noexcept = 0;
+    // Burn the serial once. Pin and validate owner extents and cursor before any
+    // dereference. Reconcile actual scratch, retirements and reserve independently.
+    virtual bool consume(const PairInput&, uint64_t extraScratch, uint64_t kvFloor) noexcept = 0;
+    virtual bool maySubmit(const PairInput&) noexcept = 0;
+    // Retain private pending token only for a currently authorized live slot.
+    // Never commit a branch here. Revocation and callback acceptance still race
+    // at the later independent delivery gate.
+    virtual bool stageIfCurrent(const PairInput&, unsigned slot, uint32_t token) noexcept = 0;
+};
+inline constexpr uint64_t pairScratch = 2ULL * 11550720;
+inline constexpr uint64_t pairKVFloor = (6144ULL + 5ULL * 2560) * 46080;
+ProjectKV checkPairPrefix(const OscModel*, const PairInput&);
+PairOutcome pairedReplacement(OscModel*, const PairInput&, std::shared_ptr<PairGuard>) noexcept;

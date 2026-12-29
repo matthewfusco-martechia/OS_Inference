@@ -1,0 +1,16 @@
+// Internal to the synthetic target. No persistent handles cross the Swift actor.
+typedef struct OscPairedHost OscPairedHost;
+typedef bool (*OscHostValid)(void *);
+typedef bool (*OscHostReceive)(void *, uint32_t, uint32_t);
+typedef struct {
+    uint32_t submitted, drained, discarded, staged, accepted, denied, wrapped, returned;
+    uint64_t firstCommit, firstDrain, secondCommit, secondDrain;
+} OscHostReceipt;
+OscPairedHost *osc_pair_open(OscModel *, const OscProjectPrefix *, const char *,
+                             bool, bool, uint32_t, void *, OscHostValid, OscHostReceive);
+bool osc_pair_prompt(OscPairedHost *, uint32_t, const uint32_t *, size_t, uint32_t);
+bool osc_pair_copy(OscPairedHost *, uint32_t, uint32_t, const void *, size_t);
+bool osc_pair_run(OscPairedHost *, OscHostReceipt *);
+bool osc_pair_compare(OscPairedHost *, uint32_t, uint32_t, const void *, size_t);
+OscProjectView osc_pair_plane(OscPairedHost *, uint32_t, uint32_t);
+uint32_t osc_pair_close(OscPairedHost *);

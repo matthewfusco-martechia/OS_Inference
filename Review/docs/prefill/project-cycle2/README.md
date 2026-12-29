@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Four fresh 8K requests matched every checked prediction and both active cache comparisons.** The [memory study](evidence/footprint-01/verified.json) preserved 64 IDs per request. Both dictionary answers scored 8/8 and both logbook answers 7/8. Peak sampled memory was 9.523 GiB with no swap-outs. The first 32K attempt stopped at the busy-device check before the first sample. Neither a 32K peak nor a safe launch bound follows from these four checks.
+
+The [two-writer comparison](../../../Research/ProjectPairedPilot/README.md) now checks the first unequal feedback tokens and the actual private array owners. The [next-step memory model](../../../Research/ProjectOverlapAdmission/README.md) puts a second 32K K32 pair at **2,567.5 MiB** with the modeled page allowance, 7.5 MiB over budget. Retaining one existing writer with proof of exclusive access could cut that to 2,448.75 MiB. The current host releases both writers. None of seven historical step intervals contained a memory sample, so keep the existing admission limits.
+
 **Reading older keys at higher precision left two fields wrong.** The [32K reordered question](evidence/older-01/verified.json) scored 6/8 in all three attempts. Both controls matched. The BF16 treatment changed 216 of 240 cache planes at the shared history boundary. Its only different prediction came at index 62, after the answer had ended at 48. Elm still took Birch’s place. [The separate value experiment](../../../Research/ProjectOlderCheck/README.md) keeps that failure in its record.
 
 A [synthetic coefficient test](evidence/fit-operand-02/verified.json) selected 31 of 64 groups. The readback checked 6,144 MLX and 12,288 native words and found no changed packed nibbles. This permits an accuracy experiment. The [finer key groups](../../../Research/ProjectRecallTrial/README.md) will be assessed separately on original and reordered answers, including an unchanged-precision control with the new layout. Neither diagnostic can claim a faster or more accurate engine yet.
