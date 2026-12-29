@@ -71,3 +71,9 @@ One pending step won all four generation pairs. Visible chat averaged 238.09 ms 
 In the [32K fault probe](../Review/docs/prefill/project-cycle2/evidence/sender-contract-32704-01/verified.json), A resumed and B completed after ordinary service, cancellation and a simulated consumer error. The loaded agents matched 147 predictions and six active states. Both interrupted chats left the private slot empty. All three A answers repeated a known task error. The largest of 262 samples was 10.90 GiB, with no missed polls or swap-outs.
 
 The [8K single-use handoff](../Review/docs/prefill/project-cycle2/evidence/t-edge-8192-01/verified.json) transferred all four late requests, reducing mean wait from 3.96 s to 373 ms. One took 603 ms, above the 500 ms per-request gate. It spent 472 ms after pickup. Mean completion grew 5.23%. All 36 turns were correct. Hold the change. The independent precommit screen stopped before its first loaded process. Its two direct controls appear only in the exclusion ledger.
+
+## 8K chat before GPU submission
+
+The [complete 8K screen](../Review/docs/prefill/project-cycle2/evidence/v-screen-8192-02/verified.json) won the four loaded pairs at callbacks 8 and 16. Mean scheduled wait fell from 212.69 to 177.30 ms. The mean last output took 14.293 s versus 14.253 s. All 32 turns were correct and all 560 IDs and 32 active states matched.
+
+Keep the change disabled. Loaded sampled memory rose by 7.36 MiB. Lifetime RSS and footprint also rose by about 8 MiB. The [preregistered rule](../Review/Research/ProjectPathCheck/VETO.md) allows no increase on any maximum. The first interrupted attempt is excluded. Four loaded pairs cannot establish p95.
