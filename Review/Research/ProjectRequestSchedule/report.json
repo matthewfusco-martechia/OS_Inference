@@ -1,0 +1,123 @@
+{
+  "ac_plan": "4807d7a5e5fdde634b44b98bc7e18cfc9f606ad1c7fdbfad8fe4fc6ac31ec440",
+  "dispatch": false,
+  "rows": [
+    {
+      "ac_current_s": 8.25459708325,
+      "ac_original_s": 10.32047352075,
+      "correct_fields_per_panel": 15,
+      "current_3pct_seconds": 0.247638,
+      "fixed_512": {
+        "cold_refill_gbs_using_whole_margin": 375.7,
+        "cold_refill_scenario_bytes": 57967902720,
+        "issued_trillion_ops": 83.974328,
+        "margin_hot_us_per_window": 439.579,
+        "min_issued_tops_raw": 30.6667,
+        "min_pair_reduction_pct_raw": 8.6533,
+        "min_useful_tops_raw": 30.622,
+        "min_useful_tops_raw_100us": 31.0196,
+        "paired_exclusive_s": 2.970248,
+        "paired_raw_s": 2.997686,
+        "saved_pct_current": {
+          "dual": 1.3772,
+          "hot": 4.7844,
+          "hot_100us": 4.3785,
+          "hot_raw": 4.8284,
+          "independent": 9.4,
+          "independent_raw": 9.4726
+        },
+        "useful_trillion_ops": 83.851849
+      },
+      "mixed_windows": 351,
+      "n": 8192,
+      "needed_pct_current_for_original": {
+        "30": 12.4811,
+        "60": 49.9892
+      },
+      "observed_sample_gib": 9.526917487382889,
+      "oracle_saved_pct_current": {
+        "dual": 1.9418,
+        "hot": 5.5187,
+        "hot_100us": 5.0852,
+        "hot_raw": 5.569,
+        "independent": 10.7234,
+        "independent_raw": 10.7919
+      },
+      "oracle_windows_per_run": {
+        "dual": 351,
+        "hot": 663,
+        "hot_100us": 351,
+        "hot_raw": 741,
+        "independent": 507,
+        "independent_raw": 507
+      },
+      "partitions_per_chunk": 128,
+      "prior_dual_saved_pct": 0.6672,
+      "prior_dual_useful_tops": 29.1402,
+      "profile_s": 8.6466505,
+      "q_and_dense_live_peak_bytes": 54511616
+    },
+    {
+      "ac_current_s": 45.09126231225,
+      "ac_original_s": 54.255506469,
+      "correct_fields_per_panel": 4,
+      "current_3pct_seconds": 1.352738,
+      "fixed_512": {
+        "cold_refill_gbs_using_whole_margin": 205.38,
+        "cold_refill_scenario_bytes": 289839513600,
+        "issued_trillion_ops": 645.684328,
+        "margin_hot_us_per_window": 804.127,
+        "min_issued_tops_raw": 30.253,
+        "min_pair_reduction_pct_raw": 5.9447,
+        "min_useful_tops_raw": 30.1706,
+        "min_useful_tops_raw_100us": 30.4207,
+        "paired_exclusive_s": 22.173184,
+        "paired_raw_s": 22.691772,
+        "saved_pct_current": {
+          "dual": -1.7528,
+          "hot": 6.1385,
+          "hot_100us": 5.7482,
+          "hot_raw": 6.3409,
+          "independent": 18.8556,
+          "independent_raw": 19.2942
+        },
+        "useful_trillion_ops": 643.925273
+      },
+      "mixed_windows": 1755,
+      "n": 32704,
+      "needed_pct_current_for_original": {
+        "30": 15.7734,
+        "60": 51.8705
+      },
+      "observed_sample_gib": 10.950089484453201,
+      "oracle_saved_pct_current": {
+        "dual": 0.6478,
+        "hot": 7.1263,
+        "hot_100us": 6.786,
+        "hot_raw": 7.3592,
+        "independent": 21.9027,
+        "independent_raw": 22.4096
+      },
+      "oracle_windows_per_run": {
+        "dual": 390,
+        "hot": 2106,
+        "hot_100us": 1521,
+        "hot_raw": 2457,
+        "independent": 3471,
+        "independent_raw": 3432
+      },
+      "partitions_per_chunk": 128,
+      "prior_dual_saved_pct": -0.6688,
+      "prior_dual_useful_tops": 27.4471,
+      "profile_s": 44.964903208,
+      "q_and_dense_live_peak_bytes": 154871808
+    }
+  ],
+  "schema": 1,
+  "sources": {
+    "M5AttentionNext.swift": "448110f13d96adc574afba2fd96dda55f20c9c44b70b91c17af007d4b78f29dd",
+    "M5AttentionNextSource.swift": "7f15d58f1b7c5bd3102eec0241b3c75833956e56d8e2787415ee6851f2a2e040",
+    "long_reader": "d244f557cc44b7b8a4de504d9c1d71e01f79abf44ebcdb5d6b292af83ab1dfe8",
+    "short_reader": "9163acb2bc7e8436d65c73c7c74300dd36fe7a626c32bc92a6f53fb799efb142"
+  }
+}

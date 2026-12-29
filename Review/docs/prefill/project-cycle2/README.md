@@ -6,6 +6,8 @@
 
 ## User-visible results
 
+[The 32K memory test](evidence/chunk-01/verified.json) reduced the sampled process peak by **355.1 to 367.9 MiB** across its three observed pairs. All six processes reproduced their 64 predictions and paired states. Every answer was still wrong. First-ID changes ranged from 1.30% less time to 1.98% more. The device was busy before the final logbook pair. The [8K state check](evidence/state-01/verified.json) also stopped early. Neither observation changes the fresh-read result.
+
 Changing only the [earlier prompt values](evidence/hsv-01/verified.json) preserved all 64 predictions and **8/8** positions on the 32K dictionary. Changing the keys had cost two positions. The [final prompt query](evidence/q-query-01/verified.json) changed attention in all 40 layers on the reordered logbook, but the answer still scored **6/8**. Only a prediction after the stop changed. [The comparison](../../../Research/ProjectOperandAttribution/README.md) covers two questions. The separate [diagnostic panel](../../../Research/ProjectPanelStop/README.md) lost memory observation coverage on process 25 and remains excluded.
 
 **Four fresh 8K requests matched every checked prediction and both active cache comparisons.** The [memory study](evidence/footprint-01/verified.json) preserved 64 IDs per request. Both dictionary answers scored 8/8 and both logbook answers 7/8. Peak sampled memory was 9.523 GiB with no swap-outs. The first 32K attempt stopped at the busy-device check before the first sample. Neither a 32K peak nor a safe launch bound follows from these four checks.
