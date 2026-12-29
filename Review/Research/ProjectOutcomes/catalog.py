@@ -52,6 +52,7 @@ KINDS = {
     "transfer-cancel":"ProjectTransferCancelCheck/study.py",
     "yield":"ProjectDecodeYield/study.py",
     "postnorm":"ProjectInterruptionBudget/study.py",
+    "sustained-chat":"ProjectSustainedChat/study.py",
     "live":"ProjectLiveCheck/contract.py",
     "dynamic":"ProjectLiveCheck/dynamic.py",
     "reliable":"ProjectLiveCheck/reliable.py",
@@ -88,7 +89,7 @@ LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"width-inventory":5, "shared-packed":10, "receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
-SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sender-device","prefix-check")
+SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check")
 HOST_FILES = {"plan.json","started","events.jsonl","trace.json"}
 NAME = re.compile("[a-z0-9][a-z0-9-]{0,62}")
 HEX = re.compile("[a-f0-9]{64}")
@@ -718,6 +719,36 @@ def service_check(doc,pin,evidence,stopped):
               doc["forced_ids"]=={8192:2112,32704:2048}[n],"incomplete restore service")
 
 
+def sustained_check(doc):
+    rows=doc["runs"]
+    s=doc["summary"]
+    policy=runpy.run_path(str(SRC/"ProjectSustainedChat/study.py"))["Sustained"]
+    check(s==policy.outcome(rows,dict(n=8192,profile="screen")) and s["complete"] and
+          s["paired_p95_established"] is s["release_qualified"] is False,
+          "unverified repeated service result")
+    if not s["functional_screen"]:
+        check(s["matched_windows"] is None,"no comparison on failed service")
+        return
+    for j,r in enumerate(rows):
+        idle=j==1
+        check(len(r["windows"])==4 and r["arm"]==("cancel","idle","loaded")[j] and
+              (r["completed_chats"],r["completed_agents"],r["callbacks"],r["resumes"])==
+              ((3,4,137,4),(4,0,28,0),(4,4,140,4))[j] and
+              r["peak_required_kv_bytes"]==(23592960 if idle else 720<<20),
+              "wrong sustained counts")
+        for i,w in enumerate(r["windows"]):
+            cancelled=j==0 and i==1
+            check(w["index"]==i and w["status"]==("cancelled" if cancelled else "served") and
+                  w["phase"]==("direct" if idle else "resumed") and
+                  w["chat_callbacks"]==(4 if cancelled else 7) and w["agent_callbacks"]==(0 if idle else 28)
+                  and w["retained_kv_bytes"]==(0 if idle else 401080320 if i==0 else 495<<20)
+                  and w["peak_required_kv_bytes"]==(23592960 if idle else (495,607.5,720,720)[i]*2**20),
+                  "cancellation or retirement drift")
+    check(len(s["matched_windows"])==4 and s["final_kv_bytes"]==495<<20 and
+          s["loaded_correct_tasks_per_minute"]==480_000_000_000/s["loaded_service_ns"],
+          "wrong repeated service denominator")
+
+
 def state_check(doc,pin,evidence,stopped):
     rows=doc["rows"]
     count=doc["verified"]
@@ -883,6 +914,8 @@ def replay(folder,meta,tokenizer):
         packed_service_check(doc,p,s,meta["stopped"],parent)
     if k=="width-inventory":
         inventory_check(doc,p,s,meta["stopped"],parent)
+    if k=="sustained-chat":
+        sustained_check(doc)
     if k in ("yield","postnorm"):
         r=doc["summary"]
         check(r["processes"]==16 and r["loaded"]==r["standalone"]==8 and

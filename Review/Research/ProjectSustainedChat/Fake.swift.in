@@ -1,0 +1,204 @@
+// Host-only interpreter fixture. No checkpoint, native tensors or device calls.
+// Fake clocks exercise ordering checks only. No simulated duration is a result.
+struct EngineError: Error { let reason: String; init(_ reason: String) { self.reason = reason } }
+struct Fixture {
+    let prompt: [UInt32]
+    let pin: String
+    let ids: [UInt32]
+    let hash: String
+}
+struct ProjectUsage {
+    let generated, activeTokens, prefixUsed, reused, allocatedBytes: Int
+    let cacheSHA256: String?
+}
+struct FakeLease {
+    var active = true
+    func requireActive(owner: String) throws {
+        guard active, owner == "fixture" else { throw LiveError.unbound }
+    }
+}
+struct FakeMapping {
+    let ids: [UInt32]
+    var allocated: Int { ids.count * tokenBytes }
+}
+struct FakeBranch {
+    let prefixUsed, privateRows, capacity: Int
+    let hash: String
+    func digest(_ p: FakeMapping?) throws -> String {
+        guard prefixUsed == 0 || p?.ids.count == prefixUsed else { throw LiveError.boundary }
+        return hash
+    }
+}
+let tokenBytes = 46080
+func sustainedMemory() throws -> Evidence {
+    ["at_ns":now(), "resident_bytes":17, "peak_resident_bytes":21, "footprint_bytes":13,
+     "peak_footprint_bytes":17, "active_mlx_bytes":11, "cache_mlx_bytes":3, "peak_mlx_bytes":16]
+}
+enum VetoArm { case recheck
+    static let selected = Result<VetoArm, Error>.success(.recheck)
+}
+struct WarmControl {
+    enum Mode { case one }
+    let mode = Mode.one
+    var preload: Evidence {
+        let chat = fixtures[2]
+        return ["start_ns":now(),"first_ns":now(),"last_ns":now(),"end_ns":now(),
+                "reset_ns":now(),"prompt_sha256":chat.pin,"ids":chat.ids,"active_tokens":134,
+                "cache_sha256":chat.hash,"reused":0,"allocated_bytes":512*tokenBytes]
+    }
+    func before() throws -> Evidence { try sustainedMemory() }
+}
+final class WarmTrace {
+    let depth = 1
+    var steps = [Evidence]()
+    var initial = 0, resumed = 0
+    func command(_ ordinal: Int, _ resuming: Bool) {
+        let step = resuming ? resumed : initial
+        let start = now()
+        var encoded = now()
+        while encoded <= start { encoded = now() }
+        steps.append(["ordinal":ordinal, "step":step, "resumed":resuming, "rechecked":!resuming,
+                      "attempt_ns":start, "encoded_ns":encoded, "committed_ns":now()])
+        if resuming { resumed += 1 } else { initial += 1 }
+    }
+    func evidence(slot: Int) throws -> Evidence {
+        ["slot":slot,"accepting":true,"depth":1,
+         "initial":["submitted":initial,"waited":initial,"max_inflight":min(initial,1)],
+         "resumed":["submitted":resumed,"waited":max(resumed-1,0),"max_inflight":min(resumed,2)],
+         "veto":["attempted":steps.count, "committed":steps.count, "discarded":0, "steps":steps] as Evidence]
+    }
+}
+
+final class ProjectReader {
+    let owner = "fixture", lane = NSLock()
+    let liveInbox: LiveInbox?
+    var authorization: FakeLease? = FakeLease()
+    struct Removal { var revoked = false }
+    var removal = Removal()
+    var project: FakeMapping?
+    var branches = [Int:FakeBranch]()
+    init(_ inbox: LiveInbox) { liveInbox = inbox }
+    func claimLane(_ scope: String) throws {
+        guard scope == owner, lane.try() else { throw LiveError.unbound }
+    }
+    func decode(_ ids: [UInt32]) -> String { "test" }
+    var allocated: Int {
+        (project?.allocated ?? 0) + branches.values.reduce(0) { $0 + $1.capacity * tokenBytes }
+    }
+    func runLive(scope: String, job: LiveJob, observe: @escaping LivePass.Observer) throws -> LivePass {
+        try claimLane(scope)
+        defer { lane.unlock() }
+        guard let inbox = liveInbox, inbox.begin(job) else { throw LiveError.boundary }
+        let pass = LivePass(inbox: inbox, observe: observe)
+        if job.slot != 2 { pass.dynamicTrace = DynamicTrace() }
+        try serve(pass, job, 0)
+        return pass
+    }
+    func runDynamic(scope: String, job: LiveJob, observe: @escaping LivePass.Observer) throws -> LivePass {
+        try runLive(scope: scope, job: job, observe: observe)
+    }
+    private func serve(_ pass: LivePass, _ job: LiveJob, _ paused: Int) throws {
+        let i = job.slot, inbox = pass.inbox, fixture = fixtures[i]
+        defer { inbox.release(job, fallback: .failed); pass.returns[i] = now() }
+        let cap = job.shareable, matched = project == nil ? 0 : cap
+        let held = allocated / tokenBytes + paused
+        let tail = i == 2 ? 512 : 2560, create = cap - matched, extra = create + tail
+        func b(_ rows: Int) -> UInt64 { UInt64(rows * tokenBytes) }
+        pass.admissions[i] = [
+            "held":b(held),"paused":b(paused),"extra":b(extra),"tail":b(tail),"candidate":b(create),
+            "peak":b(held+extra),"required":b(held+extra+(i == 2 ? 0 : 2560)),
+            "chunk":b(create == 0 ? 0 : 2048),"limit":2560<<20,"reserve":b(2560),
+            "shared_rows":UInt64(cap),"page":16384,"accepted":1]
+        if i != 2 {
+            guard inbox.open(job, matched: matched, step: 2048, reserved: b(extra)) else { throw LiveError.boundary }
+            try inbox.requirePromptPoll(job)
+            for r in stride(from: matched, to: 8191, by: 2048) {
+                for layer in 1...39 {
+                    pass.polls.append(try inbox.poll(job, rows: min(r+2048,8191), layer: layer).0)
+                }
+            }
+            pass.polls.append(try inbox.poll(job, rows:8192, layer:40).0)
+        }
+        var resumed = false
+        for token in fixture.ids {
+            guard let count = inbox.deliver(job, token) else { throw LiveError.boundary }
+            try pass.observe(job, .token(count))
+            if !inbox.running(job) { return }
+            guard i != 2, let trace = pass.dynamicTrace else { continue }
+            // ONLY the fake scheduler waits for pickup. Real code never blocks
+            // the serial decoder to improve a sender's chances.
+            if job.window?.signal != nil && !resumed {
+                let end = now()+2_000_000_000
+                while now()<end && !inbox.pendingForDrain(job) { Thread.sleep(forTimeInterval:0.0001) }
+                guard inbox.pendingForDrain(job), trace.request(count) else { throw LiveError.boundary }
+                try trace.drain(request:count, delivered:count, resumable:true, count:count,
+                                continuing:true, limit:64)
+                let (poll, picked) = try inbox.poll(job, rows:8192, layer:0)
+                pass.polls.append(poll)
+                guard let picked else { throw LiveError.boundary }
+                try serve(pass,picked,extra)
+                pass.resume = now()
+                trace.resumeTime = now()
+                resumed = true
+                trace.ring.command(count,true)
+            }
+            if count < fixture.ids.count { trace.ring.command(count + (resumed ? 1 : 0),resumed) }
+            else { trace.completed = now() }
+        }
+        pass.gates[i] = now()
+        try inbox.publish(job) {
+            if create > 0 { project = FakeMapping(ids:Array(job.prompt.prefix(create))) }
+            branches[i] = FakeBranch(prefixUsed:cap, privateRows:job.prompt.count+fixture.ids.count-cap-1,
+                                     capacity:tail, hash:fixture.hash)
+        }
+        pass.results[i] = ProjectUsage(generated:fixture.ids.count,
+            activeTokens:job.prompt.count+fixture.ids.count-1, prefixUsed:cap, reused:matched,
+            allocatedBytes:allocated, cacheSHA256:fixture.hash)
+    }
+}
+
+func exercise(_ arm: String) throws {
+    let inbox = LiveInbox(scope:"fixture", principals:subjects, publicIDs:Array(fixtures[0].prompt.prefix(6144)),
+                          vocab:152064,context:131072)!
+    let reader = ProjectReader(inbox)
+    guard inbox.issue(scope:"other",principal:subjects[2],slot:2) == nil,
+          inbox.issue(scope:"fixture",principal:subjects[1],slot:2) == nil else { throw LiveError.unbound }
+    let evidence = try sustainedTrial(reader,inbox,"fixture",fixtures,WarmControl(),arm,"sustained-8192-"+arm)
+    let expected = arm == "idle" ? 0 : 11264*tokenBytes
+    guard reader.allocated == expected, inbox.idle, reader.branches[2] == nil else { throw LiveError.boundary }
+    let g = inbox.issue(scope:"fixture",principal:subjects[2],slot:2)!
+    let job = inbox.prepare(g,fixtures[2].prompt,limit:64,share:false,stops:InteractiveProducer.stops)
+    let receipt = inbox.receipt(job)!
+    _ = try reader.runLive(scope:"fixture",job:job,observe:{_,_ in })
+    let old = try reader.sustainedState(scope:"fixture",inbox:inbox)
+    // Same-grant duplicate ticket may never remove the publication.
+    let other = inbox.sender(g)!.submit(fixtures[2].prompt,limit:64)
+    guard other.status == .denied, other.delivered.isEmpty,
+          try !reader.retireSustained(scope:"fixture",inbox:inbox,receipt:other,grant:g)
+    else { throw LiveError.boundary }
+    func refused(_ scope:String) throws {
+        do {
+            _ = try reader.retireSustained(scope:scope,inbox:inbox,receipt:receipt,grant:g)
+            throw EngineError("lost guard")
+        } catch LiveError.unbound {}
+    }
+    try refused("other")
+    reader.authorization?.active = false
+    try refused("fixture")
+    reader.authorization?.active = true
+    let held = try reader.sustainedState(scope:"fixture",inbox:inbox)
+    let saved = try JSONSerialization.data(withJSONObject:old,options:[.sortedKeys])
+    guard try JSONSerialization.data(withJSONObject:held,options:[.sortedKeys]) == saved else {
+        throw LiveError.boundary
+    }
+    guard inbox.revoke(g), receipt.delivered.isEmpty,
+          inbox.issue(scope:"fixture",principal:subjects[2],slot:2) == nil,
+          try !reader.retireSustained(scope:"fixture",inbox:inbox,receipt:receipt,grant:g),
+          reader.allocated == expected+512*tokenBytes else { throw LiveError.unbound }
+    do {
+        _ = try reader.sustainedState(scope:"fixture",inbox:inbox)
+        throw EngineError("read under revoked grant")
+    } catch LiveError.unbound {}
+    print("CPU_FAKE " + String(decoding:try JSONSerialization.data(withJSONObject:evidence,options:[.sortedKeys]),as:UTF8.self))
+}
+for variant in ["cancel","idle","loaded"] { try exercise(variant) }

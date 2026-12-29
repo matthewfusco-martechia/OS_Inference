@@ -225,6 +225,38 @@ class Report(unittest.TestCase):
         for term in ("2 of 4","Previous","Both","Neither","22.5 MiB","517.5 MiB","11.00 GiB","Pass","Hold"):
             self.assertIn(term,view)
 
+    def test_sustained_gate_holds_on_a_missing_resume(self):
+        f=runpy.run_path(str(R["HERE"].parent/"ProjectSustainedChat/test_study.py"))
+        policy=f["Policy"]
+        rows=[]
+        for j,(cmd,arm) in enumerate(zip(*policy.schedule(8192,"screen"),strict=True)):
+            idle=j==1
+            ws=[]
+            for i in range(4):
+                fault=j==0 and i==1
+                ws.append(dict(index=i,ordinal=(8,16,16,8)[i],slot=None if idle else i%2,
+                    status="cancelled" if fault else "served",chat_callbacks=4 if fault else 7,
+                    agent_callbacks=0 if idle else 28,phase="direct" if idle else "resumed",
+                    retained_kv_bytes=0 if idle else 401080320 if i==0 else 495<<20,
+                    peak_required_kv_bytes=23592960 if idle else (495,607.5,720,720)[i]*2**20,
+                    visible_ns=1000+j,terminal_ns=2000+j,first_callback_ns=1000+j))
+            rows.append(dict(arm=arm,command=cmd,service_ns=60*10**9,windows=ws,native_resumed=not idle,
+                 callbacks=(137,28,140)[j],completed_chats=(3,4,4)[j],completed_agents=0 if idle else 4,
+                 resumes=0 if idle else 4,missed_polls=0,swapouts=0,sampled_below_12_gib=True,
+                 peak_required_kv_bytes=ws[-1]["peak_required_kv_bytes"],
+                 **{k:10<<30 for k in f["S"]["V"]["PEAKS"]}))
+        def show():
+            doc=dict(summary=policy.outcome(rows,f["PLAN"]),runs=rows)
+            return R["repeated_chat"]("sample",doc)
+        self.assertIn("8.00 correct tasks",show())
+        rows[0]["windows"][1]["status"]="served"
+        with self.assertRaisesRegex(ValueError,"retirement"):
+            show()
+        rows[0]["windows"][1]["status"]="cancelled"
+        rows[2]["native_resumed"]=False
+        self.assertIn("Functional gate missed",show())
+        self.assertNotIn("8.00 correct tasks",show())
+
     def test_background_contract_ledger(self):
         s=dict(matched_ids=98,exact_turns=5,slot_checks=18,fresh_seed_reused=0,
                allocation_by_turn=[401080320,519045120,542638080,542638080,424673280],
