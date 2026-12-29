@@ -17,7 +17,7 @@ EDGE = ROOT/"docs/prefill/project-cycle2/evidence/t-edge-32704-02/data"
 PARENT = dict(pin="3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae",
               evidence="ed2edbcf3155aef195e466a9af66a411cf627de04cc1efc4af4a3457ac234162")
 GENERATOR = "1ab9610d0a60842b3ab2d720d0e377eb28a80c7d7dfba2038aced3d67d82dbe3"
-STAGE = "84f08e55a1175cd6f8c7388e45a81ac8713a774a24f9fbf0313c8fc8d19da492"
+STAGE = "047ac5770a5027acd051e332838e5ca8db5dfdb18c24d7d6acf9a7e0eca3c957"
 SOURCE = {
     "ProjectPathCheck/transition.py":"2df549060e0a600c63b0d24438fa27312097201d3e2e50069a4da7279dd0852c",
     "ProjectPathCheck/handoff.py":"006018c8d1228636c1c7926c1b567252ee105ac0c1c455cd0be6fd8f1d0c2c1e",

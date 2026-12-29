@@ -10,7 +10,7 @@ private struct TransferReference {
     ]
 }
 
-fileprivate extension InteractiveRun {
+extension InteractiveRun {
     func cancelOriginal(_ receipt: LiveReceipt) throws {
         guard cancelTime == nil, let original = jobs[2],
               inbox.identify(receipt) === original else { throw LiveError.boundary }

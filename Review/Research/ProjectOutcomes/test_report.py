@@ -435,6 +435,32 @@ class Report(unittest.TestCase):
         self.assertIn("12 of 12 chats and 24 of 36 total answers",long)
         self.assertIn("672 IDs and 36 active states",long)
 
+    def test_tiled_projection_report_excludes_end_to_end_gains(self):
+        test=runpy.run_path(str(R["HERE"].parent/"ProjectPanelLocality/test_probe.py"))
+        p=test["p"]
+        doc=dict(p["summarize"](*test["sample"](test["synthetic"]())),
+                 registration="a"*64,evidence_sha256="b"*64)
+        memory=runpy.run_path(str(R["HERE"].parent/"ProjectPanelLocality/allocations.py"))["review"]
+        rows=test["synthetic"]()
+        doc["allocation_review"]=memory(test["sample"](rows)[0])
+        self.assertIn("Review memory",R["tiles"]("locality-synthetic",doc))
+        for row in rows[40:]:
+            for series in row["times"].values():
+                for x in series:
+                    x[2]=1<<29
+        sample=test["sample"](rows)
+        doc.update(p["summarize"](*sample),allocation_review=memory(sample[0]))
+        html=R["tiles"]("locality-synthetic",doc)
+        self.assertIn("84 FP32 products",html)
+        self.assertIn("1,200 BF16 outputs",html)
+        self.assertIn("6.75 GiB",html)
+        self.assertIn("Original first",html)
+        self.assertIn("Tile first",html)
+        self.assertIn("Storage review",html)
+        self.assertIn("cannot qualify",html)
+        with self.assertRaisesRegex(ValueError,"scope"):
+            R["tiles"]("locality-synthetic",dict(doc,reader_test_authorized=True))
+
     def test_correct_work_preserves_denominators_and_failed_calls(self):
         import copy
         a=self.bank["c-smoke-8192-01"][1]["correct_work"]

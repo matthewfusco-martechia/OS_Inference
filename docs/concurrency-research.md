@@ -99,3 +99,9 @@ A [research admission helper](../Review/Research/ProjectMemoryEnvelope/README.md
 ## Do we know the scratch allowance?
 
 The [C and C++ observation bridge](../Review/Research/ProjectAdmissionMetrics/README.md) checks trusted identities, charge disjointness, freshness, both quotas and the unchanged reader decision. On two sealed warm screens the active allocator grew by the same 247.5 MiB despite very different retained prefix lengths. One of twelve 8K chats and six of twelve 32K chats ended without an in-call process sample. Both packages correctly report missing workspace bounds. Keep the adapter advisory. The next test must collect observations at the admission and nested return boundaries.
+
+## Cancellation at the handoff
+
+The original transfer build stopped at compile time. Swift rejected a fileprivate extension of a private class. No request was registered against that build. The [revised source](../Review/Research/ProjectTransferCancel/README.md) inherits the class access scope and binds the corrected source digest in the [checker](../Review/Research/ProjectTransferCancelCheck/README.md).
+
+The M5 Pro build completed. The shared device queue still has to check the original response, cancellation before admission and cancellation after four visible chat IDs. Preserve both readers’ state, private isolation and the original score before considering any integration.

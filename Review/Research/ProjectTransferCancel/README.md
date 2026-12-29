@@ -2,6 +2,10 @@
 
 The [32K transfer study](../../docs/prefill/project-cycle2/evidence/t-edge-32704-02/verified.json) tested a successful handoff. This separate regression asks whether a ticket cancelled in the gap or during B leaves both original agents intact. The 32K G64 answer for A remains incorrect. Matching that answer tests continuity only.
 
+## First build failure
+
+The first isolated build stopped before registration or model loading. Swift rejected a `fileprivate` extension on the private `InteractiveRun` class. The original source stage was `84f08e55a1175cd6f8c7388e45a81ac8713a774a24f9fbf0313c8fc8d19da492`. The replacement inherits the type’s access. It changes no ticket behavior, benchmark inputs or thresholds. Use a new build directory and retain the failed build separately.
+
 ## Protocol
 
 Each child receives the original authenticated synthetic fixtures, an empty reader and three fresh grants. A and B use their own original prompts and slots. A creates the immutable 30,660-row prefix and B must reuse it. The private 160-token ticket cannot share any rows. The reader uses the existing 2,560 MiB KV limit and 112.5 MiB foreground reserve.
@@ -36,7 +40,7 @@ python3 -I -B -S "$R/test_stage.py" --base "$BASE"
 python3 -I -B -S "$R/stage.py" --base "$BASE"
 ~~~
 
-Use native revision `3e51caaa6cb02ba5a5416d4cb3b7f8c5c8bd5396` with source SHA-256 `9c1da3245ad1fede6f5e149a682fced2d4172b8b2d9708f4b1eafdb86f9b9a66`. The parent plan pin is `3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae`. Require stage SHA-256 `84f08e55a1175cd6f8c7388e45a81ac8713a774a24f9fbf0313c8fc8d19da492` before and after compilation.
+Use native revision `3e51caaa6cb02ba5a5416d4cb3b7f8c5c8bd5396` with source SHA-256 `9c1da3245ad1fede6f5e149a682fced2d4172b8b2d9708f4b1eafdb86f9b9a66`. The parent plan pin is `3f0b825985f5c41283cc6a4489289756e0e1c5fc8e5043a4ede246a1e696fbae`. Require stage SHA-256 `047ac5770a5027acd051e332838e5ca8db5dfdb18c24d7d6acf9a7e0eca3c957` before and after compilation.
 
 For supervised use only, choose a new private directory under `.build` as SLOT. Use the existing exclusive launcher LOCK and pinned Release dependency directory XCODE. The generated builder selects the handoff mode with the additional `OS_PROJECT_TRANSFER_CANCEL` compile guard. It writes only to the isolated build slot.
 

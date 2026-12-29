@@ -48,7 +48,11 @@ The [short attention test](evidence/short-rows-01/verified.json) skipped two emp
 
 ## Performance
 
+**Dispatch remains in research mode.** The [native replay](../../../Research/ProjectAdaptiveDispatch/README.md) matched all 16 recorded routes and first-token deltas using synthetic grants and memory bounds. It rejected changed prompts, stale grants and an over-budget pair when either allowance was just one byte too small. Require live memory bounds, full quality checks and verified package identity before routing a real request.
+
 **Check the route before reusing a timing.** The [compiled profile data](../../../Research/ProjectRouteEvidence/README.md) bind the two AC comparisons to their exact prompt digests, expected predictions, observed dispatch markers, binaries, checkpoint and power state. At both lengths the timed reader allocated 1,024 more cache rows (45 MiB) than the project planner would request. Check that difference against both ceilings. Host identity is declared, measurements are from seen inputs and software versions need independent validation. Keep both rows limited to research.
+
+The [registered tile comparison](../../../Research/ProjectPanelLocality/README.md) checks every reordered word on 39 layers. It compares the seven projections on layers 0, 19 and 38 in both execution orders, including full and tail chunks. A length can only move to storage review after matching every product, winning at least four of six shapes, winning both orders and avoiding an increase in maximum MLX growth at any shape. The required reduction in projection time is at least 3.72% at 8K or 4.99% at 32K. No hardware gain is assumed.
 
 **Test the weight layout in isolation first.** [Moving each 64×64 tile’s codes next to its scale and bias](../../../Research/ProjectFreshArchitecture/README.md) reduces the number of address regions touched in one group. Every byte still participates in the full reduction. Keeping a second copy of all seven projections for 39 layers would cost 6.75 GiB. With packing assumed free, existing arithmetic rates suggest 1.51–2.67% lower whole-request time at 8K and 2.02–3.31% at 32K. These are modelled scenarios. Measure packing, fallback, device time and exact output before integrating any change.
 
