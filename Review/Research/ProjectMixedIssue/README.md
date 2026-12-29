@@ -130,3 +130,7 @@ prefix, then repeat with its evidence digest. Any unfinished last
 line contributes to that digest and its byte count is shown. Missing
 clock, interruption, bad power or a failed numerical guard prevents
 any timing conclusion. Never resume a spent registration.
+
+## Measured decision
+
+**Retire the mixed path.** The [M5 execution](../../docs/prefill/project-cycle2/evidence/mixed-01/verified.json) stopped on the first adversarial K=5120 fixture. The first mismatched endpoint occurred at K=16. Of 2,621,440 intermediate positions, 976,381 diverged in FP32 and 658,038 in BF16. All values were finite. No timing commands ran, including warm-ups. The comparison establishes a numerical difference on this fixture. It cannot establish concurrency, task quality or a first-token gain.
