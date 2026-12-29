@@ -1,0 +1,144 @@
+// No entry point. One history block after full-width QKV and RoPE, before
+// the next layer. On any thrown error the caller must invalidate this turn.
+import Foundation
+import MLX
+import MLXLMCommon
+import MLXNN
+
+enum ReaderWave {
+    enum Fault: Error { case geometry, kernel, cache, handoff, witness }
+    enum Arm: Equatable { case serial, mixed }
+    struct Weight {
+        let codes, scales, biases: MLXArray
+        var arrays: [MLXArray] { [codes,scales,biases] }
+        func fits(_ k: Int, _ n: Int) -> Bool {
+            codes.dtype == .uint32 && codes.shape == [n,k/8] &&
+            scales.dtype == .bfloat16 && scales.shape == [n,k/64] &&
+            biases.dtype == .bfloat16 && biases.shape == scales.shape
+        }
+    }
+    // In detached validation only. Compare to independent U before continuing.
+    // BF16 context, O, residual, norm, activation, down, hidden. Raw O, G, U, D
+    // only for the same-dispatch observer. Compact witnesses get no FP32 credit.
+    // Last list is the direct BF16 products at 8K, empty for fused 32K.
+    typealias Witness = (Int,[MLXArray],[MLXArray],[MLXArray]) throws -> Void
+    private static let solo = MLXFast.metalKernel(
+        name: "osc_reader_@N@_seed",
+        inputNames: ["q","keyDense","valDense","scaleIn","baseTileIn"],
+        outputNames: ["resultRows"], source: WaveText.solo, header: @SOLO@,
+        ensureRowContiguous: false)
+
+    private static func mixedKernel(_ observe: Bool) -> MLXFast.MLXFastKernel {
+        MLXFast.metalKernel(
+            name: observe ? "osc_reader_@N@_tap" : "osc_reader_@N@_plain",
+            inputNames: ["q","keyDense","valDense","activations",@IN@,"scaleIn","baseTileIn"],
+            outputNames: ["resultRows",@OUT@] + (observe ? ["gateCheck","upCheck"] : []),
+            source: observe ? WaveText.tap : WaveText.plain,
+            header: (observe ? @OBS_HEADER@ : @BASE_HEADER@) + "\n" + WaveText.header,
+            ensureRowContiguous: false)
+    }
+    private static let plain = mixedKernel(false)
+    private static let traced = mixedKernel(true)
+
+    static func history(_ arm: Arm, _ layer: Int, _ start: Int, _ pitch: Int,
+                        _ q: MLXArray, _ hidden: MLXArray, _ norm: RMSNorm,
+                        _ w: [Weight], _ scale: Float,
+                        append: () throws -> (dense:[MLXArray],end:Int),
+                        tap: Bool, inspect: Witness?) throws -> MLXArray {
+        // Disabled draft. The caller owns pre-mutation admission, including
+        // exact physical strides and provenance. Only a matching full request
+        // can reach this internal interface. The body has no retry path.
+        let n = @N@, width = @WIDTH@
+        guard (0..<39).contains(layer), pitch == @PITCH@, start >= width,
+              start <= n-width, start % width == 0, scale.bitPattern == 0x3db504f3,
+              w.count == 4, w[0].fits(5120,5120), w[1].fits(5120,17408),
+              w[2].fits(5120,17408), w[3].fits(17408,5120),
+              norm.weight.shape == [5120], norm.weight.dtype == .bfloat16
+        else { throw Fault.geometry }
+        let m = min(width,n-start-1), end = start+m
+        guard q.shape == [1,40,m,128], q.dtype == .bfloat16,
+              hidden.shape == [1,m,5120], hidden.dtype == .bfloat16
+        else { throw Fault.geometry }
+        if tap && (inspect == nil || !WaveHeader.ready) { throw Fault.kernel }
+        let kv = try append()
+        guard kv.end == end, kv.dense.count == 2, kv.dense.allSatisfy({
+            $0.dtype == .bfloat16 && $0.shape == @KV@
+        }) else { throw Fault.cache }
+        let shared = [q] + kv.dense
+        let scalar = MLXArray([scale])
+        func attention(_ band: Int, _ rows: Int) -> MLXArray {
+            let args = shared + [scalar,MLXArray([Int32(8*band)])]
+            return solo(args,grid:(320*32,4,1),threadGroup:(32,4,1),
+                        outputShapes:[[1,rows,40,128]],outputDTypes:[.bfloat16])[0]
+        }
+        func project(_ i: Int, _ x: MLXArray) -> [MLXArray] {
+            let p = w[i], mode = @MODE@
+            if tap { return WaveTap.run(mode,x,p.codes,p.scales,p.biases) }
+            return [BandPacked.run(mode,x,p.codes,p.scales,p.biases)]
+        }
+        var pending: (Int,MLXArray)?
+        var parts: [MLXArray] = []
+        for b in 0..<4 {
+            let lo = b*512, rows = min(512,m-lo), hi = lo+rows
+            let context: MLXArray
+            if b == 0 || arm == .serial {
+                guard pending == nil else { throw Fault.handoff }
+                context = attention(b,rows)
+            } else {
+                guard let ahead = pending, ahead.0 == b else { throw Fault.handoff }
+                context = ahead.1
+                pending = nil
+            }
+            guard context.shape == [1,rows,40,128], context.dtype == .bfloat16
+            else { throw Fault.handoff }
+            let head = context.reshaped(1,rows,5120)
+            let o = project(0,head)
+            let residual = hidden[0...,lo..<hi,0...] + o[0]
+            let post = norm(residual)
+            guard post.shape == [1,rows,5120], post.dtype == .bfloat16 else { throw Fault.geometry }
+            let pair: [MLXArray]
+            if arm == .mixed && b < 3 {
+                guard pending == nil, rows == 512 else { throw Fault.handoff }
+                let next = min(512,m-hi)
+                var args = shared + [post]
+                args += w[1].arrays
+                args += w[2].arrays
+                args += [scalar,MLXArray([Int32((b+1)*8)])]
+                let count = @COUNT@
+                let shapes = [[1,next,40,128]] + Array(repeating:[1,512,17408],count:count+(tap ? 2 : 0))
+                let types = [DType](repeating:.bfloat16,count:count+1) + (tap ? [.float32,.float32] : [])
+                let grid = tap ? traced : plain
+                let outputs = grid(args,grid:(4672*32,4,1),threadGroup:(32,4,1),
+                                   outputShapes:shapes,outputDTypes:types)
+                guard outputs.count == shapes.count else { throw Fault.handoff }
+                pending = (b+1,outputs[0])
+                pair = Array(outputs.dropFirst())
+            } else {
+                // Serial arm or final band. Never route a ragged row into
+                // the mixed projection, which consumes exactly 512 rows.
+@FINAL@
+            }
+            let active = @ACTIVE@
+            guard active.shape == [1,rows,17408], active.dtype == .bfloat16
+            else { throw Fault.kernel }
+            let down = project(3,active)
+            let out = residual + down[0]
+            if let inspect {
+                var raw: [MLXArray] = []
+                if tap {
+                    guard o.count == 2, down.count == 2, pair.count == @COUNT@ + 2
+                    else { throw Fault.witness }
+                    raw = [o[1],pair[@COUNT@],pair[@COUNT@+1],down[1]]
+                    let widths = [5120,17408,17408,5120]
+                    guard raw.indices.allSatisfy({ raw[$0].dtype == .float32 &&
+                                                  raw[$0].shape == [1,rows,widths[$0]] })
+                    else { throw Fault.witness }
+                }
+                try inspect(b,[head,o[0],residual,post,active,down[0],out],raw,@PAIR@)
+            }
+            parts.append(out)
+        }
+        guard pending == nil, parts.count == 4 else { throw Fault.handoff }
+        return concatenated(parts,axis:1)
+    }
+}
