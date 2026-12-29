@@ -69,3 +69,7 @@ The [third attempt](../Review/docs/prefill/project-cycle2/excluded/reverse-k32-0
 The [paired review](../Review/Research/ProjectPanelReview/README.md) keeps a first loss visible and rejects measurements after it. A process can exit successfully on an incorrect answer, including on the final question. The catalog checks the failed row or pair in both execution orders. A resource or privacy failure withholds the optional comparisons. The report links each paired study to its own control by plan and evidence digests.
 
 All four crossed questions within each logbook remain dependent. Moving a record preserves its surrounding 512 IDs on each side. It changes more distant context and the distance to the question. This verification change adds no accuracy observations and authorizes no confirmation runs.
+
+## Which 32K errors happen before the stop?
+
+An [independent reconstruction](../Review/Research/ProjectOrderAttribution/README.md) links all 64 original predictions and the exact ordered questions across the three published studies. Over three orders of a single logbook, K32 answered 21/24 fields in place and one strict list. G64 answered 12/24 and zero strict lists. On the control with Oak second, the first wrong digit comes at index 42, six predictions before the stop. No continuation preserving that prefix could correct the list. The original, separately assisted success stays separate. Keep the unassisted scores, stock profile and reserved documents unchanged.
