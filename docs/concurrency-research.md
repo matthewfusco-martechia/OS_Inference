@@ -383,3 +383,20 @@ The 1.10× threshold failed for both clocks, including every leave-ten-out block
 * Median scheduled wait increased by about 36 ms per matched pair. Removing queue time arithmetically while freezing the other intervals leaves two loaded observations above the idle threshold. This is a scheduling hypothesis and has no timing credit.
 
 Keep the normal reader and fallback. The independent 32K experiment still has an agent answer failure. Measure both arrival clocks, the same memory guards and the background completions on any new candidate.
+
+## A warm foreground chat can be correct while both service goals fail
+
+**One wrong background answer repeated at 32K.** [One hundred matched pairs](../Review/docs/prefill/project-cycle2/evidence/w-prompt-32704-01/verified.json) compared idle chat with chat arriving while an agent read a document. Chat and agent B were always correct. Agent A missed the same answer 100 times. All three prompts, prediction streams and cache digests were identical across the loaded conditions here and [during generation](../Review/docs/prefill/project-cycle2/evidence/w-generation-32704-01/verified.json). This is one repeated workload. The scheduled p95 rose from 235.88 to 294.66 ms against a 259.46 ms limit. The p95 from submission reached 284.65 ms. Neither clock passed.
+
+| 32K prompt arrival | Idle | Loaded |
+| --- | ---: | ---: |
+| First visible text p95 from scheduled arrival | 235.88 ms | 294.66 ms |
+| First visible text p95 from submission | 235.88 ms | 284.65 ms |
+| Time to correct chat completion p95 from scheduled arrival | 423.50 ms | 560.27 ms |
+| Correct stopped answers across all roles | 100/100 | 200/300 |
+
+Background work continued after every chat. All 400 active-state checks matched. No loaded run completed all three answers correctly. Thirty-two pairs met both individual clock limits. Neither aggregate limit held under either run order or after omitting any consecutive registered block of ten.
+
+Every error stays in the denominator. Loaded work delivered 2.04 correct completions per service minute and 1.88 per process minute. The longest background completion took 78.26 s. Sampled peak was 10.562 GiB with zero missed polls or swap-outs. Eight short turns fell between memory samples. This cannot bound every allocation.
+
+First verify the separate K32 cancellation control and the warm screen. A passing screen would still need independent tail validation. No service, policy or release change.
