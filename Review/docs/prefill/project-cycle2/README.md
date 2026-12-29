@@ -2,7 +2,7 @@
 
 **Keep the standard reader and MLX fallback enabled.** Shared public history and foreground priority deserve further testing together. The short pilot finished sooner and needed less retained cache. Long-context answer quality and the tail of the chat wait still block a release. No result here enables an experimental path in Oscilla.
 
-[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Milestone workflow](HANDOFF.md)
+[Interactive report](index.html) · [Scored evidence](catalog.json) · [Excluded runs](OPERATIONS.md) · [Project goal](../project-cycle/GOAL.md) · [Development roadmap and competitive scorecard](ROADMAP.md) · [Milestone workflow](HANDOFF.md)
 
 ## User-visible results
 
@@ -47,6 +47,8 @@ On average the first ID arrived 220.36 ms later, the next 63 took 40.18 ms less 
 The [short attention test](evidence/short-rows-01/verified.json) skipped two empty SIMD groups on 26 new queries after 16,388 retained IDs. The median GPU batch fell from 58.62 to 53.82 ms across 40 dispatches. It won eight of eight pairs and matched all 101,171,200 checked BF16 words. The 4.80 ms (8.19%) reduction missed both [advance thresholds](../../../Research/ProjectShortLogits/README.md). Hold this change. These synthetic batches measure one attention operation. They do not establish the wait in a full conversation or on an unfamiliar document.
 
 ## Performance
+
+**A faster first token has not yet established a faster correct answer.** The [completion review](../../../Research/ProjectCorrectLatency/README.md) rescored all 16 fresh AC requests. Each 8K route answered the same dictionary correctly twice and the logbook incorrectly twice. Both 32K routes stopped on two wrong dictionary replies and ran out of IDs on both logbooks. The clock at the natural stop is missing. The mean stop time for the two successful 8K replies lies between 10.355 and 12.715 s on the original route and between 8.323 and 10.583 s on the current route, rounded to milliseconds. Those intervals overlap. Keep all failures in the first-token comparison.
 
 The current routes reduced first-token wait by **20.02% at 8K and 16.89% at 32K** on AC, using two synthetic inputs per length and both execution orders. All 1,024 timed predictions and four active-state audits matched. Both settings still scored 15/16 requested fields at 8K and 4/16 at 32K. Both 32K questions also appear in the smaller-key study. Count each once. At 32K the peak sample increased from 10.70 to 10.95 GiB. This is below 12 GiB on the recorded samples. At 8K the saving differed by order, from 13.28% to 25.62%.
 
@@ -95,6 +97,10 @@ Hold the timing claim. The unmodified A reader also finished its first predictio
 The [three-prompt follow-up](evidence/b-cross-32704-01-rejected/verified.json) stopped on its first stock control. The unshared second agent printed “ACTIVE” and a blank line before all four requested numbers. The positions were correct. The strict answer was wrong. This prevented any resident audit or timing pair from running. The [rejection replay](../../../Research/ProjectPrefixRejection/README.md) verifies the failure using a redacted record and the unchanged scorer.
 
 ## Memory and cancellation
+
+**How much correct work finished?** The [queue replay](../../../Research/ProjectCorrectThroughput/README.md) counts exact replies with an observed stop and charges the full duration of failed calls. Under the same 2,560 MiB KV ceiling, sharing plus chat priority raised correct jobs per service minute from 8.63 to 12.19 at 8K and from 1.06 to 2.10 at 32K. Including process setup and exit, the rates were 7.45 to 10.06 and 1.03 to 1.96 respectively. These are ratios from one queue per setting. At 32K every setting still had an incorrect A answer, so zero full queues succeeded. Keep the independent foreground latency and sustained-load checks open.
+
+The [C++ admission check](../../../Research/ProjectMemoryEnvelope/README.md) reproduced eight archived queues and compares each proposed reservation against both a KV quota and a total working memory allowance. Even when a hypothetical total would fit, two unshared 32K requests still exceed the real KV quota with A retained. Both correctly defer. The device calculation needs independent model, live allocation and workspace bounds before it can control dispatch.
 
 The [restart cost review](../../../Research/ProjectReopenCost/README.md) charges the first save against the next return. The v9 midpoint edit at 8K cost an extra 1.40 s through the next first text. Two identical returns would save just 34 ms. One more measured write interval would erase that margin. At 32K the first midpoint return saved 14.00 s. The broader v9 study still failed the quality and memory requirements. These are warm-file process restarts in a separate build.
 
@@ -169,6 +175,8 @@ Neither unassisted reader attempted a digit for Elm in this eight-item response.
 The [independent width review](../../../Research/ProjectWidthReview/README.md) found a difference between G64 and K32 in all nine 64-ID pairs. Five first diverged after the stop. Across all 18 launches, 726 IDs covered the reply through the stop or limit and 426 followed the stop. The latter help verify execution and receive no answer credit. An optimized reader must reproduce its own precision profile. The two active-state studies cover different inputs, so a match in one cannot serve as evidence for the other.
 
 **Reordering the question can also remove a correct answer.** On the [same seen logbook](evidence/order-01/verified.json), the K32 reply scored 7/8 originally and 8/8 when Elm moved from last to second. But exchanging only Cedar and Oak while leaving Elm last reduced the score to 6/8. The reply gave Elm’s number in Birch’s place. G64 scored 4/8 in every order and lost and gained different fields. The [registered control](../../../Research/ProjectListOrder/README.md) was unstable for both readers. The six processes used one document and recorded 384 predictions with no swap-outs. The original 47/48 K32 score stands. Keep the original questions and leave the independent confirmation set closed.
+
+The [independent order check](../../../Research/ProjectOrderAttribution/README.md) tied the earlier stop experiment to the same ordered inputs and all 64 original predictions. Across three orders K32 returned 21/24 codes in the correct slot, 22/24 anywhere and one of three strict lists. G64 returned 12/24, 14/24 and zero of three. For the Oak-second K32 order, the first wrong digit was at index 42, six predictions before the stop. Appending more digits cannot fix that prefix. Test earlier decisions before extending the output rule.
 
 The [K32 active-state audit](evidence/audit-k32-01/verified.json) repeated the original 8K and 32K baselines twice each. At both lengths all 240 active plane digests agreed across launches after reading and after generation. All 256 forced predictions matched their earlier K32 streams. Of those, 112 ran through the first stop and 144 came afterward. The highest sample across 170 observations was 10.84 GiB. Each 32K launch also had one missed poll at process exit. The checks show repeatability within this format. Changing key width still requires rebuilding the history.
 
