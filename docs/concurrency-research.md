@@ -83,3 +83,9 @@ Keep the change disabled. Loaded sampled memory rose by 7.36 MiB. Lifetime RSS a
 The [revised screen](../Review/docs/prefill/project-cycle2/evidence/t-edge-32704-02/verified.json) passed its timing gate. All four late chats reached B and visible text appeared in 392–395 ms, versus 6.326 s on average when deferred. Mean last delivery moved from 57.535 to 57.155 s. The 12 processes matched 672 token IDs and 36 active states. Peak sampled memory was 11.11 GiB. Chats and B were correct. A repeated its previous G64 error, so the total remains 24/36.
 
 Test cancellation at the boundary next. Keep the 8K timing miss and the original 32K interruption visible. This screen cannot establish p95 or authorize release. The [interactive report](../Review/docs/prefill/project-cycle2/index.html) also separates lifetime peaks at warm reset from their growth during the 8K precommit comparison. The original memory gate still fails.
+
+## 32K transfer cancellation registration
+
+The [optional regression](../Review/Research/ProjectTransferCancel/README.md) uses the same detached producer and single-use inbox that passed the late-arrival screen. It deliberately synchronizes the gap after A. The [independent replay](../Review/Research/ProjectTransferCancelCheck/README.md) requires the original receipt and no direct retry. The three cases cover ordinary transfer, cancellation before B starts and cancellation after the fourth chat delivery. Both agents must match their own controls, and the cancelled private slot must stay absent.
+
+Offline tests check the source and the recorded decision rules on synthetic mutations. Device execution remains pending. The timing screen, model quality and physical erasure are separate questions.
