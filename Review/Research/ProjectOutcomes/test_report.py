@@ -104,11 +104,15 @@ class Report(unittest.TestCase):
         self.assertEqual(R["sensitivity"](None),"")
 
     def test_sender_status(self):
-        s=dict(n=8192,contract_verified=True,matched_agent_ids=112,matched_agent_states=6,served_chats=1,
+        s=dict(n=8192,contract_verified=True,matched_agent_ids=168,matched_agent_states=6,served_chats=1,known_32k_a_errors=0,
                cancelled_chats=1,failed_chats=1,sampled_peak_bytes=10*2**30)
         view=R["safety"]({**self.bank,"example":("sender-device",s,{})})
         self.assertIn("Can both agents finish",view)
-        self.assertIn("<td>Pass</td><td>112</td><td>6</td><td>1</td><td>1</td><td>1</td><td>10.00 GiB",view)
+        self.assertIn("<td>Pass</td><td>168</td><td>6</td><td>1</td><td>1</td><td>1</td><td>10.00 GiB</td><td>0</td>",view)
+        longer=dict(s,n=32704,known_32k_a_errors=3)
+        again=R["safety"]({"other":("sender-device",longer,{})})
+        self.assertIn("10.00 GiB</td><td>3</td>",again)
+        self.assertIn("task failures",again)
         s["contract_verified"]=False
         self.assertIn("<td>Hold</td>",R["safety"]({"example":("sender-device",s,{})}))
 
