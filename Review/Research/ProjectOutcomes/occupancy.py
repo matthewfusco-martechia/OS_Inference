@@ -22,6 +22,12 @@ def summarize(kind,files,read):
             for row in rows:
                 a,b=row["start"],row["end"]
                 record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
+        elif kind=="prefix-device" and path=="steps.json":
+            rows=read(path)
+            need([row["layout"] for row in rows]==["g64","k32"],"incomplete mapping pair")
+            for row in rows:
+                a,b=row["start"],row["end"]
+                record(a["unix_ns"],b["unix_ns"],b["monotonic_ns"]-a["monotonic_ns"])
         elif path=="records/clock.json":
             d=read(path)
             elapsed=d["elapsed_ns"]
@@ -94,6 +100,7 @@ def combine(bank):
         sample=s["occupancy"]
         category=("Standard decode probes" if kind in ("merge","shuffle","g5") else
                   "Backend observations" if kind=="backend-clocks" else
+                  "Mapping lifetime probes" if kind=="prefix-device" else
                   "Standard follow-up probes" if kind in ("follow-up","follow-compile") else
                   "Matched 16K decoder probes" if kind=="shuffle-run" else
                   "Short attention probes" if kind=="short-rows" else
