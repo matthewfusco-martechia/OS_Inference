@@ -141,6 +141,19 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+RestoreOverlap/test_overlap.py
+HistorySplit/test_study.py
+SplitPanel/test_check.py
+K32Completion/test_study.py
+K32Completion/test_view.py
+Pointwise/test_probe.py
+AttentionSchedule/test_schedule.py
+DeviceDecision/test_decision.py
+DeviceMatrixPlan/test_probe.py
+DeviceMatrixPlan/test_view.py
+CrossChunkFFN/test_adjacent.py
+TurnCommit/test_window.py
+TurnCommitTrial/test_trial.py
 LongHandoff/test_study.py
 SessionPanels/test_check.py
 SustainedLong/test_study.py
@@ -190,6 +203,11 @@ def manifest(engine,tokenizer):
         extra=(DOCS/"excluded/c-screen-8192-01",) if name=="CombinedStop/test_review.py" else ()
         yield name,(*extra,"--tokenizer",tokenizer),None,True,True
     yield "InboxRetirement/test_check.py",(engine,),None,False,True
+    tail=DOCS/"evidence/w-generation-32704-01/data"
+    yield "WarmQueueAudit/test_audit.py",("--tail",tail),None,False,True
+    yield "WarmQueueAudit/audit.py",(tail,),"report.json",False,False
+    for name in ("test_retirement.py","check.py"):
+        yield "RetiringHistories/"+name,("--engine",engine/"Sources/OscillaEngine"),None,False,name.startswith("test")
     yield "CompatibleOrder/test_verify.py",("--engine",engine),None,False,True
     for source,target in (
         ("AgentQuality/join.py","report.json"),
@@ -207,6 +225,10 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("RestoreOverlap/review.py","report.json"),
+        ("RetiringHistories/replay.py","report.json"),
+        ("CrossChunkFFN/adjacent.py","report.json"),
+        ("DeviceDecision/decision.py","report.json"),
         ("LoadBound/load.py","report.json"),
         ("OverlapCeiling/ceiling.py","report.json"),
         ("RouteRegret/regret.py","report.json"),
@@ -283,6 +305,9 @@ def verify(pin,engine,tokenizer):
                 raise ValueError("reference output changed")
             if name=="LiveAdmission/check.py" and b"passed 285 host boundary checks" not in out.splitlines():
                 raise ValueError("live admission checks incomplete")
+            if name=="RetiringHistories/check.py" and out.splitlines()!=[
+                    b"passed 285 host boundary checks",b"596 retirement checks"]:
+                raise ValueError("private history retirement checks incomplete")
             s,n,k=counts(err+b"\n"+out,unit)
         except (OSError,ValueError,subprocess.SubprocessError) as exc:
             raise ValueError(name+" failed") from exc

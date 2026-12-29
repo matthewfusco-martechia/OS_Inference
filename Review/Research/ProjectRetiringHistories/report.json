@@ -1,0 +1,128 @@
+{
+  "checked_native_admissions": 11,
+  "detached_credit_bytes": 0,
+  "dispatch_authorized": false,
+  "observed_g64_8k": {
+    "cache_setting_bytes": 201326592,
+    "largest_cache_mark_bytes": 227016736,
+    "max_loaded_sample_bytes": 10165159496
+  },
+  "physical_overlap_measured": false,
+  "transitions": [
+    {
+      "exit": "cancelled_B",
+      "index": 3,
+      "measured": {
+        "exit_to_admit_ns": 534079375,
+        "first_attempt_bytes": 1892679680,
+        "observed_active_rows": 2044,
+        "observed_bytes": 124518400,
+        "observed_pitch": 2560,
+        "retry_bytes": 1892679680
+      },
+      "model": {
+        "g64_model": {
+          "if_paused_with_ticket": {
+            "parent_bytes": 1911029760,
+            "request_bytes": 1816657920,
+            "status": "pending"
+          },
+          "if_prior_still_held": {
+            "parent_bytes": 0,
+            "request_bytes": 1911029760,
+            "status": "pending"
+          },
+          "prior_backing_bytes": 117964800,
+          "retry_nominal_bytes": 1793064960
+        },
+        "k32": {
+          "if_paused_with_ticket": {
+            "parent_bytes": 2017198080,
+            "request_bytes": 1917583360,
+            "status": "pending"
+          },
+          "if_prior_still_held": {
+            "parent_bytes": 0,
+            "request_bytes": 2017198080,
+            "status": "pending"
+          },
+          "prior_backing_bytes": 124518400,
+          "retry_nominal_bytes": 1892679680
+        }
+      },
+      "physical_retirement_confirmed": false
+    },
+    {
+      "exit": "detached_A",
+      "index": 4,
+      "measured": {
+        "exit_to_admit_ns": 3112834,
+        "first_attempt_bytes": 3337093120,
+        "observed_active_rows": 32731,
+        "observed_bytes": 1593835520,
+        "observed_pitch": 32768,
+        "retry_bytes": 1743257600
+      },
+      "model": {
+        "g64_model": {
+          "if_paused_with_ticket": {
+            "parent_bytes": 3161456640,
+            "request_bytes": 3067084800,
+            "status": "insufficient"
+          },
+          "if_prior_still_held": {
+            "parent_bytes": 0,
+            "request_bytes": 3161456640,
+            "status": "insufficient"
+          },
+          "prior_backing_bytes": 1509949440,
+          "retry_nominal_bytes": 1651507200,
+          "sensitivity_only": {
+            "at_crossing": {
+              "parent_bytes": 2708471808,
+              "request_bytes": 2614099968,
+              "status": "insufficient"
+            },
+            "layer_bytes": 37748736,
+            "layers": 28,
+            "one_less": {
+              "parent_bytes": 2670723072,
+              "request_bytes": 2576351232,
+              "status": "pending"
+            }
+          }
+        },
+        "k32": {
+          "if_paused_with_ticket": {
+            "parent_bytes": 3337093120,
+            "request_bytes": 3237478400,
+            "status": "insufficient"
+          },
+          "if_prior_still_held": {
+            "parent_bytes": 0,
+            "request_bytes": 3337093120,
+            "status": "insufficient"
+          },
+          "prior_backing_bytes": 1593835520,
+          "retry_nominal_bytes": 1743257600,
+          "sensitivity_only": {
+            "at_crossing": {
+              "parent_bytes": 2699558912,
+              "request_bytes": 2599944192,
+              "status": "insufficient"
+            },
+            "layer_bytes": 39845888,
+            "layers": 24,
+            "one_less": {
+              "parent_bytes": 2659713024,
+              "request_bytes": 2560098304,
+              "status": "pending"
+            }
+          }
+        }
+      },
+      "physical_retirement_confirmed": false
+    }
+  ],
+  "whole_device_bound_bytes": null
+}

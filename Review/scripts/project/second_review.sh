@@ -262,6 +262,48 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectSpeedFrontier/frontier.py | cmp - Research/ProjectSpeedFrontier/report.json
   "$PYTHON" -I -B -S Research/ProjectGateWork/test_gate.py
   "$PYTHON" -I -B -S Research/ProjectGateWork/gate.py | cmp - Research/ProjectGateWork/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/test_retirement.py --engine Sources/OscillaEngine
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/check.py --engine Sources/OscillaEngine
+  tail_data=docs/prefill/project-cycle2/evidence/w-generation-32704-01/data
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/test_audit.py --tail "$tail_data"
+  "$PYTHON" -I -B -S Research/ProjectWarmQueueAudit/audit.py "$tail_data" | cmp - Research/ProjectWarmQueueAudit/report.json
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/test_overlap.py ${restore_parent[@]+"${restore_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectRestoreOverlap/review.py | cmp - Research/ProjectRestoreOverlap/report.json
+  "$PYTHON" -I -B -S Research/ProjectRetiringHistories/replay.py | cmp - Research/ProjectRetiringHistories/report.json
+  hs_source=()
+  completion_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    hs_source=(--source ../qwen-prefill)
+    completion_source=(--source ../project-fast-k32/.build/project/fast-k32-01)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectHistorySplit/test_study.py ${hs_source[@]+"${hs_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectSplitPanel/test_check.py
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_study.py ${completion_source[@]+"${completion_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectK32Completion/test_view.py
+  point_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    point_source=(--source "$PB/sourcem5attnl")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectPointwise/test_probe.py ${point_source[@]+"${point_source[@]}"}
+  scheduled_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    scheduled_source=(--parent "$PB")
+  fi
+  "$PYTHON" -I -B -S Research/ProjectAttentionSchedule/test_schedule.py ${scheduled_source[@]+"${scheduled_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/test_decision.py
+  "$PYTHON" -I -B -S Research/ProjectDeviceDecision/decision.py | cmp - Research/ProjectDeviceDecision/report.json
+  device_matrix_parent=()
+  follow_commit_source=()
+  if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
+    device_matrix_parent=(--parent "$PB")
+    follow_commit_source=(--source ../project-interactive-check)
+  fi
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_probe.py ${device_matrix_parent[@]+"${device_matrix_parent[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectDeviceMatrixPlan/test_view.py
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/test_adjacent.py
+  "$PYTHON" -I -B -S Research/ProjectTurnCommit/test_window.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectTurnCommitTrial/test_trial.py ${follow_commit_source[@]+"${follow_commit_source[@]}"}
+  "$PYTHON" -I -B -S Research/ProjectCrossChunkFFN/adjacent.py | cmp - Research/ProjectCrossChunkFFN/report.json
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" == 1 ]]; then
     "$PYTHON" -I -B -S Research/ProjectLongHandoff/test_study.py --source
   else

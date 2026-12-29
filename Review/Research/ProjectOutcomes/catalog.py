@@ -44,12 +44,16 @@ KINDS = {
     "rolling":"ProjectPromptOverlap/probe.py",
     "mixed-operands":"ProjectMixedOperands/probe.py",
     "staggered-attention":"ProjectStaggeredAttention/stagger.py",
+    "slab-schedule":"ProjectAttentionSchedule/schedule.py",
     "paired-panels":"ProjectPairedPanels/panels.py",
     "shuffle-run":"ProjectShuffleReview/review.py",
     "follow-up":"ProjectFollowUpReview/replay.py",
     "follow-compile":"ProjectFollowUpCompile/follow.py",
     "prefix-device":"ProjectPrefixDevice/probe.py",
     "fit-operand":"ProjectFitOperand/review.py",
+    "matrix-plan":"ProjectDeviceMatrixPlan/view.py",
+    "pointwise":"ProjectPointwise/run.py",
+    "turn-window":"ProjectTurnCommitTrial/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
     "private-drain":"ProjectPrivateDrain/probe.py",
     "warm":"ProjectPathCheck/warm.py",
@@ -95,6 +99,8 @@ KINDS = {
     "list-order":"ProjectListOrder/study.py",
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "layer-history":"ProjectLayerHistory/study.py",
+    "history-split":"ProjectSplitPanel/check.py",
+    "k32-completion":"ProjectK32Completion/view.py",
     "digit-choice":"ProjectDigitChoice/study.py",
     "current-row":"ProjectCurrentRow/study.py",
     "order-robustness":"ProjectOrderRobustness/study.py",
@@ -121,6 +127,7 @@ KINDS = {
 }
 BLOCKS = ("half-exact","history-fragments","affine","contiguous","mixed-issue","device","lookup","overlap","producers","word-decode","locality","merge","shuffle","short-rows","g5","rolling","mixed-operands","paired-panels","staggered-attention")
 QUALITY = ("older-keys","layer-history","choice-margin","digit-choice","current-row","fit-trial","order-robustness","control8k","prefix-rejection","dictionary","list-order","early-keys","tail-values","question-precision","generated-history","panel","intervention","selective","repeat","positions","query","active-kv","schema","fast-k32","native-width","matched-history","cross-history")
+BLOCKS += ("matrix-plan","slab-schedule","pointwise")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
 ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
@@ -197,7 +204,9 @@ def entries(folder,kind,importing=False):
               "timed state inventory")
     elif kind in SESSIONS:
         runpy.run_path(str(SRC/KINDS[kind]))["inventory"](kind,names)
-    elif kind=="natural-state":
+    elif kind=="history-split":
+        runpy.run_path(str(SRC/KINDS[kind]))["inventory"](names)
+    elif kind in ("natural-state","k32-completion"):
         check({"plan.json"}<=names<={"plan.json"}|{f"{i:02}.{ext}" for i in range(16)
               for ext in ("started","json","outer")} and bool(names & {"00.started","00.outer"}),
               "natural clock inventory")
@@ -267,7 +276,13 @@ def entries(folder,kind,importing=False):
         check(names=={"plan.json","00.result.json"},"rejected control inventory")
     elif kind in ("affine","contiguous","mixed-issue","half-exact"):
         check(names=={"plan.json","events.jsonl","clock.json"},"affine matrix inventory")
-    elif kind=="staggered-attention":
+    elif kind=="turn-window":
+        check({"plan.json","started.json"}<=names<=
+              {"plan.json","started.json","closed.json","failure.json"}|{f"{i:02}.json" for i in range(15)},
+              "turn-window inventory")
+    elif kind=="pointwise":
+        check(names=={"plan.json","clock.json","trials.jsonl"},"pointwise inventory")
+    elif kind in ("staggered-attention","matrix-plan","slab-schedule"):
         check({"plan.json","samples.jsonl"}<=names<={"plan.json","samples.jsonl","clock.json"},
               "staggered attention inventory")
     elif kind in BLOCKS:
@@ -283,19 +298,23 @@ def entries(folder,kind,importing=False):
     for name in sorted(names):
         file = source/name
         # A failed process creation may leave a zero-byte, clock-bound event file.
-        if (kind=="staggered-attention" and name=="samples.jsonl" and "clock.json" in names
+        empty_allowed=((name=="samples.jsonl" and (
+                       (kind in ("staggered-attention","slab-schedule") and "clock.json" in names)
+                       or (kind=="matrix-plan" and "clock.json" not in names))) or
+                       (kind=="pointwise" and name=="trials.jsonl" and "clock.json" in names))
+        if (empty_allowed
                 and file.is_file() and not file.is_symlink() and file.stat().st_size==0):
             out[str(file.relative_to(folder))]=b""
             continue
         data = read(file)
         if name.endswith(".jsonl"):
-            if kind=="staggered-attention":
+            if kind in ("staggered-attention","slab-schedule"):
                 check(data.endswith(b"\n"),"incomplete public sample")
             for line in data.splitlines():
                 parse(line)
         elif kind in ("follow-up","follow-compile","prefix-device","prefix-joint","private-drain") and name=="seal.sha256":
             check(re.fullmatch(rb"[a-f0-9]{64}\n",data),"seal receipt")
-        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
+        elif kind in ("unrelated-repeat","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","k32-completion","live-budget","backend-clocks") or name.endswith(".json") or (kind in ATTEMPTS and name.endswith(".started")):
             parse(data)
         else:
             check(name=="started" and HEX.fullmatch(data.decode().rstrip("\n")),"start receipt")
@@ -308,7 +327,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,*ATTEMPTS,"staggered-attention","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -586,8 +605,14 @@ def operands_check(doc,p,s):
           "mixed operand witness")
 
 
-def stagger_check(doc,p,s,stopped):
+def stagger_check(doc,p,s,stopped,kind="staggered-attention"):
     """Independently price complete pairs. Never credit a prefix or a short fallback."""
+    scheduled=kind=="slab-schedule"
+    check(kind in ("staggered-attention","slab-schedule") and
+          (doc.get("study")=="direct-visible-slabs" and doc.get("reader_authorized") is False
+           if scheduled else "study" not in doc and "reader_authorized" not in doc),
+          "different attention trial")
+    method="scheduled" if scheduled else "staggered"
     g=doc["progress"]
     rows=doc["by_shape"]
     c=doc["clock"]
@@ -613,11 +638,11 @@ def stagger_check(doc,p,s,stopped):
           c["unchanged"] is True and 0<g["peak"]<12<<30 and
           0<g["timed_ns"]+g["converter_only_ns"]<c["elapsed_ns"]<=360_000_000_000 and
           abs(c["elapsed_ns"]-c["wall_ns"])<500_000_000,"staggered environment")
-    counts=dict(shapes=18,started=18,kv_words=602869760,fp32_words=424364544,route_words=1178368,
+    counts=dict(shapes=18,started=18,kv_words=602869760,fp32_words=216971776 if scheduled else 424364544,route_words=1178368,
                 short_fallback_words=31452160,unsupported_checks=324,output_words=188426240,
                 completed_timed_samples=288)
     check(all(g[k]==v for k,v in counts.items()),"staggered comparison counts")
-    methods=("resident","staggered")
+    methods=("resident",method)
     geometry=[(n,start,min(w,n-1-start)) for n,w in ((8192,2048),(32704,2044))
               for start in range(w,n-1,w)]
     growth=[]
@@ -627,8 +652,8 @@ def stagger_check(doc,p,s,stopped):
         check((r["n"],r["start"],r["m"])==(n,start,m) and set(mem)==set(r["times"])==set(methods)
               and all(type(v) is int and 10240*m<=v<=g["peak"] for v in mem.values())
               and type(r["converter_only_ns"]) is int and r["converter_only_ns"]>0,"staggered geometry")
-        if mem["staggered"]>mem["resident"]:
-            growth.append(dict(n=n,start=start,m=m,delta_bytes=mem["staggered"]-mem["resident"]))
+        if mem[method]>mem["resident"]:
+            growth.append(dict(n=n,start=start,m=m,delta_bytes=mem[method]-mem["resident"]))
         conversions+=r["converter_only_ns"]
         for samples in r["times"].values():
             check(type(samples) is list and len(samples)==8 and
@@ -640,10 +665,10 @@ def stagger_check(doc,p,s,stopped):
         a,b=(sum(sum(sorted(row["times"][method][i] for i in indices)[len(indices)//2-1:len(indices)//2+1])
                  for row in rows[3:]) for method in methods)
         work=10909070663680
-        return dict(resident_x2_ns=a,staggered_x2_ns=b,saved_pct=100*(a-b)/a,faster=b<a,
+        return dict({method+"_x2_ns":b},resident_x2_ns=a,saved_pct=100*(a-b)/a,faster=b<a,
                     at_least_ten_percent=10*b<=9*a,useful_ops=work,useful_tops=[work/(500*t) for t in (a,b)])
     total=price(range(8))
-    orders=dict(resident_first=price((0,3,5,6)),staggered_first=price((1,2,4,7)))
+    orders={"resident_first":price((0,3,5,6)),method+"_first":price((1,2,4,7))}
     gate=total["at_least_ten_percent"] and all(x["faster"] for x in orders.values()) and not growth
     check(encode(doc["long_totals"])==encode(total) and encode(doc["long_by_order"])==encode(orders)
           and doc["advance_to_first_reads"] is gate,"staggered order or advancement")
@@ -1875,6 +1900,43 @@ def prefix_joint_check(doc,p,s,parent_pin,parent_evidence):
     check(encode(doc)==encode(want),"incorrect joint mapping witness")
 
 
+def performance_replay(folder,meta):
+    validate_meta(meta)
+    kind,p,s,stopped=(meta[k] for k in ("kind","pin","evidence","stopped"))
+    check(kind in ("matrix-plan","turn-window","pointwise"),"wrong performance study")
+    files=entries(folder,kind)
+    v=runpy.run_path(str(SRC/KINDS[kind]))
+    if kind=="pointwise":
+        doc=v["replay"](folder/"records",p,s)
+        check(doc["registration"]==p and doc["synthetic"] is True and
+              doc["eligible_for_release"] is doc["eligible_for_dispatch"] is False and
+              doc["arms"]==["rect","point"],"pointwise scope")
+        if stopped:
+            check(doc["exit"]!=0 and "orders" not in doc and doc["terminal"] and
+                  doc["consider_real_packed_screen"] is False,"compiler or arithmetic refusal")
+        else:
+            check(doc["exit"]==0 and doc["dispatches"]==50 and doc["checked_words"]==262144000 and
+                  set(doc["orders"])=={"pooled","AB","BA"},"pointwise completeness")
+    elif kind=="turn-window":
+        doc,hashes=v["review"](folder,p,s,partial=stopped)
+        check(hashes=={k:receipt(z) for k,z in files.items()} and
+              doc["original_gate_pass"] is doc["release_eligible"] is False and
+              (doc["failure"] is not None)==stopped,"turn-window failure status")
+        if not stopped:
+            check(doc["correct_stops"]==30 and doc["verified"]==15 and doc["active_pairs"]==2 and
+                  doc["verified_post_return_roots"]==30 and doc["longer_continuation_verified"],
+                  "turn-window observations")
+    else:
+        doc=v["replay"](folder,p,s)
+        check(doc["ttft_measured"] is doc["reader_test_authorized"] is doc["eligible_for_release"] is False
+              and set(doc["lengths"])==(set() if stopped else {"8192","32704"}) and
+              doc["disposition"]==("review_only" if not stopped and
+                  all(z["screen_pass"] for z in doc["lengths"].values()) else "stop"),
+              "operator estimates cannot authorize dispatch")
+    check(doc["complete"] is (not stopped) and doc["evidence_sha256"]==s,"receipt scope")
+    return doc
+
+
 def fit_operand_replay(folder,meta):
     """Reconstruct synthetic operand words before interpreting the rounding rule."""
     validate_meta(meta)
@@ -1907,6 +1969,27 @@ def recovery_check(folder,kind,doc,pin,evidence,stopped):
     return runpy.run_path(str(SRC/"ProjectRecoveryPanels/check.py"))["validate"](kind,doc,pin,evidence,stopped)
 
 
+def quality_sources(folder,meta,bank,catalog=None):
+    """Use published parents. Only a split trial can use the stopped joint experiment."""
+    k=meta["kind"]
+    api=runpy.run_path(str(SRC/KINDS[k]))
+    plan=parse(read(folder/"plan.json"))
+    check(receipt(read(folder/"plan.json"))==meta["pin"],"quality plan identity")
+    if k=="history-split":
+        parent=prior(bank,plan["parent_pin"],plan["parent_evidence"],("layer-history",),allow_stopped=True)
+        where=Path(parent[0]).parent
+        index=read(where/"index.json")
+        check(parse(index)["study"]["stopped"] is True and plan["prior_joint_failure"] is True and
+              (catalog is None or catalog.get(where.name,{}).get("stamp")==receipt(index)),
+              "missing failed joint sentinel")
+        return api,parent
+    check(k=="k32-completion" and plan["parent"]["indices"]==api["K"]["INDEX"],"completion parents")
+    for name,stamp in api["K"]["INDEX"].items():
+        check(receipt(read(bank/name/"index.json"))==stamp and
+              (catalog is None or catalog.get(name,{}).get("stamp")==stamp),"unknown archive")
+    return api,None
+
+
 def session_parents(folder,meta,root,catalog=None):
     k=meta["kind"]
     api=runpy.run_path(str(SRC/KINDS[k]))
@@ -1927,6 +2010,15 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k in ("history-split","k32-completion"):
+        api,parent=quality_sources(folder,meta,EVIDENCE)
+        if k=="history-split":
+            return api["replay"](folder,p,s,tokenizer,parent,meta["stopped"])
+        doc=api["K"]["replay"](folder,p,s,tokenizer,bank=EVIDENCE)
+        api["verified_view"](doc,p,s,meta["stopped"])
+        return doc
+    if k in ("turn-window","matrix-plan","pointwise"):
+        return performance_replay(folder,meta)
     if k in SESSIONS:
         api,linked_parents=session_parents(folder,meta,EVIDENCE)
         return api["replay"](k,folder,p,s,linked_parents,tokenizer,meta["stopped"])
@@ -2069,9 +2161,9 @@ def replay(folder,meta,tokenizer):
         rolling_check(doc,p,s)
     if k=="mixed-operands":
         operands_check(doc,p,s)
-    if k=="staggered-attention":
+    if k in ("staggered-attention","slab-schedule"):
         check(proc.returncode==0,"staggered attention replay failed")
-        stagger_check(doc,p,s,meta["stopped"])
+        stagger_check(doc,p,s,meta["stopped"],k)
     if k=="paired-panels":
         panel_attention_check(doc,p,s)
         check(proc.returncode==int(not doc["exact"] or not doc["mlx_active_below_cap"]),
@@ -2278,6 +2370,14 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="k32-completion":
+        return runpy.run_path(str(SRC/KINDS[kind]))["verified_view"](
+            result,result["pin"],result["evidence"],not result["complete"])
+    if kind=="history-split":
+        return runpy.run_path(str(SRC/KINDS[kind]))["validate"](
+            result,result["plan_sha256"],result["evidence_sha256"],not result["complete"])
+    if kind=="turn-window":
+        return {k:v for k,v in result.items() if k not in ("attempts","pairs")}
     if kind in SESSIONS:
         panel=result["session"]
         return runpy.run_path(str(SRC/KINDS[kind]))["validate"](
@@ -2308,7 +2408,7 @@ def derived(kind,result):
                     caches=result["matched_active_caches"])
     if kind in HOSTS:
         return {k:v for k,v in result.items() if k not in ("phases","trace_sha256","events_sha256")}
-    if kind=="staggered-attention":
+    if kind in ("staggered-attention","slab-schedule"):
         return {k:v for k,v in result.items() if k!="by_shape"}
     if kind in BLOCKS:
         return {k:v for k,v in result.items() if not isinstance(v,list)}

@@ -1,0 +1,56 @@
+        let ready = DispatchTime.now().uptimeNanoseconds
+        let prompt = sha256(data)
+        let arm = FastK32.native ? "native" : "reference"
+        let wire = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        try wire.write(contentsOf: Data("R \(arm) natural \(length) \(prompt)\n".utf8))
+        guard try wire.read(upToCount: 1) == Data([71]) else { throw EngineError("Missing GO") }
+        var delivered: [UInt32] = []
+        var stopped = false, failed = false
+        var first: UInt64 = 0, last: UInt64 = 0
+        let start = DispatchTime.now().uptimeNanoseconds
+        let result = try session.generate(ids, limit: limit, fixed: false, clock: { token in
+            let ns = DispatchTime.now().uptimeNanoseconds - start
+            if delivered.isEmpty { first = ns }
+            if stopped { failed = true }
+            let ordinal = delivered.count
+            delivered.append(token)
+            stopped = token == 151643 || token == 151645
+            last = ns
+            do { try wire.write(contentsOf: Data("I \(ordinal) \(token) \(ns)\n".utf8)) }
+            catch { failed = true }
+        }, onText: { _ in })
+        let returned = DispatchTime.now().uptimeNanoseconds
+        let count = delivered.count
+        let rows = length + count - 1
+        let drained = session.fastK32.drained
+        guard !failed, (1...limit).contains(count), stopped || count == limit,
+              result.ids == Array(delivered.prefix(count - (stopped ? 1 : 0))),
+              result.reused == 0, session.confirmsNatural(ids + delivered),
+              session.kvAllocatedBytes == 33792 * 48640,
+              session.overlappedAttentionCount == 0, session.splitProjectionCount == 0,
+              entry <= setup, setup <= ready, ready <= start,
+              first > 0, first <= last, start + last <= drained, drained <= returned
+        else { throw EngineError("Unexpected natural generation") }
+        try wire.write(contentsOf: Data("D \(count) \(returned - start) \(rows)\n".utf8))
+        try wire.close()
+
+        // Both slices are inspected after the callback stream and native drain.
+        let begin = DispatchTime.now().uptimeNanoseconds
+        let proof = try session.fastK32.receipt(rows: rows, promptSHA: prompt)
+        let end = DispatchTime.now().uptimeNanoseconds
+        let record: [String: Any] = [
+            "schema": 1, "proof": proof, "count": count,
+            "tokens_sha256": sha256(try JSONEncoder().encode(delivered)),
+            "allocated_bytes": session.kvAllocatedBytes, "first_ns": first, "last_ns": last,
+            "setup_ns": setup - entry, "ready_ns": ready - entry, "turn_ns": start - entry,
+            "drained_ns": drained - start, "returned_ns": returned - start,
+            "audit_start_ns": begin - start, "audit_end_ns": end - start
+        ]
+        let raw = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
+        try FileHandle.standardError.write(contentsOf: Data("K32_COMPLETION ".utf8) + raw + Data([10]))
+        let m = try ProcessMemorySnapshot.take()
+        let memory = ["resident": m.residentSize, "footprint": m.physFootprintPeak]
+        let summary = try JSONSerialization.data(withJSONObject: memory, options: [.sortedKeys])
+        try FileHandle.standardOutput.write(contentsOf: summary + Data([10]))
+    }
+}
