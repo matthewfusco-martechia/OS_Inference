@@ -6,6 +6,14 @@
 
 ## User-visible results
 
+**A 32K midpoint edit reduced reserved cache by 630 MiB.** The [six-process comparison](evidence/fit-32704-01/verified.json) reused 16,352 authorized rows on an edit and 30,660 when unchanged. The unchanged document saved no allocation. All 384 predictions and six active cache checks matched. The 630 MiB measures reserved capacity. Physical memory and first-read latency require independent tests.
+
+The [8K service rehearsal](evidence/rs-8192-01/verified.json) completed all ten processes at the 2,560 MiB KV limit, recording 2,112 forced IDs and no agent quality failures. The chat fixture held a private allocation. Its answers and arrival latency were outside this test. Check whether the edited mapping admits the second agent at 32K before expanding the workload.
+
+**The unrelated-document repeat kept total completion within 10% in both orders.** With chat priority, the [four 32K processes](evidence/unrelated-32704-01/verified.json) recorded 256–260 ms to first visible chat text, compared with 102–108 seconds when chat waited behind the background jobs. Total completion changed by +0.20% in one pair and −2.02% in the other. All 224 predictions and 12 active states matched. Eight of 12 answers were correct and no queue got all three right. Keep the [original failed comparison](evidence/c-screen-32704-01/verified.json) and hold the p95 test.
+
+**Matching addresses cannot certify ownership.** The [owner tests](../../../Research/ProjectCreatorOwner/README.md) reproduced a private storage substitution in both layouts. The [tensor tests](../../../Research/ProjectTensorCustody/README.md) also found two in-place writes that left every identity intact. Four simulated storage allocations survived the last observed owner. Keep private memory charged until verified release.
+
 **Two caches recovered 47 of 48 fields and answered different numbers of questions correctly.** On eight previously scored 32K requests, K32/V64 gave seven exact replies and K32/V32 gave five. Both use four bits per value. The numbers in their names describe group sizes. The [cross-check of 68 streams](../../../Research/ProjectFieldStability/README.md) found 43 distinct combinations of input and reader settings. Replayed controls and reordered questions do not add independent documents.
 
 K32/V32 produced Elm at the end of the original logbook, after repeating Cedar in place of Birch. It also added text to two other replies. K32/V64 remains the research comparator. Keep strict answer checks alongside the [synthetic coefficient study](../../../Research/ProjectRecoveryCriteria/README.md). Even when the fit reduced aggregate squared error, each accepted group made at least one tested query worse. An [operand probe](../../../Research/ProjectFitOperand/README.md) checks the arithmetic before any model trial.

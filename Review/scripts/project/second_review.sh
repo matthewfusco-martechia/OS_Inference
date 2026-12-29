@@ -205,6 +205,8 @@ if [[ $# == 1 ]]; then
   "$PYTHON" -I -B -S Research/ProjectPrefixDrain/check.py
   "$PYTHON" -I -B -S Research/ProjectPrefixRegistry/check.py
   "$PYTHON" -I -B -S Research/ProjectCreatorRollback/check.py
+  "$PYTHON" -I -B -S Research/ProjectCreatorOwner/check.py
+  "$PYTHON" -I -B -S Research/ProjectTensorCustody/check.py
   "$PYTHON" -I -B -S Research/ProjectCombinedSafety/test_guard.py
   "$PYTHON" -I -B -S Research/ProjectUnrelatedRepeat/test_study.py
   if [[ "${OS_PROJECT_MAC_SOURCE:-0}" != 1 ]]; then

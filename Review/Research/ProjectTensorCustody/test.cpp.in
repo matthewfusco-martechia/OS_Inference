@@ -1,0 +1,306 @@
+// Uses the pinned CPU fixtures for real gate consumption, rollback and
+// one-page public mapping callbacks. Private tensor storage is synthetic.
+namespace tensor=osc::research::tensor;
+using Native=mlx::core::array;
+constexpr unsigned planes=240;
+unsigned released=0,quarantined=0,refused=0,retained=0,inPlace=0;
+struct Case {
+    Client h;
+    Owner& o;
+    tensor::Hold& hold;
+    const uint64_t row;
+    OscLiveTicket a{},chat{};
+    OscLiveRequest q{};
+    std::unique_ptr<OscProjectPrefix> mapping;
+    std::unique_ptr<View> witness;
+    std::array<Native,planes> source{},sealed{};
+    std::array<mlx_array,planes> inputs{};
+    std::array<tensor::Range,planes> ranges{};
+    std::shared_ptr<tensor::Wrapper> pending;
+    explicit Case(uint64_t bytes):h(bytes),o(h.o),hold(o.tensors),row(bytes) {
+        a=h.begin(0);
+        mapping.reset(h.create(a));
+        CHECK(mapping && !h.clear());
+        witness=std::make_unique<View>(*mapping);
+        h.r.pause();
+        q=o.incoming(2);
+        CHECK(q.budget.required_bytes==33792*row);
+        chat=h.begin(2);
+        o.offered.slot=o.proposed(chat,q,7).chat;
+        o.offered.serial=chat.serial;
+        o.offered.generation=chat.generation;
+        o.offered.emitted=7;
+        uint64_t size=0;
+        for (unsigned i=0;i<planes;++i) {
+            auto& x=source[i];
+            x.d=std::make_shared<Native::Descriptor>();
+            x.d->type=i%3==0?mlx::core::uint32:mlx::core::bfloat16;
+            x.d->words=i%3==0?16:(row==K && i%6<3?4:2);
+            x.d->length=x.nbytes();
+            x.d->storage=std::make_shared<Native::Data>();
+            x.d->storage->memory=std::make_shared<mlx::core::Storage>(x.nbytes());
+            ranges[i]={x.d->storage->memory->ptr,x.nbytes()};
+            inputs[i]={&x};
+            size+=x.nbytes();
+        }
+        CHECK(size==512*row && mlx::core::allocations==planes);
+        o.handles=inputs.data();
+    }
+    ~Case() {
+        if (witness) {
+            witness->ml();
+            witness->gpu();
+            witness->metal.reset();
+        }
+    }
+    bool start() {
+        return hold.start(chat,inputs.data(),planes,ranges.data(),planes);
+    }
+    void wrap(bool omitLast=false) {
+        for (unsigned i=0;i<planes-unsigned(omitLast);++i) {
+            auto w=hold.borrow(i,ranges[i]);
+            CHECK(w && w->wrapped(true));
+            if (i==planes-1) pending=std::move(w);
+            else w->returned(ranges[i].data,ranges[i].bytes);
+        }
+        // Same descriptor in a fresh wrapper, as in materialize().
+        sealed=source;
+        source={};
+        for (unsigned i=0;i<planes;++i) inputs[i]={&sealed[i]};
+    }
+    void publish() {
+        CHECK(hold.seal(inputs.data(),planes,true));
+        CHECK(o.present() && o.custody.prepare(o.offered,o.s,chat));
+        h.r.publish(chat,q,7);
+        o.s.paused.reset();
+        CHECK(o.present() && o.custody.committed(o.offered,o.s));
+        CHECK(o.offered.creator->cancel(a));
+        CHECK(o.present() && o.custody.abortCreator(o.offered,o.s,a));
+        o.proofRequired=true;
+    }
+    Report publicProof(bool mlxFirst) {
+        auto first=h.progress();
+        CHECK(first.status==OSC_BRIDGE_POLL && first.attachedChat==512*row);
+        mapping.reset();
+        if (mlxFirst) witness->ml();
+        witness->gpu();
+        CHECK(h.progress(&first.cursor).status==OSC_BRIDGE_POLL);
+        witness->metal.reset();
+        if (!mlxFirst) witness->ml();
+        witness.reset();
+        auto proof=h.progress(&first.cursor);
+        CHECK(proof.status==OSC_BRIDGE_PROOF && proof.observedPrefix==30720*row &&
+              proof.gatePending==33280*row && proof.attachedChat==512*row);
+        return proof;
+    }
+    void reconcile(bool mlxFirst) {
+        auto p=publicProof(mlxFirst);
+        CHECK(h.progress(&p.cursor).status==OSC_BRIDGE_CLEAR && o.certified==1);
+        CHECK(o.present() && o.custody.settled(o.offered,o.s));
+        o.proofRequired=false;
+    }
+    bool detach() { return hold.detach(o.offered,inputs.data(),planes,o.s,o.held); }
+    void lastWrapper() {
+        const auto last=ranges.back();
+        // The finalizer has only its wrapper, even on another thread.
+        std::thread callback([w=pending,last] {w->returned(last.data,last.bytes);});
+        CHECK(hold.poll()==tensor::State::MetalPending);
+        callback.join();
+        CHECK(hold.poll()==tensor::State::MetalPending);
+        pending.reset();
+    }
+    void owed() {
+        CHECK(!h.clear() && h.gate.pending().pendingBytes==512*row && !o.held.chat.id);
+    }
+    void unsafe() {
+        CHECK(hold.state()==tensor::State::Quarantine && !o.certified);
+        CHECK(osc_prefix_bridge_stop(&o,&h.gate));
+        CHECK(!h.clear() && h.gate.pending().pendingBytes==33792*row);
+        ++quarantined;
+    }
+};
+
+void success(uint64_t row,bool mlxFirst) {
+    Case x(row);
+    CHECK(x.start());
+    for (unsigned i=0;i<planes;++i) x.source[i].d->storage->memory->ptr[0]=static_cast<uint8_t>(i+1);
+    x.wrap();
+    x.publish();
+    x.reconcile(mlxFirst);
+    for (unsigned i=0;i<planes;++i) {
+        CHECK(x.o.offered.planes[i].data.get()==x.ranges[i].data);
+        CHECK(*x.sealed[i].data<uint8_t>()==i+1);
+    }
+    auto external=x.sealed[17].d->storage->memory; // outside the MLX Data owner
+    auto native=x.sealed[238].d->storage;
+    auto view=x.o.offered.planes[1].data;
+    CHECK(x.detach());
+    x.o.held=x.h.gate.pending().after;
+    x.o.update();
+    x.o.offered={};
+    x.owed();
+    if (mlxFirst) x.sealed={};
+    CHECK(x.hold.poll()==tensor::State::MetalPending);
+    x.lastWrapper();
+    CHECK(x.hold.poll()==tensor::State::ViewsPending);
+    view.reset();
+    CHECK(x.hold.poll()==tensor::State::ArraysPending);
+    if (!mlxFirst) {
+        x.sealed={};
+        CHECK(x.hold.poll()==tensor::State::ArraysPending);
+    }
+    CHECK(mlx::core::allocations==planes);
+    native.reset();
+    CHECK(x.hold.poll()==tensor::State::LocalDrop && x.hold.poll()==tensor::State::LocalDrop);
+    CHECK(mlx::core::allocations==1 && external->ptr[0]==18);
+    ++retained;
+    x.owed();
+    external.reset();
+    CHECK(mlx::core::allocations==0);
+    x.owed();
+    ++released;
+}
+
+enum Problem { Lazy, Offset, Stride, NonOwned, Excess, Dtype, MissingCtx, WrongBytes, WrongPointer, SameBuffer,
+    ShortCount, WrongSerial, BadGrant, Duplicate, WrongRange, WrapFail, ReturnFail, MissingReturn,
+    DuplicateReturn, MissingWrap, FailedFinish, CancelBeforeSeal, RevokeBeforeSeal,
+    ChangedArray, NewOwner, FalseOwner, Moved, StaleAfterProof,
+    ChangedAfterAck, LateReturnFail };
+
+void reject(uint64_t row,Problem k) {
+    Case x(row);
+    auto& a=x.source[239];
+    if (k<=BadGrant) {
+        if (k==Lazy) a.d->ready=false;
+        if (k==Offset) a.d->offsetBytes=4;
+        if (k==Stride) a.d->step=2;
+        if (k==NonOwned) a.d->storage->owned=false;
+        if (k==Excess) x.source[0].d->length+=16384;
+        if (k==Dtype) a.d->type=mlx::core::uint32;
+        if (k==MissingCtx) x.inputs[238].ctx=nullptr;
+        if (k==WrongBytes) x.ranges[232].bytes-=4;
+        if (k==WrongPointer) x.ranges[232].data=x.ranges[233].data;
+        if (k==SameBuffer) {
+            a.d->storage=x.source[238].d->storage;
+            x.ranges[239]=x.ranges[238];
+        }
+        if (k==WrongSerial) ++x.chat.serial;
+        if (k==BadGrant) x.o.offered.child->revoke();
+        if (k==ShortCount) CHECK(!x.hold.start(x.chat,x.inputs.data(),239,x.ranges.data(),240));
+        else CHECK(!x.start());
+        x.unsafe();
+        return;
+    }
+    CHECK(x.start());
+    if (k<=DuplicateReturn) {
+        auto p=x.ranges[0];
+        if (k==WrongRange) ++p.bytes;
+        auto w=x.hold.borrow(0,p);
+        if (k==WrongRange) CHECK(!w);
+        else if (k==WrapFail) CHECK(!w->wrapped(false));
+        else {
+            CHECK(w && w->wrapped(true));
+            if (k==Duplicate) CHECK(!x.hold.borrow(0,p));
+            if (k==ReturnFail) w->returned(p.data,p.bytes-1);
+            if (k==MissingReturn) w.reset();
+            if (k==DuplicateReturn) {
+                w->returned(p.data,p.bytes);
+                w->returned(p.data,p.bytes);
+            }
+        }
+        x.unsafe();
+        return;
+    }
+    x.wrap(k==MissingWrap);
+    auto& item=x.sealed[238];
+    if (k<=Moved) {
+        if (k==CancelBeforeSeal) CHECK(x.o.offered.creator->cancel(x.a));
+        if (k==RevokeBeforeSeal) x.o.offered.child->revoke();
+        if (k==ChangedArray) item.d=std::make_shared<Native::Descriptor>(*item.d);
+        if (k==NewOwner) item.d->storage=std::make_shared<Native::Data>(*item.d->storage);
+        // Same Data address, different control. The retained binding keeps
+        // the real owner alive independently of this forged non-owner.
+        if (k==FalseOwner) {
+            item.d->storage=std::shared_ptr<Native::Data>(item.d->storage.get(),[](auto*){});
+        }
+        if (k==Moved) item.d->storage->memory=x.sealed[239].d->storage->memory;
+        CHECK(!x.hold.seal(x.inputs.data(),planes,k!=FailedFinish));
+        x.unsafe();
+        return;
+    }
+    x.publish();
+    if (k==StaleAfterProof) {
+        auto proof=x.publicProof(true);
+        item.d=std::make_shared<Native::Descriptor>(*item.d);
+        CHECK(x.h.progress(&proof.cursor).status==OSC_BRIDGE_STOPPED && !x.o.certified);
+        CHECK(x.h.gate.pending().pendingBytes==33792*row && x.hold.state()==tensor::State::Quarantine);
+        ++quarantined;
+        return;
+    }
+    x.reconcile(false);
+    if (k==ChangedAfterAck) {
+        item.d->storage=std::make_shared<Native::Data>(*item.d->storage);
+        CHECK(!x.detach() && x.o.held.chat.id==x.chat.tail);
+        CHECK(osc_prefix_bridge_stop(&x.o,&x.h.gate));
+    } else {
+        CHECK(x.detach());
+        x.pending->returned(nullptr,0);
+        CHECK(x.hold.poll()==tensor::State::Quarantine);
+    }
+    CHECK(x.hold.state()==tensor::State::Quarantine && x.h.gate.pending().pendingBytes==512*row);
+    ++quarantined;
+}
+
+void orphan() {
+    std::shared_ptr<tensor::Wrapper> delayed;
+    tensor::Range p{};
+    {
+        Case x(G);
+        CHECK(x.start());
+        p=x.ranges[0];
+        delayed=x.hold.borrow(0,p);
+        CHECK(delayed && delayed->wrapped(true));
+        CHECK(osc_prefix_bridge_stop(&x.o,&x.h.gate));
+    }
+    CHECK(mlx::core::allocations==planes);
+    delayed->returned(p.data,p.bytes);
+    delayed.reset();
+    CHECK(!mlx::core::allocations);
+    ++refused;
+}
+
+void mutation(uint64_t row) {
+    Case x(row);
+    CHECK(x.start());
+    auto writable=x.source[3].d->storage->memory;
+    writable->ptr[0]=17;
+    x.wrap();
+    x.publish();
+    const auto independent=*x.sealed[3].data<uint8_t>();
+    auto proof=x.publicProof(false);
+    // Counterexample to treating descriptor identity as content integrity.
+    // No identity changes even though a hypothetical writer changes a byte.
+    writable->ptr[0]^=1;
+    CHECK(x.o.present() && independent!=*x.sealed[3].data<uint8_t>());
+    x.hold.invalidate();
+    CHECK(!x.o.present() && x.hold.state()==tensor::State::Quarantine);
+    CHECK(x.h.progress(&proof.cursor).status==OSC_BRIDGE_STOPPED && !x.o.certified);
+    CHECK(x.h.gate.pending().pendingBytes==33792*row);
+    ++inPlace;
+}
+} // namespace
+int main() {
+    for (auto row:{G,K}) {
+        for (bool mlxFirst:{true,false}) success(row,mlxFirst);
+        mutation(row);
+        for (int i=Lazy;i<=LateReturnFail;++i) {
+            reject(row,Problem(i));
+            CHECK(!mlx::core::allocations && livePages.empty() && mapped==unmapped);
+        }
+    }
+    orphan();
+    std::cout<<"{\"checks\":"<<count<<",\"guarded\":"<<released<<",\"quarantined\":"<<quarantined
+             <<",\"undetected_in_place_writes\":"<<inPlace
+             <<",\"surviving_storage\":"<<retained<<",\"delayed_after_owner\":"<<refused
+             <<",\"max_planes\":"<<mlx::core::highWater.load()<<"}\n";
+}
