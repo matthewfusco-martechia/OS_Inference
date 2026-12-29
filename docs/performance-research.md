@@ -233,3 +233,15 @@ The [request trace analysis](../Review/Research/ProjectRequestPath/README.md) pu
 One [narrow dot](../Review/Research/ProjectBulkCritical/README.md) would change operands. [CPU preparation](../Review/Research/ProjectFreshPipeline/README.md) and [interleaved row bands](../Review/Research/ProjectRequestSchedule/README.md) miss the projected threshold under prior operating rates. Keep the verified fallback. The [preflight](../Research/BenchmarkInputs/README.md) matched 104 files and rejected both incorrect Release selections. No launch permission follows.
 
 The [whole-request comparison](../Research/FreshRequestCost/README.md) counts all 54 archived processes across three registrations. It keeps the 12 detached audits separate. Native took 48.490 seconds through observed exit against 53.661 for the reference on the four 32K K32 pairs. The difference is dominated by prompt processing. Both missed the logbook. Verify actual stop receipts and visible text before considering any routing change.
+
+## The CPU accumulator fails a cancellation case
+
+Can the proposed SME worker produce the exact FP32 prefixes required for an unchanged GPU projection? In the [M5 Pro fixture](../Review/docs/prefill/project-cycle2/evidence/parity-01/verified.json), mapping, layout and carry passed. Both panels of the first cancellation case differed. At the first 16-term boundary 448 of 512 words changed. Metal gave 0 and SME gave 12 at the first position. The experiment stopped at case four under AC power with zero additional swap-outs. Six cases stayed unattempted. No model was loaded.
+
+Retire this implementation. The [whole-chunk check](../Research/WholeChunkOverlap/README.md) independently returns `retire_sme_path`. Keep the verified GPU route and require exact operand and active-state controls before any replacement.
+
+## The first K32 completion pair is incomplete
+
+On [32,704 new input IDs](../Review/docs/prefill/project-cycle2/evidence/k32-completion-01/verified.json), the first reference process matched all 28 predictions through its natural stop and scored 4/4. The native attempt was refused as busy. Fourteen other slots are unspent in the stopped study. The [correct-answer review](../Research/FreshRequestCost/README.md) withholds the comparison. Keep this failed registration separate and require a new complete paired run before claiming a time to correct answer.
+
+The [short attention experiment](../Research/ShortAttentionGate/README.md) has seven passing offline tests and 22 pinned objects. Its compilation, physical parity and performance remain unverified.

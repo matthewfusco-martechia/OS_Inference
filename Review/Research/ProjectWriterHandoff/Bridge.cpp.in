@@ -1,0 +1,60 @@
+// Every read is a scoped Swift hash borrow under the reader lock. Never
+// return a pointer after finish or expose the revoked extra row for an audit.
+OscProjectView osc_pair_plane(OscPairedHost *h, uint32_t s, uint32_t i) {
+    if (!h || i>=240 || h->reads>=1200 ||
+        h->reads%240!=i || s!=(h->reads/240)%2) return {};
+    auto& c=*h->c;
+    if (!c.checked || c.compared!=480 || !c.current() ||
+        c.pending[1]!=predictions[1] || c.receipt.accepted!=1) return {};
+    if (h->reads<480) {
+        if (h->next) return {};
+        ++h->reads;
+        auto v=c.request.writer[s].planes[i];
+        return {v.data,v.bytes};
+    }
+    if (!h->next || !h->next->checked || h->next->finished ||
+        (h->reads>=960 && h->fault)) return {};
+    ++h->reads;
+    auto v=h->next->request.writer[s].planes[i];
+    return {v.data,v.bytes};
+}
+
+bool osc_writer_run(OscPairedHost *h) {
+    if (!h || h->reads!=480 || h->burned || h->next) return false;
+    h->burned=true;
+    try {
+        h->next=std::make_shared<Next>(*h->c,h->copy,h->fault);
+        auto& n=*h->next;
+        if (!n.prepare()) return false;
+        const auto done=oscilla::pairedReplacement(h->c->model,n.request,h->next);
+        if (done.end==oscilla::PairEnd::Quarantined || !n.track->drained()) _exit(78);
+        return n.verify(done);
+    } catch (...) {
+        _exit(78);
+    }
+}
+
+bool osc_writer_finish(OscPairedHost *h, OscHostReceipt *primary, OscHostReceipt *next) {
+    if (!h || !primary || !next || !h->next || h->reads!=(h->fault ? 960u : 1200u) ||
+        !h->next->deliver()) return false;
+    *primary=h->c->receipt;
+    *next=h->next->r;
+    return true;
+}
+
+uint32_t osc_pair_close(OscPairedHost *h) {
+    if (!h) return 0;
+    uint32_t expected=h->c->copied, closed=0;
+    if (h->next) {
+        expected+=h->next->allocated;
+        for (auto& v : h->next->extra) {
+            if (v.data && munmap(v.data,v.bytes)==0) ++closed;
+            v={};
+        }
+        h->next.reset();
+    }
+    closed+=h->c->close();
+    delete h;
+    if (closed!=expected) _exit(78);
+    return closed;
+}
