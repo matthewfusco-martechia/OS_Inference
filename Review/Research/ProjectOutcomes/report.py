@@ -1875,6 +1875,28 @@ def control8k(name,r):
     return "".join(out)+'<p>'+link(name)+'</p>'
 
 
+def question_precision(name,r):
+    B["question_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
+    rows=[]
+    for t in r["triplets"]:
+        first,_,result=[r["cases"][i] for i in t["indices"]]
+        obs=t["resource_observations"][2]
+        c=t["comparison"] or {}
+        layer=c.get("first_attention_difference")
+        rows.append([escape(t["name"].title()),f'{first["correct_positions"]} / 8',
+                     f'{result["correct_positions"]} / 8',"Yes" if result["exact"] else "No",
+                     "Unresolved" if layer is None else str(layer),
+                     f'{obs["sampled_bytes"]/2**30:.3f}',"Pass" if t["accepted"] else "Hold"])
+    decision=("Three orders cleared these checks." if r["complete"] else
+              f'Stopped at launch {r["failures"][0]["index"]+1} of nine. '+
+              escape(", ".join(r["failures"][0]["codes"]).replace("_"," "))+".")
+    return ('<h3>Can the last prompt token read the original question more accurately?</h3>'+
+            (table(["Order","Control","BF16 window","Strict","First changed layer","Peak sample GiB","Check"],
+                   rows,"K32/V64 in all arms. Only the final query sees 63 previous rows at higher precision.") if rows else "")+
+            '<p>'+decision+' The carried payload was set to 9.84 MiB. The process can use more memory. '
+            'No supplied answer IDs, new documents or speed credit. '+link(name)+'</p>')
+
+
 def early_keys(name,r,values=False):
     B["value_check" if values else "early_check"](r,r["plan_sha256"],r["evidence_sha256"],bool(r["failures"]))
     rows=[]
@@ -1982,6 +2004,8 @@ def quality(bank):
             out.append(early_keys(name,r))
         if kind=="tail-values":
             out.append(early_keys(name,r,values=True))
+        if kind=="question-precision":
+            out.append(question_precision(name,r))
         if kind=="native-width":
             out.append(native_widths(name,r))
         if kind in ("selective","repeat","positions","panel","intervention","query","active-kv","schema"):

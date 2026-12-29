@@ -74,7 +74,7 @@ def combine(bank):
                   "Prompt and projection tests" if kind in ("ac","projections","prefix","prefix-check","activation-counts") else
                   "Retrieval and cache tests" if kind in ("selective","repeat","active-kv","schema",
                     "fast-k32","matched-history","dictionary","list-order","control8k","native-width","positions","panel","query","intervention",
-                    "early-keys","tail-values","cross-history")
+                    "early-keys","tail-values","cross-history","question-precision")
                   else "Chat and agent tests")
         for start,end,ns in sample["windows"]:
             dated.append((start,end,name,ns))
