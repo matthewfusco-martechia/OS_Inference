@@ -142,6 +142,14 @@ ShuffleReview/test_review.py
 ShuffleRun/test_probe.py
 SpeedFrontier/test_frontier.py
 GateWork/test_gate.py
+WriterHandoff/test_handoff.py
+WriterTrial/test_study.py
+ReadyRoute/test_ready.py
+FirstTurnReady/test_ready.py
+FirstTurnTrial/test_trial.py
+BulkCritical/test_bulk.py
+FreshPipeline/test_pipeline.py
+RequestSchedule/test_schedule.py
 EarlierValue/test_study.py
 OperandAttribution/test_review.py
 MissAttribution/test_review.py
@@ -270,6 +278,10 @@ def manifest(engine,tokenizer):
         ("RecoveryCriteria/criteria.py","report.json"),
         ("FieldStability/review.py","report.json"),
         ("GateWork/gate.py","report.json"),
+        ("ReadyRoute/review.py","report.json"),
+        ("BulkCritical/bulk.py","report.json"),
+        ("FreshPipeline/pipeline.py","report.json"),
+        ("RequestSchedule/schedule.py","report.json"),
         ("ColumnSplit/fixture.py","fixture.json"),
         ("ColumnSplit/split.py","split.json"),
         ("Heterogeneous/decision.py","report.json"),
