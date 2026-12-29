@@ -197,3 +197,9 @@ On one previously scored 32K dictionary, both controls got 8/8. The [key-only ex
 The [deduplicated review](../Review/Research/ProjectStrictAttribution/README.md) binds 98 repeated replies to 12 requests. K32 retained four strict answers and added four on ten paired demands. One of ten failed profile and question combinations ended after a perfect prefix with only the final code omitted. This cohort excludes the new [edited K32 controls](../Review/Research/ProjectRestoreKeyCheck/README.md). Those are fresh-only and cannot authorize project restoration.
 
 The [engineering backlog](../Review/docs/prefill/project-cycle2/ROADMAP.md#engineering-backlog) assigns 25% each to accuracy and native architecture, 20% to memory, 15% to concurrency, 10% to hardware selection and 5% to competitive work. Record each decision at handoff.
+
+## Changed cache state left the 32K answer unchanged
+
+The [older-key study](../Review/docs/prefill/project-cycle2/evidence/older-01/verified.json) gave 6/8 in both controls and the BF16 treatment. The change reached 216 of 240 planes at a shared boundary. The only different ID came after the stop, at 62. Keep the missed Birch and Elm fields. Restrict follow-up to independent, unassisted decisions on the existing scored inputs.
+
+The [coefficient check](../Review/docs/prefill/project-cycle2/evidence/fit-operand-02/verified.json) passed on synthetic operands only. The [split-key study](../Review/Research/ProjectRecallTrial/README.md) needs its own controls and a [separate check of the saved planes and positions](../Review/Research/ProjectRecallReadback/README.md). Neither qualifies a release.

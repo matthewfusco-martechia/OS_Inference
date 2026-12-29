@@ -6,6 +6,10 @@
 
 ## User-visible results
 
+**Reading older keys at higher precision left two fields wrong.** The [32K reordered question](evidence/older-01/verified.json) scored 6/8 in all three attempts. Both controls matched. The BF16 treatment changed 216 of 240 cache planes at the shared history boundary. Its only different prediction came at index 62, after the answer had ended at 48. Elm still took Birch’s place. [The separate value experiment](../../../Research/ProjectOlderCheck/README.md) keeps that failure in its record.
+
+A [synthetic coefficient test](evidence/fit-operand-02/verified.json) selected 31 of 64 groups. The readback checked 6,144 MLX and 12,288 native words and found no changed packed nibbles. This permits an accuracy experiment. The [finer key groups](../../../Research/ProjectRecallTrial/README.md) will be assessed separately on original and reordered answers, including an unchanged-precision control with the new layout. Neither diagnostic can claim a faster or more accurate engine yet.
+
 **Pointwise convolution missed the projection target.** On the M5 Pro the [synthetic comparison](evidence/point-01/verified.json) matched 262,144,000 output words across 50 commands. It won 5/8 projection pairs at K=5,120 and 8/8 at K=17,408. Weighted GPU time fell 1.52% overall, 2.63% in AB order and 0.76% in BA. The weighted rate reached 29.09 useful TOP/s against a threshold above 32.84. Retire this variant. Repeated synthetic operands omit real unpack, prompt and answer costs.
 
 In separate [instrumented requests](../../../Research/ProjectRequestPath/README.md), 117.02 ms at 8K and 172.10 ms at 32K fell outside the union of GPU commands. Even eliminating those gaps would save only 1.35% and 0.38% if occupied work stayed fixed. A second processor could work on [separate gate and up columns](../../../Research/ProjectColumnSplit/README.md). Its first requirement is exact agreement on all checked intermediate FP32 bits. No change to the fresh-document results.
