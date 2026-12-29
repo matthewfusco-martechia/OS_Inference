@@ -1,0 +1,110 @@
+private:
+    struct LaneTag {};
+    // Ref is unsafe_unretained. Keep owning file buffers and immutable pipelines
+    // strong, but do not copy any parent execution state or private binding.
+    MetalBackend(LaneTag, const MetalBackend& o)
+        : c(o.c), device(o.device), queue(o.queue), gpu(o.gpu), files(o.files),
+          layers(o.layers), embeddings(o.embeddings), output(o.output), finalNorm(o.finalNorm),
+          embed(o.embed), embedNorm(o.embedNorm), norm(o.norm), wide(o.wide), multi(o.multi),
+          matvec(o.matvec), qk(o.qk), rope(o.rope), onePass(o.onePass), pass1(o.pass1),
+          pass2(o.pass2), silu(o.silu), argmax(o.argmax), yarn(o.yarn), append4(o.append4),
+          attention4(o.attention4), attention4GQA5(o.attention4GQA5),
+          project4(o.project4), project4GQA5(o.project4GQA5), frequencies(o.frequencies) {
+        unsigned d = c.hidden, mid = c.intermediate, qd = c.heads * 128, kd = c.kv_heads * 128;
+        size_t raw = 0, rounded = 0, count = 0;
+        auto allocate = [&](size_t n) -> Buffer {
+            Buffer b = this->allocate(n);
+            const size_t upper = (n + 16383) & ~size_t(16383);
+            require(b.contents && b.length == n && b.heap == nil &&
+                    b.storageMode == MTLStorageModeShared &&
+                    b.allocatedSize >= n && b.allocatedSize <= upper, "Unbudgeted scratch");
+            raw += n;
+            rounded += upper;
+            ++count;
+            return b;
+        };
+@ALLOCATIONS@
+        require(count == 24 && raw == 11341336 && rounded == pairScratch/2, "Scratch drift");
+    }
+
+    void checkLane(const PairWriter& w, const ProjectKV& p) {
+        require(cache.size() == 240 && projectCache.size() == 240 &&
+                packedCache && defaults.capacity == 2560 &&
+                defaults.prefix == 6144 && defaults.pitch == 6144, "Metal lane geometry");
+        for (size_t i = 0; i < cache.size(); ++i) {
+            Buffer tail = cache[i], shared = projectCache[i];
+            require(tail.contents == w.planes[i].data && tail.length == w.planes[i].bytes &&
+                    shared.contents == p.planes[i].data && shared.length == p.planes[i].bytes,
+                    "Unexpected plane binding");
+        }
+        auto *t = static_cast<uint32_t *>(tokens.contents);
+        auto *r = static_cast<uint32_t *>(results.contents);
+        require(t[0] == w.seed, "Seed binding");
+        t[1] = t[2] = r[0] = r[1] = r[2] = UINT32_MAX;
+    }
+
+    void checkFeedback(const PairWriter& w) {
+        const auto *t = static_cast<const uint32_t *>(tokens.contents);
+        const auto *r = static_cast<const uint32_t *>(results.contents);
+        const auto *p = static_cast<const Params *>(parameters.contents);
+        require(p->position == 6144 + w.activePrivate && p->privatePosition == w.activePrivate &&
+                p->count == p->position + 1 && p->next == 1 &&
+                t[0] == w.seed && t[1] == r[0] && r[0] < c.vocab &&
+                t[2] == UINT32_MAX && r[1] == UINT32_MAX && r[2] == UINT32_MAX,
+                "Lane feedback drift");
+    }
+
+    // Same dispatch body as submit. Slot zero belongs to this lane only.
+    void encodeLane(Command cb, uint32_t position) {
+        constexpr uint32_t step = 0;
+@ENCODER@
+    }
+
+    PairOutcome encodeReplacement(const PairInput& q0, const ProjectKV& prefix,
+                                  PairGuard& owner) override {
+        @autoreleasepool {
+            require(cache.empty() && projectCache.empty() && !defaults.pitch && !defaults.prefix &&
+                    frequencies && project4 && project4GQA5, "Original lane still active");
+            for (const auto& pending : commands) require(!pending, "Undrained parent");
+            MetalBackend a(LaneTag{}, *this), b(LaneTag{}, *this);
+            const auto& wa = q0.writer[0];
+            const auto& wb = q0.writer[1];
+            a.begin(wa.planes.data(), 2560, wa.seed, true, &prefix);
+            b.begin(wb.planes.data(), 2560, wb.seed, true, nullptr);
+            // Reuse only the sealed map's immutable no-copy wrappers.
+            b.projectCache = a.projectCache;
+            b.defaults.prefix = a.defaults.prefix;
+            b.defaults.pitch = a.defaults.pitch;
+            a.checkLane(wa, prefix);
+            b.checkLane(wb, prefix);
+            MetalBackend *const lane[2] = {&a, &b};
+            Command cb = [queue commandBuffer];
+            require(cb && cb.retainedReferences, "Missing retained command");
+            for (unsigned j = 0; j < 2; ++j) {
+                const unsigned slot = q0.reverse ? 1-j : j;
+                lane[slot]->encodeLane(cb, 6144 + q0.writer[slot].activePrivate);
+            }
+            {
+                std::lock_guard<std::mutex> guard(owner.boundary());
+                if (cb.status != MTLCommandBufferStatusNotEnqueued)
+                    return {PairEnd::Quarantined};
+                if (!owner.maySubmit(q0)) return {PairEnd::Unsubmitted};
+                [cb commit];
+            }
+            // No abort, callback, state read or second command between commit
+            // and drain. A denied slot may already have a speculative row.
+            [cb waitUntilCompleted];
+            if (cb.status != MTLCommandBufferStatusCompleted || cb.error)
+                return {PairEnd::Quarantined};
+            a.checkFeedback(wa);
+            b.checkFeedback(wb);
+            std::lock_guard<std::mutex> guard(owner.boundary());
+            unsigned staged = 0;
+            for (unsigned slot = 0; slot < 2; ++slot) {
+                const auto token = *static_cast<const uint32_t *>(lane[slot]->results.contents);
+                if (owner.stageIfCurrent(q0, slot, token)) staged |= 1u << slot;
+            }
+            return {PairEnd::Drained, staged};
+        }
+    }
+public:

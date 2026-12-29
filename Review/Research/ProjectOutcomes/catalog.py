@@ -59,6 +59,7 @@ KINDS = {
     "turn-window":"ProjectTurnCommitTrial/review.py",
     "prefix-joint":"ProjectPrefixJoint/probe.py",
     "private-drain":"ProjectPrivateDrain/probe.py",
+    "paired-pilot":"ProjectPairedPilot/study.py",
     "warm":"ProjectPathCheck/warm.py",
     "warm-keys":"ProjectWarmKeys/study.py",
     "late-warm":"ProjectLateWarm/study.py",
@@ -136,7 +137,7 @@ QUALITY = ("older-keys","older-values","recall-groups","layer-history","choice-m
 BLOCKS += ("matrix-plan","slab-schedule","pointwise","matrix-parity")
 LINKED_SCREEN = ("active-kv","schema","fast-k32","native-width","matched-history")
 HOSTS = ("live","dynamic","reliable","background","retained")
-ATTEMPTS = {"key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
+ATTEMPTS = {"paired-pilot":10, "key-regions":8, "width-inventory":5, "shared-packed":10, "receiver":5, "late-receiver":5, "shared-k32":14,
             "distinct-chat":6, "transfer-cancel":3}
 SEALED = ("combined","interactive","projections","warm","admission","handoff","transition","prefix","boundaries","service","veto","yield","postnorm","sustained-chat","sender-device","prefix-check","private-service","prompt-polling")
 SEALED += ("warm-keys","late-warm","receiver-drain","sustained-long")
@@ -2042,6 +2043,12 @@ def session_parents(folder,meta,root,catalog=None):
 def replay(folder,meta,tokenizer):
     validate_meta(meta)
     k,p,s = meta["kind"],meta["pin"],meta["evidence"]
+    if k=="paired-pilot":
+        path=SRC/KINDS[k]
+        primary=runpy.run_path(str(path))["replay"](folder,p,s,tokenizer)
+        checked=runpy.run_path(str(path.with_name("panel.py")))["close"](folder,p,s,meta["stopped"])
+        check(encode(checked)==encode(primary),"writer readback disagrees")
+        return primary
     if k in ("restore-probe","restore-keys"):
         review=runpy.run_path(str(SRC/KINDS[k]))
         doc=review["replay"](folder,p,s,tokenizer)
@@ -2417,6 +2424,8 @@ def replay(folder,meta,tokenizer):
 
 
 def derived(kind,result):
+    if kind=="paired-pilot":
+        return runpy.run_path(str(SRC/"ProjectPairedPilot/panel.py"))["summarize"](result)
     if kind=="k32-completion":
         return runpy.run_path(str(SRC/KINDS[kind]))["verified_view"](
             result,result["pin"],result["evidence"],not result["complete"])
