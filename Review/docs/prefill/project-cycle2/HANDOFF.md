@@ -16,6 +16,8 @@ The [first native dispatch replay](../../../Research/ProjectAdaptiveDispatch/REA
 
 ## Active research checks · 29 December
 
+**Close [observer 03](evidence/observer-03/verified.json) at zero-based position 6.** Keep all seven executions and the [supervisory receipts](../../../Research/ProjectClockLimit/c1d04e4011ce02dbc7fcf6eee5014ca5bc6bbbd3c394620dec22f568f6958b61.json). Five earlier prelaunch refusals before position 5 produced no attempt markers. The first attempted failure was a system swap during the next MLX-LM launch. Do not resume a spent position or combine sessions. Any new panel needs its own registration, matched resource controls, explicit backend differences and the original exclusion rule. Preserve the 60% target against the unchanged fresh-read baseline.
+
 **The [last 100 paired 8K trials](evidence/w-prompt-8192-01/verified.json) complete the four chat conditions.** Preserve both measured clocks. Intervene on sender and private service as well as pickup. Removing queue time alone still leaves scheduled p95 at 206.65 ms against 201.85 ms during 8K reading. For 32K, correct agent A before advancing any throughput candidate. Repeat at matched budgets with independently graded background completion, interruption and cancellation. No mixed-workload or deployment clearance.
 
 **Retain the [paired diagnostic](evidence/diag-k32-02/verified.json) and the earlier interrupted run separately.** Keep original scoring. Preserve all 12 G64 successes, three recoveries and the early Elm error in document 1 when testing any precision change. Four independent documents limit generalization. The reserved confirmation set stays closed. No release, wider timing or reuse credit follows from a passed diagnostic.

@@ -1632,7 +1632,11 @@ def activation_check(doc,pin,evidence,stopped):
 
 # Outer supervision receipts live beside the scoring code, apart from
 # the immutable inner observer seal. Bind both before assigning credit.
-CLOCK_LEDGER = {}
+CLOCK_LEDGER = {
+    ("b553476feb8e8a3515749f00e35a396bc5bbc5fb056b0d9b7ddfcb6556882638",
+     "ec738fb86d26f409c71b4ec2eea3127b171fd72d1b067680f86137faa2d4dbeb"):
+        "c1d04e4011ce02dbc7fcf6eee5014ca5bc6bbbd3c394620dec22f568f6958b61",
+}
 
 
 def backend_check(doc,pin,evidence,stopped):

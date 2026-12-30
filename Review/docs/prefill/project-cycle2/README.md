@@ -6,6 +6,16 @@
 
 ## User-visible results
 
+**The [supervised backend comparison](evidence/observer-03/verified.json) stopped during the seventh 8K process.** The monitor detected a system swap-out during MLX-LM after 2.696 s. The signal cannot identify which process caused the swap. Both the monitor and the outer return rejected the attempt. We kept 97.900 s of recorded observer work across all seven positions. The six completed forced runs produced three correct stops and three wrong stops.
+
+| Configuration | Valid processes | Correct stops | Original fields |
+| --- | ---: | ---: | ---: |
+| OS original with MLX prompt processing | 2 | 1 | 9/16 |
+| llama.cpp Q4_K_M | 2 | 2 | 16/16 |
+| MLX-LM aligned 4-bit | 2 | 0 | 8/16 |
+
+No group reached its four scheduled observations. We left 33 executable positions unrun, including every natural completion and all eligible 32K cases. The other eight 32K MLX-LM positions were ineligible under the original 12 GiB limit. All six valid runs reproduced the archived predictions. Cache precision, chunking, delivery and weight formats differ. This is incomplete evidence on known inputs. No backend ranking, speedup or release decision follows.
+
 **All 300 loaded jobs at 8K finished correctly. Chat still waited too long.** The [prompt interruption study](evidence/w-prompt-8192-01/verified.json) completed 100 paired idle and loaded trials. All 400 active states matched. Background generation made progress after chat in all 100 trials. Only 17 loaded groups also met both of their own matched timing limits. Correct loaded jobs averaged 12.14 per service minute on repeated questions.
 
 | Endpoint at p95 | Idle | Loaded from schedule | Limit |
