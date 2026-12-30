@@ -2826,6 +2826,35 @@ class Report(unittest.TestCase):
         for term in ("Insufficient / 2.967","1.281× / 1.229×","300/300","17/100","12.14","9.383"):
             self.assertIn(term,page)
 
+    def test_supervised_backend_keeps_the_seventh_process_and_refuses_a_ranking(self):
+        name="observer-03"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"backend-clocks")
+        self.assertEqual((r["observed"],r["terminal"],r["complete"]),(7,6,False))
+        self.assertEqual((r["rows"][6]["arm"],r["rows"][6]["guard"],r["rows"][6]["elapsed_ns"]),
+                         ("mlx","swap",2696207208))
+        self.assertEqual(sum(row["elapsed_ns"] for row in r["rows"][:r["observed"]]),97899725626)
+        self.assertEqual([v["archived_ids_match"] for v in r["rows"][:6]],[True]*6)
+        score=r["scorecard"]
+        outer=score["supervision"]
+        self.assertEqual(outer["ledger_sha256"],"c1d04e4011ce02dbc7fcf6eee5014ca5bc6bbbd3c394620dec22f568f6958b61")
+        self.assertFalse(outer["release"] or outer["eligible_for_claims"] or outer["observer_complete"])
+        for arm,n,failed in (("original",1,0),("llama",2,0),("mlx",0,1)):
+            row=outer["groups"]["8192/forced/"+arm]
+            self.assertEqual((row["guarded_valid"],row["guarded_correct"],row["outer"]["failed"]),(2,n,failed))
+        self.assertEqual(sum(row["guarded_valid"] for row in outer["groups"].values()),6)
+        self.assertEqual(sum(row["guarded_correct"] for row in outer["groups"].values()),3)
+        self.assertFalse(any(g["complete"] for g in score["groups"].values()))
+        page=R["backend_clocks"](name,score)
+        self.assertIn(page,self.output)
+        for label in ("7 of 48 accounted for","supervisory failures 1","program · swap",
+                      "These observations cannot establish a winner"):
+            self.assertIn(label,page)
+        with self.assertRaisesRegex(ValueError,"unsupported backend claim"):
+            R["backend_clocks"](name,dict(score,eligible_for_claims=True))
+        with self.assertRaisesRegex(ValueError,"supervisor identity"):
+            R["backend_clocks"](name,dict(score,supervision=dict(outer,evidence="f"*64)))
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))
