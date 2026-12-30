@@ -422,3 +422,16 @@ Only 30 of 48 loaded answers were exact. Chat passed 16/16, agent B 14/16 and ag
 One long chat arrived after prediction eight. With both features enabled, that group finished in 20.895 s versus 15.659 s with sharing alone, a 33.44% increase against a 10% limit. Keep the combined setting on hold. These are scheduled examples with repeated inputs. No tail percentile or first-read benefit follows.
 
 **Two writers passed a single extra prediction.** The [ten-process pilot](../Review/docs/prefill/project-cycle2/evidence/duo-8192-02/verified.json) matched 440 control IDs and 452 tentative IDs in both orders. Just 12 of the tentative IDs extended the histories. A veto before submission delivered neither prediction, cancellation after submission delivered only B, and revocation after A was accepted delivered only A. All ten steps overlapped a memory sample. No completed-answer or speed claim follows.
+
+## Loaded 8K chat needs more than a shorter queue
+
+**All 300 loaded jobs at 8K finished correctly. Chat still waited too long.** The [prompt interruption study](../Review/docs/prefill/project-cycle2/evidence/w-prompt-8192-01/verified.json) completed 100 paired idle and loaded trials. All 400 active states matched. Background generation made progress after chat in all 100 trials. Only 17 loaded groups also met both of their own matched timing limits. Correct loaded jobs averaged 12.14 per service minute on repeated questions.
+
+| Endpoint at p95 | Idle | Loaded from schedule | Limit |
+| --- | ---: | ---: | ---: |
+| First visible text | 183.50 ms | 235.10 ms | 201.85 ms |
+| Stop delivery | 384.99 ms | 505.55 ms | Diagnostic only |
+
+Actual submission to visible text took 225.45 ms at p95. Sampled usage reached 9.383 GiB with zero missed polls and zero in-process swapouts. Forty-seven short intervals fell between samples. The maximum sampled value cannot bound every transient.
+
+Across the [four paired studies](../Review/docs/prefill/project-cycle2/index.html), no row met the 1.10× idle p95 requirement. Each 8K row got all 300 loaded jobs right. In both 32K rows agent A repeated a wrong answer 100 times. The new table holds measured service and sender cost fixed while shortening queue waits. At 8K during reading, even a zero queue leaves seven scheduled waits above the limit, two too many. This diagnostic cannot certify a scheduling change.

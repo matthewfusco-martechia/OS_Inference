@@ -2860,6 +2860,88 @@ def interruption_panel(name,s,r):
             interruption_cost(runs,s)+peak_table(s)+'</details>')
 
 
+def queue_ceiling(idle,busy,queue):
+    """Largest integer cap consistent with rank 95 if only the measured wait shrank."""
+    if len(idle)!=100 or len(busy)!=100 or len(queue)!=100 or any(
+            type(x) is not int or type(y) is not int or type(q) is not int or
+            x<=0 or not y>q>=0 for x,y,q in zip(idle,busy,queue,strict=True)):
+        raise ValueError("invalid warm clocks")
+    limit=11*sorted(idle)[94]//10
+    # Five misses remain possible. The sixth most constrained request must fit.
+    room=sorted(limit-y+q for y,q in zip(busy,queue,strict=True) if y>limit)
+    cap=None if len(room)<=5 else max(-1,room[5])
+    def misses(bound):
+        return sum(y-q+min(q,bound)>limit for y,q in zip(busy,queue,strict=True))
+    floor=misses(0)
+    if (cap is None and misses(max(queue))>5 or cap==-1 and floor<=5 or
+            cap is not None and cap>=0 and not misses(cap)<=5<misses(cap+1)):
+        raise ValueError("queue threshold disagrees with direct replay")
+    return dict(limit_ns=limit,measured=len(room),residual=floor,cap_ns=cap)
+
+
+def warm_matrix(bank):
+    """Compare the four original, independently paired schedules without pooling their p95s."""
+    entries=[(f"w-{profile}-{n}-01",profile,n) for n in (8192,32704)
+             for profile in ("prompt","generation")]
+    if any(name not in bank for name,_,_ in entries):
+        return ""
+    rows=[]
+    for name,profile,n in entries:
+        kind,s,r=bank[name]
+        if (kind,s["profile"],s["n"])!=("warm",profile,n):
+            raise ValueError("warm matrix identity")
+        c=s.get("continuity",{})
+        if not (s.get("paired_p95_established") is True and c.get("latency_usable") is True and
+                c.get("resources_ok") is True and c.get("visibility_valid") is True and
+                s.get("callback_guard",{}).get("visibility_valid") is True and
+                s.get("correct_stop",{}).get("resources_ok") is True):
+            return '<p>Four-way chat comparison withheld. Inspect individual replay and resource checks.</p>'
+        alone=[x for x in r["runs"] if x["mode"]=="alone"]
+        loaded=[x for x in r["runs"] if x["mode"]!="alone"]
+        if (c["pin"]!=r["pin"] or (c["profile"],c["n"],c["paired_count"])!=(profile,n,100) or
+                s["total_loaded_all"]!=300 or s["loaded"]!=100 or
+                sum(x["exact"] for x in loaded)!=s["exact_loaded_all"]):
+            raise ValueError("warm matrix population")
+        clocks=[]
+        for label,key,metric in (("scheduled","intended_ns","from_intended_arrival"),
+                                 ("submitted","submit_ns","from_submit")):
+            a=[x[key] for x in alone]
+            b=[x[key] for x in loaded]
+            trial=queue_ceiling(a,b,[x["queue_ns"] for x in loaded])
+            prior=c["conditional_diagnostics"][label]
+            p95=sorted(b)[94]
+            if (trial["limit_ns"]!=prior["cutoff_ns"] or trial["measured"]!=prior["measured"]["above_cutoff"]
+                    or trial["residual"]!=prior["zero_queue_only"]["above_cutoff"]
+                    or p95/1e6!=s[metric]["agents"]["p95_ms"]
+                    or sorted(a)[94]/1e6!=s[metric]["reference"]["p95_ms"]):
+                raise ValueError("warm matrix comparison")
+            bound=trial["cap_ns"]
+            cap="Already fits" if bound is None else "Insufficient" if bound<0 else f"{bound/1e6:.3f}"
+            clocks.append((f'{p95/sorted(a)[94]:.3f}×',cap))
+        joint=c["joint"]
+        phase="reading" if profile=="prompt" else "generating"
+        rows.append([link(name,f'{LENGTH[n]} {phase}')," / ".join(x[0] for x in clocks),
+                     " / ".join(x[1] for x in clocks),f'{s["exact_loaded_all"]}/300',
+                     f'{joint["post_chat_progress"]}/100',f'{joint["timely_progress_correct"]}/100',
+                     f'{s["correct_per_minute"]:.2f}',f'{s["peak_gib"]:.3f}'])
+    return ('<div class="panel"><h3>Chat with two active agents</h3>'+
+            table(["Workload","p95 vs idle","Modeled queue cap (ms)","Jobs correct","Progress after chat",
+                   "Timely and correct","Correct jobs/min","Sampled GiB"],rows,
+                  "100 idle and loaded pairs per row. Read both timing columns as scheduled / submitted. "
+                  "A p95 ratio of 1.10× or less is required on each clock.")+
+            '<p>Timely and correct counts pairs where both chat waits were within 10% of their own idle '
+            'partner, background work resumed and all three answers finished correctly. '
+            'This is stricter than a comparison of percentiles. Correct jobs per minute uses loaded service time. '
+            'All rows repeat known questions.</p>'
+            '<details><summary>How much could shorter queue waits help?</summary>'
+            '<p>Hold the idle sample, sender delay and service cost fixed. Replace each measured queue wait '
+            'with the smaller of that wait and a common cap. The table shows the largest cap, in milliseconds to '
+            'three decimal places, that leaves at most five of 100 waits above 110% of idle p95. '
+            'Each clock uses its own threshold. A scheduler would need to satisfy both whenever a cap exists. '
+            'Insufficient means even removing all queue time misses the target. '
+            'This diagnostic changes no measured results and gives no scheduling or release credit.</p></details></div>')
+
+
 def warmed(bank):
     out = []
     for name,(kind,s,r) in bank.items():
@@ -3072,7 +3154,7 @@ def warmed(bank):
                    f'{link(name)}</p>'+warm_arrivals(s,r)+(warm_breakdown(r) if kind=="warm" else "")+'</div>')
     return ('<h3>Matched warm arrivals</h3><p>Each process runs a private warmup, clears the history and '
             'starts a new session. These comparisons exclude startup. A short direct turn can finish '
-            'between process samples. The launch record also includes lifetime memory counters.</p>'+
+            'between process samples. The launch record also includes lifetime memory counters.</p>'+warm_matrix(bank)+
             "".join(out)) if out else ""
 
 
