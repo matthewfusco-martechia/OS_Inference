@@ -1,0 +1,49 @@
+{
+  "attention": {
+    "exit_code": null,
+    "launched": false,
+    "outer_exit": 1,
+    "output_bytes": 0,
+    "phase": "load",
+    "reason": "swap",
+    "samples": 0,
+    "spent": true
+  },
+  "engine": "7dd0c04cc97c213ccfb15bad32a231784b010adc",
+  "hardware": "M5 Pro",
+  "latency": false,
+  "model": "Qwen3-14B 4-bit",
+  "release": false,
+  "rows": [
+    {
+      "allocated_bytes": 448266240,
+      "cache_bytes": 380390400,
+      "cache_sha256": "e938a029bcac7bae2f9808e5c586fbab5468f00e8993485c6f5bffa1e0e2f2ab",
+      "id_count": 64,
+      "ids_sha256": "36dd87f70e3bfc845861a7724514ba117c04b23a6f1b1014d2932c5f408eb85b",
+      "missed_exit": 1,
+      "processed": 8192,
+      "reason": "",
+      "reused": 0,
+      "route": "fresh",
+      "sampled_peak_bytes": 10194453584,
+      "samples": 12,
+      "swap_delta": 0
+    },
+    {
+      "allocated_bytes": 401080320,
+      "cache_bytes": 380390400,
+      "cache_sha256": "e938a029bcac7bae2f9808e5c586fbab5468f00e8993485c6f5bffa1e0e2f2ab",
+      "id_count": 64,
+      "ids_sha256": "36dd87f70e3bfc845861a7724514ba117c04b23a6f1b1014d2932c5f408eb85b",
+      "missed_exit": 0,
+      "processed": 8192,
+      "reason": "archive unavailable or rejected",
+      "reused": 0,
+      "route": "fallback",
+      "sampled_peak_bytes": 9672311936,
+      "samples": 15,
+      "swap_delta": 0
+    }
+  ]
+}
