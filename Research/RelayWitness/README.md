@@ -18,3 +18,13 @@ The two Python source and integer checks passed. Generated source SHA-256 is bd3
 Inputs are small integers, with affine coefficients rounded to nearest even BF16 before multiplication. All coefficients remain multiples of 1/128. Absolute products summed in units of 1/128 stay below 128×7×2048, within exact FP32 integer range even with reassociation. The second K16 prefix (at K32 of each output) must cancel to positive zero. Compare raw bytes including signs, input integrity and 256-byte guards. Pass zero checks all 8192 decoded coefficients from the first row group, all 62976 FP32 prefixes, final FP32 and BF16. Pass one checks both final planes without added taps. Pass two checks compact BF16 and untouched FP32 poison. Stop at first mismatch and retain pass, buffer and offset. Reject missing writes or any failed command.
 
 A pass screens indexing and conversion only. Exact dyadic sums cannot distinguish FP32 reduction trees. Require separate order-sensitive control witnesses, real role shapes, full predictions, active state and whole-task checks before integration. No engine change or latency credit.
+
+## Mixed service decision
+
+The instrumented source and original kernel compiled together with Apple Metal Toolchain 27B47 and linked into one private library. The Objective-C++ host compiled separately. These build results carry no arithmetic or timing credit.
+
+Run `python3 -I -B -S test_mixed.py` for two offline checks. Both passed. The fixture rejects a single divergence, reversed clock, changed workload or memory breach. A slower drain reverses the decision even with unchanged submission times.
+
+Before measuring, require the synthetic and order-sensitive witnesses and an exact control for each role. Freeze two 2,048-row chunks across two layers, identical attention and seven separate projection roles. Bind workload identity to those inputs, activation rules, verified outputs and device. Use the 64-column staged control and 32-column relay in control/relay then relay/control order. Compare the entire interval from before preparation through synchronization and final drain. Charge activation, fences and transfers within that interval. The analytical counts of logical BF16 activation requests are 84,557,168,640 and 169,114,337,280 bytes across the four chunk-layer combinations. They count column groups and exclude hardware caching. A fused gate/up control requires separate accounting.
+
+The offline scorer consumes externally authenticated observations only. A device collector must independently verify overlap on the GPU timeline and reject any discrepancy before the next launch. Require improvement in both orders before extending geometry. This screen cannot certify whole requests or the 30% and 60% goals.
