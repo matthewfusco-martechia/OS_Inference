@@ -2563,6 +2563,298 @@ class Report(unittest.TestCase):
             self.assertIn(phrase,page)
         self.assertIn(page,self.output)
 
+    def test_earlier_values_alter_prefill_but_reproduce_the_same_wrong_end(self):
+        from copy import deepcopy
+        kind,summary,doc=self.bank["ev-01"]
+        self.assertEqual(kind,"earlier-value")
+        self.assertEqual(doc["plan_sha256"],"ccf7fda1beacd24be4341c7e56b9c0510d5dee4accbc941bed332af078e6f22f")
+        self.assertEqual(doc["evidence_sha256"],"7d55dfec840c9248d39e98ab069bedc0011ee60f36cd8f9f020aac5f0018640f")
+        self.assertEqual((summary["status"],summary["attempts"],summary["skipped"]),("scored_failure",3,0))
+        self.assertFalse(any(doc[k] for k in ("complete","eligible_for_unseen","supplied_history",
+                                              "assisted","timing_eligible","release_qualified")))
+        self.assertTrue(doc["decision"]["prefix_42"])
+        self.assertEqual(doc["decision"]["integrity_holds"],[])
+        self.assertEqual([r["mode"] for r in doc["cases"]],["reference","rounded","value"])
+        self.assertEqual([r["state"]["changed_key_words"] for r in doc["cases"]],[0]*3)
+        self.assertEqual([r["state"]["changed_value_words"] for r in doc["cases"]],[0,0,9522389776])
+        for key in ("prefill_sha256","final_sha256"):
+            a,b,c=[r["state"][key] for r in doc["cases"]]
+            self.assertEqual(a,b)
+            self.assertNotEqual(a,c)
+        self.assertEqual(len({tuple(row["token_ids"]) for row in doc["cases"]}),1)
+        self.assertEqual([(r["official"],r["literal"],r["stop"],r["recovered"],r["through_first_stop"])
+                          for r in summary["rows"]],[(6,6,48,False,None)]*3)
+        api=runpy.run_path(str(R["B"]["SRC"]/R["B"]["KINDS"][kind]))
+        view=api["render"]("ev-01",doc,R["link"],R["table"])
+        for phrase in ("Recovery criterion missed","Earlier BF16 values","42 opening IDs","stop at 55"):
+            self.assertIn(phrase,view)
+        self.assertEqual(view.count("6/8"),7)
+        for field,value in (("assisted",True),("eligible_for_unseen",True),("complete",True)):
+            wrong=deepcopy(doc)
+            wrong[field]=value
+            with self.assertRaises(ValueError):
+                api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+        wrong=deepcopy(doc)
+        wrong["cases"][2]["token_ids"][42]+=1
+        with self.assertRaises(ValueError):
+            api["validate"](wrong,doc["plan_sha256"],doc["evidence_sha256"],True)
+
+    def test_earlier_pickup_preserves_the_absolute_memory_veto(self):
+        from copy import deepcopy
+        name="interrupt-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,r["pin"]),("generation-interrupt",
+                          "a227be08afc22d2447c9665dfe8e1d2de04702d88571d1c9377a1493d7154974"))
+        self.assertEqual((s["delivered_ids"],s["matched_active_states"],s["correct_chats"],s["all_correct"]),
+                         (504,32,16,24))
+        self.assertEqual(s["early_win_blocks"],[0,1,2,3])
+        self.assertEqual(s["memory_regressions"],[["decode","lifetime_rss_bytes"],
+                                                   ["decode","lifetime_footprint_bytes"]])
+        self.assertFalse(s["advance"] or s["release_qualified"] or s["paired_p95_established"])
+        self.assertTrue(s["progress_guard"] and s["completion_guard"] and s["complete"])
+        page=R["interruption_panel"](name,s,r)
+        for word in ("+45.36 ms","5.24 ms","11 → 10","44.495","0.061","283.427","238.067",
+                     "+7.938","+7.891","+7.859","+7.812","-0.047","absolute peak veto","Hold"):
+            self.assertIn(word,page)
+        for key,mode in (("sampled",None),("resident",0),("footprint",2)):
+            altered=deepcopy(s)
+            p=altered["peak_pairs"][5]
+            if mode is None:
+                p[key]+=1
+            else:
+                x=list(p[key])
+                x[mode]+=1
+                p[key]=x
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](r["runs"],altered)
+        for key in ("private_ns","intended_ns","initial_rss_bytes"):
+            rows=deepcopy(r["runs"])
+            rows[10][key]+=1
+            with self.assertRaisesRegex(ValueError,"interruption clocks or peaks"):
+                R["interruption_cost"](rows,s)
+
+    def test_safety_replays_cancel_retry_and_isolates_edited_documents(self):
+        name="c-safety-32704-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["positions"]["edit_before"],(0,3,4,[5,6,6,6]))
+        self.assertEqual(s["positions"]["agent_a"],(0,0,4,[6,6,6]))
+        self.assertEqual(s["summary"]["exact"],30)
+        self.assertEqual(s["summary"]["tasks"],48)
+        html=R["queue_safety"](name,s,r)
+        Parse().feed(html)
+        for term in ("14 controls · 16 loaded groups","2,391 loaded predictions and 48 active states",
+                     "A 0/16, B 14/16 and chat 16/16","private chat started fresh","30,660 authorized rows in 6",
+                     "2 cancellations","10 groups deferred","11.100 GiB","0/4","3/4","diagnostic only"):
+            self.assertIn(term,html)
+        self.assertIn(html,self.output)
+
+    def test_safety_rejects_unearned_sharing_and_incomplete_results(self):
+        from copy import deepcopy
+        name="c-safety-32704-01"
+        _,s,r=self.bank[name]
+        for index,k in ((14,"agent_b"),(16,"chat_short"),(17,"agent_b"),(24,"unrelated"),
+                        (26,"changed_width"),(29,"edit_before")):
+            changed=deepcopy(r)
+            t=changed["runs"][index]["tasks"][k]
+            t["reused"]=0 if t["reused"] else 30660
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,changed)
+        for change in (dict(complete=False),dict(runs=r["runs"][:-1]),dict(matched_active_caches=49)):
+            with self.assertRaises(ValueError):
+                R["queue_safety"](name,s,dict(r,**change))
+
+    def test_safety_rejects_changed_registry_binding(self):
+        name="c-safety-32704-01"
+        d=ROOT/"evidence"/name
+        r=self.bank[name][2]
+        m=R["json"].loads((d/"index.json").read_bytes())
+        m["study"]["evidence"]="7"*64
+        with self.assertRaisesRegex(ValueError,"wrong safety panel"):
+            R["safety_replay"](d/"data",m,r)
+
+    def test_fitted_answers_keep_both_stops_and_the_post_stop_difference(self):
+        name="fit-trial-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"fit-trial")
+        self.assertEqual(s["recovery_audit"]["status"],"complete")
+        cases=r["cases"]
+        self.assertEqual([x["state"]["first_difference"] for x in cases[2::3]],[42,None,48,60])
+        self.assertEqual([x["state"]["stop_index"] for x in cases[2::3]],[55]*4)
+        self.assertEqual([x["index"] for x in cases if x["exit_misses"]],[5])
+        page=R["fitted_outcomes"](r)
+        Parse().feed(page)
+        self.assertIn(page,self.output)
+        for label in ("2/4","4/4","29/32","32/32","kept 2","from 30/32","75.79%","48,640 bytes",
+                      "after the stop","6,094,848","10.788 GiB","exit polls totaled 1",
+                      "cannot establish a latency change"):
+            self.assertIn(label,page)
+
+    def test_fitted_chart_refuses_unverified_or_credited_replies(self):
+        from copy import deepcopy
+        r=self.bank["fit-trial-01"][2]
+        for k in ("assisted","supplied_history","release_qualified","timing_eligible","eligible_for_unseen"):
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](dict(r,**{k:True}))
+        for i,k in ((1,"prefill_sha256"),(4,"final_sha256"),(11,"predictions_sha256")):
+            changed=deepcopy(r)
+            changed["cases"][i]["state"][k]="3"*64
+            with self.assertRaises(ValueError):
+                R["fitted_outcomes"](changed)
+        with self.assertRaises(ValueError):
+            R["fitted_outcomes"](dict(r,cases=r["cases"][:-1]))
+
+    def test_8k_screen_keeps_interrupted_schedule_out_of_both_rates(self):
+        name="c-screen-8192-02"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"combined")
+        self.assertEqual(s["matches"],dict(predictions=2016,active_caches=96))
+        self.assertEqual((r["verified"],r["summary"]["tasks"],r["summary"]["exact"]),(42,96,96))
+        self.assertEqual([k for k,c in s["cells"].items() if not c["completion_guard"]],
+                         ["agent_b.chat_long.decode-8"])
+        self.assertTrue(all(c["priority_reduces_wait"] for c in s["cells"].values()))
+        self.assertFalse(s["p95_established"] or s["eligibility_for_matched_arrivals"])
+        for arm in s["correct_work"]["arms"].values():
+            self.assertEqual(arm["jobs"]["correct"],24)
+        html=R["queue_screen"](name,s,r)
+        for x in ("33.44% increase","20.895 s","15.659 s","Hold the matched-arrival test.","6,144"):
+            self.assertIn(x,html)
+        self.assertIn(html,self.output)
+        self.assertNotIn("c-screen-8192-01",self.bank)
+
+    def test_two_tentative_writers_count_only_delivered_extensions(self):
+        name="duo-8192-02"
+        kind,_,r=self.bank[name]
+        self.assertEqual(kind,"paired-pilot")
+        view=runpy.run_path(str(R["B"]["SRC"]/"ProjectPairedPilot/panel.py"))
+        s=view["summarize"](r)
+        self.assertEqual(s["verdict"],"verified_parity")
+        self.assertEqual((s["control_ids"],s["tentative_ids"],s["delivered_extra_ids"]),(440,452,12))
+        self.assertEqual((s["verified"],s["drained_commands"],s["step_sampling_coverage"]),(10,10,10))
+        self.assertFalse(s["service_eligible"] or r["timing_eligible"] or r["answer_quality_scored"])
+        self.assertEqual([x["received_mask"] for x in r["runs"]],[3,3,3,3,0,0,2,2,1,1])
+        html=view["render"](name,r,R["link"],R["table"])
+        self.assertIn("Both orders and all local faults matched",html)
+        self.assertIn(html,self.output)
+
+    def test_k32_paired_diagnostic_retains_all_cells_and_one_wrong_number(self):
+        kind,s,r=self.bank["diag-k32-02"]
+        self.assertEqual(kind,"panel")
+        self.assertEqual((r["complete"],r["processes"],r["failures"],r["phase"]),(True,32,[],"diagnostic"))
+        self.assertTrue(r["paired_quality_preserved"])
+        self.assertFalse(r["release_qualified"])
+        detail=s["by_name"]
+        self.assertEqual(detail["receipts"]["g64"]["evidence"],self.bank["panel-01"][2]["evidence_sha256"])
+        self.assertEqual(detail["receipts"]["k32"]["evidence"],r["evidence_sha256"])
+        docs=detail["documents"]
+        self.assertEqual([len(d["matched"]) for d in docs],[4]*4)
+        self.assertEqual([(d["document"],k,c["phase"]) for d in docs for k,c in d["matched"].items() if c["delta"]],
+                         [(0,"E0","first_id"),(0,"E1","first_id"),(3,"E1","first_id")])
+        self.assertEqual([(d["document"],k,c["kind"],c["first_digit_error"]) for d in docs
+                          for k,c in d["k32"]["cells"].items() if not c["exact"]],[(1,"E0","wrong_six_digits",0)])
+        self.assertEqual(sum(c["phase"]=="after_stop" for d in docs for c in d["matched"].values()),12)
+        self.assertEqual([s["totals"][k]["exact"] for k in ("g64","k32")],[12,15])
+        tt=s["matched_latency"]["32704"]["ttft_s"]
+        self.assertEqual((tt["pairs"],tt["wins"]),(16,5))
+        self.assertGreater(tt["candidate_over_control"],1)
+        view=R["by_name"](detail)
+        self.assertIn("K32</th><td>3 / 4</td><td>4 / 4</td><td>4 / 4</td><td>4 / 4",view)
+        self.assertIn(view,self.output)
+
+    def test_warm_ceiling_is_the_largest_possible_cap_in_nanoseconds(self):
+        calc=R["queue_ceiling"]
+        idle=[100]*100
+        self.assertIsNone(calc(idle,[111]*5+[110]*95,[1]*100)["cap_ns"])
+        self.assertEqual(calc(idle,[111]*6+[110]*94,[0]*100)["cap_ns"],-1)
+        self.assertEqual(calc(idle,[111]*6+[110]*94,[1]*100)["cap_ns"],0)
+        self.assertEqual(calc(idle,[125]*5+[115]*11+[109]*84,[8]*100)["cap_ns"],3)
+        for i in range(28):
+            x=[93+(t*13+i)%12 for t in range(100)]
+            y=[101+(t*17+i)%23 for t in range(100)]
+            q=[(t*t+i)%17 for t in range(100)]
+            caps=[k for k in range(max(q)+1) if
+                  10*sorted(v-z+min(k,z) for v,z in zip(y,q))[94]<=11*sorted(x)[94]]
+            self.assertEqual(calc(x,y,q)["cap_ns"],None if max(q) in caps else max(caps,default=-1))
+        for item in ([1]*99, [True]*100, [111]*100, [-1]*100):
+            with self.assertRaises(ValueError):
+                calc(idle,[111]*100,item)
+
+    def test_warm_matrix_replays_four_distinct_cells(self):
+        name="w-prompt-8192-01"
+        bank={f"w-{job}-{n}-01":self.bank[f"w-{job}-{n}-01"]
+              for n in (8192,32704) for job in ("prompt","generation")}
+        kind,s,r=bank[name]
+        page=R["warm_matrix"](bank)
+        self.assertIn(page,self.output)
+        Parse().feed(page)
+        for term in ("1.932 / 11.940","23.920 / 23.929","20.256 / 20.268","8K reading",
+                     "8K generating","32K reading","32K generating","Modeled queue cap"):
+            self.assertIn(term,page)
+        self.assertEqual(page.count("<th scope=\"row\">"),4)
+        self.assertEqual(R["warm_matrix"]({k:v for k,v in bank.items() if k!=name}),"")
+        for summary in (dict(s,callback_guard={}),dict(s,continuity={}),dict(s,correct_stop={})):
+            self.assertIn("withheld",R["warm_matrix"]({**bank,name:(kind,summary,r)}))
+        for summary in (dict(s,n=32704),dict(s,loaded=99),dict(s,exact_loaded_all=-1),
+                        dict(s,continuity=dict(s["continuity"],pin="0"*64))):
+            with self.assertRaises(ValueError):
+                R["warm_matrix"]({**bank,name:(kind,summary,r)})
+
+    def test_8k_prompt_fulfils_all_triples_but_queue_alone_cannot_meet_scheduled_p95(self):
+        name="w-prompt-8192-01"
+        kind,s,r=self.bank[name]
+        self.assertEqual((kind,s["profile"],s["n"],len(r["runs"])),("warm","prompt",8192,200))
+        self.assertEqual((s["matched_active_states"],s["exact_loaded_all"],s["total_loaded_all"]),(400,300,300))
+        self.assertTrue(s["paired_p95_established"] and s["callback_guard"]["visibility_valid"])
+        self.assertFalse(s["target_met"] or s["release_qualified"])
+        self.assertEqual((s["swapouts"],s["missed_polls"],s["short_turns_between_samples"]),(0,0,47))
+        self.assertAlmostEqual(s["peak_gib"],9.383347943425179)
+        self.assertEqual((s["correct_chats"],s["missed_target_arrivals"]),(200,0))
+        for key,loaded in (("from_intended_arrival",235.097875),("from_submit",225.448125)):
+            v=s[key]
+            self.assertAlmostEqual(v["reference"]["p95_ms"],183.504166)
+            self.assertAlmostEqual(v["agents"]["p95_ms"],loaded)
+            self.assertGreater(min(v["delete_ten_range"]),1.10)
+        c=s["continuity"]
+        self.assertEqual((c["joint"]["post_chat_progress"],c["joint"]["timely_progress_correct"]),(100,17))
+        self.assertEqual([c["conditional_diagnostics"][k]["zero_queue_only"]["above_cutoff"]
+                          for k in ("scheduled","submitted")],[7,3])
+        self.assertEqual([(p["attempts"],p["correct"],p["truncated"])
+                          for p in s["correct_stop"]["panels"]],[(100,100,0),(300,300,0)])
+        self.assertEqual([p["roles"]["chat"]["scheduled"]["p95_ms"] for p in s["correct_stop"]["panels"]],
+                         [384.9945,505.545583])
+        page=R["warm_matrix"](self.bank)
+        for term in ("Insufficient / 2.967","1.281× / 1.229×","300/300","17/100","12.14","9.383"):
+            self.assertIn(term,page)
+
+    def test_supervised_backend_keeps_the_seventh_process_and_refuses_a_ranking(self):
+        name="observer-03"
+        kind,s,r=self.bank[name]
+        self.assertEqual(kind,"backend-clocks")
+        self.assertEqual((r["observed"],r["terminal"],r["complete"]),(7,6,False))
+        self.assertEqual((r["rows"][6]["arm"],r["rows"][6]["guard"],r["rows"][6]["elapsed_ns"]),
+                         ("mlx","swap",2696207208))
+        self.assertEqual(sum(row["elapsed_ns"] for row in r["rows"][:r["observed"]]),97899725626)
+        self.assertEqual([v["archived_ids_match"] for v in r["rows"][:6]],[True]*6)
+        score=r["scorecard"]
+        outer=score["supervision"]
+        self.assertEqual(outer["ledger_sha256"],"c1d04e4011ce02dbc7fcf6eee5014ca5bc6bbbd3c394620dec22f568f6958b61")
+        self.assertFalse(outer["release"] or outer["eligible_for_claims"] or outer["observer_complete"])
+        for arm,n,failed in (("original",1,0),("llama",2,0),("mlx",0,1)):
+            row=outer["groups"]["8192/forced/"+arm]
+            self.assertEqual((row["guarded_valid"],row["guarded_correct"],row["outer"]["failed"]),(2,n,failed))
+        self.assertEqual(sum(row["guarded_valid"] for row in outer["groups"].values()),6)
+        self.assertEqual(sum(row["guarded_correct"] for row in outer["groups"].values()),3)
+        self.assertFalse(any(g["complete"] for g in score["groups"].values()))
+        page=R["backend_clocks"](name,score)
+        self.assertIn(page,self.output)
+        for label in ("7 of 48 accounted for","supervisory failures 1","program · swap",
+                      "These observations cannot establish a winner"):
+            self.assertIn(label,page)
+        with self.assertRaisesRegex(ValueError,"unsupported backend claim"):
+            R["backend_clocks"](name,dict(score,eligible_for_claims=True))
+        with self.assertRaisesRegex(ValueError,"supervisor identity"):
+            R["backend_clocks"](name,dict(score,supervision=dict(outer,evidence="f"*64)))
+
     def test_timed_state_requires_both_digests_and_scored_answers(self):
         from tempfile import TemporaryDirectory
         f=runpy.run_path(str(R["HERE"].parent/"ProjectTimedState/test_state.py"))

@@ -283,3 +283,15 @@ All eight supervised launches exited successfully. The four exact pairs clear th
 ### Matching outputs still cost more memory
 
 The [second launch footprint comparison](../Review/docs/prefill/project-cycle2/evidence/footprint-02/verified.json) reproduced all eight prompt digests, eight final active-cache digests and 512 decisions from the timed runs in independent processes. On the 32K dictionary the sampled process peak rose from 10.700 to 10.941 GiB (+246.98 MiB). On the logbook it rose from 10.700 to 10.933 GiB (+238.97 MiB). The 8K increases were 30.44 and 39.11 MiB. The 32K KV allocation held at 1,485 MiB for both readers. At preparation, MLX reported 256 additional active bytes and 201.94 MiB more cache. Its overall peak rose by 147.59 MiB. These counters overlap and their peaks can occur at different times. Adding them would overstate memory. The first lifetime high appeared at preparation in all eight runs. No swaps or missed polls were observed. These samples do not establish a hard allocation bound.
+
+## Backend comparison stopped at 8K
+
+The [comparison](../Review/docs/prefill/project-cycle2/evidence/observer-03/verified.json) stopped when the monitor detected a system swap-out 2.696 seconds into the seventh process, during MLX-LM. The signal alone cannot identify the cause. The seven attempts used 97.900 seconds of recorded observer time. All six completed runs matched the archived predictions, including three incorrect answers.
+
+| Configuration | 8K forced runs | Correct stops | Correct fields |
+| --- | ---: | ---: | ---: |
+| OS original with MLX prompt processing | 2 | 1 | 9/16 |
+| llama.cpp Q4_K_M | 2 | 2 | 16/16 |
+| MLX-LM aligned 4-bit | 2 | 0 | 8/16 |
+
+We retained the failed attempt and left 33 eligible positions unrun. These included all natural completions and every eligible 32K run. The original 12 GiB limit excluded another eight 32K MLX-LM positions. Each group completed only two of four scheduled repeats on known inputs. Precision, chunking, delivery and weight formats differ. We cannot rank the backends or claim a speedup from this panel.

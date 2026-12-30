@@ -6,6 +6,64 @@
 
 ## User-visible results
 
+**The [supervised backend comparison](evidence/observer-03/verified.json) stopped during the seventh 8K process.** The monitor detected a system swap-out during MLX-LM after 2.696 s. The signal cannot identify which process caused the swap. Both the monitor and the outer return rejected the attempt. We kept 97.900 s of recorded observer work across all seven positions. The six completed forced runs produced three correct stops and three wrong stops.
+
+| Configuration | Valid processes | Correct stops | Original fields |
+| --- | ---: | ---: | ---: |
+| OS original with MLX prompt processing | 2 | 1 | 9/16 |
+| llama.cpp Q4_K_M | 2 | 2 | 16/16 |
+| MLX-LM aligned 4-bit | 2 | 0 | 8/16 |
+
+No group reached its four scheduled observations. We left 33 executable positions unrun, including every natural completion and all eligible 32K cases. The other eight 32K MLX-LM positions were ineligible under the original 12 GiB limit. All six valid runs reproduced the archived predictions. Cache precision, chunking, delivery and weight formats differ. This is incomplete evidence on known inputs. No backend ranking, speedup or release decision follows.
+
+**All 300 loaded jobs at 8K finished correctly. Chat still waited too long.** The [prompt interruption study](evidence/w-prompt-8192-01/verified.json) completed 100 paired idle and loaded trials. All 400 active states matched. Background generation made progress after chat in all 100 trials. Only 17 loaded groups also met both of their own matched timing limits. Correct loaded jobs averaged 12.14 per service minute on repeated questions.
+
+| Endpoint at p95 | Idle | Loaded from schedule | Limit |
+| --- | ---: | ---: | ---: |
+| First visible text | 183.50 ms | 235.10 ms | 201.85 ms |
+| Stop delivery | 384.99 ms | 505.55 ms | Diagnostic only |
+
+Actual submission to visible text took 225.45 ms at p95. Sampled usage reached 9.383 GiB with zero missed polls and zero in-process swapouts. Forty-seven short intervals fell between samples. The maximum sampled value cannot bound every transient.
+
+Across the [four paired studies](index.html), no row met the 1.10× idle p95 requirement. Each 8K row got all 300 loaded jobs right. In both 32K rows agent A repeated a wrong answer 100 times. The new table holds measured service and sender cost fixed while shortening queue waits. At 8K during reading, even a zero queue leaves seven scheduled waits above the limit, two too many. This diagnostic cannot certify a scheduling change.
+
+**K32 recovered three numbers on the [32K name and position diagnostic](evidence/diag-k32-02/verified.json).** The 16 fresh G64 answers reproduced all 1,024 control predictions. K32 kept every correct answer and improved from 12 to 15 correct without assistance. Four documents contributed four related edits each. Both Elm placements in document 0 and late Elm in document 3 improved at the first prediction. Early Elm in document 1 still produced a valid six-digit answer with the first digit wrong. In the twelve already correct cases the first difference came after the stop.
+
+Mean first-token time rose from 49.888 s to 50.073 s. K32 won five of 16 comparisons. Peak samples were 10.755 and 10.848 GiB, with one possible missed exit sample per arm. These are forced 64-prediction diagnostics. They do not establish equal internal state, natural completion latency or release eligibility.
+
+**Fast chat at 8K still missed a completion limit.** A [fresh 42-process screen](evidence/c-screen-8192-02/verified.json) started from its own first control. All 96 answers across the 32 loaded groups were correct. The 2,016 delivered predictions and 96 active states matched their isolated controls. In four scenarios with compatible histories, average wait for visible chat fell from 17.510 s in serial service to 0.737 s with sharing and priority. Mean time until the last output fell from 23.896 s to 16.256 s. Peak sampled usage was 11.021 GiB with no missed polls or swapouts.
+
+One long chat arrived after prediction eight. With both features enabled, that group finished in 20.895 s versus 15.659 s with sharing alone, a 33.44% increase against a 10% limit. Keep the combined setting on hold. These are scheduled examples with repeated inputs. No tail percentile or first-read benefit follows.
+
+**Two writers passed a single extra prediction.** The [ten-process pilot](evidence/duo-8192-02/verified.json) matched 440 control IDs and 452 tentative IDs in both orders. Just 12 of the tentative IDs extended the histories. A veto before submission delivered neither prediction, cancellation after submission delivered only B, and revocation after A was accepted delivered only A. All ten steps overlapped a memory sample. No completed-answer or speed claim follows.
+
+**Four exact 32K answers after fitting the key cache.** Across [twelve fresh processes](evidence/fit-trial-01/verified.json), the ordinary K32 reader and its shadow each got 2/4 answers and 29/32 ordered fields. The fitted reader got 4/4 and 32/32. Three questions use the same logbook in different orders and one uses a dictionary. All four questions were previously scored. Each reader supplied its own earlier predictions.
+
+| Question | Ordinary | Shadow | Fitted | First changed prediction, starting at zero |
+| --- | ---: | ---: | ---: | --- |
+| Reordered logbook | 6/8 | 6/8 | 8/8 | 42, fixes Birch and restores Elm |
+| Dictionary | 8/8 | 8/8 | 8/8 | No change in 64 predictions |
+| Original logbook | 7/8 | 7/8 | 8/8 | 48, restores Elm instead of stopping |
+| Exchanged logbook | 8/8 | 8/8 | 8/8 | 60, after the stop at 55 |
+
+The shadow computed new scales and offsets without applying them. It matched every control prediction and both active-state checks per question. Applying the fit changed the state on all four questions. The four-bit cache stayed at 48,640 bytes per row. The implementation added 640 fitting passes per request, with up to 6,094,848 bytes in seven Metal buffers. The largest sampled process reading across all twelve runs was 10.788 GiB. No swapouts occurred. The sampler recorded one possible missed exit poll on the fitted dictionary.
+
+These runs forced 64 predictions to audit behavior. Only the answer before the first stop counts. The result earns a broader check on previously scored questions. It gives no speed, generalization or release credit.
+
+**History isolation at 32K.** [Fourteen standalone controls and sixteen loaded groups](evidence/c-safety-32704-01/verified.json) gave 2,391 matching predictions and 48 matching final active states. Each of six eligible groups reused 30,660 authorized rows. Different projects, changed width, prefix edits and private chat reused zero. Two cancellations after four predictions left the histories intact. Each retry repeated all four predictions, removed the grant once and rejected three subsequent calls. Ten groups deferred admission. Peak sampled usage was 11.100 GiB, with no missed polls or swapouts.
+
+Only 30 of 48 loaded answers were exact. Chat passed 16/16, agent B 14/16 and agent A 0/16. The edit failed in isolation and under load. Its first number was five digits long. The original six-digit parser reported 0/4 fields. Keeping the four positions intact shows 3/4 correct, including the final field. That diagnostic gives no additional credit. These are repeated controls, including forced continuation, with no p95 or speed claim.
+
+**An earlier chat check saved 45.36 ms on average during generation.** The [32K interruption screen](evidence/interrupt-32704-01/verified.json) paired four loaded runs per path and kept eight idle controls. Checking for private chat after layer 8 and again before submission let the reader discard four unfinished commands before the GPU received them. All four loaded comparisons improved. The mean signal-to-visible wait fell from 283.427 to 238.067 ms. Time from inbox receipt to detection fell from 44.495 to 0.061 ms. This screen cannot separate the effects of the two checks.
+
+All 504 delivered IDs and 32 active states matched. All 16 chats and eight B answers were correct. A repeated the same incorrect answer eight times. Background work passed its progress and completion checks. Peak sample reached 10.889 GiB with no swap-outs or polling misses.
+
+**Hold.** The original absolute peak rule caught increases in the busy processes. Pair 11 → 10 had 7.891 MiB more lifetime RSS and 7.859 MiB more footprint at warm reset. The gaps after the request were +7.938 and +7.812 MiB. The differences in growth were +0.047 and −0.047 MiB. This does not identify which allocation caused the gap. Keep the memory veto. Four pairs cannot establish p95. The experiment discards unsubmitted work and does not test cancellation of a submitted command.
+
+**Restoring earlier prompt values left the wrong answer intact.** The [earlier-value comparison](evidence/ev-01/verified.json) revisited the same reordered 32K logbook. The stock K32 path, rounded control and BF16 treatment each got 6/8 on both the registered scorer and a separate literal field check. All 64 greedy IDs matched across the three runs. Each produced the correct opening 42 IDs, put Elm in Birch's slot, then stopped at index 48 instead of returning both final fields and stopping at 55. No answer content or history was supplied.
+
+The two controls matched both state digests. The treatment changed both digests and 9,522,389,776 out of 9,795,502,080 historical value words across 585 prefill calls. Repeated uses of an operand contribute separate comparisons to this count. Keys and current rows passed the selection checks. The highest observed process reading was 10.788 GiB with zero swap-outs and zero missed exit polls. All three observations were available when the comparison stopped on its quality rule. The result covers one previously scored ordering and does not test earlier values in decoder attention. No timing, release or unseen credit.
+
 The [second launch footprint comparison](evidence/footprint-02/verified.json) reproduced all eight prompt digests, eight final active-cache digests and 512 decisions from the timed runs in independent processes. On the 32K dictionary the sampled process peak rose from 10.700 to 10.941 GiB (+246.98 MiB). On the logbook it rose from 10.700 to 10.933 GiB (+238.97 MiB). The 8K increases were 30.44 and 39.11 MiB. The 32K KV allocation held at 1,485 MiB for both readers. At preparation, MLX reported 256 additional active bytes and 201.94 MiB more cache. Its overall peak rose by 147.59 MiB. These counters overlap and their peaks can occur at different times. Adding them would overstate memory. The first lifetime high appeared at preparation in all eight runs. No swaps or missed polls were observed. These samples do not establish a hard allocation bound.
 
 **Do both readers end with the same working memory?** The [second fresh-request audit](evidence/state-02/verified.json) checked eight independent processes. All 512 predictions matched the earlier streams. The original and current readers also produced matching prompt and final active-cache digests on each of four documents. Both retained the same errors. They got 15 of 16 fields at 8K and 4 of 16 at 32K. Each reader had one exact answer at 8K and none at 32K. The [first attempt](evidence/state-01/verified.json) remains separate. The audit makes no change to the speed baseline.

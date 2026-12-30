@@ -107,6 +107,7 @@ KINDS = {
     "early-keys":"ProjectEarlyRetrievalCheck/study.py",
     "layer-history":"ProjectLayerHistory/study.py",
     "history-split":"ProjectSplitPanel/check.py",
+    "earlier-value":"ProjectEarlierPanel/panel.py",
     "k32-completion":"ProjectK32Completion/view.py",
     "digit-choice":"ProjectDigitChoice/study.py",
     "current-row":"ProjectCurrentRow/study.py",
@@ -211,7 +212,7 @@ def entries(folder,kind,importing=False):
               "timed state inventory")
     elif kind in SESSIONS:
         runpy.run_path(str(SRC/KINDS[kind]))["inventory"](kind,names)
-    elif kind=="history-split":
+    elif kind in ("earlier-value","history-split"):
         runpy.run_path(str(SRC/KINDS[kind]))["inventory"](names)
     elif kind in ("natural-state","k32-completion"):
         check({"plan.json"}<=names<={"plan.json"}|{f"{i:02}.{ext}" for i in range(16)
@@ -337,7 +338,7 @@ def validate_meta(meta):
     check(type(meta["pin"]) is str and HEX.fullmatch(meta["pin"]),"registration")
     stamp = meta["evidence"]
     check(stamp is None if meta["kind"]=="ac" else type(stamp) is str and HEX.fullmatch(stamp),"evidence")
-    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","k32-completion","matrix-parity","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
+    check(type(meta["stopped"]) is bool and (not meta["stopped"] or meta["kind"] in ("unrelated-repeat",*QUALITY,"history-split","earlier-value","k32-completion","matrix-parity","matrix-plan","turn-window","pointwise",*ATTEMPTS,"staggered-attention","slab-schedule","restore-fit","restore-service","restore-cap","restore-probe","restore-keys","activation-counts","timed-state","launch-footprint","tight-cache","chunk-drain","natural-state","live-budget","backend-clocks")),
           "invalid premature end")
     check(meta["kind"]!="prefix-rejection" or meta["stopped"],"rejected control cannot be complete")
 
@@ -1631,7 +1632,11 @@ def activation_check(doc,pin,evidence,stopped):
 
 # Outer supervision receipts live beside the scoring code, apart from
 # the immutable inner observer seal. Bind both before assigning credit.
-CLOCK_LEDGER = {}
+CLOCK_LEDGER = {
+    ("b553476feb8e8a3515749f00e35a396bc5bbc5fb056b0d9b7ddfcb6556882638",
+     "ec738fb86d26f409c71b4ec2eea3127b171fd72d1b067680f86137faa2d4dbeb"):
+        "c1d04e4011ce02dbc7fcf6eee5014ca5bc6bbbd3c394620dec22f568f6958b61",
+}
 
 
 def backend_check(doc,pin,evidence,stopped):
@@ -2035,6 +2040,17 @@ def quality_sources(folder,meta,bank,catalog=None):
     api=runpy.run_path(str(SRC/KINDS[k]))
     plan=parse(read(folder/"plan.json"))
     check(receipt(read(folder/"plan.json"))==meta["pin"],"quality plan identity")
+    if k=="earlier-value":
+        parent=prior(bank,plan["parent_pin"],plan["parent_evidence"],("history-split",))
+        expected=bank/"hsv-01"
+        index=read(expected/"index.json")
+        check(plan["study"]==k and plan["prior_joint_failure"] is True and
+              (plan["parent_pin"],plan["parent_evidence"])==(api["V"]["PIN"],api["V"]["EVIDENCE"]) and
+              Path(parent[0])==expected/"data" and receipt(index)==
+              "e95e955337dd74b4b32f26a61b13210b06f8d7f6c2434354afe1ea7d8183068f" and
+              (catalog is None or catalog.get(expected.name,{}).get("stamp")==receipt(index)),
+              "different earlier-value parent")
+        return api,parent
     if k=="history-split":
         parent=prior(bank,plan["parent_pin"],plan["parent_evidence"],("layer-history",),allow_stopped=True)
         where=Path(parent[0]).parent
@@ -2082,9 +2098,9 @@ def replay(folder,meta,tokenizer):
         display=runpy.run_path(str((SRC/KINDS[k]).with_name("panel.py")))
         check(encode(display["display_replay"](folder,meta,EVIDENCE))==encode(doc),"probe mismatch")
         return doc
-    if k in ("history-split","k32-completion"):
+    if k in ("history-split","earlier-value","k32-completion"):
         api,parent=quality_sources(folder,meta,EVIDENCE)
-        if k=="history-split":
+        if k in ("history-split","earlier-value"):
             return api["replay"](folder,p,s,tokenizer,parent,meta["stopped"])
         doc=api["K"]["replay"](folder,p,s,tokenizer,bank=EVIDENCE)
         api["verified_view"](doc,p,s,meta["stopped"])
@@ -2458,7 +2474,7 @@ def derived(kind,result):
     if kind=="k32-completion":
         return runpy.run_path(str(SRC/KINDS[kind]))["verified_view"](
             result,result["pin"],result["evidence"],not result["complete"])
-    if kind=="history-split":
+    if kind in ("history-split","earlier-value"):
         return runpy.run_path(str(SRC/KINDS[kind]))["validate"](
             result,result["plan_sha256"],result["evidence_sha256"],not result["complete"])
     if kind=="turn-window":
