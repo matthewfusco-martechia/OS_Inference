@@ -81,9 +81,9 @@ class Pool:
             raise ValueError("invalid restore")
         if trusted not in self.entries:
             self._admit(trusted.backing)
-            self.entries[trusted] = None
+            self.entries[trusted] = payload
 
-    def begin(self, key, prompt, allowed, private_bytes):
+    def _select(self, key, prompt, allowed):
         if key in self.revoked:
             raise ValueError("revoked")
         ids = public_ids(key, prompt, allowed)
@@ -99,7 +99,13 @@ class Pool:
             n = n // key.width * key.width
             if n > hit:
                 donor, hit = c, n
-        # Reserve the whole private bound, even on a hit.
+        return donor, hit
+
+    def begin(self, key, prompt, allowed, private_bytes):
+        donor, hit = self._select(key, prompt, allowed)
+        return self._acquire(donor, hit, private_bytes)
+
+    def _acquire(self, donor, hit, private_bytes):
         self._admit(private_bytes, donor)
         if donor:
             self.entries.move_to_end(donor)
