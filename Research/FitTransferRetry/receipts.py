@@ -33,7 +33,10 @@ def open_chain(repo, trial, tokenizer, data, plan, evidence, binary, binary_sha,
 
 def resources(trace, raw):
     X["L"]["idle"](trace["before"])
-    require(min(trace["before"]["cpu_idle_pct"]) >= 65 and trace["power"] == "AC Power"
+    require(len(trace["before"]["cpu_idle_pct"]) == 2
+            and min(trace["before"]["cpu_idle_pct"]) >= 65
+            and trace["before"]["gpu_busy_pct"] <= 15 and trace["power"] == "AC Power"
+            and same(trace.get("swapins"), 0)
             and same(trace["swapouts"], 0) and same(trace["exit"], 0), "admission or exit")
     elapsed = trace["elapsed_ns"]
     require(type(elapsed) is int and 0 < elapsed <= 360_000_000_000, "deadline")

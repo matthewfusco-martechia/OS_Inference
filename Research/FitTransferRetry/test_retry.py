@@ -25,7 +25,7 @@ class Retry(unittest.TestCase):
         def chain():
             return C["_Chain"](ctx,T["TOK"],doc,[r["forced_ids"] for r in rows],"a"*64,"b"*64,"c"*64)
         c = chain()
-        trace = dict(before=dict(cpu_idle_pct=[82,83],gpu_busy_pct=5),power="AC Power",swapouts=0,
+        trace = dict(before=dict(cpu_idle_pct=[82,83],gpu_busy_pct=5),power="AC Power",swapins=0,swapouts=0,
                      exit=0,elapsed_ns=3000000000,startup_observed=True,
                      samples=[dict(ns=i*1000000000,bytes=5000) for i in (1,2)])
         for raw,row in zip(results,rows,strict=True):
@@ -42,7 +42,10 @@ class Retry(unittest.TestCase):
             c.next_attempt()
         for section,key,value in (("attempt","index",1),("attempt","binary","f"*64),
                 ("result","forced_evidence","e"*64),("trace","startup_observed",False),
-                ("trace","swapouts",1),("result","resident_bytes",12<<30),
+                ("trace","swapins",1),("trace","swapins",None),("trace","swapouts",1),
+                ("trace","before",dict(cpu_idle_pct=[64,90],gpu_busy_pct=0)),
+                ("trace","before",dict(cpu_idle_pct=[90,90],gpu_busy_pct=16)),
+                ("result","resident_bytes",12<<30),
                 ("result","reused_tokens",1),("result","token_ids",[151645])):
             bad = deepcopy(first)
             bad[section][key] = value
