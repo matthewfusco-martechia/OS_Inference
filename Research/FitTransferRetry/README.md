@@ -21,3 +21,13 @@ Use the original offline Python environment with tokenizers 0.22.2 and the regis
 ```
 
 The old binary digest comes from the supplied plan. This consistency check does not independently attest the compiler, Release objects, checkpoint shards, operator receipts or current environment. The forced binary cannot certify natural termination. A separately verified natural implementation, authenticated collector and live admission remain required. No trial positions were spent.
+
+## Natural EOS source gate
+
+The original forced runner would continue after EOS and hash the cache at 32,767 active rows. The disabled natural overlay in `natural.py` records EOS, removes one-step GPU lookahead, checks the consumed native cursor and hashes all active planes at 32,704 plus the number of predictions before EOS. It rejects missing or alternate EOS. Keep the full 64-prediction capacity and all original model, queue, prompt and fit guards. Serial submission changes scheduling, so this comparison carries no timing credit.
+
+Run `python3 -I -B -S Research/FitTransferRetry/test_natural.py "$SOURCE"` against the same original local source repository as preflight. The disabled template reproduced the pinned map. Swift parsing and C++ syntax checks passed. Synthetic checks rejected partial forced replays at 1 and 20 rows, a mismatched evidence digest, incorrect mode and changed source. The complete synthetic replay exercised only the phase check.
+
+After external authentication of a new forced run, `compose_after_replay(repo, trial, tokenizer, data, pin, evidence)` takes the three preflight paths, fresh forced export and its two independently retained digests. It verifies the prerequisites and replays all 21 forced rows before returning source bytes and an output-map digest in memory. Only this variant accepts the matching `OS_FIT_FORCED_EVIDENCE` digest. The template refuses every launch.
+
+No binary was built or run. Swift type checking, linked dependencies, device behavior and the natural receipt collector remain unverified. The operator must authenticate the outer chain, record the generated map and binary, enforce one new attempt per position in order and halt at first failure. Join each natural observation to its forced counterpart through `natural()` and check the whole panel with `check_panel()`. Preserve failures even when a rejected EOS yields no successful observation.
