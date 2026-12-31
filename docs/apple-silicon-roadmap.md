@@ -4,7 +4,7 @@ Prove complete requests on M5 Pro first. Repeat the same suite across Mac tiers 
 
 | Engineering effort | Next decision |
 | --- | --- |
-| 30% native Metal matrix computation and attention | Test projection arithmetic during attention. Reject candidates that lose exactness or their advantage under contention. |
+| 30% native Metal matrix computation and attention | Diagnose the [first full-width arithmetic failure](../Research/RelayOutcome/README.md). Require exact intermediates and casts before testing a new candidate alongside attention. |
 | 20% automatic prefix caching and persistent context | Compare unchanged, edited and unauthorized requests against recomputation. Measure restoration and eviction costs. |
 | 20% intelligence preservation | Qualify the 21 forced comparisons before 21 natural completions. Keep prior correct answers and reserved inputs protected. |
 | 15% memory efficiency and concurrency | Measure private isolation, cancellation, background completion and p95 chat latency against matched idle. |
