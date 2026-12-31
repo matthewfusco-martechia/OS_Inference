@@ -1,0 +1,97 @@
+{
+  "predecessors": {
+    "transport": "passed",
+    "first_build": "refused_before_compiler",
+    "first_guard": "swap",
+    "terminal_pages": null,
+    "first_supervisor": 1,
+    "first_wrapper": 1,
+    "stability_seconds": 300.051099083,
+    "stability_samples": 61,
+    "stability_changes": 0
+  },
+  "host": {
+    "gpu": "Apple M5 Pro",
+    "memory_gib": 48,
+    "system": "27.2",
+    "xcode": "27.2",
+    "metal": "4.0",
+    "math": "runtime_default",
+    "instrumented_source_sha256": "481432492e5740f01c385d5c57fd08b483beca5bbd9ea5f898803108ed1a824d",
+    "executable_sha256": "29dfb2debffa5fc68c0d3d6838edabd2304f37721f5873fe37ebe3b926e1c697"
+  },
+  "inputs": {
+    "tile_bytes": 1536,
+    "tile_sha256": "a601ba8d687c187779b9f603b0caaacd67e1a2cce864ad8093e2bdf4fe673089",
+    "shader_sha256": "f45144477064a7f513cb1970960d09b6975d39a6c24a56471c9e0b9a33cd1d44",
+    "panels": 1
+  },
+  "build": {
+    "cpu_idle": [
+      [93, 94],
+      [94, 94],
+      [91, 93],
+      [94, 81]
+    ],
+    "gpu_busy": [0, 0, 0, 0],
+    "external_ac": true,
+    "charge": 100,
+    "memory_free": 56,
+    "swap_in_delta": 0,
+    "swap_out_delta": 0,
+    "exits": {
+      "child": 0,
+      "wrapper": 0,
+      "supervisor": 0,
+      "reap": 0
+    },
+    "group_empty": true
+  },
+  "observation": {
+    "cpu_idle": [
+      [93, 93],
+      [94, 91],
+      [93, 93],
+      [94, 94]
+    ],
+    "gpu_busy": [0, 0, 0, 0],
+    "external_ac": true,
+    "charge": 100,
+    "memory_free": 56,
+    "swap_in_delta": 0,
+    "swap_out_delta": 0,
+    "exits": {
+      "child": 0,
+      "wrapper": 0,
+      "supervisor": 0,
+      "reap": 0
+    },
+    "group_empty": true
+  },
+  "events_ns": [
+    ["ready", 168489542],
+    ["startup", 569335625],
+    ["grant", 809853834],
+    ["poll", 1286707709],
+    ["done", 1287175667],
+    ["final", 1666052667],
+    ["release", 1904256209],
+    ["eof", 1906220584],
+    ["reap", 2146545375]
+  ],
+  "samples": [
+    [329813, 1917336, 295320, 0, 0],
+    [1047163, 8340032, 508480, 507904, 0],
+    [1426111, 68534896, 59982448, 704512, 0]
+  ],
+  "observed": {
+    "bytes": 2048,
+    "sha256": "98908b422262da831a62e32a526d83c6fb2bbde9a6f7e598d1851029f4112fa3",
+    "first_fp32": "3d8723a0",
+    "different_words": 0,
+    "first_mismatch": null
+  },
+  "role": "retired",
+  "timing": false,
+  "service": false
+}
