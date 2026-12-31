@@ -38,3 +38,27 @@ python3 -I -B -S test_03.py
 ~~~
 
 Keep the no-swap rule intact. Check how often the same counters move without an inference process and wait for a sustained quiet interval before considering a separate registration.
+
+## Pilot 04 stopped despite a quiet admission window
+
+The [fourth checkout](https://github.com/matthewfusco-martechia/OS_Inference/commit/7790521382abaead118f7c4ecab6b227c3aabef2) produced the same Release executable as pilot 03. A separate ten-file checkpoint read passed. All nine readings over 98.999742 seconds after the read showed unchanged swap counters. At the last load check, CPU idle was 92% and 94%, GPU utilization was 0%, and the counters were still unchanged.
+
+The fresh worker launched. The guard stopped it after 3.706946667 seconds on **four system swap-ins and zero swap-outs**. That is 64 KiB at 16 KiB per page. The child was reaped with status −9. Both outer processes returned 1. Independent review confirmed one spent launch, no retained scratch, no answer and no fallback. The exclusive queue was released.
+
+| Attempt | Valid samples | Highest sampled process estimate | Largest TOTAL swapped or compressed | Verified answers |
+| --- | ---: | ---: | ---: | ---: |
+| 03 | 5 | 9.114 GiB | 0 | 0 |
+| 04 | 3 | 9.384 GiB | 9.313 MiB | 0 |
+
+The system counters do not identify the responsible process. The process counter combines two kinds of memory and does not establish disk activity. Neither partial peak describes a finished request.
+
+A [comparison of the third sample](pilot04.json) places all three observed processes between 2.9 and 3.0 seconds after launch. Each showed 8,307,916,800 mapped wired bytes. Resident bytes outside the mapped file category were 350.14 MiB higher in 04 than in the earlier completed 01 control and 344.38 MiB higher than in 03. The times are approximate and the control ran in a different system state. These observations motivate tracing the lifetime of temporary allocations through prompt preparation and serialization. They do not establish a cause.
+
+The 04 observations use the five 03 columns followed by TOTAL swapped-or-compressed bytes. The historical observation uses the same format. Run the following checks in this folder to reconstruct the public aggregates. The private exit and queue checks were separate.
+
+~~~sh
+python3 -I -B -S check_04.py
+python3 -I -B -S test_04.py
+~~~
+
+**Hold migration.** A quiet pre-launch interval alone did not solve the problem. Keep the swap rule in force. Reassess the unchanged paired controls only in a materially different memory environment or after validating a mitigation. Preserve the unanswered fallback and all pending model work.
