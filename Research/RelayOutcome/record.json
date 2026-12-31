@@ -1,0 +1,40 @@
+{
+  "order": {
+    "attempt": "06",
+    "shape_mnk": [128, 64, 128],
+    "passes": 3,
+    "coefficients": 8192,
+    "prefixes": 65536,
+    "final_fp32": 16384,
+    "final_bf16": 24576,
+    "samples": 2,
+    "sampled_peak_bytes": 71893592,
+    "exits": {"wrapper": 0, "supervisor": 0, "child": 0, "reap": 0},
+    "contained": true,
+    "original_verifier_run": false,
+    "independent_replay": "passed"
+  },
+  "roles": {
+    "role": "query",
+    "shape_mnk": [2048, 5120, 5120],
+    "first_column": 0,
+    "stripe_width": 32,
+    "coefficients_checked": 163840,
+    "completed_roles": 0,
+    "comparison": "prefix",
+    "byte_index": 0,
+    "control_byte": "80",
+    "relay_byte": "a0",
+    "complete_fp32_words_retained": false,
+    "startup_bytes": 1966488,
+    "next_poll": {"total_only": true, "all_zero": true, "mapped_file": false},
+    "cleanup_probe": "EPERM",
+    "supervisor_exit": 1,
+    "child_exit": null,
+    "contained": null,
+    "sampled_peak_bytes": null
+  },
+  "decision": "retired",
+  "timing_eligible": false,
+  "service_run": false
+}
