@@ -13,6 +13,8 @@ Prove complete requests on M5 Pro first. Repeat the same suite across Mac tiers 
 
 These percentages allocate engineering time. They do not predict gains.
 
+See the [phased validation plan](validation-phases.md) for the current decisions, evidence and advance criteria.
+
 ## Decision criteria
 
 Measure fresh Qwen3-14B 4-bit time to first token against the original AC-02 mean at each of 8,192 and 32,704 input tokens. Use full precision and zero reuse. Require both lengths to reach 30% lower latency for the intermediate checkpoint and 60% for the stretch goal. Keep prefix hits separate. The [relay analysis](../Research/LayerRelay/README.md) models a schedule. It supplies no measured gain.
