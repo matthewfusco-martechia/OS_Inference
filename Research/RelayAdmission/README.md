@@ -9,3 +9,9 @@ Run `python3 -I -B -S test_admission.py` to check the published summary and the 
 ## Second supervisor
 
 A separate passive observation found CPU idle 85% and 83% with GPU use at 14%. After the lock was acquired, both CPU idle values were 87% and the GPU reading reached 97%. The locked check refused the request with exit 1, unchanged swap counters and no launch or error stream. The queue subsequently tested idle. Keep this second refusal distinct from the first. No kernel or automatic follow-up ran. Require a sustained quiet period before another submission.
+
+## First physical arithmetic result
+
+After both earlier refusals the M5 Pro completed the three-pass [RelayWitness](../RelayWitness/README.md) check. The [aggregate](witness.json) records 8,192 coefficients, 62,976 intermediate FP32 words, 15,744 final FP32 words and 23,616 final BF16 words checked exactly. The child and supervisor exited zero. Three observations gave a sampled process peak of 71,959,104 bytes. This is the small standalone fixture. It cannot estimate model memory, throughput or numerical equivalence for other reduction orders.
+
+The following order-sensitive request stopped during admission when the swap-in counter increased by eight pages. No order-sensitive child launched on that submission. Preserve this refusal separately from the successful initial arithmetic screen.
