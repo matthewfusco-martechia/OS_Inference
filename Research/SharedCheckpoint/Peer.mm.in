@@ -1,0 +1,56 @@
+    // A peer receives the same read-only weight buffers. The constructor runs load()
+    // and compile() again, creating a new queue, scratch, state and command ring.
+    std::unique_ptr<Backend> newSession(const Checkpoint& w, const char *src) const override {
+        require(idle() && frequencies != nil && files.size() == w.files.size(),
+                "Cannot share an active or incomplete checkpoint");
+        return std::make_unique<MetalBackend>(w, src, this);
+    }
+
+    bool independentOf(const Backend& source, const Checkpoint& w) const override {
+        const auto *parent = dynamic_cast<const MetalBackend *>(&source);
+        if (!parent || this == parent || device != parent->device ||
+            !queue || !parent->queue || queue == parent->queue ||
+            !idle() || !parent->idle() || files.size() != 2 ||
+            parent->files.size() != files.size() || w.files.size() != files.size()) return false;
+        // Metal objects can be distinct views into the same storage. Compare CPU-visible
+        // byte ranges as well as identities for the two weights and every scratch buffer.
+        std::vector<std::pair<uintptr_t, uintptr_t>> ranges;
+        auto disjoint = [&](Buffer buffer) {
+            if (buffer == nil || buffer.device != device || !buffer.contents || !buffer.length)
+                return false;
+            const auto start = reinterpret_cast<uintptr_t>(buffer.contents);
+            if (buffer.length > UINTPTR_MAX - start) return false;
+            const uintptr_t end = start + buffer.length;
+            for (const auto& range : ranges) {
+                if (start < range.second && range.first < end) return false;
+            }
+            ranges.emplace_back(start, end);
+            return true;
+        };
+        for (size_t i = 0; i < files.size(); ++i) {
+            const auto& f = w.files[i];
+            Buffer b = files[i];
+            if (!f || b != parent->files[i] || !disjoint(b) ||
+                b.contents != f->address || b.length != f->length) return false;
+        }
+        for (const auto *instance : {parent, this}) {
+            for (Buffer buffer : instance->workspace()) {
+                if (!disjoint(buffer)) return false;
+            }
+            if (instance->frequencies != nil && !disjoint(instance->frequencies)) return false;
+        }
+        return true;
+    }
+
+private:
+    bool idle() const {
+        if (!cache.empty() || !projectCache.empty()) return false;
+        for (Command cb : commands) if (cb != nil) return false;
+        return true;
+    }
+
+    std::vector<Buffer> workspace() const {
+        return {valueRow, x, h, xn, hn, q, k, nq, nk, qr, att, r1, r2, gate, up, act, xf,
+                logits, partials, sums, maxima, parameters, tokens, results};
+    }
+public:

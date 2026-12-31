@@ -1,0 +1,7 @@
+    init(peer permit: CheckpointPeerPermit) throws {
+        let parent = try permit.consume()
+        guard let peer = osc_project_peer(parent.value, KernelSource.all), peer != parent.value
+        else { throw ProjectAccessError.mismatched }
+        value = peer
+        config = osc_config(peer)
+    }

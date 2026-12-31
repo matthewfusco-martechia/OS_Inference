@@ -1,0 +1,21 @@
+// Only serial project readers can issue a peer. Keep the mapping alive beyond either handle.
+// Members are destroyed in reverse order, so the backend always dies before the mapping.
+struct OscModel {
+    const std::shared_ptr<const Checkpoint> storage;
+    const Checkpoint& weights;
+    const std::shared_ptr<const std::string> source;
+    std::unique_ptr<Backend> gpu;
+    std::vector<uint32_t> prefix;
+    bool projectPrepared = false, projectDecoding = false, yarnSet = false;
+    const bool peer;
+    mutable std::atomic<bool> issued{false};
+
+    OscModel(std::shared_ptr<const Checkpoint> hold,
+             std::shared_ptr<const std::string> program, bool child)
+        : storage(std::move(hold)), weights(*storage), source(std::move(program)), peer(child) {}
+};
+
+static bool readyToShare(const OscModel *m) {
+    return m && !m->peer && m->gpu && m->projectPrepared && m->yarnSet &&
+        !m->projectDecoding && m->prefix.empty() && m->weights.files.size() == 2;
+}

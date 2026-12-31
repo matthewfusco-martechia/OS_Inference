@@ -1,5 +1,12 @@
 # Single-donor Qwen worker
 
+**Hold this legacy worker.** Its paired path uses Orchard for a private
+Willow request. The reviewer's isolation flag cannot establish ownership.
+Do not use this entry or its verdict to run or accept a comparison.
+[SeparateReaders](../SeparateReaders/README.md) documents the refused
+alternative. Preserve these bytes as the historical source for offline
+composition. No prior result counts as an isolated live pair.
+
 This experimental entry replaces only the serial probe entry point in an
 isolated build. No application or standard reader changes. Run
 `python3 -I -B -S test_worker.py` for four offline checks and

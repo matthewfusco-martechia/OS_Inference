@@ -1,0 +1,101 @@
+// The token is constructed and consumed synchronously inside the parent's lane.
+// Its initializer is visible only in this generated worker file.
+final class CheckpointPeerPermit {
+    private var parent: NativeHandle?
+    fileprivate init(_ handle: NativeHandle) { parent = handle }
+    func consume() throws -> NativeHandle {
+        guard let native = parent else { throw ProjectAccessError.mismatched }
+        parent = nil
+        return native
+    }
+}
+
+extension ProjectReader {
+    // Called only after enter(owner). No NSLock crosses an await.
+    private func verifyLeases(_ parent: CheckpointLease, _ auth: CheckpointLease,
+                              _ pin: Data) throws {
+        try verifyPairOwner(parent, "orchard", pin)
+        let expected = try ProjectIdentity(account: "synthetic", project: "willow",
+                                           model: pin, execution: profile)
+        guard hex(pin) == modelPin, parent !== auth, auth.scope == expected.scope,
+              auth.scope != owner, auth.directory == parent.directory, auth.shards == parent.shards,
+              branches.isEmpty, let held = project, held.owner === handle, held.scope == owner,
+              held.allocated == PairPlan.donor else { throw ProjectAccessError.mismatched }
+        try auth.requireActive(owner: expected.scope)
+        try require(try auth.archiveBinding() == expected.binding)
+        try parent.requireActive(owner: owner)
+    }
+
+    private func preparedPeer(_ parent: CheckpointLease, _ auth: CheckpointLease,
+                              _ pin: Data) throws -> NativeHandle {
+        try enter(owner)
+        defer { lane.unlock() }
+        MLX.Stream.gpu.synchronize()
+        try verifyLeases(parent, auth, pin)
+        let peer = try NativeHandle(peer: CheckpointPeerPermit(handle))
+        guard peer.value != handle.value, peer.config.yarn_factor == 4,
+              osc_prepare_project(peer.value) else { throw ProjectAccessError.mismatched }
+        try verifyLeases(parent, auth, pin)
+        return peer
+    }
+
+    // This accounting is conditional on a fresh native proof and exact virtual spans.
+    // No process admission or alias discount for MLX allocations follows from it.
+    private func verifiedCharge(_ child: ProjectReader, _ auto: Bool) throws -> UInt64 {
+        guard child !== self, handle.value != child.handle.value,
+              osc_project_peer_verified(handle.value, child.handle.value),
+              osc_shard_count(handle.value) == 2, osc_shard_count(child.handle.value) == 2,
+              getpagesize() == 16384 else { throw ProjectAccessError.mismatched }
+        var mapped: UInt64 = 0
+        for (index, size) in PairPlan.lengths.enumerated() {
+            let a = osc_shard(handle.value, index)
+            let b = osc_shard(child.handle.value, index)
+            let span = ((size + 16383) / 16384) * 16384
+            guard a.data != nil, a.data == b.data, a.bytes == b.bytes, a.bytes == Int(span)
+            else { throw ProjectAccessError.mismatched }
+            mapped += span
+        }
+        let charge = mapped + UInt64(PairPlan.donor + PairPlan.tail(auto) + PairPlan.protection)
+        guard charge < (UInt64(12) << 30) else { throw ProjectAccessError.deferForMemory }
+        return charge
+    }
+
+    private func finishPeer(_ parent: CheckpointLease, _ auth: CheckpointLease, _ pin: Data,
+                            _ child: ProjectReader, _ auto: Bool) throws {
+        try enter(owner)
+        defer { lane.unlock() }
+        try verifyLeases(parent, auth, pin)
+        try child.verifyPairOwner(auth, "willow", pin)
+        try require(child.project == nil && child.branches.isEmpty && child.cacheBudget == cacheBudget)
+        _ = try verifiedCharge(child, auto)
+    }
+}
+
+
+private func accessRecord(_ lease: CheckpointLease, _ project: String, _ pin: Data) throws -> JSON {
+    let expected = try ProjectIdentity(account: "synthetic", project: project,
+                                       model: pin, execution: profile)
+    try lease.requireActive(owner: expected.scope)
+    let binding = try lease.archiveBinding()
+    guard lease.scope == expected.scope, binding == expected.binding,
+          hex(pin) == modelPin else { throw ProjectAccessError.mismatched }
+    try lease.requireActive(owner: expected.scope)
+    var row: JSON = ["scope": lease.scope, "binding": hex(binding), "authorized_ns": now()]
+    row["read_ns"] = now()
+    return row
+}
+
+extension Registry {
+    func checkPair() throws {
+        for (name, scope, session, length, grant) in [
+            ("baseline", "orchard", "owner", 8192, 6144),
+            ("agent_b", "orchard", "agent_b", 8192, 6144),
+            ("chat_short", "willow", "chat", 128, 0)
+        ] {
+            let entries = cases.filter { $0.size == 8192 && $0.name == name }
+            guard entries.count == 1, entries[0].project == scope, entries[0].session == session,
+                  entries[0].path == "8192/\(name).json", entries[0].length == length,
+                  entries[0].project_tokens == grant else { throw ProjectAccessError.mismatched }
+        }
+    }
+}
