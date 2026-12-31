@@ -1,0 +1,103 @@
+// @ROLE_BINDINGS
+#include <charconv>
+#include <cstdlib>
+#include <vector>
+#include <poll.h>
+#include <sys/socket.h>
+
+// A single inherited control socket. No control bytes enter the data streams.
+static int channel() {
+    const char* value=std::getenv("OS_QUERY_TILE_FD");
+    need(value && *value && *value!='0',"channel");
+    const char* end=value+std::strlen(value);
+    int fd=-1;
+    auto parse=std::from_chars(value,end,fd);
+    need(parse.ec==std::errc{} && parse.ptr==end && fd>2,"descriptor");
+    int type=0,enabled=1;
+    socklen_t size=sizeof(type);
+    need(!getsockopt(fd,SOL_SOCKET,SO_TYPE,&type,&size) && type==SOCK_STREAM &&
+         !setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&enabled,sizeof(enabled)),"socket");
+    return fd;
+}
+
+static void barrier(int fd,char signal,char expected) {
+    pollfd event={fd,POLLIN,0};
+    char answer[2]={};
+    need(send(fd,&signal,1,MSG_DONTWAIT)==1 && poll(&event,1,1500)==1 &&
+         event.revents==POLLIN && recv(fd,answer,sizeof(answer),MSG_DONTWAIT)==1 &&
+         answer[0]==expected,"barrier");
+}
+
+static int capture(U k) {
+    static_assert(std::endian::native==std::endian::little && D==5120 && S==32 && guard==256);
+    static_assert(M==2048 && jobs[0].k==D && jobs[0].n==D && jobs[0].seed==1);
+    constexpr U rows=16, words=rows*S, bytes=4*words;
+    std::array<H,768> tile{};
+    static_assert(sizeof(tile)==1536 && bytes==2048);
+    need(fread(tile.data(),1,sizeof(tile),stdin)==sizeof(tile) && fgetc(stdin)==EOF &&
+         !ferror(stdin),"input size");
+    constexpr std::array<uint8_t,CC_SHA256_DIGEST_LENGTH> expected={@TILE_SHA@};
+    std::array<uint8_t,CC_SHA256_DIGEST_LENGTH> hash{};
+    need(CC_SHA256(tile.data(),CC_LONG(sizeof(tile)),hash.data()) && hash==expected,"input identity");
+
+    // Always generate the original first 16 query rows and 32 weight rows.
+    std::vector<H> originalX(rows*D), originalW(S*D), scales(S*D/64), biases(S*D/64);
+    std::vector<U> codes(S*D/8);
+    inputs(originalX.data(),rows*D,1);
+    weights(originalW.data(),codes.data(),scales.data(),biases.data(),S*D,1);
+    const int fd=channel();
+    barrier(fd,'R','G');
+    auto d=MTLCreateSystemDefaultDevice();
+    need(d && [d.name isEqualToString:@"Apple M5 Pro"] &&
+         NSProcessInfo.processInfo.physicalMemory==(48ull<<30),"device");
+    NSError *err=nil;
+    auto lib=[d newLibraryWithURL:[NSURL fileURLWithPath:@"control.metallib"] error:&err];
+    need(lib && !err,"library");
+    auto ref=load(d,lib,@"reference",32);
+    auto queue=[d newCommandQueue];
+    need(queue!=nil,"queue");
+
+    const U shape[]={rows,S,k,1}, panels=k/16;
+    static_assert(sizeof(shape)==16);
+    Buf x(d,rows*k*2), w(d,S*k*2), fp(d,bytes), y(d,words*2), prefix(d,panels*bytes);
+    for (auto z:{&x,&w,&fp,&y,&prefix})
+        need(reinterpret_cast<uintptr_t>(z->data())%guard==0 &&
+             z->b.gpuAddress!=0 && (z->b.gpuAddress+guard)%guard==0,"alignment");
+    auto stage=[&](Buf& buf,const H* original,const H* packed,U count,bool write) {
+        for (U r=0;r<count;++r) {
+            H* dst=buf.data()+r*k;
+            if (write) memcpy(dst,original+r*D,k*sizeof(H));
+            same(dst,original+r*D,k*sizeof(H),"input changed");
+            same(dst,packed+r*16,16*sizeof(H),"first panel");
+        }
+    };
+    auto verify=[&](bool write) {
+        stage(x,originalX.data(),tile.data(),rows,write);
+        stage(w,originalW.data(),tile.data()+256,S,write);
+        for (auto z:{&x,&w,&fp,&y,&prefix}) z->verify();
+    };
+    verify(true);
+    if (k==D) {
+        constexpr std::array<uint8_t,CC_SHA256_DIGEST_LENGTH> xSHA={@X_SHA@}, wSHA={@W_SHA@};
+        need(x.digest()==xSHA && w.digest()==wSHA,"wide operands");
+    }
+    dispatch(queue,ref,1,1,32,{{x},{w},{fp},{y},{prefix}},shape);
+    verify(false);
+    // Preserve every panel before rejecting any nonfinite or incomplete carry.
+    need(fwrite(prefix.data<U>(),1,prefix.n,stdout)==prefix.n && !fflush(stdout),"output");
+    finite(prefix.data<U>(),panels*words);
+    same(prefix.data<U>()+(panels-1)*words,fp.data<U>(),bytes,"last carry");
+    casts(fp.data<U>(),y.data(),words);
+    barrier(fd,'D','E');
+    verify(false);
+    return 0;
+}
+
+int main(int argc,char** argv) {
+    @autoreleasepool {
+        if (argc!=3 || strcmp(argv[2],"--barrier")) return 1;
+        if (strcmp(argv[1],"16") && strcmp(argv[1],"5120")) return 1;
+        try { return capture(!strcmp(argv[1],"16") ? 16u : D); }
+        catch (const std::exception& e) { fprintf(stderr,"%s\n",e.what()); return 2; }
+    }
+}
