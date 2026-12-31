@@ -7,7 +7,7 @@ This plan governs research. [Engineering priorities](apple-silicon-roadmap.md) d
 | Phase | Evidence to date | Next decision |
 | --- | --- | --- |
 | 0. Evidence and queue | The [first small Metal check](../Research/RelayAdmission/witness.json) passed. One order request stopped on eight swap-ins. The [original verifier crosses attempts](../Research/RelayReceipt/README.md). | Hold the order step until the right observer, supervisor and child records agree. |
-| 1. Native arithmetic | The [role host](../Research/RelayRoles/README.md) and control library compiled. [Scheduling alone](../Research/LayerRelay/README.md) misses the stretch threshold at the modeled rates. | Prove order and full-width outputs before measuring overlap. |
+| 1. Native arithmetic | The [role host](../Research/RelayRoles/README.md), [two-layer comparison](../Research/RelayService/README.md) and control library compiled offline. [Scheduling alone](../Research/LayerRelay/README.md) misses the stretch threshold at the modeled rates. | Prove order and full-width outputs before measuring overlap. |
 | 2. Persistent context | [Synthetic CPU reuse](../Research/AuthorizedPrefix/README.md) kept predictions and active state. [Three controls are missing and two incorrect](../Research/PrefixComparison/README.md). | Qualify the [live worker](../Research/PrefixWorker/README.md) for unchanged B at 8K. Score each fresh control separately. |
 | 3. Accuracy | [A known 32K diagnostic](../Research/ElmDiagnostic/README.md) improved from 12 to 15 exact answers in 16 related edits. The [new transfer screen](../Research/FitTransferRetry/README.md) remains unscored. | Reproduce all forced controls before enabling natural completion. |
 | 4. Integration | The [AC-02 controls](../Review/docs/prefill/project-cycle2/evidence/ac-02/verified.json) establish the original and incumbent means. | Compare each qualified candidate to the incumbent and then test compatible changes together. |
@@ -48,6 +48,8 @@ Use M5 Pro on AC with Qwen3-14B 4-bit, zero reuse and prepared IDs. Compare matc
 | ---: | ---: | ---: | ---: | ---: |
 | 8,192 | 10.32047352075 | 8.25459708325 | 7.224331464525 | 4.128189408300 |
 | 32,704 | 54.255506469 | 45.09126231225 | 37.9788545283 | 21.7022025876 |
+
+The [AC-02 replay by order](../Research/FreshOrders/README.md) found 13.28% and 25.62% lower 8K waits depending on which arm ran first. At 32K the reductions were 15.56% and 18.15%. Both readers produced one of two exact fixed-length answers at 8K and zero of two at 32K. These observations count two tasks per length, each repeated in reverse order. Preserve each error for quality testing.
 
 Report means, dispersion, paired wins and losses, original reduction and a contemporaneous incumbent comparison. A checkpoint requires both lengths and the applicable quality gates. Preserve exact predictions and active state for equivalent paths. Compare natural scores, private isolation, cancellation, fallback and memory independently. Run full recomputation for an empty or rejected archive. Test actual MLX failover separately. Keep the active development revision fixed for dependent receipts. Validate integrated work independently before switching revisions.
 
