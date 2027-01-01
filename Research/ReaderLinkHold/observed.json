@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "device": "M5 Pro 48 GiB",
+  "mode": "link-only",
+  "roles": [
+    "untouched",
+    "sham",
+    "cap"
+  ],
+  "frozen_objects": 6,
+  "ordered_release_objects": 20,
+  "prior_typecheck_marker": true,
+  "survey": {
+    "readings": 88,
+    "steady_ns": 304990059417,
+    "charge_pct": 100,
+    "wired_range": [
+      214926,
+      215842
+    ],
+    "free_pct": 56,
+    "gpu_range": [
+      0,
+      84
+    ],
+    "swap_delta": [
+      8,
+      0
+    ]
+  },
+  "admission": [
+    [
+      [
+        99,
+        93
+      ],
+      0
+    ],
+    [
+      [
+        98,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        100
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        98
+      ],
+      0
+    ]
+  ],
+  "guards": 9,
+  "swap_change_on_job": [
+    0,
+    0
+  ],
+  "result": {
+    "link_exits": [
+      0,
+      null,
+      null
+    ],
+    "recorded_images": [
+      "bcff819f8eb8b67de77a4f901a381a7cbb98c20fcae992076bb1dc06d2adb3b2",
+      null,
+      null
+    ],
+    "image_bytes": 48200320,
+    "diagnostic": "1fcd007a098d7a160ea03067625c867df560ebddb023f068f56f8d6d231d7a71",
+    "rpath_count": 1,
+    "empty_scratch": [
+      true,
+      true,
+      true
+    ],
+    "first_failure": "temporary name",
+    "wrapper": 1,
+    "supervisor": 1,
+    "rejection_replay_exit": 0,
+    "acceptance": null,
+    "decision": "reject_temporary_name"
+  },
+  "inspection": {
+    "observed_load_commands": 54,
+    "source_version": [
+      42,
+      16,
+      0
+    ],
+    "data_segment": [
+      901120,
+      1310720,
+      888120
+    ],
+    "mapped_padding_bytes": 13000,
+    "nonzero_padding_bytes": 0,
+    "legacy": "unsupported command",
+    "independent": "zero fill"
+  },
+  "claims": {
+    "startup": false,
+    "model": false,
+    "reuse": false,
+    "latency": false,
+    "memory_reduction": false,
+    "throughput": false,
+    "promotion": false
+  }
+}
