@@ -4,12 +4,12 @@ Prove complete requests on M5 Pro first. Repeat the same suite across Mac tiers 
 
 | Engineering effort | Next decision |
 | --- | --- |
-| 30% native Metal matrix computation and attention | Diagnose the [first full-width arithmetic failure](../Research/RelayOutcome/README.md). Require exact intermediates and casts before testing a new candidate alongside attention. |
-| 20% automatic prefix caching and persistent context | Compare unchanged, edited and unauthorized requests against recomputation. Measure restoration and eviction costs. |
-| 20% intelligence preservation | Qualify the 21 forced comparisons before 21 natural completions. Keep prior correct answers and reserved inputs protected. |
-| 15% memory efficiency and concurrency | Measure private isolation, cancellation, background completion and p95 chat latency against matched idle. |
+| 30% native Metal matrix computation and attention | Resolve the [failed 512-word reference](../Research/ReferenceSplit/README.md) on the M5 Pro. Verify a new design through all seven roles before measuring mixed service in both orders. |
+| 20% automatic prefix caching and persistent context | Verify unchanged B with a 6,144-token source and a private chat. Charge donor setup and compare both orders against recomputation. Then measure edits, scope changes, restoration and eviction. |
+| 20% intelligence preservation | Reproduce the [first wrong digit](../Research/ElmRepeatability/README.md) with the relevant active state. Require 32/32 transferred fields and six complete answers with no loss at both the forced and natural stages. |
+| 15% memory efficiency and concurrency | Keep verified peaks below 12 GiB. Measure isolated chat, background completion within 10% of sharing alone, cancellation and p95 chat latency against matched idle. |
 | 10% portable core and backend abstraction | Separate backend construction from model loading while keeping one cache and scheduling contract. |
-| 5% benchmarking and instrumentation | Require complete startup memory observations and record exact resource refusals. |
+| 5% benchmarking and instrumentation | Account for every refusal, startup and final memory sample and process exit. Include unsuccessful and retried work in correct tasks per minute. |
 
 These percentages allocate engineering time. They do not predict gains.
 
