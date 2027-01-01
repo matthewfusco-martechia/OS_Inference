@@ -1,0 +1,63 @@
+{
+  "admission_gpu_pct": [
+    0,
+    0
+  ],
+  "admission_idle_pct": [
+    98,
+    99
+  ],
+  "claim": {
+    "latency": false,
+    "launch_eligible": false,
+    "memory_improvement": false,
+    "quality": false
+  },
+  "commands": 2,
+  "compiler_exit": 0,
+  "compiler_output_bytes": 0,
+  "decision": "exchange_fixture_only",
+  "device": "M5 Pro",
+  "engine": false,
+  "events_ns": {
+    "before_ack_close": 163335000,
+    "clear": 171051041,
+    "closed": 171069458,
+    "deadline": 2000000000,
+    "direct_exit": 171017166,
+    "frame_eof": 162858583,
+    "handoff": 0,
+    "readback": 163320541,
+    "reap": 171025750,
+    "stdout_eof": 163407083,
+    "stdout_observed": 163392833
+  },
+  "guard_checks": 13,
+  "minimum_free_pct": 56,
+  "model": false,
+  "observed": {
+    "ack": "9797e696e92dadc92f65b13d1e3479d1c445f375cb82f31021a933801b86f651",
+    "frame": "734a7bebf9428cb1c8c5697c1538610d919208b4f75ce28b3e0653bb4e04cd2c",
+    "retained": "d35fbdc93d6396256025e9fae2d2ee9174948f8822e2982b7d9dd6cd4c811f49",
+    "source": "bb2992568a75e368d17640679ca7859ce3512d34bcb9e261b72584a76ffa1dc3",
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "power": "AC",
+  "private_data": false,
+  "replay_exit": 0,
+  "status": {
+    "cancelled": false,
+    "closed": true,
+    "diagnostic_eof": true,
+    "direct": 0,
+    "group_live": false,
+    "reaped": 0
+  },
+  "supervisor_exit": 0,
+  "swap_in_delta": 0,
+  "swap_out_delta": 0,
+  "worker_exit": 0,
+  "worker_stderr_bytes": 0,
+  "wrapper_exit": 0
+}
