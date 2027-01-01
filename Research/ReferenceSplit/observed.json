@@ -1,0 +1,177 @@
+{
+  "hardware": {
+    "device": "Apple M5 Pro",
+    "memory_gib": 48,
+    "shape": [
+      16,
+      32,
+      16
+    ],
+    "threads": 32
+  },
+  "compiler": {
+    "metal": "4.0",
+    "mode": "offline",
+    "math": "-fno-fast-math",
+    "host": "clang++ -O2",
+    "source": "cc1e2062cdc18272974f6470f3ce9cb6decb481cd655f248d65b2638ccbc8dca",
+    "host_source": "2cade012aff62a84fa83c8b9b0e5c91bc61a20ed3494957fb5861b562b69db4f",
+    "library": "d64f1aabfad7520525dfdb8ebb91c1d96301095dac50f07d6990dcef343aa208",
+    "binary": "81fb4b940098f026c0a7b159ac25777cff42199510ed07844656a0a5709a6fbc",
+    "rejected_admissions": [
+      {
+        "gpu_busy_percent": null,
+        "reason": "over_limit",
+        "started": false
+      },
+      {
+        "gpu_busy_percent": 41,
+        "reason": "over_limit",
+        "started": false
+      }
+    ],
+    "commands": 3,
+    "exits": [
+      0,
+      0,
+      0
+    ],
+    "guards": 17
+  },
+  "input": "a601ba8d687c187779b9f603b0caaacd67e1a2cce864ad8093e2bdf4fe673089",
+  "first_attempt": {
+    "child": -25,
+    "signal": "SIGXFSZ",
+    "wrapper": 1,
+    "supervisor": 1,
+    "stdout_bytes": 0,
+    "startup_bytes": 2539928,
+    "final_sample": null,
+    "terminal_swap": null,
+    "contained": true,
+    "arithmetic": null
+  },
+  "completed": {
+    "cpu_idle_percent": [
+      [
+        98,
+        97
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu_busy_percent": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "ac": true,
+    "charge_percent": 100,
+    "memory_free_percent": 57,
+    "swap_delta_pages": [
+      0,
+      0
+    ],
+    "samples_us_resident_wired_mapped_compressed": [
+      [
+        144988,
+        2539928,
+        295320,
+        0,
+        0
+      ],
+      [
+        795948,
+        67289688,
+        59966040,
+        688128,
+        0
+      ]
+    ],
+    "events_ns": [
+      [
+        "R",
+        5092083
+      ],
+      [
+        "startup",
+        386124666
+      ],
+      [
+        "G",
+        625937708
+      ],
+      [
+        "D",
+        655677458
+      ],
+      [
+        "final",
+        1037471208
+      ],
+      [
+        "E",
+        1276537583
+      ],
+      [
+        "eof",
+        1278344541
+      ],
+      [
+        "reap",
+        1515248541
+      ],
+      [
+        "outer",
+        8315885125
+      ]
+    ],
+    "stdout_bytes": 2048,
+    "stderr_bytes": 0,
+    "exits": {
+      "child": 0,
+      "reap": 0,
+      "wrapper": 0,
+      "supervisor": 0,
+      "arithmetic_verifier": 1
+    },
+    "contained": true,
+    "lock_released": true
+  },
+  "arithmetic": {
+    "different_words": 512,
+    "exact": false,
+    "finite": true,
+    "first": {
+      "captured": "3cf9af80",
+      "column": 0,
+      "expected": "3d8723a0",
+      "k_start": 0,
+      "panel": 0,
+      "row": 0
+    },
+    "k": 16,
+    "nonfinite_words": 0,
+    "sha256": "2a033a822c2fe00118ffae66de99baea0062ae11772c12dd0298829442aeba6b",
+    "words": 512
+  },
+  "decision": {
+    "reference": "reject",
+    "k5120": "blocked",
+    "mixed_timing": false,
+    "role": "retired",
+    "model": false,
+    "service": false
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "admission_delta": {
+    "in": 0,
+    "out": 0
+  },
+  "post_sweep": {
+    "observations": 9,
+    "elapsed_ns": 98999742000,
+    "system_pages": {
+      "in": 0,
+      "out": 0
+    }
+  },
+  "prelaunch": {
+    "cpu_idle": [
+      92,
+      94
+    ],
+    "gpu_busy": 0
+  },
+  "system_pages": {
+    "in": 4,
+    "out": 0
+  },
+  "guard": "swap",
+  "outer": 1,
+  "wrapper": 1,
+  "exit": -9,
+  "event": false,
+  "fallback": "unrun",
+  "elapsed_ns": 3706946667,
+  "observations": [
+    [
+      1058256,
+      958055456,
+      6183846944,
+      3424256,
+      5354389504,
+      0
+    ],
+    [
+      1987229,
+      1083081760,
+      6334514208,
+      3424256,
+      5354389504,
+      9764864
+    ],
+    [
+      2942693,
+      1771619408,
+      10073261136,
+      3768320,
+      8307916800,
+      8896512
+    ]
+  ],
+  "historical_third_observation": [
+    2957283,
+    1404437392,
+    9590719376,
+    3735552,
+    8307916800,
+    0
+  ],
+  "same_executable_as_03": true
+}
