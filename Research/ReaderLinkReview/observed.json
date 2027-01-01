@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "device": "M5 Pro 48 GiB",
+  "mode": "link-only",
+  "ac": true,
+  "frozen_objects": 6,
+  "ordered_release_objects": 20,
+  "roles": [
+    "untouched",
+    "sham",
+    "cap"
+  ],
+  "prior_refusal_retained": true,
+  "survey": {
+    "readings": 61,
+    "steady_ns": 300039785292,
+    "wired_range": [
+      215315,
+      302373
+    ],
+    "free_pct": [
+      53,
+      56
+    ],
+    "gpu_range": [
+      0,
+      1
+    ],
+    "swap_delta": [
+      0,
+      0
+    ]
+  },
+  "admission": [
+    [
+      [
+        99,
+        93
+      ],
+      0
+    ],
+    [
+      [
+        98,
+        98
+      ],
+      0
+    ],
+    [
+      [
+        98,
+        98
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        100
+      ],
+      0
+    ]
+  ],
+  "guards": 22,
+  "swap_change_on_job": [
+    0,
+    0
+  ],
+  "supervisor": 0,
+  "wrapper": 0,
+  "link_exits": [
+    0,
+    0,
+    0
+  ],
+  "logs_sha256": [
+    "1fcd007a098d7a160ea03067625c867df560ebddb023f068f56f8d6d231d7a71",
+    "1fcd007a098d7a160ea03067625c867df560ebddb023f068f56f8d6d231d7a71",
+    "1fcd007a098d7a160ea03067625c867df560ebddb023f068f56f8d6d231d7a71"
+  ],
+  "elapsed_ns": 25497621834,
+  "closed_ns": 25497642625,
+  "ceiling_ns": 60000000000,
+  "link_replay_exit": 0,
+  "original_parser_exit": 1,
+  "images": [
+    {
+      "role": "untouched",
+      "bytes": 48200320,
+      "parsed": "unsupported command",
+      "text_bytes": 16455012,
+      "text_digest": "86573e9cdcaea392ca821435da19d4f181c5312538601ba964a3b89432533ab1",
+      "dependencies": 36,
+      "search_paths": 1,
+      "compatibility_path_count": 1,
+      "signature_check_exit": 0,
+      "format_check_exit": 0,
+      "init_counts": [
+        [
+          "init_offsets",
+          5
+        ]
+      ],
+      "entry": 33720,
+      "flagged": [
+        31884,
+        31996,
+        32332,
+        false,
+        false,
+        "measure"
+      ],
+      "policy_edges": 0,
+      "parser_stops": [
+        "zero fill",
+        "path alias or syntax",
+        "main executable range"
+      ],
+      "pages": 11677,
+      "last_page_bytes": 1632,
+      "signed_prefix": 47826528,
+      "text_offset": 7752,
+      "declared_base": 0,
+      "declared_extent": 16455012,
+      "execution_flags": 1,
+      "trust": false,
+      "product": "bcff819f8eb8b67de77a4f901a381a7cbb98c20fcae992076bb1dc06d2adb3b2"
+    },
+    {
+      "role": "sham",
+      "bytes": 48200792,
+      "parsed": "unsupported command",
+      "text_bytes": 16456444,
+      "text_digest": "df0136a7203150f0c73c6037d46b4a1280417bd54c0935a61a3a8bb083414c71",
+      "dependencies": 36,
+      "search_paths": 1,
+      "compatibility_path_count": 1,
+      "signature_check_exit": 0,
+      "format_check_exit": 0,
+      "init_counts": [
+        [
+          "init_offsets",
+          5
+        ]
+      ],
+      "entry": 34996,
+      "flagged": [
+        33160,
+        33272,
+        33608,
+        false,
+        false,
+        "measure"
+      ],
+      "policy_edges": 11,
+      "parser_stops": [
+        "zero fill",
+        "path alias or syntax",
+        "main executable range"
+      ],
+      "pages": 11677,
+      "last_page_bytes": 2112,
+      "signed_prefix": 47827008,
+      "text_offset": 7752,
+      "declared_base": 0,
+      "declared_extent": 16456444,
+      "execution_flags": 1,
+      "trust": false,
+      "product": "005d5f59c7de78a31301746bf3d8b5414f1cae45a4ec57e982dfa433cdedd202"
+    },
+    {
+      "role": "cap",
+      "bytes": 48200792,
+      "parsed": "unsupported command",
+      "text_bytes": 16456444,
+      "text_digest": "83abc2175fe6f525c6da5c17c99582fb1370868bc102965c040dfc386ad006c8",
+      "dependencies": 36,
+      "search_paths": 1,
+      "compatibility_path_count": 1,
+      "signature_check_exit": 0,
+      "format_check_exit": 0,
+      "init_counts": [
+        [
+          "init_offsets",
+          5
+        ]
+      ],
+      "entry": 34996,
+      "flagged": [
+        33160,
+        33272,
+        33608,
+        false,
+        false,
+        "measure"
+      ],
+      "policy_edges": 11,
+      "parser_stops": [
+        "zero fill",
+        "path alias or syntax",
+        "main executable range"
+      ],
+      "pages": 11677,
+      "last_page_bytes": 2112,
+      "signed_prefix": 47827008,
+      "text_offset": 7752,
+      "declared_base": 0,
+      "declared_extent": 16456444,
+      "execution_flags": 1,
+      "trust": false,
+      "product": "eed0399835c1455dcc24e6aefd917c9c0066a461b5a7001b448e61eb05308730"
+    }
+  ],
+  "status": "hold_startup",
+  "launch": false,
+  "model": false,
+  "cache_measurement": false,
+  "completed_links": [
+    0,
+    1,
+    1,
+    2,
+    2,
+    3
+  ],
+  "empty_scratch_counts": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "manual_review": true,
+  "prior_listing_exit": 1,
+  "repeat_listing_exit": 0
+}
