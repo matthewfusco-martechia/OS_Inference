@@ -32,6 +32,9 @@ def example(name="edit8192"):
                scope=scope, binding=owner, prompt=case["sha256"],
                grant=0, reused=0, selectedBytes=0, processed=n,
                allocatedBytes=(8704 if n == 8192 else 32768)*46080,
+               width=2048 if n == 8192 else 2044, generated=3, prefixUsed=0,
+               sharedTokens=0, sharedBytes=0, privateTokens=n+2, activeBytes=(n+2)*46080,
+               agentPrivateBytes=(n+2)*46080, privateBytes=(n+2)*46080,
                active=n+2, audited=n+2, state="b"*64, auditedState="b"*64,
                ids=[23, 27, 151645], predicted=[30, 40, 50], visible=43,
                start=10, arrival=20, completed=60, checked=70, retired=80)
@@ -118,6 +121,49 @@ class Controls(unittest.TestCase):
         for ids in ([23, 27, 28], [23, 151643, 151645]):
             result = review("edit8192", encode(dict(row, ids=ids)), tok)
             self.assertFalse(result["exact"] or result["stopped"])
+            self.assertFalse(result["callback_shape_consistent"])
+
+    def test_visibility_on_incorrect_answer(self):
+        row, tok = example()
+        wrong = review("edit8192", encode(dict(row, visible=51)), Decoder("incorrect"))
+        self.assertTrue(wrong["callback_shape_consistent"])
+        self.assertFalse(wrong["exact"] or wrong["visibility_consistent"])
+
+    def test_usage_witness(self):
+        row, tok = example()
+        for key in R["USAGE"]:
+            for bad in (row[key]+1, False, float(row[key])):
+                with self.assertRaises(ValueError):
+                    review("edit8192", encode(dict(row, **{key:bad})), tok)
+            with self.assertRaises(ValueError):
+                review("edit8192", encode({k:v for k,v in row.items() if k!=key}), tok)
+
+    def test_exhaustion_and_blank_stop(self):
+        for arm in R["ARMS"]:
+            row, tok = example(arm)
+            n = row["length"]
+            row.update(ids=[23]*64, predicted=list(range(30, 94)), visible=31,
+                       completed=100, checked=110, retired=120, generated=64,
+                       active=n+63, audited=n+63, privateTokens=n+63,
+                       activeBytes=(n+63)*46080, agentPrivateBytes=(n+63)*46080,
+                       privateBytes=(n+63)*46080)
+            exhausted = review(arm, encode(row), tok)
+            self.assertTrue(exhausted["callback_shape_consistent"] and
+                            exhausted["visibility_consistent"])
+            self.assertFalse(exhausted["stopped"] or exhausted["exact"])
+            row["ids"][-1] = 151645
+            last = review(arm, encode(row), tok)
+            self.assertTrue(last["exact"] and last["visibility_consistent"])
+            del row["visible"]
+            empty = review(arm, encode(row), Decoder(""))
+            self.assertTrue(empty["stopped"] and empty["visibility_consistent"])
+            self.assertFalse(empty["exact"])
+
+    def test_swift_retains_actual_usage(self):
+        swift = (HERE / "FreshReference.swift.in").read_text()
+        frame = swift.split("return FreshObservation(", 1)[1]
+        for field in R["USAGE"]:
+            self.assertIn(f"{field}: usage.{field}", frame)
 
     def test_hidden_or_visible_foreign_value(self):
         row, tok = example("foreign8192")

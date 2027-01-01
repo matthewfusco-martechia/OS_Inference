@@ -31,6 +31,8 @@ private func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
 struct FreshObservation: Encodable {
     let arm, role, project, scope, binding, prompt: String
     let length, grant, processed, reused, selectedBytes, allocatedBytes: Int
+    let width, generated, prefixUsed, activeBytes, sharedTokens, sharedBytes: Int
+    let privateTokens, agentPrivateBytes, privateBytes: Int
     let active, audited: Int
     let state, auditedState: String
     let ids: [UInt32]
@@ -134,6 +136,10 @@ func measureFresh(_ arm: FreshReference, owner: any FreshReferenceOwner) async t
         scope: identity.scope, binding: hex(identity.binding), prompt: arm.key,
         length: arm.count, grant: 0, processed: usage.processed, reused: usage.reused,
         selectedBytes: usage.prefixUsed * 46080, allocatedBytes: usage.allocatedBytes,
+        width: usage.width, generated: usage.generated, prefixUsed: usage.prefixUsed,
+        activeBytes: usage.activeBytes, sharedTokens: usage.sharedTokens, sharedBytes: usage.sharedBytes,
+        privateTokens: usage.privateTokens, agentPrivateBytes: usage.agentPrivateBytes,
+        privateBytes: usage.privateBytes,
         active: usage.activeTokens, audited: branch.activeTokens, state: state,
         auditedState: branch.cacheSHA256, ids: ids, start: start, arrival: arrival,
         completed: completed, checked: checked, retired: now(), predicted: predicted, visible: visible)

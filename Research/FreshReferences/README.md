@@ -59,3 +59,26 @@ separate chat reserve, weights, workspace and other process costs.
   comparisons must independently match the entire prediction sequence
   and active cache against the retained reference. Keep cache-hit results
   separate from fresh first-token timing.
+
+## Review of failed observations
+
+A synthetic wrong answer exposed a timing gap at revision `21e96d2`.
+The callback had already stopped at tick 50. The reviewer accepted a
+first-visible report at 51 without flagging the contradiction. It still
+rejected the answer for quality. The observer also discarded nine usage
+fields after checking them in Swift, limiting independent review.
+
+The revised template retains the reader's actual chunk width, generated
+count, selected prefix length, active byte count, shared rows and bytes,
+private rows, agent-private bytes and total private bytes. Require each
+value from the original record. Never fill an older record from expected
+values. The Python reviewer recomputes them for a single empty reader.
+
+For every answer the reviewer checks that the callback ends at the first
+stop or exhausts the full limit, and locates the first visible prediction
+using decoded prefixes. Preserve failed results with both consistency
+flags. An inconsistent result cannot supply a service timing. An otherwise
+correct answer with contradictory visibility is rejected. The tests cover
+wrong answers, empty visible text, truncation, stop at position 64, missing
+fields and accounting drift. These checks use synthetic observations.
+Physical references and independent tokenizer verification remain pending.

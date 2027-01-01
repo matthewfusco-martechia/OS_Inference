@@ -78,6 +78,38 @@ def reference(arm):
     return item
 
 
+# Versioned receipt. No defaults for missing observations.
+USAGE = ("width generated prefixUsed activeBytes sharedTokens sharedBytes "
+         "privateTokens agentPrivateBytes privateBytes").split()
+FIELDS.update(USAGE)
+
+
+def fresh_usage(row, n):
+    # No donor or prior branches. Validate actual usage against the committed rows.
+    active = n + len(row["ids"]) - 1
+    chunks = (n - 1 + 2047) // 2048
+    wanted = dict(width=(n - 1 + chunks - 1) // chunks,
+                  generated=len(row["ids"]), prefixUsed=0, activeBytes=active*ROW,
+                  sharedTokens=0, sharedBytes=0, privateTokens=active,
+                  agentPrivateBytes=active*ROW, privateBytes=active*ROW)
+    require(all(type(row[k]) is int and row[k] == wanted[k] for k in USAGE),
+            "usage disagrees with reader")
+
+
+def trace_checks(row, tokenizer):
+    # The callback records an inclusive stop, never decodes it, then returns false.
+    ids, times = row["ids"], row["predicted"]
+    end = next((i for i, t in enumerate(ids) if t in STOPS), len(ids))
+    shape = end == len(ids) - 1 or end == len(ids) == 64
+    observed = row.get("visible")
+    for i in range(end):
+        text = tokenizer.decode(ids[:i+1], skip_special_tokens=True)
+        if text.strip() and not text.endswith("\ufffd"):
+            upper = times[i+1] if i+1 < len(ids) else row["completed"] + 1
+            return shape, observed is not None and times[i] <= observed < upper
+    return shape, observed is None
+
+
 def review(expected_arm, observed, tokenizer):
     """Trusted caller supplies the prior arm, immutable JSON bytes and verified tokenizer."""
     require(type(observed) is bytes and 0 < len(observed) <= 16384, "size")
@@ -111,19 +143,15 @@ def review(expected_arm, observed, tokenizer):
     state = row["state"]
     require(type(state) is str and re.fullmatch("[0-9a-f]{64}", state)
             and state != "0"*64, "cache fingerprint")
+    fresh_usage(row, n)
     scored = V["score"](tokenizer, ids, case)
     natural = ids[-1] in STOPS and not STOPS.intersection(ids[:-1])
     leaked = bool(scored["foreign_anywhere"] or scored["foreign_visible"])
     correct = scored["exact"] is True and scored["visible"] and natural and not leaked
+    possible, visibility = trace_checks(row, tokenizer)
     if correct:
-        first = None
-        for i in range(len(ids)-1):
-            text = tokenizer.decode(ids[:i+1], skip_special_tokens=True)
-            if text.strip() and not text.endswith("\ufffd"):
-                first = i
-                break
-        require(first is not None and visible is not None and
-                times[first] <= visible < times[first+1], "first visible interval")
+        require(possible and visibility and visible is not None, "first visible interval")
     return dict(arm=expected_arm, stopped=natural, foreign_field=leaked, exact=correct,
+                callback_shape_consistent=possible, visibility_consistent=visibility,
                 predictions=len(ids), active_rows=row["active"], allocated_kv=row["allocatedBytes"],
                 qualified=False, launch=False)
