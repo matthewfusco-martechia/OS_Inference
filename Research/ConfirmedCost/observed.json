@@ -1,0 +1,964 @@
+{
+  "schema": 1,
+  "host": "M5 Pro 48 GiB",
+  "ac": true,
+  "layers": 2,
+  "chunks": [
+    2048,
+    2048
+  ],
+  "order": [
+    "control",
+    "relay",
+    "relay",
+    "control"
+  ],
+  "build": {
+    "guards": 9,
+    "bytes": 96320,
+    "admission": [
+      [
+        [
+          98,
+          99
+        ],
+        0
+      ],
+      [
+        [
+          99,
+          97
+        ],
+        0
+      ],
+      [
+        [
+          99,
+          99
+        ],
+        0
+      ],
+      [
+        [
+          99,
+          98
+        ],
+        0
+      ]
+    ],
+    "exits": [
+      0,
+      0,
+      0
+    ],
+    "previous_clock_hold": "reject_block_clock",
+    "earlier_fixture": "stale source length and predecessor expectations",
+    "revised_checks": 23
+  },
+  "before": {
+    "decision": "refused_before_registration",
+    "swap_delta": [
+      4,
+      0
+    ],
+    "counter_check_exit": 1,
+    "registered": false,
+    "launched": false,
+    "scored": false
+  },
+  "survey": {
+    "samples": 61,
+    "steady_ns": 300037490250,
+    "swap_delta": [
+      0,
+      0
+    ],
+    "gpu_range": [
+      0,
+      1
+    ],
+    "wired_pages": [
+      214970,
+      223361
+    ],
+    "free_pct": [
+      56,
+      56
+    ]
+  },
+  "admission": [
+    [
+      [
+        100,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        98
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        94,
+        99
+      ],
+      0
+    ]
+  ],
+  "exits": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "peak": 2700609912,
+  "sample_clocks_ns": [
+    319642000,
+    1230891000,
+    1750954000,
+    2264128000,
+    2784899000,
+    3326112000,
+    3841245000,
+    4365948000,
+    4905920000,
+    5416379000,
+    5942913000,
+    6458765000,
+    6980131000,
+    7379625000
+  ],
+  "sample_bytes": [
+    [
+      1917336,
+      295320,
+      0,
+      0
+    ],
+    [
+      2615069048,
+      1804664,
+      720896,
+      0
+    ],
+    [
+      2700249464,
+      2508081528,
+      802816,
+      0
+    ],
+    [
+      2700265848,
+      2508081528,
+      802816,
+      0
+    ],
+    [
+      2700577144,
+      836143480,
+      802816,
+      0
+    ],
+    [
+      2700577144,
+      2650950008,
+      802816,
+      0
+    ],
+    [
+      2700577144,
+      2650950008,
+      802816,
+      0
+    ],
+    [
+      2700577144,
+      1188317560,
+      802816,
+      0
+    ],
+    [
+      2700593528,
+      2650950008,
+      802816,
+      0
+    ],
+    [
+      2700609912,
+      2650950008,
+      802816,
+      0
+    ],
+    [
+      2700609912,
+      2508081528,
+      802816,
+      0
+    ],
+    [
+      2700609912,
+      2508081528,
+      802816,
+      0
+    ],
+    [
+      26804896,
+      19186336,
+      802816,
+      0
+    ],
+    [
+      26804896,
+      19186336,
+      802816,
+      0
+    ]
+  ],
+  "swap_delta": [
+    0,
+    0
+  ],
+  "checks": {
+    "matched_plane_digests": 344,
+    "dependencies": 200,
+    "margins": [
+      {
+        "added_min_ticks": 197500,
+        "original_min_ticks": 432334
+      },
+      {
+        "added_min_ticks": 231125,
+        "original_min_ticks": 699000
+      },
+      {
+        "added_min_ticks": 268791,
+        "original_min_ticks": 614375
+      },
+      {
+        "added_min_ticks": 141500,
+        "original_min_ticks": 365834
+      }
+    ],
+    "commands": 208,
+    "confirmed": 208,
+    "wire_bytes": 41592,
+    "internal_casts": false,
+    "whole_request": false,
+    "simultaneous_issue": false
+  },
+  "logical": {
+    "control": {
+      "activation_bytes": 84557168640,
+      "groups": 104448,
+      "unpacked_coefficients": 42278584320,
+      "scratch_per_group": 18432
+    },
+    "relay": {
+      "activation_bytes": 169114337280,
+      "groups": 208896,
+      "unpacked_coefficients": 42278584320,
+      "scratch_per_group": 4096
+    }
+  },
+  "windows": [
+    {
+      "index": 0,
+      "path": "control",
+      "phase_ns": {
+        "prepare": 701083,
+        "create_encode_commit": 1320835,
+        "wait_during_submission": 238592535,
+        "other_during_submission": 8047,
+        "wait_after_last_submit": 729083,
+        "other_sync": 42,
+        "drain": 3875
+      },
+      "wait_by_block_ns": {
+        "pre": 5793333,
+        "qkv": 29106583,
+        "rotate_qk": 2461791,
+        "append": 1116375,
+        "expand": 1598790,
+        "attention": 15534416,
+        "o": 15513917,
+        "residual": 2833458,
+        "post": 2627332,
+        "gate_up": 97085916,
+        "activate": 14832542,
+        "down": 48210750,
+        "final": 2606415
+      },
+      "wait_ns": 239321618,
+      "elapsed_ns": 241355500,
+      "waves": 52,
+      "terms_ticks": {
+        "projection": 176252626,
+        "attention": 12991125,
+        "outside": 47917499,
+        "minus_overlap": 0
+      },
+      "overlap_fraction": [
+        0,
+        12991125
+      ],
+      "span_ticks": 237161250
+    },
+    {
+      "index": 1,
+      "path": "relay",
+      "phase_ns": {
+        "prepare": 692583,
+        "create_encode_commit": 1054499,
+        "wait_during_submission": 418415208,
+        "other_during_submission": 10043,
+        "wait_after_last_submit": 668708,
+        "other_sync": 84,
+        "drain": 3625
+      },
+      "wait_by_block_ns": {
+        "pre": 8117083,
+        "qkv": 50828624,
+        "rotate_qk": 583,
+        "append": 501,
+        "expand": 340041,
+        "attention": 2550333,
+        "o": 27156334,
+        "residual": 2306625,
+        "post": 2621167,
+        "gate_up": 167229083,
+        "activate": 17395542,
+        "down": 137734625,
+        "final": 2803375
+      },
+      "wait_ns": 419083916,
+      "elapsed_ns": 420844750,
+      "waves": 38,
+      "terms_ticks": {
+        "projection": 360579999,
+        "attention": 16190082,
+        "outside": 49896085,
+        "minus_overlap": -11781166
+      },
+      "overlap_fraction": [
+        11781166,
+        16190082
+      ],
+      "span_ticks": 414885000
+    },
+    {
+      "index": 2,
+      "path": "relay",
+      "phase_ns": {
+        "prepare": 737083,
+        "create_encode_commit": 887128,
+        "wait_during_submission": 402993956,
+        "other_during_submission": 8624,
+        "wait_after_last_submit": 621917,
+        "other_sync": 125,
+        "drain": 3667
+      },
+      "wait_by_block_ns": {
+        "pre": 9998876,
+        "qkv": 42783291,
+        "rotate_qk": 459,
+        "append": 375,
+        "expand": 350834,
+        "attention": 1965832,
+        "o": 26490041,
+        "residual": 2430417,
+        "post": 2463875,
+        "gate_up": 167156915,
+        "activate": 11341083,
+        "down": 135259291,
+        "final": 3374584
+      },
+      "wait_ns": 403615873,
+      "elapsed_ns": 405252500,
+      "waves": 38,
+      "terms_ticks": {
+        "projection": 359319624,
+        "attention": 16597876,
+        "outside": 40226000,
+        "minus_overlap": -12470083
+      },
+      "overlap_fraction": [
+        12470083,
+        16597876
+      ],
+      "span_ticks": 403673417
+    },
+    {
+      "index": 3,
+      "path": "control",
+      "phase_ns": {
+        "prepare": 696209,
+        "create_encode_commit": 809542,
+        "wait_during_submission": 230093126,
+        "other_during_submission": 7040,
+        "wait_after_last_submit": 633750,
+        "other_sync": 83,
+        "drain": 3834
+      },
+      "wait_by_block_ns": {
+        "pre": 6172041,
+        "qkv": 30700000,
+        "rotate_qk": 3151333,
+        "append": 1146250,
+        "expand": 2073542,
+        "attention": 15081125,
+        "o": 15565251,
+        "residual": 2112083,
+        "post": 1889542,
+        "gate_up": 94022375,
+        "activate": 9632334,
+        "down": 46809709,
+        "final": 2371291
+      },
+      "wait_ns": 230726876,
+      "elapsed_ns": 232243584,
+      "waves": 52,
+      "terms_ticks": {
+        "projection": 176304959,
+        "attention": 12935083,
+        "outside": 40539167,
+        "minus_overlap": 0
+      },
+      "overlap_fraction": [
+        0,
+        12935083
+      ],
+      "span_ticks": 229779209
+    }
+  ],
+  "comparison": [
+    {
+      "control": 0,
+      "relay": 1,
+      "elapsed_delta_ns": 179489250,
+      "span_delta_ticks": 177723750,
+      "ready_pairs": [
+        {
+          "jobs": [
+            13,
+            2
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            175125,
+            158833
+          ],
+          "relay_union_ticks": [
+            339000,
+            289791
+          ],
+          "ceiling_ticks": 158833,
+          "relay_intersection_ticks": 289583
+        },
+        {
+          "jobs": [
+            14,
+            3
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            4696750,
+            97666
+          ],
+          "relay_union_ticks": [
+            8077458,
+            83125
+          ],
+          "ceiling_ticks": 97666,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            6,
+            15
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3344917,
+            159333
+          ],
+          "relay_union_ticks": [
+            5725125,
+            176459
+          ],
+          "ceiling_ticks": 159333,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            7,
+            16
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            211209,
+            82917
+          ],
+          "relay_union_ticks": [
+            204333,
+            83083
+          ],
+          "ceiling_ticks": 82917,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            8,
+            17
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            171875,
+            98292
+          ],
+          "relay_union_ticks": [
+            237000,
+            280166
+          ],
+          "ceiling_ticks": 98292,
+          "relay_intersection_ticks": 227291
+        },
+        {
+          "jobs": [
+            9,
+            18
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22645459,
+            4716500
+          ],
+          "relay_union_ticks": [
+            42369250,
+            6731333
+          ],
+          "ceiling_ticks": 4716500,
+          "relay_intersection_ticks": 5707708
+        },
+        {
+          "jobs": [
+            19,
+            28
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3350750,
+            164166
+          ],
+          "relay_union_ticks": [
+            5960750,
+            5851500
+          ],
+          "ceiling_ticks": 164166,
+          "relay_intersection_ticks": 5851500
+        },
+        {
+          "jobs": [
+            20,
+            29
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            208333,
+            83625
+          ],
+          "relay_union_ticks": [
+            226208,
+            83333
+          ],
+          "ceiling_ticks": 83625,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            21,
+            30
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            170875,
+            43291
+          ],
+          "relay_union_ticks": [
+            181583,
+            59958
+          ],
+          "ceiling_ticks": 43291,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            22,
+            31
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22640750,
+            1668667
+          ],
+          "relay_union_ticks": [
+            39210375,
+            2244416
+          ],
+          "ceiling_ticks": 1668667,
+          "relay_intersection_ticks": 1573125
+        },
+        {
+          "jobs": [
+            32,
+            41
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3354292,
+            160208
+          ],
+          "relay_union_ticks": [
+            5918791,
+            5902084
+          ],
+          "ceiling_ticks": 160208,
+          "relay_intersection_ticks": 5835500
+        },
+        {
+          "jobs": [
+            33,
+            42
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            207791,
+            82959
+          ],
+          "relay_union_ticks": [
+            211792,
+            82875
+          ],
+          "ceiling_ticks": 82959,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            34,
+            43
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            168375,
+            100000
+          ],
+          "relay_union_ticks": [
+            203125,
+            261583
+          ],
+          "ceiling_ticks": 100000,
+          "relay_intersection_ticks": 164958
+        },
+        {
+          "jobs": [
+            35,
+            44
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22642708,
+            4745000
+          ],
+          "relay_union_ticks": [
+            41953166,
+            5560083
+          ],
+          "ceiling_ticks": 4745000,
+          "relay_intersection_ticks": 4500333
+        }
+      ],
+      "ceiling_ticks": 12361457,
+      "shortfall_terms_ticks": {
+        "block_union_change": 199752577,
+        "uncovered_change": 2121171,
+        "ceiling_minus_intersection": -11788541
+      }
+    },
+    {
+      "control": 3,
+      "relay": 2,
+      "elapsed_delta_ns": 173008916,
+      "span_delta_ticks": 173894208,
+      "ready_pairs": [
+        {
+          "jobs": [
+            13,
+            2
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            176833,
+            155125
+          ],
+          "relay_union_ticks": [
+            407958,
+            424250
+          ],
+          "ceiling_ticks": 155125,
+          "relay_intersection_ticks": 407958
+        },
+        {
+          "jobs": [
+            14,
+            3
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            4691791,
+            97667
+          ],
+          "relay_union_ticks": [
+            8058334,
+            83375
+          ],
+          "ceiling_ticks": 97667,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            6,
+            15
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3353959,
+            156000
+          ],
+          "relay_union_ticks": [
+            5960125,
+            5909208
+          ],
+          "ceiling_ticks": 156000,
+          "relay_intersection_ticks": 5872875
+        },
+        {
+          "jobs": [
+            7,
+            16
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            206792,
+            83000
+          ],
+          "relay_union_ticks": [
+            217042,
+            82834
+          ],
+          "ceiling_ticks": 83000,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            8,
+            17
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            166917,
+            98167
+          ],
+          "relay_union_ticks": [
+            241125,
+            284458
+          ],
+          "ceiling_ticks": 98167,
+          "relay_intersection_ticks": 239208
+        },
+        {
+          "jobs": [
+            9,
+            18
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22631292,
+            4703250
+          ],
+          "relay_union_ticks": [
+            42080583,
+            5385833
+          ],
+          "ceiling_ticks": 4703250,
+          "relay_intersection_ticks": 4402583
+        },
+        {
+          "jobs": [
+            19,
+            28
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3347958,
+            160167
+          ],
+          "relay_union_ticks": [
+            5949792,
+            5854583
+          ],
+          "ceiling_ticks": 160167,
+          "relay_intersection_ticks": 5854583
+        },
+        {
+          "jobs": [
+            20,
+            29
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            203209,
+            83750
+          ],
+          "relay_union_ticks": [
+            227417,
+            83333
+          ],
+          "ceiling_ticks": 83750,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            21,
+            30
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            163916,
+            43292
+          ],
+          "relay_union_ticks": [
+            202459,
+            214167
+          ],
+          "ceiling_ticks": 43292,
+          "relay_intersection_ticks": 175709
+        },
+        {
+          "jobs": [
+            22,
+            31
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22654000,
+            1721167
+          ],
+          "relay_union_ticks": [
+            39419708,
+            2606709
+          ],
+          "ceiling_ticks": 1721167,
+          "relay_intersection_ticks": 2157750
+        },
+        {
+          "jobs": [
+            32,
+            41
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            3364375,
+            161625
+          ],
+          "relay_union_ticks": [
+            5737458,
+            167791
+          ],
+          "ceiling_ticks": 161625,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            33,
+            42
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            206792,
+            83209
+          ],
+          "relay_union_ticks": [
+            206125,
+            83417
+          ],
+          "ceiling_ticks": 83209,
+          "relay_intersection_ticks": 0
+        },
+        {
+          "jobs": [
+            34,
+            43
+          ],
+          "attention_gate_up": false,
+          "control_union_ticks": [
+            167250,
+            101792
+          ],
+          "relay_union_ticks": [
+            239917,
+            281833
+          ],
+          "ceiling_ticks": 101792,
+          "relay_intersection_ticks": 239917
+        },
+        {
+          "jobs": [
+            35,
+            44
+          ],
+          "attention_gate_up": true,
+          "control_union_ticks": [
+            22650417,
+            4713541
+          ],
+          "relay_union_ticks": [
+            42479125,
+            6937709
+          ],
+          "ceiling_ticks": 4713541,
+          "relay_intersection_ticks": 5909750
+        }
+      ],
+      "ceiling_ticks": 12361752,
+      "shortfall_terms_ticks": {
+        "block_union_change": 199276039,
+        "uncovered_change": -121498,
+        "ceiling_minus_intersection": -12898581
+      }
+    }
+  ],
+  "between_windows_ns": [
+    1029205500,
+    1087273125,
+    1027773416
+  ],
+  "grant_to_done_ns": 6272563250,
+  "first_start_to_last_drain_ns": 4443948375,
+  "outside_span_combined_ns": 1828614875,
+  "physical_read_bytes": null,
+  "decision": "reject_elapsed",
+  "model": false,
+  "speed_credit": false,
+  "eligible": false
+}
