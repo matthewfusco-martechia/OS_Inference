@@ -1,0 +1,107 @@
+// Only this serial worker may construct or pass sealed roots. Neither native
+// handle holds a reader, model or root. Finalizers retain the mapping owner.
+private final class FrozenWeightRoots {
+    private let owner: NativeHandle
+    private let roots: [MaterializedArray]
+
+    init(_ native: NativeHandle, _ auth: CheckpointLease) throws {
+        try auth.validate()
+        guard getpagesize() == 16384, auth.shards.map({ $0.bytes }) == PairPlan.lengths,
+              osc_shard_count(native.value) == 2 else { throw ProjectAccessError.mismatched }
+        owner = native
+        var arrays: [MaterializedArray] = []
+        for (i, file) in auth.shards.enumerated() {
+            let s = osc_shard(native.value, i)
+            guard osc_project_matches_source(native.value, i, file.device, file.inode, file.bytes),
+                  let address = s.data, UInt(bitPattern: address) % 16384 == 0,
+                  s.bytes == Int((file.bytes + 16383) / 16384 * 16384)
+            else { throw ProjectAccessError.mismatched }
+            let array = MLXArray(rawPointer: address, [s.bytes / 4], dtype: .uint32) { [native] in
+                withExtendedLifetime(native) {}
+            }
+            arrays.append(array.materialized())
+        }
+        roots = arrays
+        try verify(native)
+        try auth.validate()
+    }
+
+    private func checkPointer(_ array: MLXArray, _ address: UnsafeMutableRawPointer, _ bytes: Int) throws {
+        let view = array.asData(access: .noCopy)
+        guard bytes > 14, view.data.count == bytes,
+              view.data.withUnsafeBytes({ (p: UnsafeRawBufferPointer) in p.baseAddress == UnsafeRawPointer(address) })
+        else { throw ProjectAccessError.mismatched }
+    }
+
+    func verify(_ native: NativeHandle) throws {
+        guard roots.count == 2, roots[0] !== roots[1], osc_shard_count(native.value) == 2,
+              native === owner || osc_project_peer_verified(owner.value, native.value)
+        else { throw ProjectAccessError.mismatched }
+        var ranges: [Range<UInt>] = []
+        for (i, root) in roots.enumerated() {
+            let source = osc_shard(owner.value, i)
+            let mapped = osc_shard(native.value, i)
+            guard let address = source.data, mapped.data == source.data, mapped.bytes == source.bytes,
+                  root.dtype == .uint32, root.shape == [source.bytes / 4] else {
+                throw ProjectAccessError.mismatched
+            }
+            let begin = UInt(bitPattern: address)
+            let (end, overflow) = begin.addingReportingOverflow(UInt(source.bytes))
+            guard !overflow, !ranges.contains(where: { $0.overlaps(begin..<end) })
+            else { throw ProjectAccessError.mismatched }
+            ranges.append(begin..<end)
+            try checkPointer(root, address, source.bytes)
+        }
+    }
+
+    // Expose only the sliced tensor, never a mutable root or an unbounded pointer.
+    func slice(_ t: OscTensor, _ count: Int) throws -> MLXArray {
+        guard roots.indices.contains(t.shard), count > 0, t.byte_offset % 4 == 0 else {
+            throw ProjectAccessError.mismatched
+        }
+        let start = t.byte_offset / 4
+        let words = Int(PairPlan.lengths[t.shard] / 4)
+        guard start >= 0, start <= words, count <= words-start
+        else { throw ProjectAccessError.mismatched }
+        return roots[t.shard][start ..< start + count]
+    }
+
+    func verifyParameters(_ native: NativeHandle, _ model: any LanguageModel,
+                          _ expected: [String: MLXArray]) throws {
+        try verify(native)
+        var params = [String: MLXArray]()
+        for (name, param) in model.parameters().flattened() {
+            guard params.updateValue(param, forKey: name) == nil else { throw ProjectAccessError.mismatched }
+        }
+        var seen = Set<String>()
+        for i in 0 ..< osc_tensor_count(native.value) {
+            let t = osc_tensor(native.value, i)
+            let name = String(cString: t.name)
+            guard let view = expected[name] else { continue }
+            let buffer = osc_shard(native.value, t.shard)
+            guard let address = buffer.data, let param = params[name], seen.insert(name).inserted,
+                  param !== view, param.shape == view.shape, param.dtype == view.dtype,
+                  param.nbytes == view.nbytes, t.byte_offset <= buffer.bytes - param.nbytes
+            else { throw ProjectAccessError.mismatched }
+            try checkPointer(param, address.advanced(by: t.byte_offset), param.nbytes)
+        }
+        try require(!seen.isEmpty && seen == Set(expected.keys))
+    }
+}
+
+private func weightGate(_ memory: JSON) throws {
+    for key in ["footprint_bytes", "peak_footprint_bytes", "resident_bytes", "peak_resident_bytes",
+                "active_mlx_bytes", "cache_mlx_bytes", "peak_mlx_bytes"] {
+        guard let n = memory[key] as? NSNumber, n.int64Value >= (key == "cache_mlx_bytes" ? 0 : 1),
+              n.int64Value < (Int64(12) << 30) else { throw ProjectAccessError.deferForMemory }
+    }
+}
+
+private func weightObservation(_ phase: String, _ slot: Int, _ ack: UInt8) throws -> JSON {
+    try Task.checkCancellation()
+    let memory = try watermarks()
+    try send(["weights_phase": phase, "index": slot, "memory": memory], ack: ack)
+    try weightGate(memory)
+    try Task.checkCancellation()
+    return memory
+}

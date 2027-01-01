@@ -1,0 +1,100 @@
+{
+  "mlx-swift": {
+    "repository": "https://github.com/ml-explore/mlx-swift",
+    "commit": "7ede4fd6d05f63305c1c0ebf4f8c1909a637c574",
+    "package_path": "mlx-swift",
+    "files": {
+      "Source/MLX/MLXArray+Init.swift": {
+        "sha256": "8f633fa87187e79c0b14485fb816f8bf1f0a0a9a54e276696d4dea4b5c44a3c5",
+        "lines": "93-113",
+        "finding": "Transfers cleanup via the managed finalizer."
+      },
+      "Source/MLX/MLXArray+Bytes.swift": {
+        "sha256": "2440b6eb687e36acf819adcb7265eaf59ece13656a1ab44d32b6798a6a47e24e",
+        "lines": "248-266",
+        "finding": "No-copy access exposes the original backing address."
+      },
+      "Source/MLX/Transforms+Eval.swift": {
+        "sha256": "770d2fe66c65062fe36e69e5f5612f927c35d6d1ebc7606b8614a2b6c21ff194",
+        "lines": "191-198",
+        "finding": "Outside transforms, evaluates then copies the array context."
+      },
+      "Source/MLX/MaterializedArray.swift": {
+        "sha256": "a5be6da2ffa69aabdf01089a214a2f25afbd4e932897fb3a1de51a7e6d7e45e6",
+        "lines": "68-92",
+        "finding": "Immutable snapshot with sealed updates."
+      },
+      "Source/MLX/MLXArray.swift": {
+        "sha256": "2ca6b2d77d9b66d046ced282ff54d69b98be7de785b38fa487701f2a7d5e3a92",
+        "lines": "631-644",
+        "finding": "The receiver replaces its handle with a reference to the source."
+      },
+      "Source/MLXNN/Module.swift": {
+        "sha256": "3c1168dcb75fe62eaa2b43a0ffbfc4ff6952516403158cba512de540fddb9d72",
+        "lines": "553-566",
+        "finding": "Updates destination parameter p using newArray."
+      },
+      "Source/MLXNN/Quantized.swift": {
+        "sha256": "ba8252d70aab7ecf93eb3d050abc6a59962e66ad5f96e61cfeeafd6c2a86ad5c",
+        "lines": "114-136",
+        "finding": "Replaces modules of the fresh model selected by the filter."
+      }
+    }
+  },
+  "mlx": {
+    "repository": "https://github.com/ml-explore/mlx",
+    "commit": "36969c094354086e15d2a327a9c50feb20b9cf11",
+    "package_path": "mlx-swift/Source/Cmlx/mlx",
+    "files": {
+      "mlx/backend/metal/allocator.cpp": {
+        "sha256": "b317edbeda67afbafe63a4abe685c810b1fb0fd7d94f5f5ee17a7773bf97c65f",
+        "lines": "207-228",
+        "finding": "Every successful make_buffer adds the full buffer length to active and updates peak. Release decrements active."
+      },
+      "mlx/array.cpp": {
+        "sha256": "1b00e14138d085ae990c2db3f97a8bf28315ea46218d7ee7f9bcade22977a643",
+        "lines": "88-107",
+        "finding": "Uses make_buffer with wrapped deallocation. On failure a copy is made, which must be rejected by address."
+      },
+      "mlx/array.h": {
+        "sha256": "997716aa5c07907092d087f26809a9c4b4dcb21b219c653cc3a11c6e62039b58",
+        "lines": "284-287",
+        "finding": "Donation requires unique ownership and allocator-owned data."
+      },
+      "mlx/allocator.h": {
+        "sha256": "4b2070a458c8e8417c515fc79f9addb70332b9871bcccdd30e5ae2c86f83901d",
+        "lines": "68-98",
+        "finding": "Custom-deleter data is external, with owned_ false."
+      }
+    }
+  },
+  "mlx-c": {
+    "repository": "https://github.com/ml-explore/mlx-c",
+    "commit": "a26f2d584a14ec619ae8db9a09be03becd47598a",
+    "package_path": "mlx-swift/Source/Cmlx/mlx-c",
+    "files": {
+      "mlx/c/array.cpp": {
+        "sha256": "76b5896664763d503ec59f715e6a1048923f93ffa5e36d4966254547554630cc",
+        "lines": "46-54,253-273",
+        "finding": "Assigns array references and passes the managed payload through a custom deleter."
+      }
+    }
+  },
+  "mlx-swift-lm": {
+    "repository": "https://github.com/ml-explore/mlx-swift-lm",
+    "commit": "f7184693987515412daf57f0fc2f4e2066a57524",
+    "package_path": "mlx-swift-lm",
+    "files": {
+      "Libraries/MLXLLM/Models/Qwen3.swift": {
+        "sha256": "669a5bc17db782184758072d96fe6ce1a58c8eee1d2af548890ef6d415722c31",
+        "lines": "177,212-219",
+        "finding": "Qwen3 sanitization filters names without updating arrays."
+      },
+      "Libraries/MLXLMCommon/LanguageModel.swift": {
+        "sha256": "833ad68779c90efa499d044879e563cde06be9acbf5b9693c4278fb5ad64979a",
+        "lines": "70-104,556",
+        "finding": "The default checkpoint preparation invokes sanitize and the default prepare is empty."
+      }
+    }
+  }
+}
