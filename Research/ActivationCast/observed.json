@@ -1,0 +1,137 @@
+{
+  "study": "activation-cast-v1",
+  "decision": "pass_bounded",
+  "predecessor": "8c92c6282b3d804ae405355ad13824dc9b9e7adc",
+  "device": "Apple M5 Pro",
+  "memory_gib": 48,
+  "service": false,
+  "model": false,
+  "timing": false,
+  "full_mlx": false,
+  "geometry": {
+    "rows": 2048,
+    "input_width": 5120,
+    "output_width": 17408,
+    "gate_seed": 5,
+    "up_seed": 6,
+    "activation_lanes": 8
+  },
+  "build": {
+    "compiler": "Xcode 27.2",
+    "msl": "4.0",
+    "deployment": "26.2",
+    "fast_math": false,
+    "commands": 3,
+    "guards": 17,
+    "original_control_sha256": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "frozen_library_sha256": "179ff6884d0a38614b8fed26d2f2a28c3143533824deb17667a00dd95aac63fe",
+    "cast_source_sha256": "aee6c3f04cc5d9d4df17ded605793c53ed4e3ea9c2144665be2aef0d2a814de9",
+    "cast_library_sha256": "865964e2f087864650da7836c0db3012b79a9358b168ea7c86b4d8ad1d64ec08",
+    "host_source_sha256": "40a942049da2ef8f713b567bcde50f3508e1b308412c024418ac9660a7ea8f56",
+    "host_sha256": "249d158f5a031d644bf5593948f0b7560bcd5de5315b3cd12d8d4e4aa5840329",
+    "input_sha256": "16939b881f13dc75dbea7d09076c1d0e609354bc54c3e66664af4c51fcf3813e"
+  },
+  "exits": {
+    "build_supervisor": 0,
+    "build_wrapper": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "child": 0,
+    "reap": 0,
+    "review": 0,
+    "independent": 0
+  },
+  "result": {
+    "positions": 35651584,
+    "distinct_gate_words": 4657,
+    "bf16_intermediate_bad_positions": 0,
+    "products_different_from_frozen": 0,
+    "product_cast_errors": 0,
+    "nonfinite_positions": 0,
+    "unstable_silu_positions": 0,
+    "silu_keys_changed_from_scalar": 841,
+    "silu_positions_changed_from_scalar": 11739595,
+    "prior_products_different": 10868729,
+    "prior_packet_sha256": "949b0d329ddfaff370fa12b61f63a3c22fe46276681c98019b34a3f373ea09fb",
+    "packet_sha256": "26d7dd347a1b184e00f4bcc49c8520d4397648943528d3f204a12c42e99fbf67",
+    "prior_planes_sha256": "2e36f9560e5c43d729493f6beedb4160edcfc154e1b11e600d78f33c526c0827",
+    "planes_sha256": "7b5c2426fee8e5b72095426e17c1d6e96b3c18e31b7fb27dae247cf15487b7ca",
+    "plane_sha256": {
+      "gate": "299d028d30ac20da3f698387ac348287472e16eb8c434eb2c373844d960687e3",
+      "up": "922532e615cff51e625cfba43f04fbbe4c8c8cbb87aebbd28481005fae2fd14d",
+      "silu": "94c4d463de9aff8130da3ebcdc31e04caab7ae01c3faf6d66e5cd6abb5565f1d",
+      "product": "da3307fe9d6b772e091e637fe0436fc75fa82fd91355ad2e47eb85348667c732",
+      "frozen": "da3307fe9d6b772e091e637fe0436fc75fa82fd91355ad2e47eb85348667c732"
+    }
+  },
+  "guards": {
+    "external_power": true,
+    "idle_pct": [
+      [
+        99,
+        100
+      ],
+      [
+        98,
+        100
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "build_idle_pct": [
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        100
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        100
+      ]
+    ],
+    "build_gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sample_offset_s": [
+      0.479256,
+      1.202366,
+      1.697682,
+      2.181582,
+      2.564528
+    ],
+    "process_bytes": [
+      1900952,
+      794903632,
+      794952856,
+      495567760,
+      495567760
+    ],
+    "peak_sampled_bytes": 794952856,
+    "peak_buffer_bytes": 727519744,
+    "final_buffer_bytes": 427822080
+  }
+}
