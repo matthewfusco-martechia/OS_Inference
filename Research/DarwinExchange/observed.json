@@ -1,0 +1,40 @@
+{
+  "scope": "synthetic exchange",
+  "host": "Apple M5 Pro",
+  "ac": true,
+  "source": "76279f5642d0dfbf2167b229c96610a38c9c6f04cc6e04362a03773af11c65ae",
+  "frame_and_ack": "d35fbdc93d6396256025e9fae2d2ee9174948f8822e2982b7d9dd6cd4c811f49",
+  "stdout": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  "journal": "f8f4d7541567d397b7abb01eb3ef3db1d1343ae70709d810c286f27b14f33d74",
+  "transcript": "47f992090375c79f5921723873a0a9155e97fe35208d694483a8479cb94c2322",
+  "exits": [
+    0,
+    0
+  ],
+  "wrapper_exit": 0,
+  "supervisor_exit": 0,
+  "replay_exit": 0,
+  "guards": 13,
+  "worker_exit": 0,
+  "reap": 0,
+  "group_live": false,
+  "model": false,
+  "comparison_credit": false,
+  "guards_swaps_unchanged": true,
+  "offset_ns": {
+    "handoff": 0,
+    "registered": 315667,
+    "frame_eof": 168813209,
+    "readback": 169145584,
+    "armed": 169173959,
+    "before_ack_close": 169184750,
+    "vnode": 169250375,
+    "stdout": 169273667,
+    "exit_note": 169791917,
+    "direct_exit": 169816417,
+    "reap": 169823125,
+    "clear": 169838084,
+    "closed": 170653042
+  },
+  "stdout_to_close_ns": 1379375
+}
