@@ -1,0 +1,111 @@
+{
+  "device": "M5 Pro",
+  "power": "AC",
+  "source_revision": "5ebe8ddd92987253a1e0182407a104f73160104e",
+  "fixture": "11ca2679bc50e066c45e479944547fa909b295af45b8e787478febf59d58d55f",
+  "disabled_maps": [
+    "a9c4706ceeefb1fb338fa41a1f1eb12a0e18dcb297b1b80f4f5484037fe02244",
+    "56a270969e4dddf45f547fbeca3d6dfddcae199b43a89433b654f4bf71152882"
+  ],
+  "template_files": 12,
+  "staged_files_per_map": 9,
+  "fixture_bytes": 1376,
+  "vectors": [
+    "734a7bebf9428cb1c8c5697c1538610d919208b4f75ce28b3e0653bb4e04cd2c",
+    "aef5c89a28c8901aa1d5a2246007ce5598f698560fc6b28604d8aa6d9d88ad82"
+  ],
+  "decision": "pass_disabled_syntax_and_synthetic_only",
+  "roles": [
+    "original_swift_parse",
+    "original_cpp_syntax",
+    "bound_swift_parse",
+    "bound_cpp_syntax",
+    "synthetic_build",
+    "synthetic_execute"
+  ],
+  "log_bytes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "command_intervals_ns": [
+    [
+      0,
+      547421000
+    ],
+    [
+      1149515917,
+      1864692834
+    ],
+    [
+      2467120042,
+      3017250209
+    ],
+    [
+      3622463084,
+      4350758667
+    ],
+    [
+      4955465542,
+      6672032542
+    ],
+    [
+      7278965459,
+      8122133959
+    ]
+  ],
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "wrapper": 0,
+  "supervisor": 0,
+  "verification": 0,
+  "guards": 29,
+  "admission": [
+    [
+      [
+        99,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        98,
+        99
+      ],
+      0
+    ],
+    [
+      [
+        99,
+        100
+      ],
+      0
+    ]
+  ],
+  "swap_changes": [
+    0,
+    0
+  ],
+  "live_model": false,
+  "collector_executed": false,
+  "transport": false,
+  "forced": 0,
+  "natural": 0
+}
