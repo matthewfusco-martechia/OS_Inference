@@ -1,0 +1,64 @@
+[
+  {
+    "layer": 0,
+    "blocks": 24,
+    "bytes": 148242432,
+    "input_bytes": 58720256,
+    "samples": 3,
+    "sample_high_bytes": 475710424,
+    "cpu": [
+      [
+        86,
+        97
+      ],
+      [
+        99,
+        100
+      ],
+      [
+        97,
+        99
+      ],
+      [
+        95,
+        98
+      ]
+    ],
+    "gpu": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "swap_delta": [
+      0,
+      0
+    ],
+    "statuses": {
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "review": 0,
+      "scoring": 0
+    },
+    "changes": [
+      {
+        "byte": 10280,
+        "chunk": 0,
+        "field": "context",
+        "wire_byte": 37759016
+      },
+      {
+        "byte": 4,
+        "chunk": 1,
+        "field": "context",
+        "wire_byte": 116064260
+      }
+    ],
+    "input": "b450a0ddb5a6409d2cadefd797a018a3583d76b7fd041404eb2687be1f456f8e",
+    "expected": "55c652a78cb95c1a733891592dac33bc7d2dbf4b580b100189651e64bfbb04d7",
+    "observed": "cf5105370fdc76aab84b564ec30a293a6fc6e6371531b1a0c901de4320f383c2",
+    "decision": "hold_divergence"
+  }
+]

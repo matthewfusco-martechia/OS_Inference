@@ -1,0 +1,168 @@
+{
+  "revision": 1,
+  "device": "M5 Pro 48 GiB",
+  "layers": 2,
+  "chunks": [
+    2048,
+    2048
+  ],
+  "schedule": [
+    0,
+    2,
+    1,
+    3
+  ],
+  "claims": {
+    "mlx_equivalent": false,
+    "hidden_verified": false,
+    "timing": false,
+    "quality": false,
+    "promotion": false
+  },
+  "attempts": [
+    {
+      "attempt": 104,
+      "teardown_before_done": false,
+      "bounded_reads": false,
+      "power": "AC",
+      "cpu": [
+        [
+          100,
+          99
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          96,
+          98
+        ]
+      ],
+      "gpu": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "swap_delta": [
+        0,
+        0
+      ],
+      "sample_count": 24,
+      "sample_high_bytes": 2705017232,
+      "bytes_written": 261101056,
+      "eof_ns": null,
+      "exit_ns": null,
+      "reap_ns": null,
+      "child": -15,
+      "reap": null,
+      "supervisor": 1,
+      "wrapper": 1,
+      "containment": true,
+      "reviewer": 0,
+      "final_guard": "absent",
+      "decision": "hold_eof"
+    },
+    {
+      "attempt": 113,
+      "teardown_before_done": true,
+      "bounded_reads": false,
+      "power": "AC",
+      "cpu": [
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          98,
+          99
+        ]
+      ],
+      "gpu": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "swap_delta": [
+        12,
+        0
+      ],
+      "sample_count": 28,
+      "sample_high_bytes": 2705000824,
+      "bytes_written": 261101056,
+      "eof_ns": 214416,
+      "exit_ns": 1841750,
+      "reap_ns": 293271000,
+      "child": 0,
+      "reap": 0,
+      "supervisor": 1,
+      "wrapper": 1,
+      "containment": true,
+      "reviewer": 0,
+      "final_guard": "swap",
+      "decision": "hold_paging"
+    },
+    {
+      "attempt": 117,
+      "teardown_before_done": true,
+      "bounded_reads": true,
+      "power": "AC",
+      "cpu": [
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          100,
+          99
+        ],
+        [
+          99,
+          98
+        ]
+      ],
+      "gpu": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "swap_delta": [
+        0,
+        0
+      ],
+      "sample_count": 28,
+      "sample_high_bytes": 2705017208,
+      "bytes_written": 261101056,
+      "eof_ns": 393792,
+      "exit_ns": 2043584,
+      "reap_ns": 728563292,
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "containment": true,
+      "reviewer": 0,
+      "final_guard": "verified",
+      "decision": "control_only"
+    }
+  ]
+}
