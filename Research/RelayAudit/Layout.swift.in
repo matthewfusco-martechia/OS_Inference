@@ -1,0 +1,41 @@
+    // The first axis always has extent one. Its pitch never addresses a second batch.
+    private static func physical(_ a: MLXArray, _ shape: [Int], _ strides: [Int],
+                                 _ type: DType, _ bytes: Int) -> Bool {
+        guard a.shape == shape, a.dtype == type else { return false }
+        let view = a.asData(access: .noCopy)
+        guard view.shape == shape, view.dType == type, view.strides.count == 4,
+              Array(view.strides.suffix(3)) == strides,
+              view.data.count == a.size * bytes else { return false }
+        return view.data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
+            guard let p = raw.baseAddress else { return false }
+            return UInt(bitPattern:p) % UInt(bytes) == 0
+        }
+    }
+
+    static func layout(_ n: Int, _ q: MLXArray, _ state: [MLXArray], _ k: MLXArray,
+                       _ v: MLXArray, _ start: Int) -> Bool {
+        guard n == 32704 || n == 8192 else { return false }
+        let width = n == 32704 ? 2044 : 2048
+        let capacity = n == 32704 ? 33792 : 9728
+        guard start > 0, start < n - 1, start % width == 0, state.count == 6
+        else { return false }
+        let m = min(width, n - 1 - start)
+        guard physical(q, [1,40,m,128], [128,5120,1], .bfloat16, 2),
+              physical(k, [1,8,m,128], [128,1024,1], .bfloat16, 2),
+              physical(v, [1,8,m,128], [128,1024,1], .bfloat16, 2)
+        else { return false }
+        for i in 0..<6 {
+            let codes = i % 3 == 0
+            let w = codes ? 16 : 2
+            guard physical(state[i], [1,8,capacity,w], [capacity*w,w,1],
+                           codes ? .uint32 : .bfloat16, codes ? 4 : 2)
+            else { return false }
+        }
+        return true
+    }
+
+    static func converted(_ dense: [MLXArray], _ end: Int) -> Bool {
+        guard dense.count == 2, end > 0, end <= 32703 else { return false }
+        eval(dense)
+        return dense.allSatisfy { physical($0,[1,end,8,128],[1024,128,1],.bfloat16,2) }
+    }

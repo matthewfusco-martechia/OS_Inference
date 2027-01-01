@@ -1,0 +1,30 @@
+    private static func quiet(_ fd: Int32) throws {
+        var event = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        guard Darwin.poll(&event, 1, 0) == 0 else { throw Fault.protocolError }
+    }
+
+    static func main() {
+        do {
+            let env = ProcessInfo.processInfo.environment
+            guard CommandLine.arguments.dropFirst().elementsEqual(["--synthetic-audit", "--barrier"]),
+                  ["OS_CORE_QUEUE","OS_LOCAL_M5_QUEUE","OS_REQUIRE_POWER","OS_RELAY_ATTENTION","OS_RELAY_275"]
+                    .allSatisfy({ env[$0] == "1" }), UInt16(littleEndian: 1) == 1
+            else { throw Fault.protocolError }
+            let fd = try channel()
+            do {
+                try quiet(fd)
+                try barrier(fd, 82, 71)
+                try autoreleasepool { try run() }
+                try quiet(fd)
+                try barrier(fd, 68, 69)
+            } catch {
+                _ = Darwin.close(fd)
+                throw error
+            }
+            guard Darwin.close(fd) == 0 else { throw Fault.socket }
+        } catch {
+            FileHandle.standardError.write(Data("relay guard stopped\n".utf8))
+            exit(EXIT_FAILURE)
+        }
+    }
+}

@@ -1,0 +1,28 @@
+    private enum Fault: Error { case socket, protocolError }
+
+    private static func channel() throws -> Int32 {
+        guard let address = getenv("OS_QUERY_TILE_FD"),
+              let fd = Int32(String(cString: address)), fd > 2,
+              String(fd) == String(cString: address) else { throw Fault.socket }
+        var kind: Int32 = 0
+        var length = socklen_t(MemoryLayout<Int32>.size)
+        var one: Int32 = 1
+        guard getsockopt(fd, SOL_SOCKET, SO_TYPE, &kind, &length) == 0,
+              length == MemoryLayout<Int32>.size, kind == SOCK_STREAM,
+              setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, length) == 0
+        else { throw Fault.socket }
+        return fd
+    }
+
+    private static func barrier(_ fd: Int32, _ mark: UInt8, _ reply: UInt8) throws {
+        var byte = mark
+        var event = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        var buf = [UInt8](repeating: 0, count: 2)
+        guard Darwin.send(fd, &byte, 1, MSG_DONTWAIT) == 1,
+              Darwin.poll(&event, 1, 1500) == 1, event.revents == Int16(POLLIN)
+        else { throw Fault.protocolError }
+        let n = buf.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+            Darwin.recv(fd, bytes.baseAddress!, 2, MSG_DONTWAIT)
+        }
+        guard n == 1, buf[0] == reply else { throw Fault.protocolError }
+    }
