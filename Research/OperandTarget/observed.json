@@ -1,0 +1,194 @@
+{
+  "device": {
+    "chip": "Apple M5 Pro",
+    "memory_gib": 48,
+    "power": "AC",
+    "m": 16,
+    "n": 32,
+    "threads": 32
+  },
+  "baseline": {
+    "deployment": "26.0",
+    "explicit": false,
+    "air": "10526fdbb870c83a2074de39caa91d1259e4fd79cf2cf963ab10ef786e6dcb50",
+    "library": "d64f1aabfad7520525dfdb8ebb91c1d96301095dac50f07d6990dcef343aa208",
+    "sites": {
+      "destination_only": 10
+    },
+    "k": 16,
+    "different_words": 512,
+    "observed": "2a033a822c2fe00118ffae66de99baea0062ae11772c12dd0298829442aeba6b"
+  },
+  "build": {
+    "deployment": "26.2",
+    "flags": [
+      "-std=metal4.0",
+      "-fno-fast-math",
+      "-mmacosx-version-min=26.2"
+    ],
+    "shader": "cc1e2062cdc18272974f6470f3ce9cb6decb481cd655f248d65b2638ccbc8dca",
+    "host_source": "2cade012aff62a84fa83c8b9b0e5c91bc61a20ed3494957fb5861b562b69db4f",
+    "host": "81fb4b940098f026c0a7b159ac25777cff42199510ed07844656a0a5709a6fbc",
+    "toolchain": "f9b7f1c06f3b440b777efaa160b15bb7b3cf01091eacb93e37551cecc2112dc7",
+    "air": "1ceec0258730b28cb248771fbe8742c6ece6001d22f2778f227214ffa9a667a0",
+    "library": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "sites": {
+      "left": 2,
+      "right": 3,
+      "destination": 5
+    },
+    "journal": "7d4149109c485f3860471603040041c901b5a9f463aaabc3a872b1c0f08636be",
+    "supervisor_record": "2043d06404826dcdb7e1f980a8dc725142ea9a40ee1acdd1d2e6c2180d3b8630",
+    "commands": 2,
+    "guards": 13,
+    "supervisor": 0,
+    "wrapper": 0,
+    "verifier": 0,
+    "swap_delta": [
+      0,
+      0
+    ]
+  },
+  "measurements": [
+    {
+      "locked_cpu_idle": [
+        [
+          96,
+          99
+        ],
+        [
+          99,
+          98
+        ],
+        [
+          98,
+          98
+        ],
+        [
+          99,
+          99
+        ]
+      ],
+      "locked_gpu": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        2523544,
+        67322456
+      ],
+      "journal": "3ce380730d0f00999cb1fb7aae39ab99d60cd56c3d1bf2740663e7b579bc98ac",
+      "k": 16,
+      "words": 512,
+      "library": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+      "host": "81fb4b940098f026c0a7b159ac25777cff42199510ed07844656a0a5709a6fbc",
+      "observed": "98908b422262da831a62e32a526d83c6fb2bbde9a6f7e598d1851029f4112fa3",
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "verifier": 0,
+      "supervisor_record": "3f8268940b538fae9cb60e376072a2317a5b8fa4679cf13bcca89e356bdf6520",
+      "swap_delta": [
+        0,
+        0
+      ],
+      "different_words": 0,
+      "nonfinite_words": 0
+    },
+    {
+      "locked_cpu_idle": [
+        [
+          90,
+          87
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          100
+        ],
+        [
+          99,
+          99
+        ]
+      ],
+      "locked_gpu": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        2523544,
+        68452952
+      ],
+      "journal": "73b8ccd183995924306b7a52c8ce3a65b7b66161b2dc52b1a6b6966be736eb34",
+      "k": 5120,
+      "words": 163840,
+      "library": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+      "host": "81fb4b940098f026c0a7b159ac25777cff42199510ed07844656a0a5709a6fbc",
+      "observed": "5829e10dbb0c78101040e8794154bf93e3bd27f30e4d46b027369078ebdfe368",
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "verifier": 0,
+      "supervisor_record": "5c0d337aa3b529847f888d21b36630537b289ab058af2bd657ab4b2f7e6cb02c",
+      "swap_delta": [
+        0,
+        0
+      ],
+      "different_words": 0,
+      "nonfinite_words": 0
+    }
+  ],
+  "holds": [
+    {
+      "stage": "compiler admission",
+      "swap_delta": [
+        98,
+        0
+      ],
+      "commands": 0,
+      "supervisor": 1,
+      "wrapper": 1,
+      "arithmetic": null
+    },
+    {
+      "stage": "wide check before exclusive admission",
+      "later_swap_delta": [
+        4,
+        0
+      ],
+      "reconciliation": "d714535a1659135d0fe7bdbe93774cf282ec69887aaac8c1e503b7d315afae88",
+      "supervisor": null,
+      "wrapper": 1,
+      "arithmetic": null
+    }
+  ],
+  "transport": {
+    "bytes": 655360,
+    "sha256": "e83d09940fb7780f177a0581df736ca7592e0ee3f8b7a5f64bb6b9d2ba2a8d91",
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "verifier": 0,
+    "swap_delta": [
+      0,
+      0
+    ],
+    "journal": "0e21e29b3d93fc3187e3e6d521313fa0f7f0c93fa91c38c7eef072e18a4aff5d"
+  },
+  "scope": {
+    "role_qualified": false,
+    "timing": false,
+    "model": false,
+    "service": false
+  }
+}
