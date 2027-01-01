@@ -1,0 +1,39 @@
+    // Retain strict ownership across key blocks. Each half holds one row.
+    STEEL_PRAGMA_UNROLL
+    for (short strip = 0; strip < 4; ++strip) {
+      STEEL_PRAGMA_UNROLL
+      for (short i = 0; i < 16; ++i)
+        native61[strip][i] = MulOp::apply(native61[strip][i], factor[i >> 3]);
+    }
+
+    simdgroup_barrier(mem_flags::mem_none);
+
+    if (ready59) {
+@ROUTE@
+    }
+    STEEL_PRAGMA_UNROLL
+    for (short id = 0; id < TV; id += 2) {
+      if constexpr (BV == 128) {
+        if (id == 4) {
+          threadgroup_barrier(mem_flags::mem_none);
+        }
+      }
+      if (ready59) {
+        STEEL_PRAGMA_UNROLL
+        for (short i = 0; i < 16; ++i) carry[i] = native61[id >> 1][i];
+        STEEL_PRAGMA_UNROLL
+        for (short ik = 0; ik < TK; ++ik) {
+          STEEL_PRAGMA_UNROLL
+          for (short i = 0; i < 16; ++i) {
+            const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 3);
+            const uint y = y59 + 8u * (i >> 3);
+            const uint row61 = ik*16 + y;
+            @VLOAD@
+          }
+          if (ik == 0) pv.run(left0, right, carry);
+          else pv.run(left1, right, carry);
+        }
+        STEEL_PRAGMA_UNROLL
+        for (short i = 0; i < 16; ++i) native61[id >> 1][i] = carry[i];
+      }
+    }

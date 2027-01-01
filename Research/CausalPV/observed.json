@@ -1,0 +1,338 @@
+{
+  "device": "M5 Pro",
+  "build": {
+    "commands": 3,
+    "guards": 17,
+    "air_sha256": "60a89de33cfc5dd53860c244cecd886a200bfeb47d145e862ffd47bd90c9470a",
+    "library_sha256": "feb463f97ddce856c03b35cb4553de40e522b88a1a666857d4d3ec15a7ab2312",
+    "host_sha256": "3cdff9b0c0430acb89bdae1dfedbee48da0f9fe4dc51a58815015f017e202fc8"
+  },
+  "source": {
+    "host": "ec71fc0edf68ce67d6ce959354daa241058ba7f22d84270c1c2406f4515e82ac",
+    "plain": "9360403e5e4b64d3561dd0702db1cda4796dd42e9a93bf7deabfe97c8598267b",
+    "shader": "2fd9aeb528c9bab8771579a724c1a90884f87ae72d2b3f89ec86099f20dc2e33",
+    "input": "6d38131a084a8a45fdecb9e6da13655e84482d0cded76353f8f77d523f8a85ed",
+    "ideal": "1e460aad95a8b96acfd4d839233c408f3b37174b5c095857714eb7e5a9a99f6c"
+  },
+  "guards": {
+    "build_idle_pct": [
+      [
+        97,
+        86
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        98,
+        96
+      ],
+      [
+        99,
+        96
+      ]
+    ],
+    "build_gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "idle_pct": [
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        98,
+        98
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "sample_offset_s": [
+      0.785912,
+      1.522671,
+      2.010792,
+      2.446556
+    ],
+    "process_bytes": [
+      69075400,
+      73843288,
+      73974360,
+      324551424
+    ],
+    "peak_sampled_bytes": 324551424
+  },
+  "events": [
+    "R",
+    "startup",
+    "G",
+    "poll",
+    "poll",
+    "D",
+    "final",
+    "E",
+    "eof",
+    "reap",
+    "outer"
+  ],
+  "exits": {
+    "build_supervisor": 0,
+    "build_wrapper": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "child": 0,
+    "reap": 0,
+    "reader": 0,
+    "scorers": 0
+  },
+  "score": {
+    "direct": {
+      "context_words": 41943040,
+      "credit": false,
+      "launch_allowed": false,
+      "output_sha256": "1e460aad95a8b96acfd4d839233c408f3b37174b5c095857714eb7e5a9a99f6c",
+      "trace_words": 2359296
+    },
+    "exact": true,
+    "mlx": false,
+    "model": false,
+    "output": "1e460aad95a8b96acfd4d839233c408f3b37174b5c095857714eb7e5a9a99f6c",
+    "paired": true,
+    "stages": {
+      "absent_slab": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 196608,
+        "zero_sign": 0
+      },
+      "carry_before": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 360448,
+        "zero_sign": 0
+      },
+      "carry_scaled": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 360448,
+        "zero_sign": 0
+      },
+      "dot": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 90112,
+        "zero_sign": 0
+      },
+      "factor": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "instrumented": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 20971520,
+        "zero_sign": 0
+      },
+      "masked": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 90112,
+        "zero_sign": 0
+      },
+      "max_after": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "max_before": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "metadata": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 22528,
+        "zero_sign": 0
+      },
+      "normalized": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 131072,
+        "zero_sign": 0
+      },
+      "preserved_normalized": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 229376,
+        "zero_sign": 0
+      },
+      "preserved_padding": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 45056,
+        "zero_sign": 0
+      },
+      "preserved_reciprocal": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 1792,
+        "zero_sign": 0
+      },
+      "probability": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 90112,
+        "zero_sign": 0
+      },
+      "pv_first16": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 360448,
+        "zero_sign": 0
+      },
+      "pv_last16": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 360448,
+        "zero_sign": 0
+      },
+      "reciprocal": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 1024,
+        "zero_sign": 0
+      },
+      "score_scale": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "service": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 20971520,
+        "zero_sign": 0
+      },
+      "sum_after": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "sum_before": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      },
+      "sum_scaled": {
+        "absent": 0,
+        "different": 0,
+        "first": null,
+        "max_ulp": 0,
+        "nonfinite": 0,
+        "words": 2816,
+        "zero_sign": 0
+      }
+    },
+    "timing": false,
+    "total_words": 44302336
+  },
+  "decision": "pass_synthetic_only",
+  "scope": {
+    "real_model": false,
+    "service_timing": false,
+    "mlx_comparison": false,
+    "ragged_shape": false,
+    "token_equivalence": false
+  }
+}

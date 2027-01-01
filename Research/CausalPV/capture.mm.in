@@ -1,0 +1,95 @@
+static int capture() {
+    static_assert(std::endian::native==std::endian::little && guard==256);
+    constexpr U q=2048*5120*2, kv=2048*1024*2, trace=2*4*64*3*768*4;
+    constexpr U total=2*q+6*kv, output=4*q+2*trace;
+    static_assert(total==67108864 && output==93323264 && total+output+24*guard==limit);
+    std::vector<uint8_t> raw(total);
+    need(fread(raw.data(),1,total,stdin)==total && fgetc(stdin)==EOF && !ferror(stdin),"input extent");
+    constexpr std::array<uint8_t,32> pin={@PIN@};
+    auto verifyInput=[&](){
+        std::array<uint8_t,32> hash{};
+        need(CC_SHA256(raw.data(),total,hash.data())!=nullptr && hash==pin,"stimulus");
+    };
+    verifyInput();
+    int fd=channel();
+    barrier(fd,'R','G');
+    auto d=MTLCreateSystemDefaultDevice();
+    need(d && [d.name isEqualToString:@"Apple M5 Pro"] &&
+         NSProcessInfo.processInfo.physicalMemory==(48ull<<30),"device");
+    NSError* err=nil;
+    auto lib=[d newLibraryWithURL:[NSURL fileURLWithPath:@"witness62.metallib"] error:&err];
+    need(lib && !err,"library");
+    auto plain=load(d,lib,@"service_attention",128);
+    auto sampled=load(d,lib,@"witness62",128);
+    auto queue=[d newCommandQueue];
+    need(queue!=nil,"queue");
+    Buf q0(d,q),k0(d,kv),v0(d,kv),q1(d,q),k1(d,2*kv),v1(d,2*kv);
+    Buf o0(d,q),o1(d,q),w0(d,q),w1(d,q),t0(d,trace),t1(d,trace);
+    const std::array<Buf*,6> in={&q0,&k0,&v0,&q1,&k1,&v1};
+    const std::array<Buf*,6> out={&o0,&o1,&w0,&w1,&t0,&t1};
+    auto guards=[&](){
+        need(live==limit && peak==limit,"budget");
+        for (const auto& group : {in,out}) for (auto z:group) {
+            need(z->b.gpuAddress && (z->b.gpuAddress+guard)%guard==0 &&
+                 reinterpret_cast<uintptr_t>(z->data())%guard==0,"alignment");
+            z->verify();
+        }
+    };
+    auto inputs=[&](bool setup){
+        size_t offset=0;
+        for (auto z:in) {
+            need(offset+z->n<=total,"bound");
+            if (setup) memcpy(z->data(),raw.data()+offset,z->n);
+            need(!memcmp(z->data(),raw.data()+offset,z->n),"operand drift");
+            offset+=z->n;
+        }
+        need(offset==total,"operand extent");
+    };
+    auto poison=[](Buf* z) {
+        const uint8_t* p=z->data();
+        for (size_t i=0;i<z->n;++i) if (p[i]!=0xff) need(false,"output poison");
+    };
+    inputs(true);
+    guards();
+    auto run62=[&](U chunk,bool record){
+        @autoreleasepool {
+            const U length=(chunk+1)*2048;
+            const int64_t strides[]={2048*5120,128,5120,1};
+            auto dst=out[(record?2:0)+chunk];
+            poison(dst);
+            if (record) poison(out[4+chunk]);
+            auto cmd=[queue commandBuffer];
+            auto enc=[cmd computeCommandEncoder];
+            need(cmd && enc,"command");
+            Pipe state=record?sampled:plain;
+            [enc setComputePipelineState:state];
+            for (U i=0;i<3;++i) [enc setBuffer:in[3*chunk+i]->b offset:guard atIndex:i];
+            [enc setBuffer:dst->b offset:guard atIndex:3];
+            [enc setBytes:strides length:sizeof(strides) atIndex:4];
+            [enc setBytes:&length length:sizeof(length) atIndex:5];
+            if (record) [enc setBuffer:out[4+chunk]->b offset:guard atIndex:6];
+            [enc dispatchThreadgroups:MTLSizeMake(32,40,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+            [enc endEncoding]; [cmd commit]; [cmd waitUntilCompleted];
+            need(cmd.status==MTLCommandBufferStatusCompleted && !cmd.error,"GPU error");
+            guards();
+            inputs(false);
+        }
+    };
+    run62(0,false);
+    run62(1,false);
+    run62(0,true);
+    run62(1,true);
+    verifyInput();
+    std::array<std::array<uint8_t,32>,6> hashes{};
+    for (size_t i=0;i<out.size();++i) {
+        hashes[i]=out[i]->digest();
+        need(fwrite(out[i]->data(),1,out[i]->n,stdout)==out[i]->n,"output");
+    }
+    need(!fflush(stdout) && !ferror(stdout),"flush");
+    barrier(fd,'D','E');
+    guards();
+    inputs(false);
+    verifyInput();
+    for (size_t i=0;i<out.size();++i) need(hashes[i]==out[i]->digest(),"output drift");
+    return 0;
+}
