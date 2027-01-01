@@ -1,0 +1,44 @@
+{
+  "admission_gpu_pct": [
+    0,
+    0
+  ],
+  "admission_idle_pct": [
+    95,
+    99
+  ],
+  "claim": {
+    "latency": false,
+    "launch_eligible": false,
+    "memory_improvement": false,
+    "quality": false
+  },
+  "commands": 2,
+  "compiler_exit": 0,
+  "compiler_output_bytes": 0,
+  "decision": "wire_fixture_only",
+  "device": "M5 Pro",
+  "engine": false,
+  "guard_checks": 13,
+  "minimum_free_pct": 56,
+  "model": false,
+  "observed": {
+    "frame_sha256": [
+      "1a37c949ffa53be48c60f1c35f5a347dc004938d45a3b2df6ef0cb145d3250f2",
+      "cc94d58a4ea0fca082e9d5b4919026ebadbe6120e3d9d63a41b3e999a29bdeb7",
+      "b3153340ba783513b431d0ae5027ed03054172d089d0f1cced7aa588b24426b0"
+    ],
+    "source_sha256": "28ca29fc8223bba2a18a162c4d83c9b3e04494f156348d2c1d92589585634da4",
+    "stdout_bytes": 2328,
+    "stdout_sha256": "8c7051d0c790f4ceab3044740b341b4b5fcdff8abc0584a726f2b840388fd9d9"
+  },
+  "power": "AC",
+  "private_data": false,
+  "replay_exit": 0,
+  "supervisor_exit": 0,
+  "swap_in_delta": 0,
+  "swap_out_delta": 0,
+  "worker_exit": 0,
+  "worker_stderr_bytes": 0,
+  "wrapper_exit": 0
+}
