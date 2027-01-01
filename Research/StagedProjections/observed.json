@@ -1,0 +1,322 @@
+{
+  "compile": {
+    "commands": 8,
+    "completed": 8,
+    "flags": [
+      "-std=metal4.0",
+      "-fno-fast-math",
+      "-mmacosx-version-min=26.2"
+    ],
+    "guards": 37,
+    "system_swap_delta": [
+      0,
+      0
+    ],
+    "warnings": {
+      "unused QUAD_SIZE": 4
+    }
+  },
+  "decision": "pass_sampled_intermediates_and_full_output",
+  "device_build": "858414d4243ba9a12f09f5e1d076f8431899ee6570231fb4da208ba8b9349cff",
+  "exits": {
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0
+  },
+  "flags": {
+    "attention": false,
+    "model": false,
+    "service": false,
+    "stock_acceptance": false,
+    "timing": false
+  },
+  "load": {
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "idle": [
+      [
+        96,
+        97
+      ],
+      [
+        97,
+        99
+      ],
+      [
+        96,
+        96
+      ],
+      [
+        98,
+        98
+      ]
+    ],
+    "system_swap_delta": [
+      0,
+      0
+    ]
+  },
+  "observation_ns_resident_wired_mappedResident_mappedWired": [
+    [
+      330952000,
+      1966488,
+      295320,
+      0,
+      0
+    ],
+    [
+      1056471000,
+      7045696,
+      508480,
+      540672,
+      0
+    ],
+    [
+      1549537000,
+      315867928,
+      161743640,
+      786432,
+      0
+    ],
+    [
+      2052419000,
+      485213120,
+      335233984,
+      786432,
+      0
+    ],
+    [
+      2546794000,
+      622871536,
+      472892400,
+      786432,
+      0
+    ],
+    [
+      3046447000,
+      1035978048,
+      885998912,
+      786432,
+      0
+    ],
+    [
+      3547819000,
+      1035978048,
+      885998912,
+      786432,
+      0
+    ],
+    [
+      4056558000,
+      1009714496,
+      1002374464,
+      786432,
+      0
+    ],
+    [
+      4560074000,
+      1200702928,
+      702694864,
+      786432,
+      0
+    ],
+    [
+      5069625000,
+      1188627896,
+      1109968312,
+      786432,
+      0
+    ],
+    [
+      5460878000,
+      281641728,
+      202982144,
+      786432,
+      0
+    ]
+  ],
+  "process_peak": 1200702928,
+  "profile": "M5 Pro AC 48 GiB macOS 27.2",
+  "refusal": {
+    "arithmetic": null,
+    "child": false,
+    "elapsed_ns": 14641415000,
+    "stage": "verified",
+    "supervisor": 1,
+    "system_swap_delta": [
+      4,
+      0
+    ],
+    "wrapper": 1
+  },
+  "roles": [
+    {
+      "bf16_outputs": 10485760,
+      "coefficients": 491520,
+      "entry": "plain",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "e2dbd8e18c20c39a99bdef0e5bd13441d375950737cbb6c7dbf2ba2a1a2d0a5b",
+        "c838e6f71d605baaf918f43fe2f8c0b5268d24ed948c64a1aab592f5828627ee",
+        "c862bd18d4f5236512c54ab7b54d45415ec3dc6b57f63a5b7899f3e530f4d038"
+      ],
+      "role": "query",
+      "starts": [
+        0,
+        1216,
+        5088
+      ],
+      "traced_outputs": 31457280,
+      "width": 5120
+    },
+    {
+      "bf16_outputs": 2097152,
+      "coefficients": 491520,
+      "entry": "local",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "f66689c532e6eb34329c85d6d2a3f489c453b102b2a54648678a4c1b9be074c2",
+        "75587784b196e39f634ea21211d644be9eb66882d216495e97b16c1e2106d048",
+        "afd9f14fac88694cfd979c6eb4ae1e5e1fcccba3ec273f73841db95261c3fa15"
+      ],
+      "role": "key",
+      "starts": [
+        0,
+        480,
+        992
+      ],
+      "traced_outputs": 6291456,
+      "width": 1024
+    },
+    {
+      "bf16_outputs": 2097152,
+      "coefficients": 491520,
+      "entry": "local",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "be7daf2442bcb533dfa623a9d8970516fcab1c55ce2ad38c4d0edee80e57a298",
+        "e9098115fb4ff734ba60b6cb42caa2924cf82dbafb294a3af914d21a8ca8945c",
+        "21f9868e4b1020001d8b64100d5e2a76d8af8cec5ffa5541113176ca21f3d238"
+      ],
+      "role": "value",
+      "starts": [
+        0,
+        704,
+        992
+      ],
+      "traced_outputs": 6291456,
+      "width": 1024
+    },
+    {
+      "bf16_outputs": 10485760,
+      "coefficients": 491520,
+      "entry": "local",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "31b43bebce78418b25d62e2e79b76cf0ad2c706db2b9a7c24e463e0a3c667e43",
+        "22cd2e4a272d353580ffb80f4385ee58a5313675c5db4dbcce0a1e1b333bd325",
+        "164c699ee2c8825ea64ab49483fb659867763ccc712b5537f72d37701eca68f9"
+      ],
+      "role": "output",
+      "starts": [
+        0,
+        4768,
+        5088
+      ],
+      "traced_outputs": 31457280,
+      "width": 5120
+    },
+    {
+      "bf16_outputs": 35651584,
+      "coefficients": 491520,
+      "entry": "local",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "9d1fcd8688ee080350a63f19a34f57e6b53d142d5c123917a44988af2eef56c2",
+        "524d578d513e0bb8d430f04ed499db5c3d1d8f0b29dd572a9f643fc2006e29fa",
+        "46c0b95d6a3ea7e7971d40deaca4964112251d729b562e511d96bc3b8c4a2026"
+      ],
+      "role": "gate",
+      "starts": [
+        0,
+        5952,
+        17376
+      ],
+      "traced_outputs": 106954752,
+      "width": 17408
+    },
+    {
+      "bf16_outputs": 35651584,
+      "coefficients": 491520,
+      "entry": "local",
+      "fp32_carries": 62914560,
+      "reduction": 5120,
+      "reference_sha256": [
+        "79e5036fe4b4b9cb0e4c08448956b597584c45cd7d9caac1d18ff182182b9551",
+        "867ba2e17629bc1d76b701848af7506c7a89a53c11dea741ea1cc1bae218ddcf",
+        "2e3ff06722a716d5045a400f1b992b0a33a0d6f9ee6120e003bc6f3ad115b32c"
+      ],
+      "role": "up",
+      "starts": [
+        0,
+        7136,
+        17376
+      ],
+      "traced_outputs": 106954752,
+      "width": 17408
+    },
+    {
+      "bf16_outputs": 10485760,
+      "coefficients": 1671168,
+      "entry": "local",
+      "fp32_carries": 213909504,
+      "reduction": 17408,
+      "reference_sha256": [
+        "949faf503ea6e1f8e8a550c78512e01b08c76d3cf9faffc739bf6edd1a8c53de",
+        "e20adc453b81ccdecc74917b26eb90d46645dcdb104e945bc19bc38a869a4bcd",
+        "fc6f2aa01304880255d7921f6a9f2a04b17130cfdb0df5e054d02c474deaadd8"
+      ],
+      "role": "down",
+      "starts": [
+        0,
+        3264,
+        5088
+      ],
+      "traced_outputs": 31457280,
+      "width": 5120
+    }
+  ],
+  "source": {
+    "capture.mm": "17b45a1868555213d0b7110b3c85edc13da0ecc525ea83c8539142d0a1507556",
+    "local.metal": "66bcac7d91fb07690ebf9de62bc8e605ebb47e6cfb3c756fe68f04bad5c352b7",
+    "plain.metal": "d403dcfc14e077655443a7bfba1f0cfb35c66f1aa8325340aed3fa95816f820f",
+    "trace_local.metal": "e70086e3cbb056fc91b536e6b15de9827f764f7909dcf5d8f5b29b0dac3fa40e",
+    "trace_plain.metal": "17ccc49b70a5fa10439ca78bf2ba64f6f0d6208f8544e703c94bfc3bb37a3cf9"
+  },
+  "totals": {
+    "activation_ids_sha256": "7b5c2426fee8e5b72095426e17c1d6e96b3c18e31b7fb27dae247cf15487b7ca",
+    "activation_words": 71303168,
+    "dispatches": 63,
+    "frozen_words": 35651584,
+    "full_words": 106954752,
+    "ok": true,
+    "peak_buffer_bytes": 1120216324,
+    "reference_columns": 96,
+    "reference_prefixes": 591396864,
+    "roles": 7,
+    "rows": 2048,
+    "signed_and_tie_words": 12582912,
+    "trace_coefficients": 4620288,
+    "trace_final_words": 320864256
+  }
+}
