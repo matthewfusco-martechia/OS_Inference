@@ -1,0 +1,161 @@
+{
+  "build": {
+    "cpu": [
+      [
+        97,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        98,
+        99
+      ]
+    ],
+    "exits": [
+      0,
+      0
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "guards": 9,
+    "host": "1d6a79c051f18a55adea98ab70c538ebfcf637351891ff78dd1defd12fbc9542",
+    "program": "d20089dcb8a3d6fd1205608060745fb0018a9ab39fb9809de699ead8e8691053",
+    "steps": 1,
+    "swaps_delta": [
+      0,
+      0
+    ]
+  },
+  "claims": {
+    "model": false,
+    "previous_accepted": false,
+    "promoted": false,
+    "service": false,
+    "timing": false
+  },
+  "device": "M5 Pro 48 GiB",
+  "first_registration": {
+    "compiler": null,
+    "delta": [
+      4,
+      0
+    ],
+    "phase": "pre-submit",
+    "registered": true,
+    "replay": 0,
+    "submitted": false,
+    "supervisor": null,
+    "wrapper": 1
+  },
+  "power": "AC",
+  "previous": "hold_stage_dependency",
+  "schema": 1,
+  "trial": {
+    "buffers": 8,
+    "cpu": [
+      [
+        98,
+        99
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        99,
+        96
+      ],
+      [
+        95,
+        98
+      ]
+    ],
+    "cpu_gpu_relative_ticks": [
+      1,
+      1,
+      2576501,
+      3016085,
+      3134751,
+      3134751,
+      35309460,
+      35309460,
+      36365210,
+      47893543,
+      48008793,
+      48008793,
+      102309376,
+      102309376,
+      102997585,
+      103316793,
+      103315335,
+      114661335,
+      114746543,
+      114746543
+    ],
+    "exit_codes": {
+      "audit": 0,
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0
+    },
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "group": 64,
+    "guarded_bytes": 119607296,
+    "input": [
+      2048,
+      5120
+    ],
+    "libraries": [
+      "858414d4243ba9a12f09f5e1d076f8431899ee6570231fb4da208ba8b9349cff",
+      "7e98657565c9c21b34d673063f310fe5af8d706c496120ca31bc490c8ba40976"
+    ],
+    "order": [
+      "split",
+      "adjacent"
+    ],
+    "planes_sha256": "0d47f94b5417e5e7cfbc7abd2410aa228e7843076123504e3fdece31c04811de",
+    "reap_ns": 2439260750,
+    "result": {
+      "adjacent_gap_ticks": -1458,
+      "arithmetic_credit": false,
+      "observation": "intersection_with_exact_consumer",
+      "ordered_gap_ticks": 33349125,
+      "service_eligible": false,
+      "simultaneous_issue_proven": false,
+      "timing_credit": false
+    },
+    "sample_age_ns": [
+      316494000,
+      1175768000,
+      1573018000
+    ],
+    "sampled_bytes": [
+      1917336,
+      186696352,
+      127943328
+    ],
+    "sampled_peak_bytes": 186696352,
+    "swaps_delta": [
+      0,
+      0
+    ],
+    "wire_length": 1120
+  }
+}
