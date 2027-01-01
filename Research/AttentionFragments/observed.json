@@ -1,0 +1,342 @@
+{
+  "study": "attention_fragment_precision",
+  "device": "Apple M5 Pro",
+  "memory_gib": 48,
+  "compiler": "Xcode 27.2",
+  "language": "Metal 4.0",
+  "fast_math": false,
+  "scope": {
+    "causal": false,
+    "model": false,
+    "softmax": false,
+    "service": false,
+    "timing": false,
+    "quality": false
+  },
+  "predecessor": "098e439644c4ee999de46752d9fb62d78f888bd2",
+  "source": {
+    "host": "f0f75db26212d9566b5fb76a4e733b38a0a054f6c4700445f19b28d09cdd9712",
+    "service": "eb5e9bb8c5188de6ed7c5349543572963e07c9ab97d37ffffdc2571a2be661f3",
+    "input": "beaa80163302482afecb4587b429e562bf2650978afb54bdb3f94a938ca94ec8",
+    "ideal": "cc3a4926458510613a3441485730a54861b9a731a9ff276b85ac51798231896b"
+  },
+  "prior_stop": {
+    "stage": "before_registration",
+    "actor": "registration",
+    "exit": 1,
+    "reason": "system_swap_counters_changed",
+    "ticket": false,
+    "supervisor_exit": null,
+    "wrapper_exit": null,
+    "child": false,
+    "arithmetic": null,
+    "counters_at_refusal": null,
+    "subsequent_swapins_delta": 4,
+    "subsequent_swapouts_delta": 0
+  },
+  "tested_words": {
+    "qk": 65536,
+    "pv": 65536,
+    "bf16": 32768,
+    "poison": 294912
+  },
+  "control": {
+    "mode": "control",
+    "decision": "reject_timing",
+    "build": {
+      "commands": 3,
+      "guards": 17,
+      "air_sha256": "21b0a507942938f15e99ca029e64c1561532d056d369e58e58ef1e5796928392",
+      "library_sha256": "0ed25af00660b9292989a6c396d9dd88b80d8822b19daf4cab75a05b040d7409",
+      "host_sha256": "5d9c506d49c5e111bb084b2d789f84ac7ff2724aa464d55acb5fce7a34a06d13",
+      "source_sha256": "a0261751ab649333037c3d1f243b45f1d8cbd66a8c01031826c0ec5feab33c3a"
+    },
+    "exits": {
+      "build_supervisor": 0,
+      "build_wrapper": 0,
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "reader": 0,
+      "scorers": 0
+    },
+    "output_bytes": 1179648,
+    "output_sha256": "67884d2f25a452e2d9fac6ad77a171adc40e11a0d2f3bb2815d4ada6206e5a21",
+    "counts": {
+      "bf16": 3402,
+      "poison": 0,
+      "pv": 63429,
+      "qk": 0
+    },
+    "first": {
+      "bf16": {
+        "column": 4,
+        "expected": 15879,
+        "head": 4,
+        "observed": 15880,
+        "panel": null,
+        "row": 1
+      },
+      "pv": {
+        "column": 0,
+        "expected": 3198267648,
+        "head": 0,
+        "observed": 3198261504,
+        "panel": 0,
+        "row": 2
+      }
+    },
+    "rne_distances": {
+      "8": {
+        "bf16": 12296,
+        "poison": 0,
+        "pv": 63906,
+        "qk": 0
+      },
+      "11": {
+        "bf16": 4365,
+        "poison": 0,
+        "pv": 60578,
+        "qk": 0
+      }
+    },
+    "guards": {
+      "idle_pct": [
+        [
+          98,
+          99
+        ],
+        [
+          97,
+          99
+        ],
+        [
+          98,
+          98
+        ],
+        [
+          97,
+          98
+        ]
+      ],
+      "gpu_pct": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "swapins_delta": 0,
+      "swapouts_delta": 0,
+      "build_idle_pct": [
+        [
+          98,
+          99
+        ],
+        [
+          99,
+          98
+        ],
+        [
+          99,
+          100
+        ],
+        [
+          99,
+          99
+        ]
+      ],
+      "build_gpu_pct": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sample_offset_s": [
+        0.386575,
+        1.105294,
+        1.489231
+      ],
+      "process_bytes": [
+        2785688,
+        69763672,
+        69763672
+      ],
+      "peak_sampled_bytes": 69763672
+    },
+    "events": [
+      "R",
+      "startup",
+      "G",
+      "poll",
+      "D",
+      "final",
+      "E",
+      "eof",
+      "reap",
+      "outer"
+    ]
+  },
+  "diagnosis": {
+    "systems": 512,
+    "distinct": 4231,
+    "coefficients": 8192,
+    "trunc11_matches": 8192,
+    "deltas": {
+      "0": 5203,
+      "-1": 1489,
+      "-2": 736,
+      "-3": 764
+    }
+  },
+  "correction": {
+    "mode": "correction",
+    "decision": "reject_timing",
+    "build": {
+      "commands": 3,
+      "guards": 17,
+      "air_sha256": "72e2be5bc5d3162d9c482d0f92010436d2a490707dfe2c2656a09e26b9b671cd",
+      "library_sha256": "10669ee85b89e46734305efbff111011053fb5bb70baaa1613bf4095e4c25cad",
+      "host_sha256": "5d9c506d49c5e111bb084b2d789f84ac7ff2724aa464d55acb5fce7a34a06d13",
+      "source_sha256": "f3d174f392d4485c48ff0b1df3deb557b001839d6298d8cfa85a34a47a5bfc5c"
+    },
+    "exits": {
+      "build_supervisor": 0,
+      "build_wrapper": 0,
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "reader": 0,
+      "scorers": 0
+    },
+    "output_bytes": 1179648,
+    "output_sha256": "16453f7ea3e577d5a54afacfa83a0e55df94f7e19f48de715aba695d400382e9",
+    "counts": {
+      "bf16": 32204,
+      "poison": 0,
+      "pv": 64500,
+      "qk": 0
+    },
+    "first": {
+      "bf16": {
+        "column": 16,
+        "expected": 16232,
+        "head": 0,
+        "observed": 48681,
+        "panel": null,
+        "row": 0
+      },
+      "pv": {
+        "column": 16,
+        "expected": 1063780352,
+        "head": 0,
+        "observed": 3190338048,
+        "panel": 0,
+        "row": 0
+      }
+    },
+    "rne_distances": {
+      "8": {
+        "bf16": 32243,
+        "poison": 0,
+        "pv": 64763,
+        "qk": 0
+      },
+      "11": {
+        "bf16": 32214,
+        "poison": 0,
+        "pv": 64764,
+        "qk": 0
+      }
+    },
+    "guards": {
+      "idle_pct": [
+        [
+          100,
+          99
+        ],
+        [
+          99,
+          98
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          99,
+          98
+        ]
+      ],
+      "gpu_pct": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "swapins_delta": 0,
+      "swapouts_delta": 0,
+      "build_idle_pct": [
+        [
+          95,
+          99
+        ],
+        [
+          98,
+          99
+        ],
+        [
+          97,
+          99
+        ],
+        [
+          99,
+          99
+        ]
+      ],
+      "build_gpu_pct": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sample_offset_s": [
+        0.337234,
+        1.05461,
+        1.437632
+      ],
+      "process_bytes": [
+        2752920,
+        69763672,
+        69763672
+      ],
+      "peak_sampled_bytes": 69763672
+    },
+    "events": [
+      "R",
+      "startup",
+      "G",
+      "poll",
+      "D",
+      "final",
+      "E",
+      "eof",
+      "reap",
+      "outer"
+    ],
+    "signature": {
+      "opposite_signs": 24311,
+      "tested_rows": [
+        0,
+        1
+      ],
+      "matches_in_each_32": [
+        16,
+        0
+      ],
+      "first_expected": 0.90625,
+      "first_observed": -0.16474151611328125
+    }
+  }
+}
