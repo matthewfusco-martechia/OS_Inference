@@ -1,0 +1,70 @@
+[
+  {
+    "step": 300,
+    "outcome": "build",
+    "processor": "M5 Pro",
+    "ac": true,
+    "guards": 15,
+    "swap_delta": [
+      0,
+      0
+    ],
+    "cpu_idle_percent": [
+      97,
+      99
+    ],
+    "gpu_busy_percent": [
+      0,
+      0
+    ],
+    "commands": 2,
+    "wrapper": 0,
+    "supervisor": 0,
+    "check": "verified disposition",
+    "product_sha256": "29d2eb58cc396a2d35f45ec3728b6c8c0e76cd538c61537ce5e2d5192b692d6e",
+    "journal_sha256": "742e80c40f52e1024b91e037126cfccd135f6dba361047266685122e45622592",
+    "compiler_exits": [
+      0,
+      0
+    ],
+    "source_sha256": "425eaa628f8adb2be9e3d74ce90e1fdc3e2244c1964ebc4576229b0ea9b60f48",
+    "worker": false,
+    "model": false,
+    "real_score": false,
+    "timing_credit": false
+  },
+  {
+    "step": 301,
+    "outcome": "refusal",
+    "processor": "M5 Pro",
+    "ac": true,
+    "guards": 6,
+    "swap_delta": [
+      0,
+      0
+    ],
+    "cpu_idle_percent": [
+      96,
+      99
+    ],
+    "gpu_busy_percent": [
+      0,
+      0
+    ],
+    "commands": 1,
+    "wrapper": 1,
+    "supervisor": 1,
+    "check": "verified disposition",
+    "product_sha256": "29d2eb58cc396a2d35f45ec3728b6c8c0e76cd538c61537ce5e2d5192b692d6e",
+    "journal_sha256": "9ad39c342ebf9c167f150e2cc1cadaba619495747566dc2a302b5d667d6978e9",
+    "worker": true,
+    "worker_exit": 216,
+    "no_group": true,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "launch_to_wait_ns": 152035250,
+    "model": false,
+    "real_score": false,
+    "timing_credit": false
+  }
+]
