@@ -1,0 +1,452 @@
+{
+  "schema": 1,
+  "decision": "pass_frozen_context_only",
+  "device": "M5 Pro",
+  "power": "AC",
+  "model": false,
+  "timing": false,
+  "service": false,
+  "qualified": false,
+  "intermediate_approval": false,
+  "input": "8591440d593bafbecab004179006a3e1eb574ab5726704cdddf27eb6472fe111",
+  "host": "0f2cddef2c5aacaa8775f2897a5d07893f8a1f956558948ad6c6f647ce292c80",
+  "shader": "39f2d4018dee41df37d6a080926fffafccbb67802a01d14c544ebc7cb97889ed",
+  "original_helper": "eb5e9bb8c5188de6ed7c5349543572963e07c9ab97d37ffffdc2571a2be661f3",
+  "build": {
+    "commands": 3,
+    "guards": 17,
+    "outer": 0,
+    "supervisor": 0,
+    "first_check": 1,
+    "issue": "previous_shader_recovery_on_wrong_variant",
+    "replay": 0,
+    "replay_checks": 8,
+    "cpu": [
+      [
+        99,
+        93
+      ],
+      [
+        99,
+        94
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swaps_delta": [
+      0,
+      0
+    ]
+  },
+  "cpu": [
+    [
+      97,
+      96
+    ],
+    [
+      99,
+      98
+    ],
+    [
+      100,
+      98
+    ],
+    [
+      99,
+      97
+    ]
+  ],
+  "gpu": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "swaps_delta": [
+    0,
+    0
+  ],
+  "samples": 4,
+  "peak_bytes": 320275200,
+  "events_ns": [
+    [
+      "R",
+      410775875
+    ],
+    [
+      "startup",
+      813267792
+    ],
+    [
+      "G",
+      1060138584
+    ],
+    [
+      "poll",
+      1551652250
+    ],
+    [
+      "poll",
+      2037633959
+    ],
+    [
+      "D",
+      2038146584
+    ],
+    [
+      "final",
+      2437968209
+    ],
+    [
+      "E",
+      2691425917
+    ],
+    [
+      "eof",
+      2743028125
+    ],
+    [
+      "reap",
+      3197866209
+    ],
+    [
+      "outer",
+      21194283834
+    ]
+  ],
+  "exits": {
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "review": 0,
+    "queue_check": 0,
+    "arithmetic": 0,
+    "recount": 0
+  },
+  "input_bytes": 67108864,
+  "output_bytes": 93323264,
+  "plain": [
+    "3036046938abfc0828421c6006f59fa00d17db6f40e40b50ec1cd2120f446f0b",
+    "a083a6c86de86cb44f9b140495241af8d1f74b11483716d5bd6a7f528a4ab0d4"
+  ],
+  "observer": [
+    "3036046938abfc0828421c6006f59fa00d17db6f40e40b50ec1cd2120f446f0b",
+    "a083a6c86de86cb44f9b140495241af8d1f74b11483716d5bd6a7f528a4ab0d4"
+  ],
+  "nonfinite": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "direct_match": true,
+  "words": 20971520,
+  "trace": {
+    "populated": 2816,
+    "absent": 256,
+    "bf16_stores": 131072,
+    "denominators": 2816,
+    "reciprocal_errors": 0,
+    "first_token_words": 5120
+  },
+  "chunks": [
+    {
+      "chunk": 0,
+      "words": 10485760,
+      "strict": 1335476,
+      "prior": 3373,
+      "recovered": 3373,
+      "introduced": 0,
+      "vs_mlx": 0,
+      "vs_instrumented": 0,
+      "first": null
+    },
+    {
+      "chunk": 1,
+      "words": 10485760,
+      "strict": 1326079,
+      "prior": 5833,
+      "recovered": 5833,
+      "introduced": 0,
+      "vs_mlx": 0,
+      "vs_instrumented": 0,
+      "first": null
+    }
+  ],
+  "two_key": [
+    {
+      "head": 21,
+      "disagreements": {
+        "full": 5,
+        "half": 6,
+        "rtz": 0
+      },
+      "observed": {
+        "full": 5,
+        "half": 6,
+        "rtz": 0
+      },
+      "first_carries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "all_distinct": 1
+    },
+    {
+      "head": 32,
+      "disagreements": {
+        "full": 0,
+        "half": 0,
+        "rtz": 0
+      },
+      "observed": {
+        "full": 0,
+        "half": 0,
+        "rtz": 0
+      },
+      "first_carries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "all_distinct": 0
+    },
+    {
+      "head": 9,
+      "disagreements": {
+        "full": 6,
+        "half": 0,
+        "rtz": 0
+      },
+      "observed": {
+        "full": 6,
+        "half": 0,
+        "rtz": 0
+      },
+      "first_carries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "all_distinct": 0
+    },
+    {
+      "head": 4,
+      "disagreements": {
+        "full": 12,
+        "half": 0,
+        "rtz": 0
+      },
+      "observed": {
+        "full": 12,
+        "half": 0,
+        "rtz": 0
+      },
+      "first_carries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "all_distinct": 0
+    }
+  ],
+  "sites": [
+    {
+      "coordinate": [
+        15,
+        21,
+        29
+      ],
+      "earlier_keys": 0,
+      "midpoint_distance": 22,
+      "panels": [
+        {
+          "matches": [],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        }
+      ]
+    },
+    {
+      "coordinate": [
+        16,
+        32,
+        77
+      ],
+      "earlier_keys": 0,
+      "midpoint_distance": 38,
+      "panels": [
+        {
+          "matches": [],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once",
+            "chop_pairwise",
+            "chop_serial"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        }
+      ]
+    },
+    {
+      "coordinate": [
+        22,
+        9,
+        126
+      ],
+      "earlier_keys": 0,
+      "midpoint_distance": 1,
+      "panels": [
+        {
+          "matches": [],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_serial"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        }
+      ]
+    },
+    {
+      "coordinate": [
+        2048,
+        4,
+        13
+      ],
+      "earlier_keys": 2016,
+      "midpoint_distance": 9,
+      "panels": [
+        {
+          "matches": [
+            "chop_once",
+            "chop_pairwise",
+            "chop_serial"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "chop_pairwise",
+            "chop_serial"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": true
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        },
+        {
+          "matches": [
+            "chop_once",
+            "full_once"
+          ],
+          "subnormal_candidates": 0,
+          "nonzero_term": false
+        }
+      ]
+    }
+  ]
+}
