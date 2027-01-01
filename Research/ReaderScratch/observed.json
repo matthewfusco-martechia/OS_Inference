@@ -1,0 +1,92 @@
+{
+  "acceptance_exit": null,
+  "accepted": false,
+  "command_bytes": 0,
+  "compiler": [
+    0,
+    null,
+    null
+  ],
+  "cpu": [
+    [
+      95,
+      99
+    ],
+    [
+      98,
+      99
+    ],
+    [
+      99,
+      100
+    ],
+    [
+      99,
+      99
+    ],
+    [
+      99,
+      98
+    ],
+    [
+      99,
+      97
+    ],
+    [
+      98,
+      99
+    ]
+  ],
+  "decision": "hold_tmp_inventory",
+  "gpu": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "guards": 8,
+  "hardware": "M5 Pro 48 GiB",
+  "launch": false,
+  "link": false,
+  "model": false,
+  "module_check": "post_hoc_only",
+  "module_files": [
+    106,
+    0,
+    0
+  ],
+  "module_types": {
+    "arm64-clang-ast": 67,
+    "swift-interface-record": 38,
+    "timestamp": 1
+  },
+  "offline_review": 0,
+  "power": "AC",
+  "qualified": false,
+  "reason": "residual tmp",
+  "registered_commands": 3,
+  "roles": [
+    "untouched",
+    "sham",
+    "cap"
+  ],
+  "schema": 1,
+  "source_count": 7,
+  "source_digest": "da1e38615cd65b6db0aa3c5480e3981eb073d0e35dc01e1a82e475d69c2d88b7",
+  "supervisor": 1,
+  "swaps_delta": [
+    0,
+    0
+  ],
+  "timing": false,
+  "tmp_bytes": 0,
+  "tmp_markers": 1,
+  "unrun": [
+    "sham",
+    "cap"
+  ],
+  "wrapper": 1
+}
