@@ -1,0 +1,290 @@
+{
+  "claims": {
+    "launch": false,
+    "link": false,
+    "model": false,
+    "reuse": false,
+    "stock_acceptance": false,
+    "timing": false
+  },
+  "commands": [
+    [
+      "untouched",
+      0,
+      0
+    ],
+    [
+      "sham",
+      0,
+      0
+    ],
+    [
+      "cap",
+      0,
+      0
+    ]
+  ],
+  "cpu": [
+    [
+      98,
+      99
+    ],
+    [
+      98,
+      100
+    ],
+    [
+      98,
+      99
+    ],
+    [
+      99,
+      100
+    ]
+  ],
+  "decision": "typecheck_only",
+  "exits": {
+    "review": 0,
+    "supervisor": 0,
+    "wrapper": 0
+  },
+  "gpu": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "guards": 20,
+  "hardware": "M5 Pro 48 GiB",
+  "job": "Swift typecheck",
+  "module_transitions": [
+    {
+      "bases": [
+        2,
+        3,
+        4
+      ],
+      "by_kind": [
+        {},
+        {},
+        {}
+      ],
+      "counts": [
+        0,
+        0,
+        0
+      ],
+      "index": 0,
+      "root": 1,
+      "seals": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "bases": [
+        2,
+        3,
+        4
+      ],
+      "by_kind": [
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        },
+        {},
+        {}
+      ],
+      "counts": [
+        106,
+        0,
+        0
+      ],
+      "index": 1,
+      "root": 1,
+      "seals": [
+        8,
+        6,
+        7
+      ]
+    },
+    {
+      "bases": [
+        2,
+        3,
+        4
+      ],
+      "by_kind": [
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        },
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        },
+        {}
+      ],
+      "counts": [
+        106,
+        106,
+        0
+      ],
+      "index": 2,
+      "root": 1,
+      "seals": [
+        8,
+        9,
+        7
+      ]
+    },
+    {
+      "bases": [
+        2,
+        3,
+        4
+      ],
+      "by_kind": [
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        },
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        },
+        {
+          "arm64-clang-ast": 67,
+          "swift-interface-record": 38,
+          "timestamp": 1
+        }
+      ],
+      "counts": [
+        106,
+        106,
+        106
+      ],
+      "index": 3,
+      "root": 1,
+      "seals": [
+        8,
+        9,
+        10
+      ]
+    }
+  ],
+  "power": "AC",
+  "previous": "hold_tmp_inventory",
+  "roles": [
+    "untouched",
+    "sham",
+    "cap"
+  ],
+  "schema": 1,
+  "scratch_transitions": [
+    {
+      "bases": [
+        12,
+        13,
+        14
+      ],
+      "index": 0,
+      "markers": [
+        false,
+        false,
+        false
+      ],
+      "root": 11,
+      "seals": [
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "bases": [
+        12,
+        13,
+        14
+      ],
+      "index": 1,
+      "markers": [
+        true,
+        false,
+        false
+      ],
+      "root": 11,
+      "seals": [
+        18,
+        16,
+        17
+      ]
+    },
+    {
+      "bases": [
+        12,
+        13,
+        14
+      ],
+      "index": 2,
+      "markers": [
+        true,
+        true,
+        false
+      ],
+      "root": 11,
+      "seals": [
+        18,
+        19,
+        17
+      ]
+    },
+    {
+      "bases": [
+        12,
+        13,
+        14
+      ],
+      "index": 3,
+      "markers": [
+        true,
+        true,
+        true
+      ],
+      "root": 11,
+      "seals": [
+        18,
+        19,
+        20
+      ]
+    }
+  ],
+  "source_digest": "da1e38615cd65b6db0aa3c5480e3981eb073d0e35dc01e1a82e475d69c2d88b7",
+  "sources": 7,
+  "survey": {
+    "count": 70,
+    "delta": [
+      4,
+      0
+    ],
+    "limit": 208531,
+    "page_bytes": 16384,
+    "peak_gpu": 38,
+    "qualifies_for_model": false,
+    "stable_ns": 304977671209,
+    "wired_pages": [
+      215973,
+      224346
+    ]
+  },
+  "swaps_delta": [
+    0,
+    0
+  ]
+}
