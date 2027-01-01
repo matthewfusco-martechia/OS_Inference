@@ -1,0 +1,94 @@
+{
+  "device": "M5 Pro",
+  "shape": {
+    "rows": 2048,
+    "roles": 7,
+    "stripes_per_role": 3,
+    "columns_per_stripe": 32
+  },
+  "prerequisites": {
+    "control": "signed_order",
+    "candidate": "signed_order_and_zero_padding",
+    "previous_control_sha256": "d64f1aabfad7520525dfdb8ebb91c1d96301095dac50f07d6990dcef343aa208",
+    "previous_decision": "retired",
+    "first_attempt": "registration_field_missing",
+    "first_wrapper_exit": 1,
+    "first_supervisor_exit": null,
+    "first_launched": false
+  },
+  "files": {
+    "host_sha256": "04dc156488053a2371d65e4f1fa89aa9c545202cfb7b09bfa90a21f5030c118e",
+    "candidate_sha256": "a10a65837d597eba6c7f46b2d20574339645e653565c8c7ee054d28416ccb6d8",
+    "control_sha256": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "stdout_sha256": "16760c8b167f48e98e094c699f11a327f1256b92b024bded90c8451253d1d589",
+    "stderr_sha256": "52dff3ce49aef8add063e3475179dc7d21be42f54ed2715d1796fe421eb95fec"
+  },
+  "dispatches": 65,
+  "phase_markers": 35,
+  "counts": {
+    "activation_words": 71303168,
+    "coefficients": 4620288,
+    "columns_per_tap": 96,
+    "full_words": 106954752,
+    "ok": true,
+    "peak_buffer_bytes": 1140466688,
+    "prefixes": 591396864,
+    "roles": 7,
+    "rows": 2048
+  },
+  "exits": {
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0
+  },
+  "reviews": {
+    "stream_exit": 0,
+    "replay_exit": 0
+  },
+  "guards": {
+    "ac": true,
+    "idle_pct": [
+      [
+        98,
+        97
+      ],
+      [
+        98,
+        98
+      ],
+      [
+        97,
+        98
+      ],
+      [
+        100,
+        99
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0
+  },
+  "process_samples_bytes": [
+    1982872,
+    478462840,
+    1135150448,
+    941917408,
+    1155974512,
+    639796256,
+    285246208
+  ],
+  "sampled_peak_bytes": 1155974512,
+  "decision": "bounded_host_match",
+  "independent_silu": false,
+  "independent_attention": false,
+  "active_kv_verified": false,
+  "timing_eligible": false,
+  "model_run": false
+}
