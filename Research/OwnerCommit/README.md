@@ -1,0 +1,21 @@
+# Can a restored identity hide a change during scoring?
+
+**Yes, if close only compares the current identity with the initial value.** In the synthetic fresh-position test, the original identity changes to another identity and then returns to the original during the decoder call. Both endpoints agree. A revision incremented on each change remains different, so the local owner refuses the otherwise correct result. The same change while a score is pending also blocks close.
+
+[ControlRecovery](../ControlRecovery/README.md) provides the aggregate for control 06. It reports a correct natural answer with 28 predictions from 8,192 processed rows and 8,219 active rows. Its reservation calculation gives a 270 MiB donor, 382.5 MiB private capacity and 112.5 MiB protected capacity for the fresh position. These figures describe planned KV storage. They do not measure a process peak.
+
+[ScoringBridge](../ScoringBridge/close.swift.in) requires a protected host to check authority and invoke the final gate once within a serialized close. The earlier cancellation schedule takes epoch validity as a Boolean. This study exercises the host decision behind that Boolean.
+
+1. A single operation starts with identity original and revision zero. The owner locks the transition into scoring. Serialization and scoring occur outside the lock.
+2. The owner associates a successful result with the exact immutable candidate bytes only while the original revision is current. Withdrawal, an identity change, a scoring error or an early close prevents a later commit.
+3. Close takes the same lock as withdrawal. It checks the pending score, current revision and candidate bytes before recording a single local commit. A later withdrawal remains observable and cannot undo a completed commit. Nothing is published.
+
+## Reproduce
+
+Run `python3 -I -B -S test_commit.py` here. Ten tests cover both controlled call order and competing threads. Controlled tests inject withdrawal or an identity round trip before scoring, inside decoding and while pending. They also exercise all 24 input fields before and after scoring, hidden foreign text, wrong or blank output, a decoder exception, premature close, duplicate close, mutation of the caller's token list and withdrawal after commit. One additional test pauses the decoder while another thread withdraws or changes and restores the identity. Another releases two threads together and requires exactly one successful close. A further check changes the revision during final serialization. Another rejects a malformed token, invalid field type or invalid key during capture. Timeouts bound the thread coordination. They give no latency or fairness measurement.
+
+The code loads only pinned source definitions and the public [aggregate](../ControlRecovery/observed.json). It reuses the original [score](../../scripts/project/verify.py) and the independent [assess](../PrefixWorker/review.py) functions with an invented case, dummy decoder and synthetic foreign field. The legacy worker and its isolation verdict remain excluded. Only the frozen bytes are used for comparison against the published Swift field layout. A change to the caller’s list after capture cannot alter those bytes. Callers still need synchronization for a coherent snapshot of concurrently edited fields. The aggregate supplies no raw predictions, cache digest, original text or tokenizer. All candidate IDs, hashes and answers here are invented. This does not rescore control 06 or authenticate a new result.
+
+## Remaining decision
+
+A real owner must observe every relevant change, including change and restoration, under the same durable serialization boundary as commitment. A missed withdrawal or a reset revision defeats this check. This single-process rehearsal has no persistent authority, deadline, crash recovery, reader retirement, delivery guarantee or external scoring interface. Require independent frozen control and tokenizer verification, actual predictions through natural stop, audited cache and donor state, authenticated permissions, cancellation and drain, exact bridge commitment, process closure and separate evidence review before advancing. Existing execution holds remain unchanged.
