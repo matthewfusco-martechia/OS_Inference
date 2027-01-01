@@ -1,0 +1,97 @@
+{
+  "scope": "synthetic_control_only",
+  "hardware": "M5 Pro",
+  "build": {
+    "metal": "4.0",
+    "minimum_macos": "26.2",
+    "fast_math": false,
+    "shader_sha256": "cc1e2062cdc18272974f6470f3ce9cb6decb481cd655f248d65b2638ccbc8dca",
+    "library_sha256": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "host_source_sha256": "80c22572372ff6bdb7ad2ffcb23c98a8135d225ff164e575fe601fb005c02800"
+  },
+  "prior": [
+    {
+      "stage": "compiler_admission",
+      "outcome": "swap_hold",
+      "swap_ins_delta": 4,
+      "compiler": false,
+      "child": false
+    },
+    {
+      "stage": "historical_recipe",
+      "outcome": "revision_hold",
+      "compiler": false,
+      "child": false
+    },
+    {
+      "stage": "locked_verification",
+      "outcome": "swap_hold",
+      "swap_ins_delta": 4,
+      "child": false
+    }
+  ],
+  "shape_mnk": [
+    16,
+    32,
+    32
+  ],
+  "input_sha256": "2b8e2a783c1b4de7ac66066c5fb7cdb3a82efaa07b9c4d82d2ae7dbc8c5d2156",
+  "output_bytes": 7168,
+  "order": {
+    "bad_casts": 0,
+    "exact": true,
+    "k16_different": 0,
+    "k32_digest_equal": true,
+    "last_carry_equal": true,
+    "nonfinite_fp32": 0,
+    "prefix_sha256": [
+      "0837867203af3342f540d73942a50a17b68d9e2b622c078a71077f59c60988b1",
+      "04f8c51aa7cb01225b67339a0daf0e7193d2459b4af4317798fa9e05e497f597"
+    ],
+    "sha256": "e530acd372d42e55f016ba63a539461a62fd5ae23091f524f41060f6998579d8"
+  },
+  "guards": {
+    "ac": true,
+    "idle_pct": [
+      [
+        99,
+        99
+      ],
+      [
+        92,
+        87
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        97,
+        98
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swap_ins_delta": 0,
+    "swap_outs_delta": 0,
+    "peak_sample_bytes": 66749016,
+    "process_samples_bytes": [
+      1917336,
+      66749016
+    ]
+  },
+  "exits": {
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "offline_review": 0,
+    "second_review": 0
+  },
+  "decision": "advance_to_isolated_projection_checks",
+  "timing_eligible": false
+}
