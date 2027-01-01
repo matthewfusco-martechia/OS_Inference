@@ -1,0 +1,87 @@
+// Single SIMD group. Down only. No other weights, scratch, or outputs.
+kernel void cooperative_down(const device bfloat* x [[buffer(0)]],const device uint* codes [[buffer(1)]],
+    const device bfloat* scales [[buffer(2)]],const device bfloat* biases [[buffer(3)]],
+    device bfloat* output [[buffer(4)]],constant int* shape [[buffer(5)]],
+    uint3 tid [[threadgroup_position_in_grid]],uint sg [[simdgroup_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],uint width [[threads_per_simdgroup]],
+    uint3 grid [[threadgroups_per_grid]],uint3 size [[threads_per_threadgroup]]) {
+    if (width!=32u || sg!=0u || any(size!=uint3(32,1,1)) || any(grid!=uint3(80,32,1))) return;
+    const uint M=uint(shape[0]);
+    if (M!=2048u ||
+        shape[1]!=5120 || shape[2]!=17408 || shape[3]!=0) return;
+    constexpr uint N=5120u, K=17408u;
+    const uint ix=tid.x+uint(shape[1]/64)*(tid.y&3u);
+    tid=uint3(ix/4u,(tid.y&~3u)+(ix&3u),0);
+    const uint first=64u*tid.y, base=min(first,M-64u), panel=64u*tid.x;
+    const uint row=((lane>>2)&4u)|((lane>>1)&3u);
+    const uint col=(((lane>>2)&2u)|(lane&1u))*4u;
+    const uint side=lane&1u, word8=(lane>>3)&1u;
+    vec<float,8> acc[4][4];
+    STEEL_PRAGMA_UNROLL
+    for (uint s=0;s<4;++s) {
+        STEEL_PRAGMA_UNROLL
+        for (uint p=0;p<4;++p) acc[s][p]=vec<float,8>(0.0f);
+    }
+    #pragma clang loop unroll(disable)
+    for (uint k=0;k<K;k+=64) {
+        uint meta[4][2];
+        STEEL_PRAGMA_UNROLL
+        for (uint h=0;h<2;++h) {
+            const uint n=panel+32*h+row+8*side+16*word8;
+            const uint addr=n*(K/64)+k/64;
+            const uint own=as_type<uint>(vec<bfloat,2>(scales[addr],biases[addr]));
+            STEEL_PRAGMA_UNROLL
+            for (uint j=0;j<4;++j) {
+                const ushort src=ushort((lane&22u)|(j&1u)|((j>>1)*8u));
+                meta[2*h+j/2][j%2]=metal::simd_shuffle(own,src);
+            }
+        }
+        #pragma clang loop unroll(disable)
+        for (uint t=0;t<64;t+=16) {
+            vec<bfloat,8> right[4];
+            STEEL_PRAGMA_UNROLL
+            for (uint p=0;p<4;++p) {
+                const uint n=panel+16*p+row+8*side;
+                const uint own=codes[n*(K/8)+(k+t)/8+word8];
+                const uint peer=metal::simd_shuffle(own,ushort(lane^1u));
+                STEEL_PRAGMA_UNROLL
+                for (uint j=0;j<2;++j) {
+                    const uint bits=(side==j?own:peer)>>(16*side);
+                    const auto ab=as_type<vec<bfloat,2>>(meta[p][j]);
+                    const float scale=float(ab[0]), bias=float(ab[1]);
+                    STEEL_PRAGMA_UNROLL
+                    for (uint q=0;q<4;++q) {
+                        const uint byteBits=bits>>(4*(q&2u));
+                        const float value=(q&1u)?(scale*0.0625f)*float(byteBits&240u)
+                                                  :scale*float(byteBits&15u);
+                        right[p][4*j+q]=bfloat(value+bias);
+                    }
+                }
+            }
+            STEEL_PRAGMA_UNROLL
+            for (uint s=0;s<4;++s) {
+                vec<bfloat,8> av;
+                STEEL_PRAGMA_UNROLL
+                for (uint i=0;i<8;++i)
+                    av[i]=x[(base+16*s+row+8*(i>>2))*K+k+t+col+(i&3u)];
+                STEEL_PRAGMA_UNROLL
+                for (uint p=0;p<4;p+=2) {
+                    HotFrag::mma(acc[s][p],acc[s][p+1],av,metal::false_type{},
+                                 right[p],right[p+1],metal::true_type{});
+                }
+            }
+        }
+    }
+    STEEL_PRAGMA_UNROLL
+    for (uint s=0;s<4;++s) {
+        STEEL_PRAGMA_UNROLL
+        for (uint p=0;p<4;++p) {
+            STEEL_PRAGMA_UNROLL
+            for (uint i=0;i<8;++i) {
+                const uint r=base+16*s+row+8*(i>>2);
+                if (r>=first && r<M)
+                    output[r*N+panel+16*p+col+(i&3u)]=bfloat(acc[s][p][i]);
+            }
+        }
+    }
+}

@@ -1,0 +1,158 @@
+{
+  "study": "cooperative-down-2048",
+  "decision": "pass_selected_checkpoints",
+  "hardware": {
+    "device": "M5 Pro",
+    "memory_gib": 48,
+    "ac": true
+  },
+  "shape": {
+    "m": 2048,
+    "n": 5120,
+    "k": 17408,
+    "grid": [
+      80,
+      32,
+      1
+    ],
+    "threads": [
+      32,
+      1,
+      1
+    ]
+  },
+  "build": {
+    "metal": "4.0",
+    "macos_target": "26.2",
+    "fast_math": false,
+    "commands": 5,
+    "guards": 25,
+    "diagnostic_bytes": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "verifier": 0,
+    "shaders": {
+      "reference": "cc1e2062cdc18272974f6470f3ce9cb6decb481cd655f248d65b2638ccbc8dca",
+      "ordinary": "369a7ae55dccc17b343dd7fce91fea45edd1a59a6b9793df076b0e4e57c6a27c",
+      "instrumented": "1d0dbcbe7978b3e095b444202b9abbc2fc8d0d978dfdd1ebf2b4f06c2be88d34"
+    },
+    "host": "805b8c768d33eef656a0cb1a5803908fc728671ec083c420bb526a833e17d710",
+    "program": "caf9db8607ad2cf0c33ff6a813e5f91a2270ccac2efea0297d41e843f781c85a",
+    "libraries": [
+      "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+      "c0fa40c9028892d1b86be89ba42e090c3861b106ff7aa8f719a31dbff42f4906",
+      "85a409fec16a0dd051312bf96a9bcbb662ae9a34d40b05778bcdbb7f287642b3"
+    ]
+  },
+  "admission": {
+    "cpu_idle_percent": [
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu_percent": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "readiness_samples": 61,
+    "stability_ns": 300030651333
+  },
+  "arithmetic": {
+    "checkpoints": [
+      16,
+      32,
+      17408
+    ],
+    "unchecked": 1085,
+    "early_fp32": 20971520,
+    "terminal_fp32": 10485760,
+    "ordinary_bf16": 10485760,
+    "traced_bf16": 10485760,
+    "signed_ties_per_full_plane": 65536,
+    "dispatches": 4,
+    "order": [
+      "0837867203af3342f540d73942a50a17b68d9e2b622c078a71077f59c60988b1",
+      "04f8c51aa7cb01225b67339a0daf0e7193d2459b4af4317798fa9e05e497f597"
+    ],
+    "digests": {
+      "biases": "b588da6e9d4b9a720faa093477cd49d8be1ced842e18c254e1cd326401ba6780",
+      "codes": "8e30009c3a6bd5f394216fc3dbb79089fdb4042d092ee04d147f70d3afe3cf89",
+      "dense": "322f802cc2f07c3a8ef96d18ae6bb4ea7c3cc9f7408ea4ab005e7668dad07566",
+      "plain_y": "a529d967f309a1bbad718f749fc5274ec4d447c50db8fda0d4c7e08f4fa0ec1b",
+      "ref16": "18e4c966b0cad9eccbb8ef3565569968f788a0dabe21bbeff7f95bdced3a9743",
+      "ref32": "0fc9c2db8b5d21e28a7578365bbb299f4ba335b93562e6d194672915e804748d",
+      "ref_fp": "ea956d18abed9fd1089054d5be02d00474c38b4bf02042b5fe55bf908d1e5965",
+      "ref_y": "a529d967f309a1bbad718f749fc5274ec4d447c50db8fda0d4c7e08f4fa0ec1b",
+      "scales": "24247aad7717abb021c383299c7b0175b4fefb077562d794648502e36af2e19b",
+      "trace16": "18e4c966b0cad9eccbb8ef3565569968f788a0dabe21bbeff7f95bdced3a9743",
+      "trace32": "0fc9c2db8b5d21e28a7578365bbb299f4ba335b93562e6d194672915e804748d",
+      "trace_fp": "ea956d18abed9fd1089054d5be02d00474c38b4bf02042b5fe55bf908d1e5965",
+      "trace_y": "a529d967f309a1bbad718f749fc5274ec4d447c50db8fda0d4c7e08f4fa0ec1b",
+      "w32": "70e712f1e6cd4a52c1efbf17de55eeab0e62f9c58d95030f887d3a98a8c96d00",
+      "x": "d412647373d75b6e6fe9ee2084f08203389492523c49f39d8bb27eceac10894d",
+      "x32": "6d03c14fbd6d256644195c6d37a9a8516dde62bd3b32608fabb76cecc50c637c"
+    }
+  },
+  "guard": {
+    "bytes": 5120,
+    "sha256": "0118c29690e6f0afd979089471df7e904bf261fc9447a43a5e97e062b0d98e3e",
+    "stdin_bytes": 0,
+    "stderr_bytes": 0,
+    "samples": 6,
+    "peak_bytes": 770589752,
+    "arena_bytes": 677650688,
+    "relative_ns": {
+      "D": 3350507917,
+      "E": 4109369292,
+      "G": 1268736500,
+      "R": 475255125,
+      "eof": 4109811542,
+      "exit": 4111432875,
+      "final": 3753050334,
+      "reap": 4363067875,
+      "startup": 913306000
+    },
+    "sample_ns": [
+      658804000,
+      1528610000,
+      2065292000,
+      2578006000,
+      3088607000,
+      3501933000
+    ],
+    "exit": {
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "verifier": 0
+    }
+  },
+  "claims": {
+    "every_update": false,
+    "full_plane_replay": false,
+    "spill_measured": false,
+    "speed": false,
+    "first_token": false,
+    "model_quality": false,
+    "tail_shapes": false,
+    "route_enabled": false
+  }
+}
