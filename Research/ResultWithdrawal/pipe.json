@@ -1,0 +1,158 @@
+[
+  {
+    "schedule": "control",
+    "scope": 0,
+    "events": [
+      "reserved",
+      "computed",
+      "validated",
+      "committed",
+      "read_enabled",
+      "accepted"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 1,
+    "queued_at_effect": 0,
+    "committed_after_request": 0,
+    "committed_after_effect": 0,
+    "queued_at_ack": 0,
+    "visible_after_ack": 0,
+    "accepted": 1
+  },
+  {
+    "schedule": "before_commit",
+    "scope": 0,
+    "events": [
+      "reserved",
+      "computed",
+      "requested",
+      "effective",
+      "denied",
+      "acknowledged",
+      "read_enabled",
+      "empty"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 0,
+    "queued_at_effect": 0,
+    "committed_after_request": 0,
+    "committed_after_effect": 0,
+    "queued_at_ack": 0,
+    "visible_after_ack": 0,
+    "accepted": 0
+  },
+  {
+    "schedule": "before_commit",
+    "scope": 1,
+    "events": [
+      "reserved",
+      "computed",
+      "requested",
+      "effective",
+      "denied",
+      "acknowledged",
+      "read_enabled",
+      "empty"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 0,
+    "queued_at_effect": 0,
+    "committed_after_request": 0,
+    "committed_after_effect": 0,
+    "queued_at_ack": 0,
+    "visible_after_ack": 0,
+    "accepted": 0
+  },
+  {
+    "schedule": "during_commit",
+    "scope": 0,
+    "events": [
+      "reserved",
+      "computed",
+      "validated",
+      "requested",
+      "committed",
+      "effective",
+      "acknowledged",
+      "read_enabled",
+      "discarded"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 1,
+    "queued_at_effect": 1,
+    "committed_after_request": 1,
+    "committed_after_effect": 0,
+    "queued_at_ack": 1,
+    "visible_after_ack": 1,
+    "accepted": 0
+  },
+  {
+    "schedule": "during_commit",
+    "scope": 1,
+    "events": [
+      "reserved",
+      "computed",
+      "validated",
+      "requested",
+      "committed",
+      "effective",
+      "acknowledged",
+      "read_enabled",
+      "discarded"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 1,
+    "queued_at_effect": 1,
+    "committed_after_request": 1,
+    "committed_after_effect": 0,
+    "queued_at_ack": 1,
+    "visible_after_ack": 1,
+    "accepted": 0
+  },
+  {
+    "schedule": "queued",
+    "scope": 0,
+    "events": [
+      "reserved",
+      "computed",
+      "validated",
+      "committed",
+      "requested",
+      "effective",
+      "acknowledged",
+      "read_enabled",
+      "discarded"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 1,
+    "queued_at_effect": 1,
+    "committed_after_request": 0,
+    "committed_after_effect": 0,
+    "queued_at_ack": 1,
+    "visible_after_ack": 1,
+    "accepted": 0
+  },
+  {
+    "schedule": "queued",
+    "scope": 1,
+    "events": [
+      "reserved",
+      "computed",
+      "validated",
+      "committed",
+      "requested",
+      "effective",
+      "acknowledged",
+      "read_enabled",
+      "discarded"
+    ],
+    "source_bytes_sent": 0,
+    "result_bytes_committed": 1,
+    "queued_at_effect": 1,
+    "committed_after_request": 0,
+    "committed_after_effect": 0,
+    "queued_at_ack": 1,
+    "visible_after_ack": 1,
+    "accepted": 0
+  }
+]
