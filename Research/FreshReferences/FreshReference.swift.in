@@ -1,0 +1,140 @@
+// Internal single-request operation for an isolated, already admitted research owner.
+// No executable, prompt loader, lease provider or result publisher is installed here.
+import CryptoKit
+import Foundation
+import Dispatch
+
+enum FreshReference: String {
+    case edit8192, foreign8192, foreign32704
+
+    var project: String { self == .edit8192 ? "orchard" : "willow" }
+    var count: Int { self == .foreign32704 ? 32704 : 8192 }
+    var role: String { self == .edit8192 ? "edit_before" : "foreign_scope" }
+    var key: String {
+        switch self {
+        case .edit8192: return "0c11e1e6d5f8d117c0ba654a2d2a88d6d820471991a9fd3e9da81e920c4c5bc2"
+        case .foreign8192: return "05cc02989f4260066170adb39bb6a392f93e4ca114257f19cb8d2f5f3baddb77"
+        case .foreign32704: return "7cc157613709007b0c0d91db98203bc9ae09d4c9abc50eebe0f3acfd5ec6ad00"
+        }
+    }
+}
+
+private let profile = "qwen3-14B-4bit-yarn4-mlx-f718469-2048-balanced-currentBF16-affine4-g64-v1"
+private let checkpoint = "19b25c8206000ca3a83f12addd1c0f015557519da055ac09d278d8cbf5029754"
+
+private func hex<S: Sequence>(_ input: S) -> String where S.Element == UInt8 {
+    input.map { String(format: "%02x", $0) }.joined()
+}
+
+private func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+
+struct FreshObservation: Encodable {
+    let arm, role, project, scope, binding, prompt: String
+    let length, grant, processed, reused, selectedBytes, allocatedBytes: Int
+    let active, audited: Int
+    let state, auditedState: String
+    let ids: [UInt32]
+    let start, arrival, completed, checked, retired: UInt64
+    let predicted: [UInt64]
+    let visible: UInt64?
+}
+
+// The trusted owner must consume one independent position, keep the authority
+// current across awaits, and repeat verification at final serialized commit.
+// It controls the private descriptor, raw material, attempt and terminal custody.
+protocol FreshReferenceOwner: AnyObject {
+    func consume(_ arm: FreshReference) throws
+    func check(_ arm: FreshReference) throws
+    func bytes(_ arm: FreshReference) throws -> Data
+    func modelDirectory(_ arm: FreshReference) throws -> URL
+    func withdrawn(_ arm: FreshReference) -> Bool
+}
+
+func measureFresh(_ arm: FreshReference, owner: any FreshReferenceOwner) async throws -> FreshObservation {
+    func check() throws {
+        try Task.checkCancellation()
+        try owner.check(arm)
+    }
+    let start = now()
+    try check()
+    try owner.consume(arm)
+    try check()
+    let raw = try owner.bytes(arm)
+    try check()
+    guard raw.count <= arm.count * 16, hex(SHA256.hash(data: raw)) == arm.key else { throw ProjectAccessError.mismatched }
+    let prompt = try JSONDecoder().decode([UInt32].self, from: raw)
+    guard prompt.count == arm.count, prompt.allSatisfy({ $0 < 151936 }) else {
+        throw ProjectAccessError.mismatched
+    }
+    try check()
+    let directory = try owner.modelDirectory(arm)
+    try check()
+    let lease = try CheckpointLease(directory: directory, account: "synthetic",
+                                    project: arm.project, execution: profile)
+    defer { lease.revoke() }
+    let modelBytes = try Data(stride(from: 0, to: 64, by: 2).map { offset -> UInt8 in
+        guard let byte = UInt8(checkpoint.dropFirst(offset).prefix(2), radix: 16) else {
+            throw ProjectAccessError.mismatched
+        }
+        return byte
+    })
+    let identity = try ProjectIdentity(account: "synthetic", project: arm.project,
+                                       model: modelBytes, execution: profile)
+    guard identity.scope == lease.scope,
+          try lease.archiveBinding() == identity.binding else { throw ProjectAccessError.mismatched }
+    try check()
+    let reader = try await ProjectReader(directory: directory, scope: lease.scope, authorization: lease)
+    var forgotten = false
+    defer {
+        if !forgotten { try? reader.forget(scope: lease.scope, remove: {}) }
+    }
+    try check()
+    try lease.validate()
+    var ids = [UInt32]()
+    var predicted = [UInt64]()
+    var visible: UInt64?
+    let arrival = now()
+    let usage = try reader.generate(prompt, scope: lease.scope, agent: 0, shareable: 0,
+                                    limit: 64, reuse: false, audit: true,
+                                    cancelled: { owner.withdrawn(arm) }) { id in
+        predicted.append(now())
+        ids.append(id)
+        if id == 151643 || id == 151645 { return false }
+        if visible == nil {
+            let text = reader.decode(ids)
+            if !text.hasSuffix("\u{FFFD}") && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                visible = now()
+            }
+        }
+        return true
+    }
+    let completed = now()
+    try check()
+    let branch = try reader.auditBranch(scope: lease.scope, agent: 0)
+    let rows = arm.count + ids.count - 1
+    let bytes = rows * 46080
+    let pitch = ((arm.count + 64 + 511) / 512) * 512
+    guard (1...64).contains(ids.count), usage.generated == ids.count,
+          usage.width == (arm.count == 8192 ? 2048 : 2044),
+          usage.reused == 0, usage.prefixUsed == 0, usage.processed == arm.count,
+          usage.sharedTokens == 0, usage.sharedBytes == 0,
+          usage.activeTokens == rows, usage.privateTokens == rows, usage.activeBytes == bytes,
+          usage.agentPrivateBytes == bytes, usage.privateBytes == bytes,
+          usage.allocatedBytes == pitch * 46080, let state = usage.cacheSHA256,
+          branch.activeTokens == rows, branch.cacheSHA256 == state
+    else { throw ProjectAccessError.mismatched }
+    try lease.validate()
+    try check()
+    let checked = now()
+    try reader.forget(scope: lease.scope, remove: {})
+    forgotten = true
+    guard !lease.active else { throw ProjectAccessError.revoked }
+    try check()
+    return FreshObservation(arm: arm.rawValue, role: arm.role, project: arm.project,
+        scope: identity.scope, binding: hex(identity.binding), prompt: arm.key,
+        length: arm.count, grant: 0, processed: usage.processed, reused: usage.reused,
+        selectedBytes: usage.prefixUsed * 46080, allocatedBytes: usage.allocatedBytes,
+        active: usage.activeTokens, audited: branch.activeTokens, state: state,
+        auditedState: branch.cacheSHA256, ids: ids, start: start, arrival: arrival,
+        completed: completed, checked: checked, retired: now(), predicted: predicted, visible: visible)
+}
