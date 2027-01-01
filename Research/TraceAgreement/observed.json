@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "decision": "agree_sample_only",
+  "device": "M5 Pro",
+  "power": "AC",
+  "model": false,
+  "timing": false,
+  "service": false,
+  "qualified": false,
+  "internal_mlx_trace": false,
+  "intermediate_approval": false,
+  "independent_arithmetic_proof": false,
+  "input": "8591440d593bafbecab004179006a3e1eb574ab5726704cdddf27eb6472fe111",
+  "stock_source": "b5a42464ae2b2442914e29dd5ff5b347f74fe11718d6108db18b3c36a662f0d3",
+  "host": "6356cd0027a32d98bc225229dac97b7d7c836b93e5c7a37bfee1cf58a9f65e20",
+  "shader": "b25499fb8795f68608db68f239d7e3c58e06a05f20ca05f3364593dada3abb93",
+  "heads": [
+    21,
+    32,
+    9,
+    4
+  ],
+  "specialization": [
+    [
+      200,
+      true
+    ],
+    [
+      201,
+      true
+    ],
+    [
+      300,
+      false
+    ],
+    [
+      301,
+      true
+    ],
+    [
+      302,
+      false
+    ],
+    [
+      303,
+      false
+    ]
+  ],
+  "params_bytes": 152,
+  "build": {
+    "commands": 3,
+    "guards": 17,
+    "supervisor": 0,
+    "wrapper": 0,
+    "verifier": 0,
+    "first_empty_log_check": 1,
+    "reviewed_unused_constants": 7,
+    "other_log_bytes": [
+      0,
+      0
+    ],
+    "cpu": [
+      [
+        100,
+        98
+      ],
+      [
+        98,
+        97
+      ],
+      [
+        99,
+        95
+      ],
+      [
+        99,
+        98
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swaps_delta": [
+      0,
+      0
+    ]
+  },
+  "cpu": [
+    [
+      97,
+      95
+    ],
+    [
+      99,
+      98
+    ],
+    [
+      100,
+      99
+    ],
+    [
+      98,
+      99
+    ]
+  ],
+  "gpu": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "swaps_delta": [
+    0,
+    0
+  ],
+  "samples": 3,
+  "peak_bytes": 313541352,
+  "events_ns": [
+    [
+      "R",
+      413946292
+    ],
+    [
+      "startup",
+      819840958
+    ],
+    [
+      "G",
+      1066959333
+    ],
+    [
+      "poll",
+      1568138833
+    ],
+    [
+      "D",
+      1568582958
+    ],
+    [
+      "final",
+      1970657208
+    ],
+    [
+      "E",
+      2219042583
+    ],
+    [
+      "eof",
+      2269257708
+    ],
+    [
+      "reap",
+      2716934625
+    ],
+    [
+      "outer",
+      23079257333
+    ]
+  ],
+  "exits": {
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "review": 0,
+    "queue_check": 0,
+    "arithmetic": 0,
+    "recount": 0,
+    "direct": 0
+  },
+  "contexts": [
+    "3036046938abfc0828421c6006f59fa00d17db6f40e40b50ec1cd2120f446f0b",
+    "a083a6c86de86cb44f9b140495241af8d1f74b11483716d5bd6a7f528a4ab0d4"
+  ],
+  "different": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "words": 20971520,
+  "output_bytes": 93323264,
+  "direct_equal": true,
+  "same_sites": true,
+  "wire": [
+    "5158dd2a57aab36704280d53e4cade76f25e9259bd2d622573054543f7daa71d",
+    "5158dd2a57aab36704280d53e4cade76f25e9259bd2d622573054543f7daa71d"
+  ],
+  "trace": {
+    "active_fields": {
+      "first_carry": 360448,
+      "header": 43264,
+      "last_carry": 360448,
+      "logits": 90112,
+      "masked": 90112,
+      "normalized": 131072,
+      "previous": 360448,
+      "probabilities": 90112,
+      "scaled": 360448,
+      "unused": 0
+    },
+    "different": {
+      "first_carry": 0,
+      "header": 0,
+      "last_carry": 0,
+      "logits": 0,
+      "masked": 0,
+      "normalized": 0,
+      "previous": 0,
+      "probabilities": 0,
+      "scaled": 0,
+      "unused": 0
+    },
+    "digests": [
+      "fcd86134f06c416c5c083ef66a0a3f0219ad4f836b5f7570ddbd2f6bc4108e64",
+      "fcd86134f06c416c5c083ef66a0a3f0219ad4f836b5f7570ddbd2f6bc4108e64"
+    ],
+    "first": null,
+    "occupied": 2816,
+    "same": true,
+    "total_words": 2359296
+  },
+  "unexplained_panels": 4,
+  "active_panels": 8,
+  "linked_stores": 131072
+}
