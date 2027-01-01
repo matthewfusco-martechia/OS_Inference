@@ -1,0 +1,26 @@
+// Standalone declaration fixture for Swift import checking only.
+import Foundation
+private enum ProjectAccessError: Error { case revoked, mismatched }
+
+private struct OrchardBScoreInput {
+    let slot: Int
+    let project, session, role, prompt: String
+    let lookupEnabled: Bool
+    let reused, prefixUsed, processed, generated, activeTokens, activeBytes: Int
+    let usageDigest: String
+    let auditedRows: Int
+    let auditedDigest: String
+    let width, sharedTokens, sharedBytes, privateTokens: Int
+    let agentPrivateBytes, privateBytes, allocatedBytes: Int
+    let donorDigest: String
+    let ids: [UInt32]
+}
+
+private func isPin(_ s: String) -> Bool {
+    s.utf8.count == 64 && s.utf8.contains(where: { $0 != 48 }) &&
+        s.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+}
+
+private func require(_ value: Bool) throws {
+    if !value { throw ProjectAccessError.mismatched }
+}

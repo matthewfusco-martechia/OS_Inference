@@ -1,0 +1,52 @@
+{
+  "study": "ScoringBridge",
+  "host": "Apple M5 Pro",
+  "scope": "syntax only",
+  "attempts": [
+    {
+      "number": 278,
+      "source": "16b64686f69b70593df436ac0038f34563e18b79e6c1fd020879f4d6bc748863",
+      "journal": "46e923b06a5010b2bf19f2ab1a2c128abaa26961ff27ca2bdd61b274bceed965",
+      "guards": 13,
+      "scratch_rule": 277,
+      "swift_marker": false,
+      "compiler_exit": [
+        0,
+        0
+      ],
+      "supervisor_exit": 1,
+      "wrapper_exit": 1,
+      "replay_exit": 0,
+      "terminal": "stop",
+      "first_error": "temporary name",
+      "decision": "hold"
+    },
+    {
+      "number": 282,
+      "source": "c77a2f2c08c791b19abfed52f85d4c86bbacd37cee00f6d5c27190e50a3d564d",
+      "journal": "d2bc96df4e2feaada28ad8ecb3d732e09695b989954280ff7f53a97b0540c3ae",
+      "guards": 15,
+      "scratch_rule": 281,
+      "swift_marker": false,
+      "compiler_exit": [
+        0,
+        0
+      ],
+      "supervisor_exit": 0,
+      "wrapper_exit": 0,
+      "replay_exit": 0,
+      "terminal": "closed",
+      "first_error": null,
+      "decision": "pass syntax only"
+    }
+  ],
+  "executables": 0,
+  "worker_launches": 0,
+  "measurements": [],
+  "swift_cache": {
+    "arm64-clang-ast": 70,
+    "clang-index": 1,
+    "swift-interface-record": 41,
+    "timestamp": 1
+  }
+}

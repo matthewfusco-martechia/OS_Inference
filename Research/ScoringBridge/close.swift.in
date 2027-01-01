@@ -1,0 +1,20 @@
+        var returned = false
+        defer { if !returned { _ = orchard269_revoke() } }
+        // The reader has been forgotten. No Swift buffer or host mutex spans GIL cleanup.
+        try require(orchard280_retire() == 1)
+        try check()
+        var calls = 0
+        var committed = false
+        // The provider must verify the current epoch and withdrawal status under
+        // its own close transaction, invoke the nonescaping gate exactly once at
+        // the linearization point and refuse publication on any error.
+        try host.closeOnce(grant, metrics) {
+            calls += 1
+            try Task.checkCancellation()
+            try transitions.checkOpen()
+            try require(calls == 1 && orchard280_commit() == 1)
+            committed = true
+        }
+        try require(calls == 1 && committed)
+        try Task.checkCancellation()
+        returned = true

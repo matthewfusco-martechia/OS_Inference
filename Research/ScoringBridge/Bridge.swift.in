@@ -1,0 +1,67 @@
+// Append privately to the exact disabled 266 source. Include Bridge.h in the private bridging header.
+private enum Orchard269 {
+    static func bootstrap() throws {
+        guard Thread.isMainThread, !Task.isCancelled, orchard269_start() == 1, !Task.isCancelled else {
+            _ = orchard269_revoke()
+            _ = orchard280_retire()
+            throw ProjectAccessError.revoked
+        }
+    }
+
+    // Synchronous borrowed views only. No pointer survives withUnsafeBufferPointer.
+    private static func call(_ x: OrchardBScoreInput, fixture: Bool) throws {
+        var ok = false
+        defer { if !ok { _ = orchard269_revoke() } }
+        try Task.checkCancellation()
+        guard x.project == "orchard", x.session == "agent_b", x.role == "agent_b",
+              x.ids.count == 28, (0...3).contains(x.slot) else { throw ProjectAccessError.mismatched }
+        let integers = [x.slot, x.lookupEnabled ? 1 : 0, x.reused, x.prefixUsed, x.processed,
+                        x.generated, x.activeTokens, x.activeBytes, x.auditedRows, x.width,
+                        x.sharedTokens, x.sharedBytes, x.privateTokens, x.agentPrivateBytes,
+                        x.privateBytes, x.allocatedBytes]
+        guard integers.allSatisfy({ $0 >= 0 }) else { throw ProjectAccessError.mismatched }
+        let values = integers.map { UInt64($0) }
+        let pins = [x.prompt, x.usageDigest, x.auditedDigest, x.donorDigest]
+        guard pins.allSatisfy(isPin) else { throw ProjectAccessError.mismatched }
+        let bytes = pins.flatMap { $0.utf8 }
+        let status: Int32 = values.withUnsafeBufferPointer { v in
+            bytes.withUnsafeBufferPointer { d in
+                x.ids.withUnsafeBufferPointer { ids in
+                    if fixture {
+                        return orchard269_fixture(v.baseAddress,v.count,d.baseAddress,d.count,ids.baseAddress,ids.count)
+                    }
+                    return orchard269_score(v.baseAddress,v.count,d.baseAddress,d.count,ids.baseAddress,ids.count)
+                }
+            }
+        }
+        try Task.checkCancellation()
+        guard status == (fixture ? 2 : 1) else { throw ProjectAccessError.mismatched }
+        ok = true
+    }
+
+    static func score(_ input: OrchardBScoreInput) throws -> Bool {
+        try call(input, fixture: false)
+        return true
+    }
+
+    // Separate single-use synthetic position. Cannot yield a score or reopen the interpreter.
+    static func fixture() throws {
+        let b = String(repeating: "b", count: 64)
+        let dummy = OrchardBScoreInput(slot: 1, project: "orchard", session: "agent_b", role: "agent_b",
+            prompt: String(repeating: "a", count: 64), lookupEnabled: true,
+            reused: 6144, prefixUsed: 6144, processed: 2048, generated: 28,
+            activeTokens: 8219, activeBytes: 8219*46080, usageDigest: b, auditedRows: 8219,
+            auditedDigest: b, width: 2048, sharedTokens: 6144, sharedBytes: 6144*46080,
+            privateTokens: 2075, agentPrivateBytes: 2075*46080, privateBytes: 2075*46080,
+            allocatedBytes: 8704*46080, donorDigest: String(repeating: "c", count: 64),
+            ids: Array(repeating: UInt32(8), count: 27) + [151645])
+        do { try call(dummy, fixture: true) }
+        catch {
+            _ = orchard269_revoke()
+            _ = orchard280_retire()
+            throw ProjectAccessError.revoked
+        }
+        try require(orchard280_retire() == 2)
+        try Task.checkCancellation()
+    }
+}

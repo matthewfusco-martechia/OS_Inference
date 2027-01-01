@@ -1,0 +1,24 @@
+    try await withTaskCancellationHandler(operation: {
+        var local: (any LocalOwner)?
+        do {
+            try Task.checkCancellation()
+            let owner = try claimExclusiveOrchard()
+            local = owner
+            try await localPosition(owner)
+            try Task.checkCancellation()
+        } catch {
+            _ = orchard269_revoke()
+            // Serial unwind only, after the synchronous score and borrowed views.
+            let drained = orchard280_retire()
+            local?.markFailure()
+            guard drained == 0 else { throw OrchardRetirement280.unconfirmed }
+            throw ProjectAccessError.revoked
+        }
+    }, onCancel: {
+        _ = orchard269_revoke()
+    })
+}
+
+private enum OrchardRetirement280: Error {
+    case unconfirmed
+}
