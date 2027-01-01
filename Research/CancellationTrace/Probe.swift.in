@@ -1,0 +1,27 @@
+#if !ORCHARD284_ISOLATED_FIXTURE || !os(macOS) || !arch(arm64)
+#error("Disabled synthetic review")
+#endif
+import Darwin
+
+// Hardwired synchronous return into the active Swift task. No context pointer.
+@_cdecl("orchard284_cancel_here")
+func cancelHere284() {
+    withUnsafeCurrentTask { task in task?.cancel() }
+}
+
+@main private struct Fixture284 {
+    static func main() async {
+        guard orchard269_start() == 1 else {
+            _ = orchard269_revoke()
+            _ = orchard280_retire()
+            exit(2)
+        }
+        let valid = await withTaskCancellationHandler(operation: {
+            let trace = orchard284_trace()
+            return trace == 284 && Task.isCancelled
+        }, onCancel: {
+            orchard284_cancel()
+        })
+        exit(valid ? 0 : 3)
+    }
+}

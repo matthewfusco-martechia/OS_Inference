@@ -1,0 +1,101 @@
+
+/* Static synthetic bindings. No Python source loader, selector, prompt, or owner. */
+extern void orchard284_cancel_here(void) __attribute__((visibility("hidden")));
+static _Atomic int in_method, cancelled, calls, early_release, freed_record, freed_module;
+static int marker[2];
+static pthread_t callback_thread;
+static void release284(PyObject *capsule) {
+    if (atomic_load(&in_method) || atomic_load(&state)!=HELD) atomic_store(&early_release,1);
+    void *p=PyCapsule_GetPointer(capsule,"synthetic284");
+    if (p==marker) atomic_fetch_add(&freed_record,1);
+    else if (p==marker+1) atomic_fetch_add(&freed_module,1);
+    else atomic_store(&early_release,1);
+}
+
+void orchard284_cancel(void) {
+    /* Same call is intentionally still holding the lane. No waiting or Python access. */
+    int busy=atomic_load(&in_method) && atomic_load(&state)==SCORING;
+    if (!busy || !pthread_equal(callback_thread,pthread_self())) {
+        (void)orchard269_revoke();
+        atomic_fetch_add(&cancelled,2);
+        return;
+    }
+    int veto=orchard269_revoke();
+    int refused_drain=orchard280_retire();
+    int ok=busy && veto==1 && refused_drain==-1 && atomic_load(&state)==HELD &&
+           !atomic_load(&freed_record) && !atomic_load(&freed_module);
+    atomic_fetch_add(&cancelled,ok ? 1 : 2);
+}
+
+static PyObject *dummy284(PyObject *unused, PyObject *args) {
+    (void)unused;
+    if (!PyTuple_CheckExact(args) || PyTuple_Size(args)!=2 ||
+        PyTuple_GetItem(args,0)!=record ||
+        !PyDict_CheckExact(PyTuple_GetItem(args,1)) ||
+        !fixture_only(PyTuple_GetItem(args,1)) || atomic_fetch_add(&calls,1)!=0) {
+        PyErr_SetString(PyExc_ValueError,"fixture refused");
+        return NULL;
+    }
+    callback_thread=pthread_self();
+    atomic_store(&in_method,1);
+    orchard284_cancel_here();
+    atomic_store(&in_method,0);
+    /* A late affirmative must lose to revocation. */
+    Py_RETURN_TRUE;
+}
+static PyMethodDef method284={"independentScore",dummy284,METH_VARARGS,NULL};
+
+static int install284(void) {
+    if (!enter280()) return 0;
+    int ok=0;
+    if (atomic_load(&state)==READY && interpreter_ready && !candidate_type && !record && !scorer) {
+        PyGILState_STATE gil=PyGILState_Ensure();
+        PyObject *m=PyModule_New("synthetic284");
+        PyObject *method=PyCFunction_NewEx(&method284,NULL,NULL);
+        PyObject *proof=PyCapsule_New(marker+1,"synthetic284",release284);
+        PyObject *tag=PyCapsule_New(marker,"synthetic284",release284);
+        if (m && method && proof && tag &&
+            PyObject_SetAttrString(m,"independentScore",method)==0 &&
+            PyObject_SetAttrString(m,"proof",proof)==0 &&
+            atomic_load(&state)==READY && !PyErr_Occurred()) {
+            candidate_type=(PyObject *)&PyDict_Type;
+            Py_INCREF(candidate_type);
+            scorer=m;
+            record=tag;
+            m=tag=NULL;
+            ok=1;
+        }
+        Py_XDECREF(method);
+        Py_XDECREF(proof);
+        Py_XDECREF(m);
+        Py_XDECREF(tag);
+        if (PyErr_Occurred()) ok=0;
+        PyErr_Clear();
+        PyGILState_Release(gil);
+    }
+    leave280();
+    if (!ok) refused();
+    return ok;
+}
+
+/* Only this entry constructs a candidate, entirely from local constants. */
+int32_t orchard284_trace(void) {
+    const uint64_t values[]={1,1,6144,6144,2048,28,8219,8219ULL*46080,8219,2048,
+                            6144,6144ULL*46080,2075,2075ULL*46080,2075ULL*46080,8704ULL*46080};
+    uint8_t hashes[256];
+    uint32_t ids[28];
+    for (int i=0;i<4;i++) memset(hashes+64*i,"abbc"[i],64);
+    for (int i=0;i<28;i++) ids[i]=(i==27 ? 151645 : 8);
+    if (!install284()) { (void)orchard280_retire(); return 0; }
+    int status=orchard269_score(values,16,hashes,256,ids,28);
+    int vetoed=status==0 && atomic_load(&calls)==1 && atomic_load(&cancelled)==1 &&
+        atomic_load(&state)==HELD && atomic_load(&late_attempts)==1 &&
+        !atomic_load(&freed_record) && !atomic_load(&freed_module);
+    int drain=orchard280_retire();
+    int repeat=orchard280_retire();
+    int commit=orchard280_commit();
+    return vetoed && drain==0 && repeat==0 && commit==0 &&
+        atomic_load(&state)==DRAINED_DENIED && !atomic_load(&early_release) &&
+        atomic_load(&freed_module)==1 && atomic_load(&freed_record)==1 &&
+        !scorer && !record && !candidate_type ? 284 : 0;
+}

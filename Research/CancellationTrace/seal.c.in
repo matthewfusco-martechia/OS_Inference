@@ -1,0 +1,98 @@
+#include <dirent.h>
+static int same(const struct stat *, const struct stat *);
+static int identity(const struct seal269 *);
+static const char app287[]="@APP@";
+static const char file287[]="@SEAL@";
+static const char *const env287[]={@ENV@NULL};
+static struct stat retained287[4];
+
+static int context287(void) {
+    char **argv=*_NSGetArgv(), **env=*_NSGetEnviron();
+    char image_name[PATH_MAX];
+    uint32_t len=sizeof(image_name);
+    if (getuid()!=geteuid() || getgid()!=getegid() || *_NSGetArgc()!=1 ||
+        !argv || !argv[0] || strcmp(argv[0],app287) || argv[1] || !env ||
+        _NSGetExecutablePath(image_name,&len) || strcmp(image_name,app287)) return 0;
+    size_t i=0;
+    for (;env287[i];i++) if (!env[i] || strcmp(env[i],env287[i])) return 0;
+    return !env[i];
+}
+static int match287(const struct stat *a,const struct stat *b) {
+    return same(a,b) && a->st_gid==b->st_gid && a->st_flags==b->st_flags;
+}
+static int only287(int fd,const char *name) {
+    int other=dup(fd);
+    if (other<0) return 0;
+    DIR *dir=fdopendir(other);
+    if (!dir) { close(other); return 0; }
+    int found=0,ok=0;
+    for (;;) {
+        errno=0;
+        struct dirent *e=readdir(dir);
+        if (!e) { ok=(!errno && found==1); break; }
+        if (!strcmp(e->d_name,".") || !strcmp(e->d_name,"..")) continue;
+        if (strcmp(e->d_name,name) || found++) break;
+    }
+    return !closedir(dir) && ok;
+}
+/* Paths consist only of reviewed nonempty components, without dot segments. */
+static int inspect287(const char *path,struct stat *out,char *expected) {
+    char real[PATH_MAX],copy[PATH_MAX],raw[66];
+    struct stat check;
+    if (!realpath(path,real) || strcmp(path,real)) return 0;
+    memcpy(copy,path,strlen(path)+1);
+    const int flags=O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK;
+    int parent=open("/",flags|O_DIRECTORY), fd=-1,ok=0;
+    if (parent<0) return 0;
+    char *name=copy+1,*next;
+    while ((next=strchr(name,'/'))) {
+        *next=0;
+        int child=openat(parent,name,flags|O_DIRECTORY);
+        int err=close(parent);
+        parent=child;
+        if (child<0 || err) goto done;
+        name=next+1;
+    }
+    if (fstat(parent,out) || !S_ISDIR(out->st_mode) ||
+        (out->st_mode&07777)!=0700 || out->st_uid!=getuid() ||
+        !only287(parent,name) ||
+        fstatat(parent,name,out+1,AT_SYMLINK_NOFOLLOW) ||
+        !S_ISREG(out[1].st_mode) || out[1].st_uid!=getuid() || out[1].st_nlink!=1 ||
+        (out[1].st_mode&07777)!=(expected ? 0400 : 0500) ||
+        out[1].st_size<=0 || out[1].st_size>(512LL<<20)) goto done;
+    fd=openat(parent,name,flags);
+    if (fd<0 || fstat(fd,&check) || !match287(out+1,&check)) goto done;
+    if (expected) {
+        if (out[1].st_size!=65 || pread(fd,raw,sizeof(raw),0)!=65 || raw[64]!='\n') goto done;
+        for (int i=0;i<64;i++)
+            if (!(('0'<=raw[i] && raw[i]<='9') || ('a'<=raw[i] && raw[i]<='f'))) goto done;
+        memcpy(expected,raw,64);
+        expected[64]=0;
+    }
+    ok=!fstat(fd,&check) && match287(out+1,&check) &&
+       !lstat(path,&check) && match287(out+1,&check) &&
+       !fstat(parent,&check) && match287(out,&check);
+done:
+    if (fd>=0 && close(fd)) ok=0;
+    if (parent>=0 && close(parent)) ok=0;
+    return ok;
+}
+static int snapshot287(struct stat *s,char *expected) {
+    return context287() && inspect287(app287,s,NULL) && inspect287(file287,s+2,expected) &&
+        (s[0].st_dev!=s[2].st_dev || s[0].st_ino!=s[2].st_ino);
+}
+static int trusted_seal(struct seal269 *seal) {
+    memcpy(seal->path,app287,sizeof(app287));
+    return snapshot287(retained287,seal->sha);
+}
+static int stable287(const struct seal269 *seal) {
+    struct stat now[4];
+    char expected[65];
+    if (!snapshot287(now,expected) || memcmp(expected,seal->sha,65) ||
+        strcmp(seal->path,app287)) return 0;
+    for (int i=0;i<4;i++) if (!match287(retained287+i,now+i)) return 0;
+    return 1;
+}
+static int sealed287(const struct seal269 *seal) {
+    return stable287(seal) && identity(seal) && stable287(seal);
+}
