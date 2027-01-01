@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "device": "M5 Pro 48 GiB",
+  "power": "AC",
+  "decision": "hold_stage_dependency",
+  "prerequisite": "activation_fixture_only",
+  "order": [
+    "control",
+    "relay",
+    "relay",
+    "control"
+  ],
+  "setup": {
+    "commands": 3,
+    "guards": 17,
+    "exits": [
+      0,
+      0,
+      0
+    ],
+    "cpu": [
+      [
+        94,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        100,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swaps_delta": [
+      0,
+      0
+    ],
+    "source": "f60020af0b2ac342bd1ed6993d02dd5019c129c8a36ec0b33d5a0025195db753",
+    "program": "d6a20cf98c6c320e84249b6ba2f160b8135806f15e0c339d8d22b82d90bf4ebb",
+    "bridge": "7e98657565c9c21b34d673063f310fe5af8d706c496120ca31bc490c8ba40976",
+    "candidate": "a10a65837d597eba6c7f46b2d20574339645e653565c8c7ee054d28416ccb6d8"
+  },
+  "before_registration": {
+    "phase": "before_registration",
+    "swap_delta": [
+      1,
+      0
+    ],
+    "registration_exit": 1,
+    "rejection_audit": 0,
+    "ticket": false,
+    "submission": false,
+    "supervisor": null,
+    "child": null,
+    "arithmetic": null,
+    "timing": false
+  },
+  "trial": {
+    "cpu": [
+      [
+        98,
+        99
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        99,
+        100
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swaps_delta_through_last_check": [
+      0,
+      0
+    ],
+    "full_swap_coverage": false,
+    "quiet_restart_delta": [
+      4,
+      0
+    ],
+    "quiet_elapsed_ns": 300023738958,
+    "sample_age_ns": [
+      313664000,
+      1173962000,
+      1702883000,
+      2212554000,
+      2733175000,
+      3264385000,
+      3770587000,
+      4317033000,
+      4829342000,
+      5342647000,
+      5869464000,
+      6376356000
+    ],
+    "observed_bytes": [
+      1900952,
+      2615200120,
+      2707573112,
+      2707573112,
+      2707573112,
+      2707573112,
+      2707573112,
+      2707573112,
+      2707589496,
+      2707589496,
+      2707605880,
+      2707605880
+    ],
+    "partial_peak_bytes": 2707605880,
+    "events": [
+      "R",
+      "startup",
+      "G",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "poll",
+      "D"
+    ],
+    "observed_rows": 4,
+    "parameter_digest": "6040be2eccf7fd7c2d18608817867cfb8538544f78789f5ceab82308716c1c62",
+    "output_digest": "3ba80744eb0b8a7c8f11998cb70a5ca413913bc0c4d38b6ed5a87f197fd9f317",
+    "quarantined_bytes": 10924,
+    "first_path": "control",
+    "first_dependency": [
+      "pre_norm",
+      "q"
+    ],
+    "relative_device_ticks": [
+      [
+        0,
+        415000
+      ],
+      [
+        413750,
+        13836583
+      ]
+    ],
+    "reported_overlap_ticks": 1250,
+    "reason": "dependency 0->1",
+    "wrapper": 1,
+    "supervisor": 1,
+    "child": 2,
+    "contained": false,
+    "cleanup_errno": 1,
+    "empty_snapshots": 2,
+    "later_empty": true,
+    "acceptance_exit": null,
+    "rejection_audit": 0,
+    "arithmetic": null,
+    "timing": false
+  },
+  "claims": {
+    "throughput": false,
+    "overlap_gain": false,
+    "ordering_bug": false,
+    "whole_request": false,
+    "quality": false,
+    "advance": false
+  }
+}
