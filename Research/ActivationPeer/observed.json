@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "stopped": {
+    "decision": "hold_sample_age",
+    "supervisor": 1,
+    "wrapper": 1,
+    "child": -15,
+    "contained": true,
+    "acceptance_exit": null,
+    "failure_replay": 0,
+    "first_s": 0.458735,
+    "last_valid_s": 19.588858,
+    "refusal_s": 20.096086,
+    "limit_s": 20,
+    "valid_samples": 38,
+    "valid_peak_bytes": 2824636912,
+    "observed_idle_min_pct": 98,
+    "observed_gpu_max_pct": 0,
+    "full_swap_coverage": false,
+    "arithmetic": null,
+    "output_bytes": 0,
+    "host": "81aec2767163940c1e587702a58fb798cb13cdc1a3e22cb9abf414f45192b29e",
+    "binary": "1da49e1c9d02a30022ba6a445fb785a87fb9c3536a3f48afaa215e0e22a3ff89",
+    "phases": [
+      "R",
+      "startup",
+      "G"
+    ],
+    "polls": 37
+  },
+  "sample_age_ns": [
+    343298000,
+    1130758000,
+    1651158000,
+    2169817000,
+    2688075000,
+    3212022000,
+    3740796000,
+    4252670000,
+    4678368000
+  ],
+  "source_counts": {
+    "words_per_audit": 998768640,
+    "audits": 2,
+    "weight_init": 103219200,
+    "targeted_property_expressions": 4098293920,
+    "remaining": 362,
+    "avoided": 4098293558
+  },
+  "device": "M5 Pro 48 GiB",
+  "power": "AC",
+  "decision": "activation_fixture_only",
+  "claims": {
+    "model": false,
+    "timing": false,
+    "promotion": false,
+    "overlap": false,
+    "independent_hidden": false,
+    "internal_register_capture": false,
+    "general_activation_proof": false
+  },
+  "build": {
+    "commands": 3,
+    "guards": 17,
+    "log_bytes": [
+      0,
+      0,
+      0
+    ],
+    "exits": [
+      0,
+      0,
+      0
+    ],
+    "cpu": [
+      [
+        96,
+        98
+      ],
+      [
+        100,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swaps_delta": [
+      0,
+      0
+    ]
+  },
+  "observer": {
+    "cpu": [
+      [
+        97,
+        98
+      ],
+      [
+        96,
+        98
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        98,
+        98
+      ]
+    ],
+    "gpu": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swap_delta": [
+      0,
+      0
+    ],
+    "sample_bytes": [
+      1933720,
+      2615052688,
+      2704411024,
+      2704411024,
+      2847197680,
+      2847214064,
+      2847214064,
+      2847214064,
+      9896560
+    ],
+    "sample_ns": [
+      343298000,
+      1130758000,
+      1651158000,
+      2169817000,
+      2688075000,
+      3212022000,
+      3740796000,
+      4252670000,
+      4678368000
+    ],
+    "events": [
+      [
+        "R",
+        175197458
+      ],
+      [
+        "startup",
+        610003666
+      ],
+      [
+        "G",
+        881051666
+      ],
+      [
+        "poll",
+        1402458166
+      ],
+      [
+        "poll",
+        1925514291
+      ],
+      [
+        "poll",
+        2434251750
+      ],
+      [
+        "poll",
+        2957300333
+      ],
+      [
+        "poll",
+        3490755500
+      ],
+      [
+        "poll",
+        4003185166
+      ],
+      [
+        "poll",
+        4516492541
+      ],
+      [
+        "D",
+        4517001166
+      ],
+      [
+        "final",
+        4929215041
+      ],
+      [
+        "E",
+        5178973750
+      ],
+      [
+        "eof",
+        5179385250
+      ],
+      [
+        "exit",
+        5181057250
+      ],
+      [
+        "reap",
+        5910663291
+      ]
+    ],
+    "exits": {
+      "child": 0,
+      "reap": 0,
+      "supervisor": 0,
+      "wrapper": 0,
+      "reviewer": 0
+    },
+    "decision": "activation_fixture_only",
+    "bytes": 261101056,
+    "wire": "e5467b086e38e2a8859a1b5eca3e645daf66a128f241c9868ea85e227d70dd3d",
+    "binary": "bdf8f10501b7993fe0f03fe07fb7abc95ed72528c5c8567212f4e08cea6d6d2f",
+    "host": "98249a8cf91bcebe77d16af9b31985354d40461e0287626b61ca3526ea92b1ad",
+    "libraries": [
+      "858414d4243ba9a12f09f5e1d076f8431899ee6570231fb4da208ba8b9349cff",
+      "865964e2f087864650da7836c0db3012b79a9358b168ea7c86b4d8ad1d64ec08",
+      "7e98657565c9c21b34d673063f310fe5af8d706c496120ca31bc490c8ba40976",
+      "30e334ec4f574845547f39507e575048a9b3532422f3557e65a16390a31d680f",
+      "179ff6884d0a38614b8fed26d2f2a28c3143533824deb17667a00dd95aac63fe"
+    ],
+    "parameters": "6040be2eccf7fd7c2d18608817867cfb8538544f78789f5ceab82308716c1c62",
+    "outputs": "3ba80744eb0b8a7c8f11998cb70a5ca413913bc0c4d38b6ed5a87f197fd9f317",
+    "inputs": [
+      "b450a0ddb5a6409d2cadefd797a018a3583d76b7fd041404eb2687be1f456f8e",
+      "0ee27698dd6b6f147abfe8e524b5474fe03a7faf3f8a513246d265a8ade0cc12"
+    ],
+    "targets": [
+      "cf5105370fdc76aab84b564ec30a293a6fc6e6371531b1a0c901de4320f383c2",
+      "d742c406b652a3c9c2d87cc7e70e9fae0284a35da45a65ca44a8bed4ab3ad882"
+    ]
+  },
+  "coverage": {
+    "nodes": 4,
+    "dispatches": 8,
+    "groups_per_dispatch": 34816,
+    "silu_words": 142606336,
+    "product_words": 142606336,
+    "extra_bytes": 142607360,
+    "guarded_bytes": 2746682624
+  },
+  "direct_bytes_equal": true
+}
