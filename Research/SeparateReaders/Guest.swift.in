@@ -1,0 +1,149 @@
+// Research-only frozen pair. No public API, no caller-supplied scope or ceiling.
+private enum PairPlan {
+    static let lengths: [UInt64] = [5354381380, 2953517136]
+    static let donor = 6144 * 46080
+    static let protection = 2560 * 46080
+    static func tail(_ auto: Bool) -> Int { (auto ? 2560 : 8704) * 46080 }
+    static func admit(_ auto: Bool) throws {
+        let pages = lengths.reduce(UInt64(0)) { $0 + (($1 + 16383) / 16384) * 16384 }
+        let charge = 2 * pages + UInt64(donor + tail(auto) + protection)
+        // Necessary condition only. No alias discount, no memory grant.
+        guard charge < (UInt64(12) << 30) else { throw ProjectAccessError.deferForMemory }
+    }
+}
+
+private final class Willow {
+    let lease: CheckpointLease
+    let manifest: Registry
+    let root: URL
+    let auto: Bool
+    let model: Data
+    let setup: UInt64
+    let provisioned: UInt64
+    var child: ProjectReader?
+    var arrival: UInt64 = 0
+    var event: JSON?
+    var record: JSON?
+    var boundary = 0
+
+    init(_ registry: Registry, _ fixtures: URL, _ directory: URL,
+         _ parent: CheckpointLease, _ pin: Data, _ enabled: Bool) async throws {
+        setup = now()
+        try PairPlan.admit(enabled)
+        manifest = registry
+        root = fixtures
+        auto = enabled
+        model = pin
+        try parent.validate()
+        let auth = try CheckpointLease(directory: directory, account: "synthetic",
+                                       project: "willow", execution: profile)
+        let expected = try ProjectIdentity(account: "synthetic", project: "willow",
+                                           model: pin, execution: profile)
+        try require(try auth.archiveBinding() == expected.binding)
+        try require(auth.directory == parent.directory && auth.shards == parent.shards)
+        try parent.validate()
+        lease = auth
+        child = try await ProjectReader(directory: directory, scope: auth.scope, authorization: auth)
+        try auth.validate()
+        try parent.validate()
+        provisioned = now()
+    }
+    deinit { lease.revoke() }
+}
+
+extension ProjectReader {
+    private func verifyPairOwner(_ auth: CheckpointLease, _ name: String, _ pin: Data) throws {
+        let expected = try ProjectIdentity(account: "synthetic", project: name,
+                                           model: pin, execution: profile)
+        guard let actual = authorization as? CheckpointLease, actual === auth,
+              auth.scope == expected.scope, owner == expected.scope,
+              auth.shards.count == 2, osc_shard_count(handle.value) == 2,
+              auth.shards.map({ $0.bytes }) == PairPlan.lengths else { throw ProjectAccessError.mismatched }
+        try auth.requireActive(owner: owner)
+        try require(try auth.archiveBinding() == expected.binding)
+        for (i, source) in auth.shards.enumerated() {
+            try require(osc_project_matches_source(handle.value, i, source.device, source.inode, source.bytes))
+        }
+        try auth.requireActive(owner: owner)
+    }
+
+    fileprivate func pairedB(_ ids: [UInt32], _ guest: Willow, _ turn: Turn) throws -> ProjectUsage {
+        try enter(owner)
+        defer { lane.unlock() }
+        guard let parent = authorization as? CheckpointLease, ids.count == 8192,
+              branches.isEmpty, project?.allocated == PairPlan.donor,
+              guest.child != nil, guest.event == nil else { throw ProjectAccessError.mismatched }
+        try verifyPairOwner(parent, "orchard", guest.model)
+        guest.arrival = turn.arrival + 250_000_000
+        let usage = try generateLocked(ids, scope: owner, agent: 1, shareable: 6144,
+            limit: 64, reuse: guest.auto, audit: true, cancelled: { false },
+            serviceChat: nil, willow: guest, onToken: { turn.emit($0, self) })
+        try require(guest.event != nil && guest.child == nil && branches.count == 1)
+        try verifyPairOwner(parent, "orchard", guest.model)
+        return usage
+    }
+
+    // Caller holds B's lane. The private child is never offered outside this call.
+    private func serveWillow(_ guest: Willow, _ completed: Int, _ width: Int,
+                             _ last: inout Int, _ paused: UInt64) throws {
+        let selected = now()
+        guard let parent = authorization as? CheckpointLease, let child = guest.child,
+              child !== self, child.handle.value != handle.value,
+              child.cacheBudget == cacheBudget, branches.isEmpty,
+              let held = project, held.allocated == PairPlan.donor,
+              paused == UInt64(PairPlan.tail(guest.auto)), width == 2048,
+              guest.arrival > 0, selected >= guest.arrival else { throw ProjectAccessError.mismatched }
+        guest.child = nil
+        defer { guest.lease.revoke() }
+        MLX.Stream.gpu.synchronize()
+        defer { MLX.Stream.gpu.synchronize() }
+        func verifyBoth() throws {
+            try verifyPairOwner(parent, "orchard", guest.model)
+            try child.verifyPairOwner(guest.lease, "willow", guest.model)
+            try require(parent !== guest.lease && owner != child.owner &&
+                        parent.directory == guest.lease.directory && parent.shards == guest.lease.shards)
+        }
+        let charged = paused + UInt64(held.allocated)
+        let turn: Turn
+        let authorized: UInt64
+        do {
+            try child.enter(guest.lease.scope)
+            defer { child.lane.unlock() }
+            try verifyBoth()
+            try require(child.project == nil && child.branches.isEmpty)
+            let ticket = guest.manifest.cases.filter { $0.size == 8192 && $0.name == "chat_short" }
+            guard ticket.count == 1, ticket[0].project == "willow", ticket[0].project_tokens == 0,
+                  ticket[0].path == "8192/chat_short.json", ticket[0].length == 128,
+                  osc_project_admit_chat(child.handle.value, child.owner, guest.lease.scope,
+                      8192, width, completed, &last, 128, 64, Task.isCancelled)
+            else { throw ProjectAccessError.mismatched }
+            let cost = try child.admit(OSC_KV_CHAT, count: 128, limit: 64, shared: 0, paused: charged)
+            try require(cost == 512 * 46080 && charged + UInt64(PairPlan.protection) <= cacheBudget)
+            try verifyBoth()
+            authorized = now()
+            try require(guest.setup <= guest.provisioned && guest.provisioned <= guest.arrival &&
+                        selected <= authorized)
+            let (entry, ids) = try guest.manifest.input(guest.root, 8192, "chat_short")
+            try verifyBoth()
+            let response = Turn(entry, guest.arrival)
+            let usage = try child.generateLocked(ids, scope: child.owner, agent: 2, shareable: 0,
+                limit: 64, reuse: false, audit: true, cancelled: { false }, serviceChat: nil,
+                paused: charged, onToken: { response.emit($0, child) })
+            response.finish(usage)
+            try require(usage.reused == 0 && usage.prefixUsed == 0 && usage.sharedTokens == 0 &&
+                        usage.allocatedBytes == 512 * 46080 && child.project == nil && child.branches.count == 1)
+            turn = response
+            try verifyBoth()
+        }
+        let event = try turn.event(child, child.owner, 2, false, 0)
+        try child.reset(scope: child.owner)
+        try verifyBoth()
+        try require(child.project == nil && child.branches.isEmpty)
+        guest.record = ["setup_ns": guest.setup, "ready_ns": guest.provisioned,
+                        "selected_ns": selected, "authorized_ns": authorized,
+                        "selection_elapsed_ns": authorized - selected, "retired_ns": now(),
+                        "held_bytes": held.allocated, "paused_bytes": paused, "child_bytes": 512 * 46080]
+        guest.boundary = completed
+        guest.event = event
+    }
+}

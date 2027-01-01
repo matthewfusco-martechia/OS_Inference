@@ -1,0 +1,16 @@
+    fileprivate init(peerOf host: ProjectReader, parent: CheckpointLease,
+                     willow: CheckpointLease, pin: Data, auto: Bool) async throws {
+        let native = try host.preparedPeer(parent, willow, pin)
+        self.owner = willow.scope
+        self.authorization = willow
+        self.cacheBudget = host.cacheBudget
+        self.handle = native
+        let directory = willow.directory
+        try willow.validate()
+        tokenizer = try await AutoTokenizer.from(modelFolder: directory)
+        try parent.validate()
+        try willow.validate()
+        model = try await native.promptModel(directory)
+        guard model is Qwen3Model else { throw EngineError("Expected Qwen3 peer") }
+        try host.finishPeer(parent, willow, pin, self, auto)
+    }

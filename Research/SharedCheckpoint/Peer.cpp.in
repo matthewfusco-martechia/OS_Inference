@@ -1,0 +1,29 @@
+// Issuance is one-shot. Both the successful and failed backend construction spend the slot.
+// Host owns the project locks and validates both authorization bindings separately.
+bool osc_project_peer_verified(const OscModel *parent, const OscModel *peer) {
+    try {
+        return readyToShare(parent) && parent->issued.load() && peer && peer->peer &&
+            peer->gpu && !peer->projectDecoding && peer->prefix.empty() &&
+            parent->source == peer->source && parent->storage == peer->storage &&
+            parent->gpu.get() != peer->gpu.get() &&
+            peer->gpu->independentOf(*parent->gpu, parent->weights);
+    } catch (const std::exception& e) {
+        error = e.what();
+        return false;
+    }
+}
+
+OscModel *osc_project_peer(const OscModel *parent, const char *kernels) {
+    try {
+        require(readyToShare(parent) && kernels && *parent->source == kernels,
+                "Expected a prepared reader and identical program");
+        require(!parent->issued.exchange(true), "Private peer already issued");
+        auto child = std::make_unique<OscModel>(parent->storage, parent->source, true);
+        child->gpu = parent->gpu->newSession(child->weights, child->source->c_str());
+        require(osc_project_peer_verified(parent, child.get()), "Peer verification failed");
+        return child.release();
+    } catch (const std::exception& e) {
+        error = e.what();
+        return nullptr;
+    }
+}
