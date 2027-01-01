@@ -1,0 +1,117 @@
+{
+  "layout_sha256": "25d6969ab5b3b55724fc5849008cfecc0695883db0c9ee43b31cd03eef3c5067",
+  "planes": {
+    "pv_relaxed.A": {
+      "valid": 256,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "pv_relaxed.B": {
+      "valid": 512,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "pv_relaxed.C": {
+      "valid": 512,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "pv_strict.A": {
+      "valid": 256,
+      "fixed_slot_differences": 192,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "pv_strict.B": {
+      "valid": 512,
+      "fixed_slot_differences": 448,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "pv_strict.C": {
+      "valid": 512,
+      "fixed_slot_differences": 448,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "qk_relaxed.A": {
+      "valid": 256,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "qk_relaxed.B": {
+      "valid": 512,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    },
+    "qk_relaxed.C": {
+      "valid": 512,
+      "fixed_slot_differences": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "outside": 0
+    }
+  },
+  "digest_reconstruction": {
+    "existing": {
+      "length": 1179648,
+      "sha256": "67884d2f25a452e2d9fac6ad77a171adc40e11a0d2f3bb2815d4ada6206e5a21"
+    },
+    "strict": {
+      "length": 1179648,
+      "sha256": "16453f7ea3e577d5a54afacfa83a0e55df94f7e19f48de715aba695d400382e9"
+    }
+  },
+  "inverse_offline": {
+    "cost": {
+      "base_v_bytes": 10905190400,
+      "pv_calls": 10649600,
+      "routes": [
+        {
+          "local_reorder": 0,
+          "min_scalar_rounds": 8,
+          "pair_shuffle_bound": 16,
+          "remote": 192
+        },
+        {
+          "local_reorder": 64,
+          "min_scalar_rounds": 16,
+          "pair_shuffle_bound": 32,
+          "remote": 384
+        },
+        {
+          "local_reorder": 64,
+          "min_scalar_rounds": 16,
+          "pair_shuffle_bound": 32,
+          "remote": 384
+        },
+        {
+          "local_reorder": 64,
+          "min_scalar_rounds": 16,
+          "pair_shuffle_bound": 32,
+          "remote": 384
+        }
+      ],
+      "sg_blocks": 1331200,
+      "shuffles_lower": 362086400,
+      "shuffles_pair_bound": 724172800
+    },
+    "final": 32768,
+    "prefix": 65536
+  },
+  "corrected_gpu_arithmetic_verified": false,
+  "timing": false
+}
