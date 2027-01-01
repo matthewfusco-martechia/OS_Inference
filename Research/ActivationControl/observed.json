@@ -1,0 +1,165 @@
+{
+  "study": "activation-control-v1",
+  "device": "Apple M5 Pro",
+  "memory_gib": 48,
+  "model": false,
+  "service": false,
+  "full_mlx": false,
+  "timing": false,
+  "decision": "reject_timing",
+  "predecessor": "00243e9388ae2d5a3d1fbc291e63e3dbdbadf59c",
+  "geometry": {
+    "rows": 2048,
+    "input_width": 5120,
+    "output_width": 17408,
+    "gate_seed": 5,
+    "up_seed": 6,
+    "activation_lanes": 8
+  },
+  "attempts": [
+    {
+      "stage": "admission",
+      "wrapper": 1,
+      "supervisor": 1,
+      "compiler_starts": 0,
+      "swapins_delta": 4,
+      "swapouts_delta": 0,
+      "reason": "swapins"
+    },
+    {
+      "stage": "alias",
+      "wrapper": 1,
+      "supervisor": 1,
+      "compiler_starts": 1,
+      "products": 0,
+      "reason": "ambiguous BF16 abs"
+    },
+    {
+      "stage": "preamble",
+      "wrapper": 0,
+      "supervisor": 0,
+      "compiler_starts": 3,
+      "products": 3,
+      "guard_checks": 17,
+      "unused_constant_warnings": 7
+    },
+    {
+      "stage": "comparison",
+      "wrapper": 0,
+      "supervisor": 0,
+      "child": 0,
+      "reap": 0,
+      "receipt_review": 0,
+      "arithmetic_review": 0,
+      "exact": false
+    }
+  ],
+  "inputs": {
+    "compiler": "Xcode 27.2",
+    "deployment": "26.2",
+    "msl": "4.0",
+    "fast_math": false,
+    "host_source_sha256": "47285b49f172bf04aac17dd2cf666104e7b31ec97227643f23eb0ebee7695e81",
+    "host_sha256": "eede5b1fec58afe57d13ed4264ce503cb0654ea702e44bec3a474c63bda00a6a",
+    "control_library_sha256": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "peer_source_sha256": "f3bdebd22288502b1eaf44c1e510b1bbe173646b9fd8d663967fd820bb5f603c",
+    "peer_library_sha256": "179ff6884d0a38614b8fed26d2f2a28c3143533824deb17667a00dd95aac63fe",
+    "packet_sha256": "16939b881f13dc75dbea7d09076c1d0e609354bc54c3e66664af4c51fcf3813e"
+  },
+  "comparison": {
+    "positions": 35651584,
+    "distinct_gate_words": 4657,
+    "nonfinite_positions": 0,
+    "unstable_silu_positions": 0,
+    "fp32_reference_silu_differences": 0,
+    "final_multiply_cast_differences": 0,
+    "frozen_product_differences": 10868729,
+    "first_difference": {
+      "frozen": 48492,
+      "gate": 15950,
+      "host_product": 48494,
+      "index": 2,
+      "product": 48494,
+      "silu": 15843,
+      "up": 48902
+    },
+    "sha256": "949b0d329ddfaff370fa12b61f63a3c22fe46276681c98019b34a3f373ea09fb",
+    "plane_sha256": {
+      "gate": "299d028d30ac20da3f698387ac348287472e16eb8c434eb2c373844d960687e3",
+      "up": "922532e615cff51e625cfba43f04fbbe4c8c8cbb87aebbd28481005fae2fd14d",
+      "silu": "6e887c143b887d178ce0bc3e6114f536144ef137913ceef91b8b490d5ed0ff60",
+      "product": "41dee77e1d202f8aaff0366185f9930346ca7acbe01616b234c30bf6bd103ca5",
+      "frozen": "da3307fe9d6b772e091e637fe0436fc75fa82fd91355ad2e47eb85348667c732"
+    }
+  },
+  "guards": {
+    "external_power": true,
+    "idle_pct": [
+      [
+        100,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        98,
+        99
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "build_idle_pct": [
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        98
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "build_gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sample_offset_s": [
+      0.340987,
+      1.065355,
+      1.558003,
+      2.04235,
+      2.4224
+    ],
+    "process_bytes": [
+      1933720,
+      794985552,
+      795034752,
+      495649680,
+      495649680
+    ],
+    "peak_sampled_bytes": 795034752,
+    "peak_buffer_bytes": 727519744,
+    "final_buffer_bytes": 427822080
+  }
+}

@@ -1,0 +1,9 @@
+#include <metal_stdlib>
+using namespace metal;
+typedef bfloat bfloat16_t;
+kernel void frozen(const device bfloat16_t* gateInput [[buffer(0)]],
+                   const device bfloat16_t* upInput [[buffer(1)]],
+                   device bfloat16_t* activation [[buffer(2)]],
+                   uint3 thread_position_in_grid [[thread_position_in_grid]]) {
+@FROZEN@
+}

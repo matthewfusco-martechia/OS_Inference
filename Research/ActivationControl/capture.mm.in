@@ -1,0 +1,108 @@
+struct Bucket {
+    U count=0;
+    H activation=0, first_up=0;
+};
+static_assert(sizeof(Bucket)==8 && offsetof(Bucket,activation)==4 && offsetof(Bucket,first_up)==6);
+static bool finite_value(H x) {return (x & 0x7f80)!=0x7f80;}
+static int capture() {
+    static_assert(std::endian::native==std::endian::little && D==5120 && S==32 && guard==256);
+    static_assert(M==2048 && HIDDEN==17408 && jobs[4].seed==5 && jobs[5].seed==6);
+    constexpr U total=M*HIDDEN, bytes=2*total, nk=HIDDEN*D;
+    constexpr std::array<U,8> shape{0x41435431,M,D,HIDDEN,5,6,128,8};
+    std::array<U,8> task{};
+    need(fread(task.data(),1,sizeof(task),stdin)==sizeof(task) && fgetc(stdin)==EOF &&
+         !ferror(stdin) && task==shape,"input shape");
+    const int fd=channel();
+    barrier(fd,'R','G');
+    auto d=MTLCreateSystemDefaultDevice();
+    need(d && [d.name isEqualToString:@"Apple M5 Pro"] &&
+         NSProcessInfo.processInfo.physicalMemory==(48ull<<30),"device");
+    auto library=[&](NSString* name) {
+        NSError* error=nil;
+        auto lib=[d newLibraryWithURL:[NSURL fileURLWithPath:name] error:&error];
+        need(lib && !error,"library");
+        return lib;
+    };
+    auto original=library(@"control.metallib");
+    auto peer=library(@"frozen.metallib");
+    auto ref=load(d,original,@"reference",32);
+    auto act=load(d,original,@"activate",128);
+    auto frozen=load(d,peer,@"frozen",128);
+    auto queue=[d newCommandQueue];
+    need(queue!=nil,"queue");
+    Buf x(d,bytes),gate(d,bytes),up(d,bytes);
+    inputs(x.data(),M*D,5);
+    const auto xId=x.digest();
+    auto generate=[&](Buf& result,U seed) {
+        @autoreleasepool {
+            Buf w(d,2*nk),codes(d,nk/2),scales(d,nk/32),biases(d,nk/32);
+            Buf fp(d,total*4),sink(d,total*4);
+            weights(w.data(),codes.data<U>(),scales.data(),biases.data(),nk,seed);
+            const auto wId=w.digest();
+            const U full[]={M,HIDDEN,D,0};
+            dispatch(queue,ref,HIDDEN/S,M/16,32,{{x},{w},{fp},{result},{sink}},full);
+            need(x.digest()==xId && w.digest()==wId,"projection input changed");
+            finite(fp.data<U>(),total);
+            casts(fp.data<U>(),result.data(),total);
+            for (U j=0;j<total;++j) need(sink.data<U>()[j]==0xffffffffu,"unguarded prefix");
+            for (auto z:{&x,&w,&fp,&result,&sink,&codes,&scales,&biases}) z->verify();
+        }
+    };
+    generate(gate,5);
+    generate(up,6);
+    const auto gateId=gate.digest(),upId=up.digest();
+    need(gateId!=upId,"duplicate input");
+    Buf silu(d,bytes),product(d,bytes),expected(d,bytes);
+    auto unchanged=[&]() {
+        need(gate.digest()==gateId && up.digest()==upId && x.digest()==xId,"input drift");
+        for (auto z:{&x,&gate,&up,&silu,&product,&expected}) z->verify();
+        need(peak==727519744 && live==427822080,"buffer budget");
+    };
+    static_assert(total/8/128==34816 && total%1024==0);
+    dispatch(queue,frozen,total/8/128,1,128,{{gate},{up},{expected}});
+    unchanged();
+    const auto before=expected.digest();
+    dispatch(queue,act,total/128,1,128,{{gate},{up},{silu},{product}});
+    unchanged();
+    need(expected.digest()==before,"oracle changed");
+    // Store the complete gate to SiLU map and multiplicities. Compare every product.
+    std::vector<Bucket> bins(65536);
+    std::array<U,32> info{};
+    std::copy(shape.begin(),shape.end(),info.begin());
+    info[8]=total;info[9]=U(peak);info[10]=U(live);
+    info[16]=0xffffffffu;
+    const H *g=gate.data(),*u=up.data(),*s=silu.data(),*p=product.data(),*q=expected.data();
+    for(U i=0;i<total;++i) {
+        auto& row=bins[g[i]];
+        if(!row.count){row.activation=s[i];row.first_up=u[i];++info[11];}
+        ++row.count;
+        const U bad=!finite_value(g[i]) || !finite_value(u[i]) || !finite_value(s[i]) ||
+                    !finite_value(p[i]) || !finite_value(q[i]);
+        const U inconsistent=row.activation!=s[i];
+        const U peerMismatch=p[i]!=q[i];
+        const H cpu=bf(std::bit_cast<float>(U(s[i])<<16)*std::bit_cast<float>(U(u[i])<<16));
+        const U productMismatch=cpu!=p[i];
+        info[12]+=bad;info[13]+=inconsistent;info[14]+=peerMismatch;info[15]+=productMismatch;
+        if((bad || inconsistent || peerMismatch || productMismatch) && info[16]==0xffffffffu) {
+            info[16]=i;info[17]=g[i];info[18]=u[i];info[19]=s[i];info[20]=p[i];info[21]=q[i];info[22]=cpu;
+        }
+    }
+    const std::array<std::array<uint8_t,32>,5> ids={gateId,upId,silu.digest(),product.digest(),before};
+    static_assert(sizeof(ids)==160 && sizeof(info)==128);
+    auto emit=[](const void* data,size_t n) {need(fwrite(data,1,n,stdout)==n,"stream");};
+    emit(info.data(),sizeof(info));
+    emit(ids.data(),sizeof(ids));
+    emit(bins.data(),bins.size()*sizeof(Bucket));
+    need(!fflush(stdout),"flush");
+    barrier(fd,'D','E');
+    unchanged();
+    need(expected.digest()==ids[4] && product.digest()==ids[3] && silu.digest()==ids[2],"output drift");
+    return 0;
+}
+int main(int argc,char** argv) {
+    @autoreleasepool {
+        if (argc!=3 || strcmp(argv[1],"full-activation") || strcmp(argv[2],"--barrier")) return 1;
+        try { return capture(); }
+        catch (const std::exception& e) { fprintf(stderr,"%s\n",e.what()); return 2; }
+    }
+}
