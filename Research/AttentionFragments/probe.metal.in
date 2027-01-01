@@ -1,0 +1,30 @@
+
+// Synthetic fragment observation only. The entire original attention source precedes this.
+kernel void check_attention40(
+    const device bfloat* q [[buffer(0)]], const device bfloat* denseK [[buffer(1)]],
+    const device bfloat* denseV [[buffer(2)]], const device float* prob [[buffer(3)]],
+    device float* words [[buffer(4)]], device bfloat* resultRows [[buffer(5)]],
+    uint3 tile [[threadgroup_position_in_grid]], uint simd_group_id [[simdgroup_index_in_threadgroup]]) {
+    using T = bfloat;
+    using AccumType = float;
+    constexpr int BV = 128;
+    constexpr short kU = 16, TQ = 1, TK = 2, TD = 8, TV = 8;
+    const uint j = tile.x;
+    const uint h = j == 0 ? 0u : j == 1 ? 4u : j == 2 ? 5u : 39u;
+    const uint head = h/5u, tm = kU*simd_group_id;
+    const device T* Q = q + h*128 + tm*5120;
+    const device T* K = denseK + head*128;
+    const device T* V = denseV + head*128;
+    device T* O = resultRows + h*128 + tm*5120;
+    device float* trace = words + j*32768;
+    NAXTile<T, 1, TD> qPanel;
+    qPanel.load(Q, 5120);
+@QK@
+    // Completely independent dense probability tile. No softmax hypothesis.
+    Stile.load(prob + (j*64 + tm)*32, 32);
+    using otile_t = NAXTile<AccumType, TQ, TV>;
+    otile_t Otile;
+    Otile.clear();
+@PV@
+    Otile.store(O, int(5120));
+}

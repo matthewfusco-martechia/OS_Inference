@@ -1,0 +1,56 @@
+static int capture() {
+    static_assert(std::endian::native==std::endian::little && guard==256);
+    constexpr U Q=64*5120*2, KV=32*1024*2, P=4*64*32*4, total=Q+2*KV+P;
+    std::vector<uint8_t> raw(total);
+    need(fread(raw.data(),1,total,stdin)==total && fgetc(stdin)==EOF && !ferror(stdin),"input extent");
+    constexpr std::array<uint8_t,32> pin={@PIN@};
+    auto verifyInput=[&](){
+        std::array<uint8_t,32> hash{};
+        need(CC_SHA256(raw.data(),total,hash.data())!=nullptr && hash==pin,"stimulus");
+    };
+    verifyInput();
+    int fd=channel();
+    barrier(fd,'R','G');
+    auto d=MTLCreateSystemDefaultDevice();
+    need(d && [d.name isEqualToString:@"Apple M5 Pro"] &&
+         NSProcessInfo.processInfo.physicalMemory==(48ull<<30),"device");
+    NSError* err=nil;
+    auto lib=[d newLibraryWithURL:[NSURL fileURLWithPath:@"attention40.metallib"] error:&err];
+    need(lib && !err,"library");
+    auto pipe=load(d,lib,@"check_attention40",128);
+    auto queue=[d newCommandQueue];
+    need(queue!=nil,"queue");
+    Buf q(d,Q),k(d,KV),v(d,KV),p(d,P),words(d,4*32768*4),bfout(d,Q);
+    auto verify=[&](bool stage){
+        verifyInput();
+        size_t pos=0;
+        for (auto b:{&q,&k,&v,&p}){
+            if (stage) memcpy(b->data(),raw.data()+pos,b->n);
+            same(b->data(),raw.data()+pos,b->n,"input drift");
+            pos+=b->n;
+        }
+        need(pos==total && live==total+words.n+bfout.n+12*guard && peak==live,"buffers");
+        for (auto b:{&q,&k,&v,&p,&words,&bfout}){
+            need(b->b.gpuAddress && (b->b.gpuAddress+guard)%guard==0 &&
+                 reinterpret_cast<uintptr_t>(b->data())%guard==0,"alignment");
+            b->verify();
+        }
+    };
+    verify(true);
+    dispatch(queue,pipe,4,1,128,{{q},{k},{v},{p},{words},{bfout}});
+    verify(false);
+    const auto a=words.digest(),b=bfout.digest();
+    for (auto z:{&words,&bfout}) need(fwrite(z->data(),1,z->n,stdout)==z->n,"output");
+    need(!fflush(stdout),"flush");
+    barrier(fd,'D','E');
+    verify(false);
+    need(a==words.digest() && b==bfout.digest(),"output drift");
+    return 0;
+}
+int main(int argc,char** argv) {
+    @autoreleasepool {
+        if (argc!=3 || strcmp(argv[1],"attention40") || strcmp(argv[2],"--barrier")) return 1;
+        try { return capture(); }
+        catch (const std::exception& e) { fprintf(stderr,"%s\n",e.what()); return 2; }
+    }
+}
