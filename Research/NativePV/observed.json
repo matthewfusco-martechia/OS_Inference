@@ -1,0 +1,122 @@
+{
+  "platform": "M5 Pro",
+  "scope": {
+    "model": false,
+    "trained_state": false,
+    "causal": false,
+    "service": false,
+    "elapsed": false,
+    "admissible_for_timing": false
+  },
+  "source": {
+    "host": "f0f75db26212d9566b5fb76a4e733b38a0a054f6c4700445f19b28d09cdd9712",
+    "metal": "49a9ab3f35d97eaeed83c92f39a1e7baa1e6dcedf1765f5a63d034f4cd1ee54e",
+    "metal_base": "f3d174f392d4485c48ff0b1df3deb557b001839d6298d8cfa85a34a47a5bfc5c",
+    "tail": "4cb0a6332d88935564f734ee06579b92d200dda24e21fc817cb7898179eef5e0",
+    "input": "beaa80163302482afecb4587b429e562bf2650978afb54bdb3f94a938ca94ec8",
+    "layout": "25d6969ab5b3b55724fc5849008cfecc0695883db0c9ee43b31cd03eef3c5067"
+  },
+  "build": {
+    "commands": 3,
+    "guards": 17,
+    "air_sha256": "59fb30e024bbc75926fe6e7fcb392ff056463bb245998d2f7a5957c325bb7f40",
+    "library_sha256": "422e753d04508e742f416cf20b020199cacb6ecf5d6bc075262dbfba347b2ce1",
+    "host_sha256": "5d9c506d49c5e111bb084b2d789f84ac7ff2724aa464d55acb5fce7a34a06d13"
+  },
+  "guards": {
+    "build_idle_pct": [
+      [
+        99,
+        97
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "build_gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "idle_pct": [
+      [
+        99,
+        100
+      ],
+      [
+        100,
+        99
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        97,
+        99
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "sample_offset_s": [
+      0.616663,
+      1.337858,
+      1.722439
+    ],
+    "process_bytes": [
+      2785688,
+      69812824,
+      69812824
+    ],
+    "peak_sampled_bytes": 69812824
+  },
+  "events": [
+    "R",
+    "startup",
+    "G",
+    "poll",
+    "D",
+    "final",
+    "E",
+    "eof",
+    "reap",
+    "outer"
+  ],
+  "exits": {
+    "build_supervisor": 0,
+    "build_wrapper": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "child": 0,
+    "reap": 0,
+    "reader": 0,
+    "scorers": 0
+  },
+  "output_bytes": 1179648,
+  "output_sha256": "cc3a4926458510613a3441485730a54861b9a731a9ff276b85ac51798231896b",
+  "counts": {
+    "bf16": 0,
+    "poison": 0,
+    "pv": 0,
+    "qk": 0
+  },
+  "first": {},
+  "rne_distances": null,
+  "decision": "pass_fragment_only"
+}

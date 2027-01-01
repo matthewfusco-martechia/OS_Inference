@@ -1,0 +1,87 @@
+    // Strict FP32 probabilities. Keep two native panels and one native carry.
+    constexpr auto pvDesc = mpp::tensor_ops::matmul2d_descriptor(
+        16, 32, 16, false, false, false,
+        mpp::tensor_ops::matmul2d_descriptor::mode::multiply_accumulate);
+    mpp::tensor_ops::matmul2d<pvDesc, metal::execution_simdgroup> pv;
+    auto left0 = pv.template get_left_input_cooperative_tensor<float, bfloat, float>();
+    auto left1 = pv.template get_left_input_cooperative_tensor<float, bfloat, float>();
+    auto right = pv.template get_right_input_cooperative_tensor<float, bfloat, float>();
+    auto carry = pv.template get_destination_cooperative_tensor<
+        metal::remove_addrspace_t<decltype(left0)>,
+        metal::remove_addrspace_t<decltype(right)>, float>();
+
+    const short2 xy59 = stile_t::NAXFrag_t::get_coord();
+    const uint x59 = uint(xy59.x) / 2u;
+    const uint y59 = uint(xy59.y);
+    bool mapped = left0.get_capacity() == 8 && left1.get_capacity() == 8 &&
+                  right.get_capacity() == 16 && carry.get_capacity() == 16;
+    // Check the exact observed slot set before accessing any element. Suppress
+    // all stores from a disagreeing SIMD group, preserving the observer's poison.
+    STEEL_PRAGMA_UNROLL
+    for (short i = 0; i < 8; ++i) {
+        const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 1);
+        const uint y = y59 + 8u * (i >> 2);
+        if (mapped && left0.is_valid_element(i) && left1.is_valid_element(i)) {
+            const auto a = left0.get_multidimensional_index(i);
+            const auto b = left1.get_multidimensional_index(i);
+            mapped = uint(a[0]) == x && uint(a[1]) == y &&
+                     uint(b[0]) == x && uint(b[1]) == y;
+        } else {
+            mapped = false;
+        }
+    }
+    STEEL_PRAGMA_UNROLL
+    for (short i = 0; i < 16; ++i) {
+        const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 3);
+        const uint y = y59 + 8u * (i >> 3);
+        if (mapped && right.is_valid_element(i) && carry.is_valid_element(i)) {
+            const auto b = right.get_multidimensional_index(i);
+            const auto c = carry.get_multidimensional_index(i);
+            mapped = uint(b[0]) == x && uint(b[1]) == y &&
+                     uint(c[0]) == x && uint(c[1]) == y;
+        } else {
+            mapped = false;
+        }
+    }
+    const bool ready59 = simd_all(mapped);
+    if (ready59) {
+        STEEL_PRAGMA_UNROLL
+        for (short i = 0; i < 8; ++i) {
+            const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 1);
+            const uint y = y59 + 8u * (i >> 2);
+            const uint p = (j*64 + tm + y)*32 + x;
+            left0[i] = prob[p];
+            left1[i] = prob[p + 16];
+        }
+    }
+    STEEL_PRAGMA_UNROLL
+    for (short id = 0; id < TV; id += 2) {
+        if constexpr (BV == 128) {
+            if (id == 4) {
+                threadgroup_barrier(mem_flags::mem_none);
+            }
+        }
+        if (ready59) {
+            STEEL_PRAGMA_UNROLL
+            for (short i = 0; i < 16; ++i) carry[i] = 0.0f;
+            STEEL_PRAGMA_UNROLL
+            for (short ik = 0; ik < TK; ++ik) {
+                STEEL_PRAGMA_UNROLL
+                for (short i = 0; i < 16; ++i) {
+                    const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 3);
+                    const uint y = y59 + 8u * (i >> 3);
+                    right[i] = V[(ik*16 + y)*1024 + id*16 + x];
+                }
+                if (ik == 0) pv.run(left0, right, carry);
+                else pv.run(left1, right, carry);
+                STEEL_PRAGMA_UNROLL
+                for (short i = 0; i < 16; ++i) {
+                    const uint x = x59 + (i & 1) + 8u * ((i >> 1) & 3);
+                    const uint y = y59 + 8u * (i >> 3);
+                    trace[16384 + ik*8192 + (tm + y)*128 + id*16 + x] = carry[i];
+                    if (ik == 1) O[y*5120 + id*16 + x] = bfloat(carry[i]);
+                }
+            }
+        }
+    }
+}
