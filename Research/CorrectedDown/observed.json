@@ -1,0 +1,125 @@
+{
+  "study": "corrected-down-v1",
+  "decision": "pass_bounded",
+  "predecessor": "e749dc5cb559168899d7bfbdf2309900d2292492",
+  "device": "Apple M5 Pro",
+  "memory_gib": 48,
+  "attention": false,
+  "service": false,
+  "model": false,
+  "timing": false,
+  "full_mlx": false,
+  "build": {
+    "compiler": "Xcode 27.2",
+    "commands": 1,
+    "guards": 9,
+    "shader_rebuilds": 0,
+    "host_source_sha256": "f3c4b56e4f0f0e105623aa681d4da6eb376da807e9144cdd315878b472aee950",
+    "host_sha256": "1789a956bc133e28b083f276e0502850c4b2e664c68d4540a43d3226fb9ee793",
+    "projection_sha256": "a10a65837d597eba6c7f46b2d20574339645e653565c8c7ee054d28416ccb6d8",
+    "reference_sha256": "e23e801e6519dc62baed1a73bb9682b14d0ce6dd33832b99de445104fbe66fe4",
+    "frozen_sha256": "179ff6884d0a38614b8fed26d2f2a28c3143533824deb17667a00dd95aac63fe",
+    "cast_sha256": "865964e2f087864650da7836c0db3012b79a9358b168ea7c86b4d8ad1d64ec08"
+  },
+  "exits": {
+    "build_supervisor": 0,
+    "build_wrapper": 0,
+    "child": 0,
+    "reap": 0,
+    "supervisor": 0,
+    "wrapper": 0,
+    "review": 0,
+    "independent": 0
+  },
+  "summary": {
+    "activation_ids_sha256": "7b5c2426fee8e5b72095426e17c1d6e96b3c18e31b7fb27dae247cf15487b7ca",
+    "activation_words": 71303168,
+    "coefficients": 4620288,
+    "columns_per_tap": 96,
+    "dispatches": 66,
+    "frozen_words": 35651584,
+    "full_words": 106954752,
+    "ok": true,
+    "peak_buffer_bytes": 1140466688,
+    "prefixes": 591396864,
+    "roles": 7,
+    "rows": 2048
+  },
+  "markers": 35,
+  "markers_sha256": "52dff3ce49aef8add063e3475179dc7d21be42f54ed2715d1796fe421eb95fec",
+  "stdout_sha256": "d5904a4f0906c4d90279d74adabf3b7ac7e71dacba28b9f9821786a542b4bd30",
+  "schedule_sha256": "f5b1f7d4865c8518525a24bd3462e61e061dd9cea6b8738df3777cec3b69c25d",
+  "guards": {
+    "idle_pct": [
+      [
+        97,
+        99
+      ],
+      [
+        99,
+        97
+      ],
+      [
+        98,
+        99
+      ],
+      [
+        98,
+        98
+      ]
+    ],
+    "gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "swapins_delta": 0,
+    "swapouts_delta": 0,
+    "build_idle_pct": [
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "build_gpu_pct": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sample_offset_s": [
+      0.484139,
+      1.207078,
+      1.721625,
+      2.222065,
+      2.718899,
+      3.220597,
+      3.728818,
+      4.115287
+    ],
+    "process_bytes": [
+      1982872,
+      517342072,
+      1026016504,
+      1111147864,
+      1156121968,
+      1156121968,
+      639910896,
+      285393664
+    ],
+    "peak_sampled_bytes": 1156121968
+  }
+}
