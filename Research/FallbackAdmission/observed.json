@@ -1,0 +1,435 @@
+{
+  "admission": {
+    "cpu_idle_pct": [
+      [
+        98,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        97,
+        99
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        99,
+        99
+      ]
+    ],
+    "gpu_busy_pct": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "window_free_pct": [
+      57,
+      57
+    ]
+  },
+  "builds": [
+    {
+      "commands": 13,
+      "completed": 12,
+      "held": true,
+      "started": 13,
+      "swap_delta": [
+        16,
+        0
+      ]
+    },
+    {
+      "commands": 13,
+      "completed": 13,
+      "held": false,
+      "started": 13,
+      "swap_delta": [
+        0,
+        0
+      ]
+    }
+  ],
+  "closure": {
+    "independent_code": 2,
+    "latency_claim": false,
+    "release_qualified": false,
+    "spent": 1,
+    "status": "incomplete",
+    "stock_acceptance": false,
+    "supervisor": 1,
+    "wrapper": 1
+  },
+  "endpoint": {
+    "ack_ns": 13320887208,
+    "checked_ns": 13217217583,
+    "d_ns": 13018112000,
+    "exit_ns": 13584156208,
+    "final_ns": 13584039833,
+    "ready_ns": 13018129291,
+    "release_ns": 13320914958,
+    "sample": 13,
+    "stdout_ns": 13018920625
+  },
+  "fallback": {
+    "cpu_idle_pct": [
+      100,
+      96
+    ],
+    "gpu_busy_pct": 99,
+    "launched": false,
+    "observed_rows": 0,
+    "reasons": [
+      "gpu_busy"
+    ],
+    "swap_delta": [
+      0,
+      0
+    ]
+  },
+  "initial_limit_bytes": 48962627174,
+  "model_memory": {
+    "peak_mlx_bytes": 9640897178,
+    "peak_process_bytes": 10194290320,
+    "phases_ns": [
+      952691666,
+      952752250,
+      953810916,
+      953836083,
+      12424033708,
+      12424078500
+    ],
+    "rss_high_bytes": [
+      150372352,
+      150372352,
+      150372352,
+      150372352,
+      531726336,
+      531726336
+    ],
+    "samples": [
+      {
+        "at_ns": 1045429000,
+        "bytes": [
+          191202216,
+          5425709992,
+          3391488,
+          5354389504,
+          0
+        ],
+        "end_ns": 1045825500,
+        "start_ns": 1014837666
+      },
+      {
+        "at_ns": 1976712000,
+        "bytes": [
+          1066959784,
+          6301139880,
+          3391488,
+          5354389504,
+          0
+        ],
+        "end_ns": 1976883791,
+        "start_ns": 1951184666
+      },
+      {
+        "at_ns": 2902294000,
+        "bytes": [
+          1215792040,
+          9270887336,
+          3538944,
+          8307916800,
+          0
+        ],
+        "end_ns": 2902491708,
+        "start_ns": 2877664291
+      },
+      {
+        "at_ns": 3838645000,
+        "bytes": [
+          1426342824,
+          9612919720,
+          3735552,
+          8307916800,
+          0
+        ],
+        "end_ns": 3838808833,
+        "start_ns": 3813761125
+      },
+      {
+        "at_ns": 4762794000,
+        "bytes": [
+          1426342824,
+          9410806696,
+          3735552,
+          8307916800,
+          0
+        ],
+        "end_ns": 4762972500,
+        "start_ns": 4738011750
+      },
+      {
+        "at_ns": 5691959000,
+        "bytes": [
+          1527546792,
+          9512338344,
+          3735552,
+          8307916800,
+          0
+        ],
+        "end_ns": 5692142416,
+        "start_ns": 5667103791
+      },
+      {
+        "at_ns": 6622515000,
+        "bytes": [
+          1527497640,
+          9484845992,
+          3735552,
+          8307916800,
+          0
+        ],
+        "end_ns": 6622724875,
+        "start_ns": 6596391458
+      },
+      {
+        "at_ns": 7547843000,
+        "bytes": [
+          1585300392,
+          9569977256,
+          3801088,
+          8307916800,
+          0
+        ],
+        "end_ns": 7548022291,
+        "start_ns": 7523211458
+      },
+      {
+        "at_ns": 8472768000,
+        "bytes": [
+          1853309864,
+          9826812840,
+          3801088,
+          8307916800,
+          0
+        ],
+        "end_ns": 8472946708,
+        "start_ns": 8447926708
+      },
+      {
+        "at_ns": 9407573000,
+        "bytes": [
+          1853309864,
+          9458221992,
+          3801088,
+          8307916800,
+          0
+        ],
+        "end_ns": 9407764958,
+        "start_ns": 9382969958
+      },
+      {
+        "at_ns": 10346621000,
+        "bytes": [
+          1889764432,
+          10075882576,
+          3866624,
+          8307916800,
+          0
+        ],
+        "end_ns": 10346853166,
+        "start_ns": 10319517875
+      },
+      {
+        "at_ns": 11315919000,
+        "bytes": [
+          1889780816,
+          8845706320,
+          3866624,
+          8307916800,
+          0
+        ],
+        "end_ns": 11316172500,
+        "start_ns": 11288238041
+      },
+      {
+        "at_ns": 12264975000,
+        "bytes": [
+          1889780816,
+          8845706320,
+          3866624,
+          8307916800,
+          0
+        ],
+        "end_ns": 12265268666,
+        "start_ns": 12235992750
+      },
+      {
+        "at_ns": 13217036000,
+        "bytes": [
+          1890436752,
+          8397833872,
+          4063232,
+          8307916800,
+          0
+        ],
+        "end_ns": 13217209958,
+        "start_ns": 13190553250
+      }
+    ],
+    "swap_delta": [
+      0,
+      0
+    ]
+  },
+  "pages_16k": {
+    "after_postflight": {
+      "File-backed pages": [
+        994938,
+        994940
+      ],
+      "Pages free": [
+        127629,
+        127631
+      ],
+      "Pages occupied by compressor": [
+        1106780,
+        1106780
+      ],
+      "Pages wired down": [
+        201202,
+        201202
+      ]
+    },
+    "after_stamp": {
+      "File-backed pages": [
+        1017902,
+        1017905
+      ],
+      "Pages free": [
+        7503,
+        7508
+      ],
+      "Pages occupied by compressor": [
+        1102121,
+        1102121
+      ],
+      "Pages wired down": [
+        202720,
+        202720
+      ]
+    },
+    "before_postflight": {
+      "File-backed pages": [
+        994853,
+        994857
+      ],
+      "Pages free": [
+        128728,
+        128733
+      ],
+      "Pages occupied by compressor": [
+        1106784,
+        1106784
+      ],
+      "Pages wired down": [
+        201202,
+        201203
+      ]
+    },
+    "before_stamp": {
+      "File-backed pages": [
+        992024,
+        992026
+      ],
+      "Pages free": [
+        30050,
+        30051
+      ],
+      "Pages occupied by compressor": [
+        1101159,
+        1101159
+      ],
+      "Pages wired down": [
+        202782,
+        202782
+      ]
+    },
+    "last": {
+      "File-backed pages": [
+        1017983,
+        1017985
+      ],
+      "Pages free": [
+        7468,
+        7473
+      ],
+      "Pages occupied by compressor": [
+        1102117,
+        1102117
+      ],
+      "Pages wired down": [
+        202651,
+        202651
+      ]
+    },
+    "survey": {
+      "File-backed pages": [
+        987884,
+        989285
+      ],
+      "Pages free": [
+        75677,
+        78625
+      ],
+      "Pages occupied by compressor": [
+        1101179,
+        1101210
+      ],
+      "Pages wired down": [
+        202648,
+        202668
+      ]
+    }
+  },
+  "result": {
+    "active_bytes": 380390400,
+    "allocated_bytes": 448266240,
+    "answer_checks": {
+      "active_matches": 1,
+      "after_stop": 0,
+      "approved": 1,
+      "attempts": 1,
+      "cancelled": 0,
+      "correct_answers": 1,
+      "expected": 2,
+      "full_id_matches": 1,
+      "launched": 1,
+      "strict_stops": 1,
+      "verified": 1,
+      "zero_reuse": 1
+    },
+    "audit": true,
+    "exit": 0,
+    "input_ids": 8192,
+    "output_ids": 64,
+    "processed": 8192,
+    "reused": 0,
+    "route": "fresh"
+  },
+  "scope": {
+    "arm": "instrumented-uncapped",
+    "memory_gib": 48,
+    "model": "Qwen3-14B 4-bit",
+    "os": "27.2",
+    "platform": "M5 Pro",
+    "power": "AC"
+  },
+  "selected_limit_bytes": 48962627174
+}
