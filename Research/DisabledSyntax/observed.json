@@ -1,0 +1,239 @@
+{
+  "arguments": "2101e5d765b98e22aaaabf2a857932276c4eda22051603927e7b366dc451e920",
+  "base": "9e3b4b9ba68ef36bddf72740e6758bf6874714f5e297642eb7d44a32f2d88306",
+  "claims": {
+    "launched": false,
+    "linked": false,
+    "migration": false,
+    "model": false,
+    "quality": false,
+    "timing": false,
+    "typechecked": false
+  },
+  "commands": [
+    {
+      "argv": [
+        "swiftc",
+        "-frontend",
+        "-parse",
+        "Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift",
+        "Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift",
+        "Apps/BaselineBench/Sources/oscilla/Command.swift"
+      ],
+      "diagnostics": 0,
+      "role": "swift-parse",
+      "status": 0
+    },
+    {
+      "argv": [
+        "clang++",
+        "-fsyntax-only",
+        "-std=c++17",
+        "-ISources/OscillaEngine/include",
+        "Sources/OscillaEngine/Engine.cpp"
+      ],
+      "diagnostics": 0,
+      "role": "clang-syntax",
+      "status": 0
+    }
+  ],
+  "coverage": {
+    "fixed": 0,
+    "natural": 0
+  },
+  "cpu": [
+    [
+      99,
+      98
+    ],
+    [
+      99,
+      99
+    ],
+    [
+      94,
+      99
+    ],
+    [
+      99,
+      99
+    ]
+  ],
+  "decision": "syntax_only",
+  "device": "M5 Pro 48 GiB",
+  "disabled": "a9c4706ceeefb1fb338fa41a1f1eb12a0e18dcb297b1b80f4f5484037fe02244",
+  "discovery": {
+    "checks_started": 0,
+    "missing": "REPO"
+  },
+  "exits": {
+    "review": 0,
+    "supervisor": 0,
+    "wrapper": 0
+  },
+  "first": {
+    "acceptance": null,
+    "compiler": [
+      0,
+      null
+    ],
+    "decision": "hold_module_timestamp",
+    "guards": 8,
+    "marker_bytes": 0,
+    "marker_count": 1,
+    "omitted": [
+      "clang-syntax"
+    ],
+    "replay_exit": 0,
+    "supervisor": 1,
+    "wrapper": 1
+  },
+  "gpu": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "guards": 15,
+  "manifest": [
+    [
+      "Apps/BaselineBench/Sources/OscillaSessionKit/Oscilla.swift",
+      "0ccbd8e2c839feee197b1a26c588f41451d6f20d57083f02c380c33519afa710"
+    ],
+    [
+      "Apps/BaselineBench/Sources/OscillaSessionKit/PromptReader.swift",
+      "b343e8c28f5a6e9289c841f4cd508e3454782330629be6e9d32eb8eb95d14fa6"
+    ],
+    [
+      "Apps/BaselineBench/Sources/oscilla/Command.swift",
+      "9ac748a14446e67616ade9b8e1b1edbd2c8e1500002607529ab890528f753991"
+    ],
+    [
+      "Sources/OscillaEngine/Backend.hpp",
+      "ea2fed257621ed722bd9e415d5969523d8d6c184c18f32cb7bab50d80c114b8b"
+    ],
+    [
+      "Sources/OscillaEngine/Checkpoint.mm",
+      "3280fce6bbbe88e6f92497e2ff22f773d4c86981d94319d6f720aeb16c9c12cc"
+    ],
+    [
+      "Sources/OscillaEngine/Engine.cpp",
+      "db3f60843db75a0b131c443fa9a72708a84a2716843fc7cd5d7c2d070a2e1199"
+    ],
+    [
+      "Sources/OscillaEngine/Metal/LongContext.hpp",
+      "b39b9f3f462bef2c3a0e713f2f6c10687dca597db01900b4cec54219eb8810f8"
+    ],
+    [
+      "Sources/OscillaEngine/Metal/MetalBackend.mm",
+      "1cf932eb3e1f58be649fd7e2f40c249331ba7f36de3344f562465bc27e887632"
+    ],
+    [
+      "Sources/OscillaEngine/Metal/WideNorm.hpp",
+      "c68543bba023b3fe4868ce2acd2e1b65cbc02c5f1b294c3b439b20c8cf05b4c6"
+    ],
+    [
+      "Sources/OscillaEngine/PromptProjection.cpp",
+      "6ed805f41d51ae6fc69fac40be93b1b3efc3cf365e310f22d2402cbe5087f301"
+    ],
+    [
+      "Sources/OscillaEngine/include/OscillaEngine.h",
+      "58ffd1cfc9d5a9d9eb831126dc1cabae88544fb2dd225cd1f4077aa9cf6b9958"
+    ],
+    [
+      "build.sh",
+      "dcf2d06a5a8c6a1ed678de566548edba888797609ff1d6f83db1c9064d9d3f40"
+    ]
+  ],
+  "mirror_exact": 6,
+  "module_markers": [
+    [
+      false,
+      false
+    ],
+    [
+      true,
+      false
+    ],
+    [
+      true,
+      false
+    ]
+  ],
+  "original_sources": 11,
+  "power": "AC",
+  "refused": [
+    {
+      "accepted": null,
+      "cause": [
+        "swapins"
+      ],
+      "child": null,
+      "compiler": null,
+      "cpu": [
+        [
+          96,
+          98
+        ],
+        [
+          99,
+          97
+        ],
+        [
+          99,
+          97
+        ]
+      ],
+      "delta": [
+        44,
+        0
+      ],
+      "gpu": [
+        0,
+        0,
+        0
+      ],
+      "phase": "pre-submit",
+      "replay": 0,
+      "submitted": false,
+      "supervisor": null,
+      "wrapper": 1
+    }
+  ],
+  "schema": 1,
+  "staged_sources": 12,
+  "survey": {
+    "count": 61,
+    "delta": [
+      0,
+      0
+    ],
+    "limit": 208531,
+    "page_bytes": 16384,
+    "peak_gpu": 1,
+    "stable_ns": 300038505958,
+    "wired_pages": [
+      216786,
+      216954
+    ]
+  },
+  "swaps_delta": [
+    0,
+    0
+  ],
+  "temporary_markers": [
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      false
+    ]
+  ],
+  "tools": "f9b7f1c06f3b440b777efaa160b15bb7b3cf01091eacb93e37551cecc2112dc7"
+}
